@@ -182,6 +182,21 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+### 2026-11-30
+
+- Override (designer, 2026-11-30): the business "Add a User" dialog asks for a mobile number again, after the 2026-11-27 decision to drop it (business users log in with email and password). Required, after email, with the same country picker as the requester's number. Stored on the draft as `mobile` (`lib/corporate-enrolment.ts`), and `userMissing` now lists it. If it should become permanent, propose it for CONSTITUTION §10 rather than leaving it as an override.
+- Gap: the CSV upload (`lib/corporate/people-list.ts`) has no mobile column, so every uploaded user is incomplete until edited by hand. Add a column, or relax the check for uploads.
+- Gap: the signed letter's user table (`request-letter.ts`) lists email and date of birth but not mobile. Decide whether the bank's letter needs it.
+- Gap: demo users (`ENROLMENT_DEMO.users`) carry made-up mobile numbers. Replace them when the demo data is reviewed.
+- Decision (designer): the account number placeholder is "Enter a GCB account number" (`EnrolmentPage.tsx`, `lib/i18n/catalog/business.ts`). The "13 digits" limit is no longer in the placeholder; the field stops at 13 digits and says so when the number is short.
+
+- Override (designer, 2026-11-30): the role "Inputter" is renamed "Initiator" across the app, code and catalog (value, constant, comments, letter, template). BRD v2 says Inputter; this overrides it for the prototype. Propose a CONSTITUTION or BRD note if it should stick.
+- Decision (designer, 2026-11-30): company details are Registered Name, Email Address, Phone Number, Address, City, Country (Ghana preselected). "Nature of Business" is gone; the letter no longer says "engaged in". `BusinessDetails` now has `address`, `city`, `country` (`lib/corporate-enrolment.ts`). The record and letter join them into one address line.
+- Gap: "Rename from Business to Company" is unclear. The company form's only "Business" words were "Business Address" (now Address) and "Nature of Business" (removed). The remaining "Business" copy is on the entry pages ("Register Your Business", "Your Business Type") and the sole-proprietor route. Confirm which to change.
+- Gap: saved requests, staff records and session data in localStorage still hold "Inputter" from before this rename. Stored role values won't match the new role until they're cleared or migrated.
+- Gap: the Excel and CSV template now says Initiator. Files saved from the old template are refused for an unknown role.
+- Gap: FR/ES/ZH rows for Initiator were written here (Initiateur, Iniciador, 发起人). Get a translator to check them.
+
 ### 2026-11-29
 
 - Decision (designer): UX copy voice is calm, direct, formal. Never cute, casual or legalistic. Skill: `.claude/skills/gcb-ux-writing` (mirrored to `.agents/skills`).

@@ -3,7 +3,7 @@
 /**
  * Add a user (option C). Two steps: who they are, then what they can do. A signatory on the mandate is picked from
  * the bank's records, so their name and contact details aren't typed and they can be offered Reviewer or
- * Authoriser. Anyone else gives their details and can be an Inputter, a Viewer or an administrator. The new access
+ * Authoriser. Anyone else gives their details and can be an Initiator, a Viewer or an administrator. The new access
  * waits for an Authoriser or another administrator; nobody approves their own change.
  */
 
@@ -53,7 +53,7 @@ export default function AddUserPage() {
       const [title] = s.role.split(" (");
       setDraft({ name: s.name, email: s.email, mobile: s.mobile, designation: title, role: "Authoriser", onMandate: true, limit: 0, accountIds: [] });
     } else {
-      setDraft({ name: name.trim(), email: email.trim(), mobile, designation: designation.trim(), role: "Inputter", onMandate: false, limit: 0, accountIds: [] });
+      setDraft({ name: name.trim(), email: email.trim(), mobile, designation: designation.trim(), role: "Initiator", onMandate: false, limit: 0, accountIds: [] });
     }
     setTried(false);
     setStep("access");
@@ -99,7 +99,7 @@ export default function AddUserPage() {
               selected={who?.kind === "other"}
               onSelect={() => setWho({ kind: "other" })}
               primary="Someone Else"
-              secondary="Not on the mandate: an Inputter, a Viewer or an administrator"
+              secondary="Not on the mandate: an Initiator, a Viewer or an administrator"
             />
           </div>
 

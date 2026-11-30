@@ -13,7 +13,7 @@ export type Role =
   // Customer / Corporate shell
   | "RETAIL_CUSTOMER"
   | "SOLE_PROPRIETOR"
-  | "CORPORATE_INPUTTER"
+  | "CORPORATE_INITIATOR"
   | "CORPORATE_REVIEWER"
   | "CORPORATE_AUTHORISER"
   | "CORPORATE_ADMIN"
@@ -55,7 +55,7 @@ export interface Actor {
 export const ROLE_LABEL: Record<Role, string> = {
   RETAIL_CUSTOMER: "Retail Customer",
   SOLE_PROPRIETOR: "Sole Proprietor",
-  CORPORATE_INPUTTER: "Inputter",
+  CORPORATE_INITIATOR: "Initiator",
   CORPORATE_REVIEWER: "Reviewer",
   CORPORATE_AUTHORISER: "Authoriser",
   CORPORATE_ADMIN: "Corporate Admin",
@@ -68,7 +68,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const SHELL_OF_ROLE: Record<Role, Shell> = {
   RETAIL_CUSTOMER: "customer",
   SOLE_PROPRIETOR: "customer",
-  CORPORATE_INPUTTER: "customer",
+  CORPORATE_INITIATOR: "customer",
   CORPORATE_REVIEWER: "customer",
   CORPORATE_AUTHORISER: "customer",
   CORPORATE_ADMIN: "customer",

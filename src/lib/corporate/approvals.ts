@@ -13,7 +13,7 @@ import { stepFor, type ApprovalStepKind } from "./roles";
 /**
  * A request moves through its steps in order (BRL-09): review, if the amount needs it, then authorise. Each step
  * is taken by someone in that role, within their limit, who didn't submit it (BRL-04). Anyone along the way can
- * send it back to the inputter with a comment (BRL-10). Only the last step releases the money.
+ * send it back to the initiator with a comment (BRL-10). Only the last step releases the money.
  */
 export interface ApprovalStep {
   kind: ApprovalStepKind;
@@ -25,7 +25,7 @@ export interface ApprovalStep {
 
 export interface ApprovalEvent {
   by: string;
-  role: "Inputter" | "Reviewer" | "Authoriser";
+  role: "Initiator" | "Reviewer" | "Authoriser";
   action: "submitted" | "passed" | "authorised" | "returned";
   at: string;
   comment?: string;
@@ -58,7 +58,7 @@ function seed(
   steps: ApprovalStepKind[],
   done: Omit<ApprovalStep, "kind">[] = [],
 ): ApprovalItem {
-  const trail: ApprovalEvent[] = [{ by: item.submittedBy, role: "Inputter", action: "submitted", at: item.submittedAt }];
+  const trail: ApprovalEvent[] = [{ by: item.submittedBy, role: "Initiator", action: "submitted", at: item.submittedAt }];
   for (const d of done) {
     trail.push({ by: d.by ?? "", role: "Reviewer", action: "passed", at: d.at ?? "", comment: d.comment });
   }
@@ -177,7 +177,7 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
   ),
 ];
 
-// Sent back by the Reviewer: the inputter sees the comment on the receipt and can edit and resubmit
+// Sent back by the Reviewer: the initiator sees the comment on the receipt and can edit and resubmit
 const SENT_BACK = seed(
   {
     id: "apr-007",

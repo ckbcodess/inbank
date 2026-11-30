@@ -4,9 +4,10 @@
  * The authorised users on the business's online request (/business/register/company). The bank's form has three
  * tables (viewers, initiators, authorisers) cross-referenced to account codes A to H; here it is one list, one role
  * per person, so nobody can both prepare and approve (BRL-04). Adding or editing someone opens a dialog with what the
- * form asks: name, email, date of birth, then role, and for anyone who acts, their services, accounts and a limit for
- * one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). No mobile number: business users
- * log in with email and password (designer, 2026-11-27).
+ * form asks: name, email, mobile number, date of birth, then role, and for anyone who acts, their services, accounts and
+ * a limit for one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). The mobile number was
+ * dropped on 2026-11-27 (business users log in with email and password) and is back by request on 2026-11-30; see
+ * WORKING_LOG Override.
  *
  * Viewers see every account on the request, as on the form, so they choose none. Authorisers must sign for the
  * business (BRL-03); the applicant says so by choosing the role and staff check it against the mandate.
@@ -27,6 +28,7 @@ import { DateOfBirthInput } from "@/components/ui/date-of-birth-input";
 import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import {
   Select,
   SelectContent,
@@ -55,6 +57,7 @@ import {
   isCompleteDateOfBirth,
   parseDateOfBirth,
 } from "@/lib/date-of-birth";
+import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { formatMoney } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +68,7 @@ const REQUEST_ROLES: { role: CorporateAppRole; line: string }[] = [
     line: "May view balances, statements and transaction history on all listed accounts.",
   },
   {
-    role: "Inputter",
+    role: "Initiator",
     line: "May prepare payments for approval by an authoriser.",
   },
   {
@@ -139,15 +142,15 @@ export default function RequestPeople({
   const add = (known: Partial<CorporateUserDraft> = {}) =>
     setOpen({ user: blank(known), isNew: true });
 
-  const hasInputter = users.some((u) => u.role === "Inputter");
+  const hasInitiator = users.some((u) => u.role === "Initiator");
   const hasAuthoriser = users.some((u) => u.role === "Authoriser");
   // What needs them is a row, first, with its action (CONSTITUTION §3).
   // One line, no lecture (designer, 2026-11-26).
   const needs =
-    hasInputter && !hasAuthoriser
+    hasInitiator && !hasAuthoriser
       ? "An authoriser is required to approve payments."
-      : hasAuthoriser && !hasInputter && kind !== "sole"
-        ? "An inputter is required to prepare payments."
+      : hasAuthoriser && !hasInitiator && kind !== "sole"
+        ? "An initiator is required to prepare payments."
         : null;
 
   return (
@@ -388,6 +391,8 @@ function PersonDialog({
 }) {
   const [name, setName] = useState(initial.name);
   const [email, setEmail] = useState(initial.email);
+  const [mobile, setMobile] = useState(initial.mobile ?? "");
+  const [mobileCountry, setMobileCountry] = useState("GH");
   const [birth, setBirth] = useState(
     initial.dateOfBirth ? displayDateOfBirth(initial.dateOfBirth) : "",
   );
@@ -409,12 +414,16 @@ function PersonDialog({
   const emailError = taken.includes(email.trim().toLowerCase())
     ? "This email address is already used by another user."
     : "";
+  const mobileError =
+    mobile && !isCompletePhone(mobile, mobileCountry) ? "Please enter a complete mobile number." : "";
   const acts = roleActs(role);
 
   const problem = !name.trim()
     ? "Enter the Full Name"
     : !email.includes("@") || emailError
       ? "Enter the Email Address"
+      : !mobile || mobileError
+        ? "Enter the Mobile Number"
       : !dateOfBirth
         ? "Enter the Date of Birth"
         : !role
@@ -432,6 +441,7 @@ function PersonDialog({
       ...initial,
       name: name.trim(),
       email: email.trim(),
+      mobile: displayInternationalPhone(mobile, mobileCountry),
       dateOfBirth,
       role,
       isFromMandate: role === "Authoriser",
@@ -493,6 +503,18 @@ function PersonDialog({
               value={email}
               aria-invalid={Boolean(emailError)}
               onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+          <Field label="Mobile Number" htmlFor="personMobile" error={mobileError}>
+            <PhoneInput
+              id="personMobile"
+              value={mobile}
+              onValueChange={setMobile}
+              country={mobileCountry}
+              onCountryChange={(code) => {
+                setMobileCountry(code);
+                setMobile("");
+              }}
             />
           </Field>
           <Field label="Date of Birth" htmlFor="personBirth" error={birthError}>

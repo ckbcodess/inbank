@@ -13,11 +13,11 @@ import { ACTORS, formatMoney } from "@/lib/mock-data";
 export const BUSINESS_DEV_USERS = ["u-dual", "u-reviewer", "u-approver", "u-corpadmin", "u-sole"] as const;
 
 export const BUSINESS_DEV_FLOWS: { label: string; hint: string; actorId: string; href: string }[] = [
-  { label: "Pay a supplier", hint: "Inputter · within their limit", actorId: "u-dual", href: "/business/payments/supplier" },
-  { label: "Pay in bulk", hint: "Inputter · upload or enter, fix lines, submit", actorId: "u-dual", href: "/business/payments/bulk" },
-  { label: "A released batch", hint: "Inputter · each payment's own status, one failed", actorId: "u-dual", href: "/business/payments/bulk/batch-0090" },
-  { label: "A payment waiting for review", hint: "Inputter · the approval path on the receipt", actorId: "u-dual", href: "/business/transactions/txn-apr-001" },
-  { label: "A payment sent back", hint: "Inputter · the comment, Edit and Resubmit", actorId: "u-dual", href: "/business/transactions/txn-ret-001" },
+  { label: "Pay a supplier", hint: "Initiator · within their limit", actorId: "u-dual", href: "/business/payments/supplier" },
+  { label: "Pay in bulk", hint: "Initiator · upload or enter, fix lines, submit", actorId: "u-dual", href: "/business/payments/bulk" },
+  { label: "A released batch", hint: "Initiator · each payment's own status, one failed", actorId: "u-dual", href: "/business/payments/bulk/batch-0090" },
+  { label: "A payment waiting for review", hint: "Initiator · the approval path on the receipt", actorId: "u-dual", href: "/business/transactions/txn-apr-001" },
+  { label: "A payment sent back", hint: "Initiator · the comment, Edit and Resubmit", actorId: "u-dual", href: "/business/transactions/txn-ret-001" },
   { label: "Review a payment", hint: "Reviewer · pass on or send back", actorId: "u-reviewer", href: "/business/approvals/payment/apr-001" },
   { label: "Authorise a payment", hint: "Authoriser · with a one-time code", actorId: "u-approver", href: "/business/approvals/payment/apr-002" },
   { label: "Above the authoriser's limit", hint: "Authoriser · can't authorise, says why", actorId: "u-approver", href: "/business/approvals/payment/apr-005" },

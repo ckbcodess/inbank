@@ -47,7 +47,7 @@ type PersonaId = (typeof PERSONAS)[number]["id"];
 /** Business demo users by role: the navigation differs (Approvals for reviewers and authorisers, Administration for an admin). */
 const BUSINESS_USERS = [
   { id: "u-sole", label: "Sole Proprietor" },
-  { id: "u-dual", label: "Inputter" },
+  { id: "u-dual", label: "Initiator" },
   { id: "u-reviewer", label: "Reviewer" },
   { id: "u-approver", label: "Authoriser" },
   { id: "u-corpadmin", label: "Admin" },

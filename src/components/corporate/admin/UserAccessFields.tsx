@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BANK_SETUP, roleHasLimit, roleNeedsMandate, type CompanyRole } from "@/lib/corporate/controls";
 import { findAccount, formatMoney } from "@/lib/mock-data";
 
-const ROLES: readonly CompanyRole[] = ["Inputter", "Reviewer", "Authoriser", "Viewer", "Administrator"];
+const ROLES: readonly CompanyRole[] = ["Initiator", "Reviewer", "Authoriser", "Viewer", "Administrator"];
 
 export interface AccessDraft {
   /** Null only in the company's application, before a role is chosen. */

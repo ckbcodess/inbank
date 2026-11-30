@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Pay a Supplier — the business payment an inputter prepares, or a sole proprietor sends directly.
- * An inputter prepares a payment within their limit and submits it down its approval path (review if the amount
+ * Pay a Supplier — the business payment an initiator prepares, or a sole proprietor sends directly.
+ * An initiator prepares a payment within their limit and submits it down its approval path (review if the amount
  * needs it, then authorise); a sole proprietor's payment goes straight out after the code.
  * One bank transfer to one supplier, in four quiet steps: where it comes from, who it goes to (the name is looked
  * up from the account number, never typed), how much and what for, then a review that says plainly what leaves
@@ -86,7 +86,7 @@ export default function SupplierPaymentFlow() {
   const search = useSearchParams();
   const actor = useSession((s) => s.actor);
   const direct = actor ? paysWithoutApproval(actor.role) : false;
-  // The inputter's limit for one payment (BRL-06). A sole proprietor has none.
+  // The initiator's limit for one payment (BRL-06). A sole proprietor has none.
   const limit = direct ? undefined : companyUserFor(actor)?.limit;
 
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
@@ -158,7 +158,7 @@ export default function SupplierPaymentFlow() {
       const { transaction } = sendSupplierPayment(request);
       setSubmitted({ transactionId: transaction.id, reference: transaction.reference });
     } else {
-      const { transaction } = submitSupplierPayment(request, actor?.name ?? "An inputter");
+      const { transaction } = submitSupplierPayment(request, actor?.name ?? "An initiator");
       setSubmitted({ transactionId: transaction.id, reference: transaction.reference });
     }
     setStep("submitted");
@@ -170,7 +170,7 @@ export default function SupplierPaymentFlow() {
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="Pay a Supplier" backTo={{ href: "/business/overview", label: "Home" }} />
         <p className="text-body leading-relaxed text-muted-foreground">
-          Payments are prepared by inputters. You review or authorise them in Approvals.
+          Payments are prepared by initiators. You review or authorise them in Approvals.
         </p>
       </div>
     );

@@ -410,7 +410,7 @@ export function getCorporateInvite(): CorporateInvite | null {
     actor,
     company: "Adinkra Textiles Ltd",
     invitedBy: "Yaw Oppong",
-    roleLabel: "Inputter",
+    roleLabel: "Initiator",
     maskedMobile: maskMobile(DEMO_MOBILE),
     maskedEmail: maskEmail(actor.email),
     expiresIn: "6 days",

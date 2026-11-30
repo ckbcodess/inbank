@@ -2,7 +2,7 @@
  * Business banking's role checks (BRD v2 §17, BRL-03, BRL-04). The role list itself stays in `lib/roles.ts`,
  * because the session and the admin portal share it; these predicates are only ever asked on the business side.
  *
- *   Inputter    prepares payments within their limit; never approves (need not be on the mandate)
+ *   Initiator    prepares payments within their limit; never approves (need not be on the mandate)
  *   Reviewer    checks a payment and passes it on, or sends it back with a comment (on the mandate)
  *   Authoriser  gives the final approval that releases it, with a one-time code (on the mandate)
  *   Admin       looks after users; holds no payment role in the prototype (scope is an open question)
@@ -24,9 +24,9 @@ export function isApprover(role: Role): boolean {
   return stepFor(role) !== null;
 }
 
-/** Who can start a payment: an Inputter, or a sole proprietor paying directly. */
+/** Who can start a payment: an Initiator, or a sole proprietor paying directly. */
 export function canInitiate(role: Role): boolean {
-  return role === "CORPORATE_INPUTTER" || role === "SOLE_PROPRIETOR";
+  return role === "CORPORATE_INITIATOR" || role === "SOLE_PROPRIETOR";
 }
 
 /** Administration nav is visible only to a Corporate Admin. */

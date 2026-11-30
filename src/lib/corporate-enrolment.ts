@@ -16,6 +16,8 @@
  *   Staff (/admin/enrolments): letter against the answers, Flexcube, signature check -> callback -> approve or return
  */
 
+import { COUNTRIES } from "@/lib/countries";
+
 /* ── Flow steps and Demo hub scenarios ─────────────────────────────────────── */
 
 /** `upload` is where the emailed link lands, to upload the signed letter later. */
@@ -52,15 +54,16 @@ export function findCorporateEnrolmentScenario(id: string): CorporateEnrolmentSc
 /* ── Roles ─────────────────────────────────────────────────────────────────── */
 
 /**
- * The roles a company asks for. The bank's form says Initiator; BRD v2 calls the same role Inputter, so we use
- * that. Reviewer is v2's middle step (BRL-03). Viewer is on the form but not in v2, an open question in WORKING_LOG.
+ * The roles a company asks for. "Initiator" is the designer's name (2026-11-30), used where the BRD v2 called it
+ * Inputter (see WORKING_LOG Override). Reviewer is v2's middle step (BRL-03). Viewer is on the form but not in v2, an
+ * open question in WORKING_LOG.
  */
-export type CorporateAppRole = "Inputter" | "Reviewer" | "Authoriser" | "Viewer";
+export type CorporateAppRole = "Initiator" | "Reviewer" | "Authoriser" | "Viewer";
 
-export const CORPORATE_ROLES: readonly CorporateAppRole[] = ["Inputter", "Reviewer", "Authoriser", "Viewer"];
+export const CORPORATE_ROLES: readonly CorporateAppRole[] = ["Initiator", "Reviewer", "Authoriser", "Viewer"];
 
 export const CORPORATE_ROLE_LINE: Record<CorporateAppRole, string> = {
-  Inputter: "Prepares payments for others to approve.",
+  Initiator: "Prepares payments for others to approve.",
   Reviewer: "Checks payments, then passes them on or sends them back.",
   Authoriser: "Gives the final approval that sends a payment.",
   Viewer: "Sees balances, statements and history.",
@@ -82,8 +85,8 @@ export type CorporateService = "transfers" | "bulk" | "trade";
  */
 export const CORPORATE_SERVICES: readonly { id: CorporateService; code: string; label: string }[] = [
   { id: "transfers", code: "FT", label: "Funds Transfer" },
-  { id: "trade", code: "TI", label: "Trade Inquiries" },
-  { id: "bulk", code: "BU", label: "Bulk Uploads (Salary Processing)" },
+  { id: "trade", code: "TI", label: "Trade Payments" },
+  { id: "bulk", code: "BU", label: "Bulk Uploads" },
 ];
 
 /** A user's services as the letter's codes, in the form's order: "FT, TI, BU". */
@@ -134,10 +137,10 @@ export function accessProblem(user: Pick<CorporateUserDraft, "role" | "limit" | 
  */
 export function usersReady(users: CorporateUserDraft[], kind: BusinessKind = "company"): string {
   if (users.length === 0) return "Add a User";
-  const hasInputter = users.some((u) => u.role === "Inputter");
+  const hasInitiator = users.some((u) => u.role === "Initiator");
   const hasAuthoriser = users.some((u) => u.role === "Authoriser");
-  if (hasInputter && !hasAuthoriser) return "Add an Authoriser";
-  if (hasAuthoriser && !hasInputter && kind !== "sole") return "Add an Inputter";
+  if (hasInitiator && !hasAuthoriser) return "Add an Authoriser";
+  if (hasAuthoriser && !hasInitiator && kind !== "sole") return "Add an Initiator";
   const emails = users.map((u) => u.email.trim().toLowerCase()).filter(Boolean);
   if (new Set(emails).size !== emails.length) return "Remove the Duplicate Email";
   // The table on wide screens lets a row be half filled in, so every detail is checked, not only the access.
@@ -151,6 +154,7 @@ export function userMissing(user: CorporateUserDraft): string[] {
   const missing: string[] = [];
   if (!user.name.trim()) missing.push("full name");
   if (!user.email.includes("@")) missing.push("email address");
+  if (!user.mobile) missing.push("mobile number");
   if (!user.dateOfBirth) missing.push("date of birth");
   if (!user.role) missing.push("role");
   else if (roleActs(user.role)) {
@@ -166,7 +170,7 @@ export function userMissing(user: CorporateUserDraft): string[] {
  */
 export function limitsStall(users: CorporateUserDraft[]): { prepare: number; release: number } | null {
   const top = (role: CorporateAppRole) => Math.max(0, ...users.filter((u) => u.role === role).map((u) => u.limit));
-  const prepare = top("Inputter");
+  const prepare = top("Initiator");
   const release = top("Authoriser");
   return prepare > release ? { prepare, release } : null;
 }
@@ -226,12 +230,23 @@ export interface CompanyApplicant {
 export interface BusinessDetails {
   kind: BusinessKind;
   name: string;
-  /** What the business does: the form's "nature of business". */
-  nature: string;
   email: string;
   phone: string;
-  /** Where the business is, in their own words: the form's address, suburb, landmark and city in one line. */
-  location: string;
+  /** The street address: building, street and area. */
+  address: string;
+  city: string;
+  /** An ISO code from `COMPANY_COUNTRIES`. Ghana until they choose otherwise. */
+  country: string;
+}
+
+/** The company's countries: Ghana first, then every other country (Ghana is left out of `COUNTRIES`). */
+export const COMPANY_COUNTRIES: readonly { code: string; name: string }[] = [
+  { code: "GH", name: "Ghana" },
+  ...COUNTRIES.map(({ code, name }) => ({ code, name })),
+].sort((a, b) => (a.code === "GH" ? -1 : b.code === "GH" ? 1 : a.name.localeCompare(b.name)));
+
+export function countryName(code: string): string {
+  return COMPANY_COUNTRIES.find((c) => c.code === code)?.name ?? code;
 }
 
 /** Every account on the request is a GCB account, and GCB account numbers are 13 digits (designer, 2026-11-27). */
@@ -257,7 +272,7 @@ export function businessRecord(details: BusinessDetails): CorporateCompanyRecord
   return {
     companyName: details.name,
     tin: "",
-    address: details.location,
+    address: [details.address, details.city, countryName(details.country)].map((p) => p.trim()).filter(Boolean).join(", "),
     phone: details.phone,
     structure: details.kind === "sole" ? "Sole proprietor" : "Company or organisation",
     email: details.email,
@@ -275,10 +290,11 @@ export const ENROLMENT_DEMO = {
   requester: { name: "Adwoa Mensah", mobile: "0244300420", email: "adwoa.mensah@adinkratextiles.com" },
   business: {
     name: "Adinkra Textiles Ltd",
-    nature: "Textile manufacturing and wholesale",
     email: "info@adinkratextiles.com",
     phone: "0302224410",
-    location: "Plot 14 Industrial Area, North Kaneshie, Accra",
+    address: "Plot 14 Industrial Area, North Kaneshie",
+    city: "Accra",
+    country: "GH",
   },
   accounts: ["1001234567890", "1001234577100"],
   users: [
@@ -286,8 +302,9 @@ export const ENROLMENT_DEMO = {
       id: "u-demo-1",
       name: "Adwoa Mensah",
       email: "adwoa.mensah@adinkratextiles.com",
+      mobile: "+233 24 430 0420",
       dateOfBirth: "1988-03-14",
-      role: "Inputter",
+      role: "Initiator",
       limit: 50_000,
       accountIds: ["1001234567890", "1001234577100"],
       services: ["transfers", "bulk"],
@@ -296,6 +313,7 @@ export const ENROLMENT_DEMO = {
       id: "u-demo-2",
       name: "Yaw Oppong",
       email: "yaw.oppong@adinkratextiles.com",
+      mobile: "+233 24 555 0187",
       dateOfBirth: "1971-09-02",
       role: "Authoriser",
       isFromMandate: true,
@@ -307,6 +325,7 @@ export const ENROLMENT_DEMO = {
       id: "u-demo-3",
       name: "Esi Boateng",
       email: "esi.boateng@adinkratextiles.com",
+      mobile: "+233 20 311 4475",
       dateOfBirth: "1993-11-21",
       role: "Viewer",
       limit: 0,

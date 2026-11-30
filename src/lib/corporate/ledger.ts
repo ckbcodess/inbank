@@ -43,7 +43,7 @@ export const CORPORATE_ACTORS: Actor[] = [
     name: "Ransford Gyasi",
     email: "ransford.gyasi@example.com",
     phone: "0244300411",
-    role: "CORPORATE_INPUTTER",
+    role: "CORPORATE_INITIATOR",
     shell: "customer",
     profiles: [CORPORATE_PROFILE],
     tradeEligible: true,
@@ -280,7 +280,7 @@ export const CORPORATE_TRANSACTIONS: Transaction[] = [
     category: "Suppliers",
     profileKind: "CORPORATE",
   },
-  // Sent back to the inputter by the Reviewer (apr-007): nothing was debited
+  // Sent back to the initiator by the Reviewer (apr-007): nothing was debited
   {
     id: "txn-ret-001",
     reference: "NIB-2026-884244",

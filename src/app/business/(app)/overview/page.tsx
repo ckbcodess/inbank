@@ -7,11 +7,11 @@
  * The question a finance officer opens it with is "what can we spend, and what is waiting for me?". So the hero
  * holds one figure: available cash across the accounts this person can see, from the ledger, hidden until they
  * choose to show it (the same eye as personal). The first panel is what's waiting, which depends on the role:
- *   Inputter     payments sent back to them, then theirs still on the approval path
+ *   Initiator     payments sent back to them, then theirs still on the approval path
  *   Reviewer     payments to review
  *   Authoriser   payments to authorise, and user changes to approve
  *   Admin        user changes waiting for a second person
- * Then recent activity and the accounts. Inputters get the payment buttons beside the greeting, where personal
+ * Then recent activity and the accounts. Initiators get the payment buttons beside the greeting, where personal
  * keeps Send. Nothing sits between the person and the balance.
  */
 
@@ -66,7 +66,7 @@ export default function BusinessOverviewPage() {
     return admin ? pendingUserChanges() : userChangesToApprove(actor);
   }, [actor, admin, version]);
   const mine = useMemo(
-    () => (actor?.role === "CORPORATE_INPUTTER" ? APPROVAL_QUEUE.filter((i) => i.type === "payment" && i.submittedBy === actor.name) : []),
+    () => (actor?.role === "CORPORATE_INITIATOR" ? APPROVAL_QUEUE.filter((i) => i.type === "payment" && i.submittedBy === actor.name) : []),
     [actor],
   );
   const sentBack = mine.filter((i) => i.status === "returned");
@@ -138,7 +138,7 @@ export default function BusinessOverviewPage() {
       >
         <div className="dash-grid items-stretch gap-2 sm:gap-4">
           {/* What's waiting, by role. A sole proprietor has no approvals, so the panel isn't there. */}
-          {actor?.role === "CORPORATE_INPUTTER" && (
+          {actor?.role === "CORPORATE_INITIATOR" && (
             <Panel>
               <PanelHeader title={sentBack.length > 0 ? "Sent Back to You" : "Your Payments in Approval"} href="/business/transactions" />
               {sentBack.length + inFlight.length === 0 ? (

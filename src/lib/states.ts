@@ -34,7 +34,7 @@ export type TransactionState =
   | "reversed" // show original + reversal reference
   | "disputed" // flagged — open item, confirm scope with BRD
   | "awaiting-approval" // read-only variant for initiator, no decision controls
-  | "returned"; // business: a reviewer or authoriser sent it back to the inputter; nothing was debited
+  | "returned"; // business: a reviewer or authoriser sent it back to the initiator; nothing was debited
 
 export type TransactionKind = "single" | "bulk" | "trade";
 

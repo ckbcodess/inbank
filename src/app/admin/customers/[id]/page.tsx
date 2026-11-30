@@ -27,7 +27,7 @@ import { MiniCardThumbnail } from "@/components/cards/MiniCardThumbnail";
 const BASELINE_STATES: readonly BaselineState[] = ["loading", "empty", "populated", "error"] as const;
 
 const CUSTOMER_USERS = [
-  { id: "u1", name: "Ransford Gyasi", role: "Inputter", status: "Active" },
+  { id: "u1", name: "Ransford Gyasi", role: "Initiator", status: "Active" },
   { id: "u2", name: "Esther Appiah", role: "Authoriser", status: "Active" },
   { id: "u3", name: "Yaw Oppong", role: "Corporate Admin", status: "Active" },
   { id: "u4", name: "Adjoa Frimpong", role: "Viewer", status: "Suspended" },

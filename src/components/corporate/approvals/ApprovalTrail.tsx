@@ -1,6 +1,6 @@
 /**
  * Where a payment is on its approval path: who submitted it, who reviewed or authorised it and what they said,
- * and the steps still to come. The approver reads it before deciding; the inputter reads it on the receipt, so
+ * and the steps still to come. The approver reads it before deciding; the initiator reads it on the receipt, so
  * neither has to ask "who has it now?".
  */
 

@@ -2,7 +2,7 @@
  * The letter of request, written from the form's answers (designer, 2026-11-26): the business, its accounts and each
  * person's details, role, limit, services and accounts. As on the bank's form, users are listed in a table per role
  * and their services are ticked under the form's transaction codes (FT, TI, BU), which the letter defines above them
- * (designer, 2026-11-27). No mobile numbers: business users log in with email and password. The signatories sign it as their mandate requires and each
+ * (designer, 2026-11-27). Each user's mobile number sits beside their email (added 2026-11-30). The signatories sign it as their mandate requires and each
  * user signs beside their name, which also makes it the "board resolution or letter specifying users" the bank's
  * form (GCB/IBCAF/2014/038) asks for. Because the signature sits on exactly what was asked for, staff check the
  * answers against it instead of retyping it.
@@ -20,6 +20,7 @@ import {
   CORPORATE_ROLES,
   CORPORATE_SERVICES,
   DEFAULT_SERVICES_LABEL,
+  countryName,
   lastFour,
   roleActs,
   type BusinessDetails,
@@ -46,10 +47,12 @@ export function letterDataFrom(app: EnrolmentApplication): RequestLetterData {
     business: {
       kind: app.businessKind ?? "company",
       name: app.companyName,
-      nature: app.natureOfBusiness ?? "",
       email: app.companyEmail ?? "",
       phone: app.companyPhone ?? "",
-      location: app.companyAddress ?? "",
+      // A saved request keeps the address as one line, so it goes in as the address alone.
+      address: app.companyAddress ?? "",
+      city: "",
+      country: "",
     },
     applicant: app.applicant,
     accounts: app.accounts,
@@ -67,6 +70,11 @@ export function requestLetterHtml(
 ): string {
   const today = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const sole = business.kind === "sole";
+  // The address as one line: street, city, country (country left out when the request doesn't have one).
+  const where = [business.address, business.city, business.country ? countryName(business.country) : ""]
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(", ");
 
   const accountRows = accounts
     .map((a, i) => `<tr><td class="num">${i + 1}</td><td class="num">${esc(a.number)}</td></tr>`)
@@ -85,8 +93,8 @@ export function requestLetterHtml(
     if (people.length === 0) return "";
     const acts = roleActs(role);
     const head = acts
-      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Date of birth</th><th>Signature</th>`
-      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Date of birth</th><th>Signature</th>`;
+      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Signature</th>`
+      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Signature</th>`;
     const rows = people
       .map((u, i) => {
         const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
@@ -94,7 +102,7 @@ export function requestLetterHtml(
           (s) => `<td class="code">${u.services.includes(s.id) ? `<span aria-label="Yes">&#10003;</span>` : ""}</td>`,
         ).join("");
         const who = `<td class="num n">${i + 1}</td><td>${esc(u.name)}</td>`;
-        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td><td class="specimen"></td>`;
+        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(u.mobile ?? "")}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td><td class="specimen"></td>`;
         return acts
           ? `<tr>${who}${ticks}<td class="num">${esc(formatMoney(u.limit, "GHS", true))}</td><td class="num">${theirs.length === accounts.length ? "All" : esc(theirs.map((a) => lastFour(a.number)).join(", "))}</td>${rest}</tr>`
           : `<tr>${who}${rest}</tr>`;
@@ -151,7 +159,7 @@ ${printButton ? `<button class="print" onclick="window.print()">Print</button>` 
 
 <p>Dear Sir or Madam,</p>
 <h1>Request for GCB Internet Banking (Corporate): ${esc(business.name)}</h1>
-<p>${esc(business.name)}${sole ? ", a sole proprietorship" : ""}${business.nature.trim() ? `, engaged in ${esc(business.nature.charAt(0).toLowerCase() + business.nature.slice(1))}` : ""}, of ${esc(business.location)}, hereby requests GCB Bank PLC to provide internet banking for the accounts and the authorised users listed below. Our official email address is ${esc(business.email)} and our office telephone number is <span class="num">${esc(business.phone)}</span>.</p>
+<p>${esc(business.name)}${sole ? ", a sole proprietorship" : ""}, of ${esc(where)}, hereby requests GCB Bank PLC to provide internet banking for the accounts and the authorised users listed below. Our official email address is ${esc(business.email)} and our office telephone number is <span class="num">${esc(business.phone)}</span>.</p>
 
 <h2>Accounts</h2>
 <table>
@@ -168,13 +176,13 @@ ${printButton ? `<button class="print" onclick="window.print()">Print</button>` 
 
 <h2>Authorised users</h2>
 ${roleTables}
-<p class="muted">Inputters and Authorisers may also view. Each authorised user signs beside their name.</p>
+<p class="muted">Initiators and Authorisers may also view. Each authorised user signs beside their name.</p>
 
 <p>We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms &amp; Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.</p>
 
 <p>Yours faithfully,</p>
 <div class="signs">${signBlock}${signBlock}</div>
-<div class="stamp">${sole ? "Business stamp" : "Company stamp"}</div>
+<div class="stamp">Company stamp</div>
 
 <p class="muted" style="margin-top:8mm">Prepared online by ${esc(applicant.name)}${applicant.designation ? `, ${esc(applicant.designation)}` : ""}. Please upload the signed letter, quoting reference <span class="num">${esc(reference)}</span>, using the link sent to ${esc(applicant.email)}.</p>
 </body>

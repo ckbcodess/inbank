@@ -4,7 +4,7 @@
  * Business Account Details — one account of the company, laid out like the personal account page (the account
  * card with round actions, options beside it). The question it answers is "what can we spend from this account,
  * and who can authorise it?": the available balance on the card, then the mandate and the people on it, the bank
- * contact, and what moved lately. Pay (for inputters), Statement and Share are the actions.
+ * contact, and what moved lately. Pay (for initiators), Statement and Share are the actions.
  */
 
 import { use, useMemo, useState } from "react";

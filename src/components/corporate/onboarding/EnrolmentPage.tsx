@@ -39,10 +39,12 @@ import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { CountryCombobox } from "@/components/ui/country-combobox";
 import {
   accountNumberProblem,
   businessRecord,
   cleanAccountNumber,
+  COMPANY_COUNTRIES,
   CORPORATE_BANKING_TEAM,
   ENROLMENT_DEMO,
   ENROLMENT_PROGRESS_STEPS,
@@ -66,7 +68,7 @@ const DEMO_REFERENCE = "ENR-2026-0814";
 
 type Step = CorporateEnrolmentStep;
 
-const EMPTY_BUSINESS = { name: "", nature: "", email: "", phone: "", location: "" };
+const EMPTY_BUSINESS = { name: "", email: "", phone: "", address: "", city: "", country: "GH" };
 
 const noopSubscribe = () => () => {};
 /** How long the small loader holds before the form appears (designer, 2026-11-27). */
@@ -84,7 +86,6 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const scenarioParam = searchParams.get("scenario");
   const uploadParam = searchParams.get("upload");
   const [kind, setKind] = useState<BusinessKind>(routeKind);
-  const sole = kind === "sole";
 
   const [step, setStep] = useState<Step>(uploadParam ? "upload" : "details");
   const [busy, setBusy] = useState(false);
@@ -133,8 +134,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     requester.name !== "" && requester.email.includes("@") && isCompletePhone(requesterMobile, requesterCountry);
   const businessReady =
     business.name.trim() !== "" &&
-    business.nature.trim() !== "" &&
-    business.location.trim() !== "" &&
+    business.address.trim() !== "" &&
+    business.city.trim() !== "" &&
     business.email.includes("@") &&
     isCompletePhone(business.phone, businessPhoneCountry);
 
@@ -235,7 +236,6 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         },
         users: ENROLMENT_DEMO.users,
         businessKind: k,
-        natureOfBusiness: ENROLMENT_DEMO.business.nature,
       });
       setSavedRequest(saved);
     }
@@ -278,7 +278,6 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         applicant: requester,
         users: list,
         businessKind: kind,
-        natureOfBusiness: business.nature.trim(),
       }),
     );
     setStep("letter");
@@ -403,11 +402,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       description: "Anyone at the business may submit this request. Updates will be sent to you.",
     },
     business: {
-      title: sole ? "Business Details" : "Company Details",
-      nav: sole ? "Business details" : "Company details",
-      description: sole
-        ? "Please provide the business's registered details."
-        : "Please provide the company's registered details.",
+      title: "Company Details",
+      nav: "Company details",
+      description: "Please provide the company's registered details.",
     },
     accounts: {
       title: "Accounts",
@@ -417,7 +414,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     people: {
       title: "Authorised Users",
       nav: "Authorised users",
-      description: "Please add each person who will use internet banking. Inputters and authorisers may also view.",
+      description: "Please add each person who will use internet banking. Initiators and authorisers may also view.",
     },
     letter: {
       title: "Letter of Request",
@@ -505,24 +502,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           autoFocus
         />
       </Field>
-      <Field label="Nature of Business" htmlFor="businessNature">
-        <Input
-          id="businessNature"
-          placeholder="For example, textile manufacturing"
-          value={business.nature}
-          onChange={(e) => setBusiness({ ...business, nature: e.target.value })}
-        />
-      </Field>
-      <Field label="Business Address" htmlFor="businessLocation">
-        <Input
-          id="businessLocation"
-          autoComplete="street-address"
-          placeholder="Building, street, area and city"
-          value={business.location}
-          onChange={(e) => setBusiness({ ...business, location: e.target.value })}
-        />
-      </Field>
-      <Field label="Official Email Address" htmlFor="businessEmail">
+      <Field label="Email Address" htmlFor="businessEmail">
         <Input
           id="businessEmail"
           type="email"
@@ -531,7 +511,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           onChange={(e) => setBusiness({ ...business, email: e.target.value })}
         />
       </Field>
-      <Field label="Office Telephone Number" htmlFor="businessPhone" error={businessPhoneError}>
+      <Field label="Phone Number" htmlFor="businessPhone" error={businessPhoneError}>
         <PhoneInput
           id="businessPhone"
           value={business.phone}
@@ -541,6 +521,33 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             setBusinessPhoneCountry(code);
             setBusiness({ ...business, phone: "" });
           }}
+        />
+      </Field>
+      <Field label="Address" htmlFor="businessAddress">
+        <Input
+          id="businessAddress"
+          autoComplete="street-address"
+          placeholder="Building, street and area"
+          value={business.address}
+          onChange={(e) => setBusiness({ ...business, address: e.target.value })}
+        />
+      </Field>
+      <Field label="City" htmlFor="businessCity">
+        <Input
+          id="businessCity"
+          autoComplete="address-level2"
+          placeholder="For example, Accra"
+          value={business.city}
+          onChange={(e) => setBusiness({ ...business, city: e.target.value })}
+        />
+      </Field>
+      {/* Ghana until they type or choose another country. */}
+      <Field label="Country" htmlFor="businessCountry">
+        <CountryCombobox
+          id="businessCountry"
+          value={business.country}
+          onChange={(code) => setBusiness({ ...business, country: code })}
+          options={COMPANY_COUNTRIES}
         />
       </Field>
     </form>
@@ -585,7 +592,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                 autoComplete="off"
                 className="tabular"
                 maxLength={GCB_ACCOUNT_DIGITS}
-                placeholder="13 digits, as on your cheque book or statement"
+                placeholder="Enter a GCB account number"
                 value={value}
                 aria-invalid={Boolean(accountErrors[i])}
                 autoFocus={i === accountInputs.length - 1}

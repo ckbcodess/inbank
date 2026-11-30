@@ -6,7 +6,7 @@
  *   review     a Reviewer checks it and passes it on, or sends it back
  *   authorise  an Authoriser releases it with a one-time code, or sends it back
  *
- * Either can leave a comment; sending back needs one, because the inputter has to know what to change. The path
+ * Either can leave a comment; sending back needs one, because the initiator has to know what to change. The path
  * so far (who submitted it, who reviewed it, what they said) sits above the decision. A step above the person's
  * limit, or beyond what the company may still release today, can't be taken, and the screen says why.
  * Trade requests have their own screen (/approvals/trade/[id]).
@@ -54,7 +54,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const accountLabel = account ? `${account.name} (•••• ${account.number.replace(/\s/g, "").slice(-4)})` : "";
   const record = businessTransactions().find((t) => t.reference === item.reference);
   const limit = companyUserFor(actor)?.limit;
-  const inputter = item.submittedBy.split(" ")[0];
+  const initiator = item.submittedBy.split(" ")[0];
 
   function done(message: string) {
     toast.success(message);
@@ -70,7 +70,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   function handleSendBack() {
     if (!actor || !item) return;
     if (!comment.trim()) {
-      setCommentError(`Say what ${inputter} should change.`);
+      setCommentError(`Say what ${initiator} should change.`);
       return;
     }
     sendBack(item.id, actor.name, comment);
@@ -139,7 +139,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
             <Textarea
               id="approval-comment"
               rows={3}
-              placeholder={`Needed if you send it back. ${inputter} and later approvers see it.`}
+              placeholder={`Needed if you send it back. ${initiator} and later approvers see it.`}
               value={comment}
               aria-invalid={Boolean(commentError)}
               onChange={(e) => {
@@ -155,7 +155,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
                 {authorising ? "Authorise Payment" : "Pass to Authoriser"}
               </Button>
               <Button variant="outline" onClick={handleSendBack}>
-                Send Back to {inputter}
+                Send Back to {initiator}
               </Button>
             </div>
             {blockedReason && <p className="text-caption text-muted-foreground">{blockedReason}</p>}

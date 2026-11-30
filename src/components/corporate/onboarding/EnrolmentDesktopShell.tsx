@@ -11,10 +11,12 @@
  * button, isn't shown on the first step (designer, 2026-11-26; Back made to match Previous, 2026-11-29).
  */
 
-import type { ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { Check, ChevronLeft } from "@/components/ui/icons";
 import AuthHeader from "@/components/auth/AuthHeader";
 import { Button } from "@/components/ui/button";
+import { DURATION, EASE, SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export interface ShellStep {
@@ -23,6 +25,28 @@ export interface ShellStep {
   /** The step's title: "Accounts". */
   title: string;
 }
+
+/** Places an element in the entrance stagger (`enter-rise` in globals.css): 0 rises first, then 1, and so on. */
+const enterAt = (i: number) => ({ "--enter-index": i }) as CSSProperties;
+
+type Direction = 1 | -1;
+/** How far a step travels sideways as it swaps in. */
+const SWIPE_PX = 28;
+
+/** The step swipe, the same as the welcome steps: a step arrives from the side it was reached from and leaves the other way. */
+const stepSwipe: Variants = {
+  enter: (dir: Direction) => ({ x: dir * SWIPE_PX, opacity: 0 }),
+  center: {
+    x: 0,
+    opacity: 1,
+    transition: { x: SPRING.snappy, opacity: { duration: DURATION.entrance, ease: EASE.settle } },
+  },
+  exit: (dir: Direction) => ({
+    x: -dir * SWIPE_PX,
+    opacity: 0,
+    transition: { x: { duration: DURATION.hover, ease: "easeIn" as const }, opacity: { duration: DURATION.hover } },
+  }),
+};
 
 export default function EnrolmentDesktopShell({
   steps,
@@ -51,11 +75,15 @@ export default function EnrolmentDesktopShell({
   children: ReactNode;
 }) {
   const step = steps[current];
+  // Forward or back, from the step before: set while rendering, so the swap uses the new direction on its first frame.
+  const [swipe, setSwipe] = useState<{ at: number; dir: Direction }>({ at: current, dir: 1 });
+  if (swipe.at !== current) setSwipe({ at: current, dir: current > swipe.at ? 1 : -1 });
   const done = (i: number) => i < reached && i !== current;
   const canGo = (i: number) => i <= reached && i !== current;
 
   return (
-    <div data-auth-shell className="shell-backdrop min-h-dvh text-foreground">
+    // Clipped: the footer rises 10px on entry, and that must not make the page briefly scroll (which shifts the layout).
+    <div data-auth-shell className="shell-backdrop min-h-dvh overflow-hidden text-foreground">
       <AuthHeader />
       <div className="flex h-dvh pt-14">
         <nav
@@ -64,7 +92,7 @@ export default function EnrolmentDesktopShell({
         >
           <ol className="flex flex-col">
             {steps.map((s, i) => (
-              <li key={s.nav} className="flex gap-3">
+              <li key={s.nav} className="enter-rise flex gap-3" style={enterAt(i)}>
                 <span className="flex flex-col items-center">
                   <span
                     className={cn(
@@ -118,23 +146,43 @@ export default function EnrolmentDesktopShell({
         <main className="shell-card flex min-w-0 flex-1 flex-col">
           <div className="custom-scrollbar scroll-fade min-h-0 flex-1 overflow-y-auto px-12 py-12">
             <div className="mx-auto flex max-w-[600px] flex-col gap-8">
-              <button
-                type="button"
-                onClick={onBack}
-                aria-label="Back"
-                className="-mb-2 inline-flex cursor-pointer items-center gap-2 self-start text-body font-medium text-muted-foreground transition-colors duration-hover hover:text-foreground"
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-                Back
-              </button>
-              <div className="flex flex-col gap-2">
-                <h1 className="text-h2 text-foreground">{step.title}</h1>
-                <p className="text-body text-muted-foreground">{description}</p>
+              {/* Wrapped, because the button has its own transition utilities (enter-rise sets the transition). */}
+              <div className="enter-rise -mb-2 flex self-start" style={enterAt(0)}>
+                <button
+                  type="button"
+                  onClick={onBack}
+                  aria-label="Back"
+                  className="inline-flex cursor-pointer items-center gap-2 text-body font-medium text-muted-foreground transition-colors duration-hover hover:text-foreground"
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  Back
+                </button>
               </div>
-              {children}
+              {/* The step's title, description and content rise in on entry, then swipe together between steps. The title is
+                  inside the swipe, so it moves with the content. `mode="wait"` mounts one step at a time, so the footer
+                  button (which submits by form id) never meets two forms. */}
+              <div className="enter-rise" style={enterAt(1)}>
+                <AnimatePresence mode="wait" custom={swipe.dir} initial={false}>
+                  <motion.div
+                    key={current}
+                    custom={swipe.dir}
+                    variants={stepSwipe}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    className="flex flex-col gap-8"
+                  >
+                    <div className="flex flex-col gap-2">
+                      <h1 className="text-h2 text-foreground">{step.title}</h1>
+                      <p className="text-body text-muted-foreground">{description}</p>
+                    </div>
+                    {children}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
             </div>
           </div>
-          <div className="shrink-0 border-t border-border px-12 py-5">
+          <div className="enter-rise shrink-0 border-t border-border px-12 py-5" style={enterAt(3)}>
             <div className="mx-auto flex max-w-[600px] items-center justify-between gap-4">
               {onPrevious ? (
                 // Outline, the same height as the step's button beside it (designer, 2026-11-26).

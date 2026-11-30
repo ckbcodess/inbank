@@ -10,7 +10,7 @@
  * stopping is never harder than starting. Reviewers and authorisers must be on the mandate (BRL-03), and the mandate
  * itself only changes at the bank.
  *
- * One table per company so every screen reads the same facts: the payment form checks the inputter's limit, the
+ * One table per company so every screen reads the same facts: the payment form checks the initiator's limit, the
  * queue shows each person only what they may act on, and the account lists show only the accounts a person may see.
  */
 
@@ -20,11 +20,11 @@ import { roundMoney, sumMoney } from "../money";
 import type { Actor } from "../roles";
 import type { ApprovalStepKind } from "./roles";
 
-export type CompanyRole = "Inputter" | "Reviewer" | "Authoriser" | "Viewer" | "Administrator";
+export type CompanyRole = "Initiator" | "Reviewer" | "Authoriser" | "Viewer" | "Administrator";
 
 /** Payment roles carry a limit; Viewers and Administrators don't take part in payments. */
 export function roleHasLimit(role: CompanyRole): boolean {
-  return role === "Inputter" || role === "Reviewer" || role === "Authoriser";
+  return role === "Initiator" || role === "Reviewer" || role === "Authoriser";
 }
 
 /** Reviewers and authorisers must be named on the mandate (BRL-03). */
@@ -43,7 +43,7 @@ export interface CompanyUser {
   /** Named on the account mandate. Reviewers and authorisers must be (BRL-03). */
   onMandate: boolean;
   /**
-   * The most this person may act on in one payment, in GHS: initiate (Inputter), pass on (Reviewer) or release
+   * The most this person may act on in one payment, in GHS: initiate (Initiator), pass on (Reviewer) or release
    * (Authoriser). An Administrator holds no payment limit.
    */
   limit: number;
@@ -54,7 +54,7 @@ export interface CompanyUser {
 
 /** What the limit means for each role, in the words the screens use. */
 export const LIMIT_MEANING: Record<CompanyRole, string> = {
-  Inputter: "Most they can prepare in one payment",
+  Initiator: "Most they can prepare in one payment",
   Reviewer: "Most they can pass on in one payment",
   Authoriser: "Most they can release in one payment",
   Viewer: "No payment limit: viewers only see balances and history",
@@ -62,7 +62,7 @@ export const LIMIT_MEANING: Record<CompanyRole, string> = {
 };
 
 export const ROLE_LINE: Record<CompanyRole, string> = {
-  Inputter: "Prepares payments. Someone else reviews and authorises them.",
+  Initiator: "Prepares payments. Someone else reviews and authorises them.",
   Reviewer: "Checks payments and passes them on, or sends them back with a comment.",
   Authoriser: "Gives the final approval that sends a payment.",
   Viewer: "Sees balances, statements and history.",
@@ -77,7 +77,7 @@ export const COMPANY_USERS: CompanyUser[] = [
     name: "Ransford Gyasi",
     email: "ransford.gyasi@adinkratextiles.com",
     designation: "Executive Director",
-    role: "Inputter",
+    role: "Initiator",
     onMandate: true,
     limit: 1_000_000,
     accountIds: ["acc-001", "acc-002"],
@@ -124,7 +124,7 @@ export const COMPANY_USERS: CompanyUser[] = [
     name: "Adjoa Frimpong",
     email: "adjoa.frimpong@adinkratextiles.com",
     designation: "Accounts Officer",
-    role: "Inputter",
+    role: "Initiator",
     onMandate: false,
     limit: 50_000,
     accountIds: ["acc-002"],
@@ -283,7 +283,7 @@ export const USER_CHANGES: UserChange[] = [
       email: "kojo.asamoah@adinkratextiles.com",
       mobile: "0244300418",
       designation: "Accounts Officer",
-      role: "Inputter",
+      role: "Initiator",
       onMandate: false,
       limit: 100_000,
       accountIds: ["acc-002"],

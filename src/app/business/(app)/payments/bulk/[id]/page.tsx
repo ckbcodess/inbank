@@ -44,7 +44,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
     batch.status === "awaiting-approval"
       ? "Waiting for approval. Nothing has left the account."
       : batch.status === "returned"
-        ? "Sent back to the inputter. Nothing left the account."
+        ? "Sent back to the initiator. Nothing left the account."
         : [`${paid} paid`, processing ? `${processing} processing` : "", failed.length ? `${failed.length} failed` : ""].filter(Boolean).join(" · ");
 
   return (

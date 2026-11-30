@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Pay in Bulk (BRD v2 §13 portal bulk payment, BRL-21, SEC-19). An inputter builds a batch from one account: they
+ * Pay in Bulk (BRD v2 §13 portal bulk payment, BRL-21, SEC-19). An initiator builds a batch from one account: they
  * upload a CSV in the template's columns, or add payments on screen, or both. Every line is checked as it arrives;
  * a line that needs attention says why, right under it, and is fixed or removed in place, never by uploading the
  * whole file again. The lines that need attention can be downloaded as an error report. A file already submitted is
  * caught before it's used. When every line is right, the review states what leaves the account (amounts, fees, how
- * many by payment type) and who sees it next; the inputter confirms with a code and the batch goes down the same
+ * many by payment type) and who sees it next; the initiator confirms with a code and the batch goes down the same
  * approval path as a single payment. Model: `lib/corporate/bulk.ts`.
  */
 
@@ -97,7 +97,7 @@ export default function BulkPaymentPage() {
     return (
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6">
         <PageHeader title="Pay in Bulk" backTo={{ href: "/business/overview", label: "Home" }} />
-        <p className="text-body text-muted-foreground">Payments are prepared by inputters. You review or authorise them in Approvals.</p>
+        <p className="text-body text-muted-foreground">Payments are prepared by initiators. You review or authorise them in Approvals.</p>
       </div>
     );
   }

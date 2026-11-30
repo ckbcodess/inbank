@@ -5,10 +5,10 @@
  *   (lib/corporate-enrolment.ts)
  */
 
-export type BusinessUserRole = "Inputter" | "Reviewer" | "Authoriser";
+export type BusinessUserRole = "Initiator" | "Reviewer" | "Authoriser";
 
 export const BUSINESS_ROLE_LINE: Record<BusinessUserRole, string> = {
-  Inputter: "You prepare payments. Someone else reviews and authorises them.",
+  Initiator: "You prepare payments. Someone else reviews and authorises them.",
   Reviewer: "You check payments, then pass them on or send them back.",
   Authoriser: "You give the final approval that sends a payment.",
 };
@@ -16,7 +16,7 @@ export const BUSINESS_ROLE_LINE: Record<BusinessUserRole, string> = {
 export const BUSINESS_INVITE_DEMO = {
   companyName: "Adinkra Textiles Ltd",
   inviteeName: "Ransford Gyasi",
-  role: "Inputter" as BusinessUserRole,
+  role: "Initiator" as BusinessUserRole,
   /** From the signed request letter, or the mandate for a signatory. */
   dateOfBirthOnRecord: "1988-03-21",
   mobile: "+233244300411",

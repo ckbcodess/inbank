@@ -5,11 +5,11 @@
  * with the reason, so one mistake doesn't send the whole file back. Nothing is added until the review is confirmed.
  *
  * The template is an Excel file so Role can be a dropdown (designer, 2026-11-27). It asks nothing about services:
- * inputters and authorisers get every service (FT, TI, BU), viewers none, so there is no choice to make and no way to
+ * initiators and authorisers get every service (FT, TI, BU), viewers none, so there is no choice to make and no way to
  * give a viewer a service. The review shows each person's codes, and anyone can be narrowed in the dialog after the
- * upload. Older files still read: a CSV's single services column, the brief FT / TI / BU Yes columns, and a mobile
- * column (ignored: business users log in with email and password). A viewer given services there is refused, not
- * quietly cleaned up.
+ * upload. Older files still read: a CSV's single services column, and the brief FT / TI / BU Yes columns. A viewer
+ * given services there is refused, not quietly cleaned up. The Mobile Number column is required (2026-11-30): a file
+ * without it is refused, and each row needs a Ghana mobile number.
  *
  * Every role on the request can come from the file. An Authoriser must be a signatory (BRL-03): the file says so by
  * the role, as the dialog does, and staff check it against the mandate.
@@ -26,23 +26,25 @@ import {
 } from "../corporate-enrolment";
 import { csvRows, splitCsvRow } from "../csv";
 import { parseDateOfBirth } from "../date-of-birth";
+import { displayInternationalPhone, isCompletePhone } from "../phone";
 import { downloadXlsx, excelSerialToText, readXlsxRows, type SheetRow } from "../xlsx";
 
-const ROLES: CorporateAppRole[] = ["Viewer", "Inputter", "Authoriser"];
+const ROLES: CorporateAppRole[] = ["Viewer", "Initiator", "Authoriser"];
 
-type Column = "name" | "email" | "dateOfBirth" | "role" | "limit" | "services" | "accounts";
+type Column = "name" | "email" | "mobile" | "dateOfBirth" | "role" | "limit" | "services" | "accounts";
 
 /** Each column's header in the template, and the other spellings a file may use (the earlier CSV template's too). */
 const COLUMNS: Record<Column, { header: string; also: string[] }> = {
   name: { header: "Full Name", also: ["name"] },
   email: { header: "Email Address", also: ["email"] },
+  mobile: { header: "Mobile Number", also: ["mobile", "phone", "phone number"] },
   dateOfBirth: { header: "Date of Birth", also: ["date_of_birth", "dob"] },
   role: { header: "Role", also: [] },
   limit: { header: "Limit for One Payment (GHS)", also: ["limit", "limit (GHS)"] },
   services: { header: "Services", also: [] },
   accounts: { header: "Accounts", also: ["account_last_4_digits"] },
 };
-/** Columns a file may leave out: an empty limit takes the bank's default; with no services given, an inputter or
+/** Columns a file may leave out: an empty limit takes the bank's default; with no services given, an initiator or
  *  authoriser gets every service. */
 const OPTIONAL: readonly Column[] = ["limit", "services"];
 
@@ -56,7 +58,7 @@ const serviceHeader = (s: (typeof CORPORATE_SERVICES)[number]) => `${s.code} · 
 const SERVICE_WORDS: Record<CorporateService, string[]> = {
   transfers: ["transfer", "transfers", "funds transfer", "ft"],
   bulk: ["bulk", "bulk uploads", "salary", "bu"],
-  trade: ["trade", "trade inquiries", "trade enquiries", "ti"],
+  trade: ["trade", "trade payments", "trade inquiries", "trade enquiries", "ti"],
 };
 
 const YES = /^(yes|y|true|1|x|✓|✔)$/i;
@@ -74,12 +76,14 @@ export function downloadPeopleTemplate(accounts: readonly EnrolledAccountSummary
       columns: [
         { header: COLUMNS.name.header, width: 26 },
         { header: COLUMNS.email.header, width: 32 },
+        // Text, so a number that starts with 0 keeps it.
+        { header: COLUMNS.mobile.header, width: 18, text: true },
         { header: COLUMNS.dateOfBirth.header, width: 16, text: true },
         {
           header: COLUMNS.role.header,
           width: 14,
           options: ROLES,
-          optionsError: "Please choose Viewer, Inputter or Authoriser.",
+          optionsError: "Please choose Viewer, Initiator or Authoriser.",
         },
         { header: COLUMNS.limit.header, width: 26 },
         // A suggestion list: "All" or one account, and several can still be typed ("7890; 7100").
@@ -96,13 +100,14 @@ export function downloadPeopleTemplate(accounts: readonly EnrolledAccountSummary
       rows: [
         [COLUMNS.name.header, "As it appears on their ID."],
         [COLUMNS.email.header, "Their own work email. They log in with it, so each user needs a different one."],
+        [COLUMNS.mobile.header, "A Ghana mobile number, for example 024 123 4567."],
         [COLUMNS.dateOfBirth.header, "With the month's name, for example 14 May 1990."],
         [COLUMNS.role.header, "Viewer: views balances, statements and history on every account listed."],
-        ["", "Inputter: prepares payments for an authoriser to approve."],
+        ["", "Initiator: prepares payments for an authoriser to approve."],
         ["", "Authoriser: approves payments prepared by others. Must be a signatory."],
         [
           "Services",
-          `Not needed. Inputters and authorisers get every service (${CORPORATE_SERVICES.map((s) => s.code).join(", ")}) and viewers none. To change one person's, select them after uploading.`,
+          `Not needed. Initiators and authorisers get every service (${CORPORATE_SERVICES.map((s) => s.code).join(", ")}) and viewers none. To change one person's, select them after uploading.`,
         ],
         [COLUMNS.limit.header, `The most they may prepare or approve in one payment. Empty means GHS ${DEFAULT_USER_LIMIT.toLocaleString("en-GB")}.`],
         [
@@ -183,6 +188,7 @@ export function parsePeopleRows(
 
     const name = cell("name");
     const email = cell("email");
+    const mobile = cell("mobile");
     // Excel may store a typed date as a date number when the column isn't text.
     const dateOfBirth = parseDateOfBirth(excelSerialToText(cell("dateOfBirth")));
     const role = ROLES.find((r) => r.toLowerCase() === cell("role").toLowerCase());
@@ -191,7 +197,7 @@ export function parsePeopleRows(
     const accountIds = wanted.some((w) => w.toLowerCase() === "all")
       ? accounts.map((a) => a.id)
       : accounts.filter((a) => wanted.some((w) => a.number.endsWith(w))).map((a) => a.id);
-    // Services only come from older files: the Yes columns, or one column of words. Given none, an inputter or
+    // Services only come from older files: the Yes columns, or one column of words. Given none, an initiator or
     // authoriser gets every service.
     const serviceWords = cell("services").toLowerCase().split(";").map((w) => w.trim()).filter(Boolean);
     const answered = serviceColumns.some((s) => (cells[s.at] ?? "").trim() !== "");
@@ -209,9 +215,10 @@ export function parsePeopleRows(
 
     if (!name) return fail("The name is missing.");
     if (!email.includes("@")) return fail(`Please check ${name}'s email address.`);
+    if (!isCompletePhone(mobile)) return fail(`Please check ${name}'s mobile number. Write it as 024 123 4567.`);
     if (seen.has(email.toLowerCase())) return fail(`${email} is already on the list.`);
     if (!dateOfBirth) return fail(`Please check ${name}'s date of birth. Write it as 14 May 1990.`);
-    if (!role) return fail(`${name}'s role must be Viewer, Inputter or Authoriser.`);
+    if (!role) return fail(`${name}'s role must be Viewer, Initiator or Authoriser.`);
     if (unknown.length > 0) return fail(`Account ${unknown[0]} is not one of the accounts on this request.`);
     if (roleActs(role) && accountIds.length === 0) return fail(`Please give an account for ${name}.`);
     if (!roleActs(role) && given) return fail(`${name} is a Viewer, so can only view. Remove their services, or change the role.`);
@@ -229,6 +236,7 @@ export function parsePeopleRows(
       id: `u-list-${Date.now()}-${row}`,
       name,
       email,
+      mobile: displayInternationalPhone(mobile),
       dateOfBirth,
       role,
       isFromMandate: role === "Authoriser",

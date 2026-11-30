@@ -953,6 +953,14 @@ html.i18n-pending body {
     box-shadow: 0 0 0 1000px var(--field) inset, 0 0 0 1px var(--field-border), 0 2px 2px -1px var(--field-drop) !important;
     transition: background-color 9999s ease-out 0s;
   }
+  /* An input inside a field's own box (the phone field, a search with an icon) has no edge of its own: the box draws it.
+     Autofill keeps the fill there and drops the input's ring, which would otherwise show as a second border inside the box. */
+  .field-surface input:-webkit-autofill,
+  .field-surface input:-webkit-autofill:hover,
+  .field-surface input:-webkit-autofill:focus,
+  .field-surface input:autofill {
+    box-shadow: 0 0 0 1000px var(--field) inset !important;
+  }
   html {
     font-size: 14px;
     @apply font-sans;
@@ -1097,6 +1105,22 @@ a,
   .stagger-items > :nth-child(6) { animation-delay: 420ms; }
   .stagger-items > :nth-child(7) { animation-delay: 480ms; }
   .stagger-items > :nth-child(n+8) { animation-delay: 540ms; }
+}
+
+/* Entry: a screen's elements rise in once it mounts, each a step after the one before (set the step with
+   `--enter-index`). CSS transitions only: the starting frame comes from @starting-style, so nothing waits on JavaScript.
+   The wide enrolment shell uses it (EnrolmentDesktopShell). It plays on entry only, because the shell's parts stay
+   mounted from step to step. The class sets the element's `transition`, so put it on a wrapper, never on an element
+   that already has transition utilities. Reduced motion is handled above. */
+.enter-rise {
+  transition: opacity var(--dur-reveal) var(--ease-settle), transform var(--dur-reveal) var(--ease-settle);
+  transition-delay: calc(var(--enter-index, 0) * 60ms);
+}
+@starting-style {
+  .enter-rise {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 /* App shell card surface: the page's content card, a top-to-bottom gradient between two tokens. Light mode is a flat

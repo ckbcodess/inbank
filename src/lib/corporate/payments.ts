@@ -1,10 +1,10 @@
 /**
- * Business payments: inputters submit for approval; a sole proprietor's payment goes straight out after the code.
- * When an inputter prepares a supplier payment, it is recorded as "awaiting approval" on the company's ledger and
+ * Business payments: initiators submit for approval; a sole proprietor's payment goes straight out after the code.
+ * When an initiator prepares a supplier payment, it is recorded as "awaiting approval" on the company's ledger and
  * starts down its approval path (review if the amount needs it, then authorise). Nothing leaves the account until
- * the last step. A reviewer or authoriser can send it back to the inputter with a comment instead; the ledger
+ * the last step. A reviewer or authoriser can send it back to the initiator with a comment instead; the ledger
  * entry then reads "sent back" and nothing was debited. Every step settles the same transaction, so the queue,
- * the receipt and the inputter's view tell one story.
+ * the receipt and the initiator's view tell one story.
  *
  * Mock data, in memory: a reload returns to the seeded queue and ledger, like the rest of the prototype's store.
  */
@@ -101,7 +101,7 @@ export function submitSupplierPayment(
     steps: approvalPath(request.amount).map((kind) => ({ kind })),
     current: 0,
     status: "open",
-    trail: [{ by: submittedBy, role: "Inputter", action: "submitted", at: submittedAt }],
+    trail: [{ by: submittedBy, role: "Initiator", action: "submitted", at: submittedAt }],
   };
   APPROVAL_QUEUE.unshift(approval);
 
@@ -146,7 +146,7 @@ export function approveStep(approvalId: string, by: string, comment?: string): A
   return item;
 }
 
-/** Send the request back to the inputter with a comment (BRL-10). Nothing was debited. */
+/** Send the request back to the initiator with a comment (BRL-10). Nothing was debited. */
 export function sendBack(approvalId: string, by: string, comment: string): ApprovalItem | undefined {
   const item = APPROVAL_QUEUE.find((a) => a.id === approvalId);
   const step = item ? currentStep(item) : undefined;

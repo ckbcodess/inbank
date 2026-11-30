@@ -2107,7 +2107,7 @@ export const AUDIT_EVENTS: AuditEvent[] = [
     id: "aud-002",
     timestamp: "2026-08-11T08:58:03Z",
     actor: "Ransford Gyasi",
-    role: "Inputter",
+    role: "Initiator",
     action: "Submitted payment for approval",
     target: "TXN-2026-0001",
     channel: "Internet Banking",
