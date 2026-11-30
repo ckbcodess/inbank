@@ -1,7 +1,7 @@
 /**
  * Shared Enrolment Store.
  *
- * Two journeys, one store (CONSTITUTION §1): the customer's online application (/business/signup/enrol) and the
+ * Two journeys, one store (CONSTITUTION §1): the customer's online application (/business/register/company) and the
  * staff queue (/admin/enrolments) both read and write here. The customer hears by email; there is no status page. An
  * application that arrives by email, post or at a branch is captured by staff into the same store.
  *
@@ -310,7 +310,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         id: "ret-1",
         at: "2026-10-16T14:45:00Z",
         by: "Kwame Asante (Relationship Manager)",
-        reason: "One signature doesn't match our records",
+        reason: "One signature does not match our records",
         details: "Kwabena Yeboah's signature on the letter doesn't match the specimen we hold. Ask them to sign again the way they signed for the bank, then upload the letter here. If their signature has changed, Kwame Asante can update your mandate first.",
         flaggedItems: [
           "Signature of Kwabena Yeboah (Managing Director, Signatory A)",

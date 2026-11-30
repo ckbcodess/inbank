@@ -67,7 +67,7 @@ export function TrueEmptyState({
  */
 export function FilteredEmptyState({
   onReset,
-  description = "No records match the filters you've applied.",
+  description = "No records match the filters you have applied.",
   action,
 }: {
   onReset: () => void;
@@ -94,7 +94,7 @@ export function FilteredEmptyState({
 /** 13.1 Error — fetch failed. Retry is required; never silently fall back to empty. */
 export function ListErrorState({
   onRetry,
-  description = "We couldn't load this list. Your data hasn't changed — try again.",
+  description = "We could not load this list. Your data has not changed — try again.",
 }: {
   onRetry: () => void;
   description?: string;

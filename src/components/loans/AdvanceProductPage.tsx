@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The advance's own page (`/loans/products/salary-advance`), two pages, never both, like an insurance plan (PATTERNS §24):
+ * The advance's own page (`/loans/salary-advance`), two pages, never both, like an insurance plan (PATTERNS §24):
  *
  *  - No advance yet: the pitch. A picture, three benefits, the most the customer can take set into a dashed divider, and one
  *    button that names the product (Apply for ...). A customer who isn't paid into GCB gets the way in instead of the
@@ -99,8 +99,8 @@ export function AdvanceProductPage() {
   const borrowed = sumMoney(repaid.map((a) => a.amount));
   const account = accounts[0];
   const gateText = account
-    ? `You can take up to 80% of your salary, national service allowance or pension once it’s paid into a GCB account. Ask your employer or pension office to pay into ${account.name} (${account.number}). Your first advance is available after the first credit arrives.`
-    : "You can take up to 80% of your salary, national service allowance or pension once it’s paid into a GCB account.";
+    ? `You can take up to 80% of your salary, national service allowance or pension once it is paid into a GCB account. Ask your employer or pension office to pay into ${account.name} (${account.number}). Your first advance is available after the first credit arrives.`
+    : "You can take up to 80% of your salary, national service allowance or pension once it is paid into a GCB account.";
 
   return (
     <div className={NARROW_COLUMN}>

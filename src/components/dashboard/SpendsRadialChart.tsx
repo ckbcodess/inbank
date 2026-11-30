@@ -248,7 +248,7 @@ export function SpendsRadialChart({
               </text>
             ) : (
               <>
-                {/* Above the figure: "You’ve spent" by default, the category's name while one is picked. */}
+                {/* Above the figure: "You have spent" by default, the category's name while one is picked. */}
                 <text
                   x={cx}
                   y={cy - 62}
@@ -256,7 +256,7 @@ export function SpendsRadialChart({
                   className="fill-muted-foreground font-sans"
                   style={{ fontSize: "16px" }}
                 >
-                  {hoveredCategory ? hoveredCategory.label : "You’ve spent"}
+                  {hoveredCategory ? hoveredCategory.label : "You have spent"}
                 </text>
                 <text
                   x={cx}

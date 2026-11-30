@@ -58,7 +58,7 @@ export default function StatementConfigurationPage({ params }: { params: Promise
       {pageState === "error" && (
         <ListErrorState
           onRetry={() => setPageState("populated")}
-          description="Couldn't generate statement configuration. Your account has not changed — try again."
+          description="Could not generate statement configuration. Your account has not changed — try again."
         />
       )}
 

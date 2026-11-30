@@ -32,7 +32,6 @@ export function BusinessFlowSections({
   step,
   outcome,
   expired,
-  type,
   scenario,
 }: {
   stepRow: StepRow;
@@ -71,31 +70,33 @@ export function BusinessFlowSections({
           {row(
             "Account holder or new to GCB",
             "The front door",
-            () => go("/business/signup"),
-            pathname === "/business/signup" && type !== "company" && step !== "type",
+            () => go("/business/register"),
+            pathname === "/business/register",
           )}
           {row(
             "Choose business type",
             "Sole proprietor or company",
-            () => go("/business/signup?step=type"),
-            pathname === "/business/signup" && step === "type",
+            () => go("/business/register/business-type"),
+            pathname === "/business/register/business-type",
           )}
           {ENROLMENT_STEPS.map((s, i) =>
             stepRow(
-              `/business/signup/enrol?scenario=${s.id}`,
+              `/business/register/company?scenario=${s.id}`,
               s.label,
               i + 1,
-              pathname === "/business/signup/enrol" && scenario === s.id,
+              pathname === "/business/register/company" && scenario === s.id,
             ),
           )}
-          {ENROLMENT_OTHER.map((s) =>
-            row(
+          {ENROLMENT_OTHER.map((s) => {
+            // Each scenario opens the route for its kind of business.
+            const path = s.kind === "sole" ? "/business/register/sole-proprietor" : "/business/register/company";
+            return row(
               s.label,
               "Same form, sole proprietor wording",
-              () => go(`/business/signup/enrol?scenario=${s.id}`),
-              pathname === "/business/signup/enrol" && scenario === s.id,
-            ),
-          )}
+              () => go(`${path}?scenario=${s.id}`),
+              pathname === path && scenario === s.id,
+            );
+          })}
           {row(
             "Bank review queue",
             "Signs in as a relationship manager",
@@ -112,23 +113,23 @@ export function BusinessFlowSections({
         <ol className="flex flex-col">
           {BUSINESS_USER_STEPS.map((s, i) =>
             stepRow(
-              `/business/activate?step=${s.id}`,
+              `/business/register/invitation?step=${s.id}`,
               s.label,
               i + 1,
-              pathname === "/business/activate" && step === s.id && !expired && !outcome,
+              pathname === "/business/register/invitation" && step === s.id && !expired && !outcome,
             ),
           )}
           {row(
             "Invitation expired",
             "The link has run out",
-            () => go("/business/activate?expired=1"),
-            pathname === "/business/activate" && expired === "1",
+            () => go("/business/register/invitation?expired=1"),
+            pathname === "/business/register/invitation" && expired === "1",
           )}
           {row(
             "Identity not confirmed",
             "Three mismatches / lockout",
-            () => go("/business/activate?outcome=locked"),
-            pathname === "/business/activate" && outcome === "locked",
+            () => go("/business/register/invitation?outcome=locked"),
+            pathname === "/business/register/invitation" && outcome === "locked",
           )}
         </ol>
       </section>

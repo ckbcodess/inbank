@@ -73,7 +73,7 @@ export function ScheduledPaymentSheet({
     setStandingStatus(si.id, next);
     toast.success(
       next === "Paused"
-        ? `Paused. ${orderPayee(si)} won't be paid on schedule until you resume.`
+        ? `Paused. ${orderPayee(si)} will not be paid on schedule until you resume.`
         : `Resumed. ${orderPayee(si)} is back on schedule.`,
     );
     force();
@@ -86,7 +86,7 @@ export function ScheduledPaymentSheet({
     setConfirmCancel(false);
     onOpenChange(false);
     onChanged();
-    toast.success(`Cancelled. ${title} won't be paid again. You can set it up again anytime.`);
+    toast.success(`Cancelled. ${title} will not be paid again. You can set it up again anytime.`);
   }
 
   const who: Array<[string, string]> = [

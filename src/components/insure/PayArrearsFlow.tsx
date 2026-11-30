@@ -76,7 +76,7 @@ export function PayArrearsFlow({ policyId }: { policyId: string }) {
   if (failed) {
     return (
       <OutcomeFailure
-        title="The payment didn’t go through"
+        title="The payment did not go through"
         message="Nothing was taken from your account. Your premiums are still outstanding, so try again."
         onRetry={() => setFailed(false)}
         onLeave={() => router.push(base)}

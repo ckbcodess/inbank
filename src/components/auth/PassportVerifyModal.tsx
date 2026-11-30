@@ -36,7 +36,7 @@ function Fact({ icon, title, children }: { icon: ReactNode; title: string; child
 }
 
 /**
- * Opened by "With Passport" at the start of `/activate`. It says who the passport path is for, what to have ready,
+ * Opened by "With Passport" at the start of `/register/account-holder`. It says who the passport path is for, what to have ready,
  * and that the identity partner opens in its own window. Continue opens that window.
  */
 export default function PassportVerifyModal({

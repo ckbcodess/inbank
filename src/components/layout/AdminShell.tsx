@@ -40,7 +40,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (!hydrated) return;
     if (!actor) router.replace("/login");
-    else if (!mfaVerified) router.replace("/mfa");
+    else if (!mfaVerified) router.replace("/login/verify-device");
     else if (actor.shell !== "admin") router.replace("/overview");
   }, [hydrated, actor, mfaVerified, router]);
 

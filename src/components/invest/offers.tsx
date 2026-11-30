@@ -53,7 +53,7 @@ export function securityOffers(market: "primary" | "secondary"): Offer[] {
     icon: s.kind,
     title: s.title,
     rate: s.rate,
-    href: `/invest/treasury/buy?id=${s.id}`,
+    href: `/invest/products/treasury/new?id=${s.id}`,
     label: s.title,
     security: s,
   }));

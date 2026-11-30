@@ -84,7 +84,7 @@ export default function BusinessStandingOrderDetailPage() {
     setStandingStatus(si.id, next);
     toast.success(
       next === "Paused"
-        ? `Paused. ${orderPayee(si)} won't be paid on schedule until you resume.`
+        ? `Paused. ${orderPayee(si)} will not be paid on schedule until you resume.`
         : `Resumed. ${orderPayee(si)} is back on schedule.`,
     );
     force();

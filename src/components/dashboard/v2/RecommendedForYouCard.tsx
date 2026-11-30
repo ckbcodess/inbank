@@ -51,7 +51,7 @@ const RECOMMENDATIONS: Recommendation[] = [
     headline: "You could save GHS 600 in a year",
     reason: "Set aside GHS 50 a month.",
     ctaLabel: "Set up a scheduled payment",
-    ctaHref: "/payments/standing/new",
+    ctaHref: "/payments/standing-orders/new",
   },
 ];
 
@@ -156,9 +156,9 @@ function useRecommendations(): Recommendation[] {
       ? {
           id: "salary-advance",
           headline: `You qualify for a ${formatMoney(limit, "GHS", true)} ${product.name}`,
-          reason: "It’s repaid from your next credit.",
+          reason: "It is repaid from your next credit.",
           ctaLabel: "Request advance",
-          ctaHref: "/loans/salary-advance",
+          ctaHref: "/loans/salary-advance/new",
         }
       : null;
   // Bills the customer already pays come first, then the bank's offers (credit last but one, as before).

@@ -119,7 +119,7 @@ export function CreateProfileFlow({ intent, onCreated }: { intent?: AccountInten
           title={csd.status === "pending" ? "Your request is already in" : "Your securities account is ready"}
           description={
             csd.status === "pending"
-              ? "We’re setting it up. It will be ready within 7 working days."
+              ? "We are setting it up. It will be ready within 7 working days."
               : "You can invest in anything on offer now."
           }
           action={
@@ -139,7 +139,7 @@ export function CreateProfileFlow({ intent, onCreated }: { intent?: AccountInten
         <TrueEmptyState
           icon={<ShieldCheck size={22} strokeWidth={1.8} />}
           title="You need a bank account first"
-          description="An securities account is linked to an active current or savings account in cedis, and you don’t have one yet."
+          description="An securities account is linked to an active current or savings account in cedis, and you do not have one yet."
         />
       </div>
     );

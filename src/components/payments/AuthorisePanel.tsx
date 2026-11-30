@@ -159,7 +159,7 @@ export function AuthorisePanel({
           />
         )}
 
-        <InlineError message={state === "error" && (isPin ? "That PIN is incorrect. Please try again." : "That code isn’t right or has expired. Request a new one below.")} />
+        <InlineError message={state === "error" && (isPin ? "That PIN is incorrect. Please try again." : "That code is not right or has expired. Request a new one below.")} />
 
         <AlertToast when={state === "resent"} kind="success" message={`A new 6-digit code has been sent to ${REGISTERED_PHONE}.`} />
 
@@ -349,7 +349,7 @@ export function AuthorisePanel({
             />
           </div>
 
-          <InlineError message={state === "error" && "That code isn’t right or has expired. Request a new one below."} />
+          <InlineError message={state === "error" && "That code is not right or has expired. Request a new one below."} />
 
           <AlertToast when={state === "resent"} kind="success" message={`A new 6-digit code has been sent to ${REGISTERED_PHONE}.`} />
 

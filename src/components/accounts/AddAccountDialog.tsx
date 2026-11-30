@@ -38,10 +38,10 @@ type Step = "confirm" | "selfie" | "no_match" | "branch" | "choose" | "move" | "
 const MAX_SELFIE_ATTEMPTS = 3;
 
 const TITLE: Record<Step, string> = {
-  confirm: "Verify It's You",
+  confirm: "Verify It is You",
   selfie: "Take a Selfie",
-  no_match: "We Couldn't Match Your Selfie",
-  branch: "Let's Finish This at a Branch",
+  no_match: "We Could Not Match Your Selfie",
+  branch: "Let Us Finish This at a Branch",
   choose: "Choose an Account",
   move: "Your Wallet Balance Moves",
   done: "Account Added",

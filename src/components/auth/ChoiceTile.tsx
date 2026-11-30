@@ -1,6 +1,6 @@
 /**
  * One option on a sign-up door ("GCB Account Holder", "Sole Proprietor"): an amber icon disc, a label, a line
- * and a chevron (an external-link mark when it leaves for another site). The whole tile is the button. Same look as the personal door at /get-started.
+ * and a chevron (an external-link mark when it leaves for another site). The whole tile is the button. Same look as the personal door at /register.
  */
 
 import { ChevronRight, ExternalLink, type Icon as IconType } from "@/components/ui/icons";

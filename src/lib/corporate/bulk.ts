@@ -319,7 +319,7 @@ export function releaseBatch(id: string): void {
   for (const line of batch.lines) {
     if (digits(line.account).endsWith("0000")) {
       line.status = "failed";
-      line.failure = "The receiving bank couldn't find this account. Nothing was debited for this line.";
+      line.failure = "The receiving bank could not find this account. Nothing was debited for this line.";
     } else line.status = line.rail === "gip" ? "paid" : "processing";
   }
 }

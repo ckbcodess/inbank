@@ -16,7 +16,7 @@
  * default account, referral code, transaction PIN, card/wallet linking — moves
  * into the app, behind a dismissible strip on the overview.
  *
- * Business users activate separately at /business/activate after being set up by the bank.
+ * Business users activate separately at /business/register/invitation after being set up by the bank.
 
 
 

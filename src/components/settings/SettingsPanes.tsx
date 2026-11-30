@@ -215,7 +215,7 @@ function ProfilePhotoRow({ name }: { name: string }) {
       setPhoto(actorId, await shrinkPhoto(file));
       toast.success("Profile photo updated");
     } catch {
-      toast.error("That file isn’t a photo we can use. Try a JPG or PNG.");
+      toast.error("That file is not a photo we can use. Try a JPG or PNG.");
     }
   }
 
@@ -370,7 +370,7 @@ function ChangeEmail({ data, update, onDone }: { data: SettingsData; update: (pa
           />
           {wrongCode ? (
             <p role="alert" className="-mt-2 text-caption text-destructive">
-              That code isn’t right. Try again.
+              That code is not right. Try again.
             </p>
           ) : null}
         </div>
@@ -389,9 +389,9 @@ function ChangeEmail({ data, update, onDone }: { data: SettingsData; update: (pa
         }}
       >
         <p className="text-body leading-relaxed text-muted-foreground">
-          We’ll send a code to <span className="text-foreground">{currentMasked}</span> to confirm it’s you.
+          We will send a code to <span className="text-foreground">{currentMasked}</span> to confirm it is you.
         </p>
-        <Field label="New Email" htmlFor="new-email" error={sameAsNow ? "That’s already your email." : undefined}>
+        <Field label="New Email" htmlFor="new-email" error={sameAsNow ? "That is already your email." : undefined}>
           <Input
             id="new-email"
             type="email"
@@ -603,7 +603,7 @@ function PasswordStep({ onDone }: { onDone: () => void }) {
             rules={PASSWORD_RULES.map((rule) => ({ id: rule.id, label: rule.label, state: rule.test(next) ? "met" : "pending" }))}
           />
         </div>
-        <Field label="Confirm New Password" htmlFor="confirm-password" error={mismatch ? "The passwords don’t match." : null}>
+        <Field label="Confirm New Password" htmlFor="confirm-password" error={mismatch ? "The passwords do not match." : null}>
           <Input
             id="confirm-password"
             type="password"
@@ -627,7 +627,7 @@ const BLANK_PIN = ["", "", "", ""];
 const PIN_STAGE_COPY: Record<PinStage, { title: string; description: string; action: string }> = {
   current: {
     title: "Enter Your Current PIN",
-    description: "Confirm it’s you before we change your PIN.",
+    description: "Confirm it is you before we change your PIN.",
     action: "Continue",
   },
   new: {
@@ -700,7 +700,7 @@ function PinStep({ onDone }: { onDone: () => void }) {
       return;
     }
     if (code !== next.join("")) {
-      setError("PINs don’t match. Try again.");
+      setError("PINs do not match. Try again.");
       setConfirm(BLANK_PIN);
       return;
     }
@@ -989,7 +989,7 @@ export function ReferralPane({ onBackToMenu }: PaneProps) {
       await navigator.clipboard.writeText(text);
       toast(done);
     } catch {
-      toast("Couldn’t copy. Select it and copy it instead.");
+      toast("Could not copy. Select it and copy it instead.");
     }
   };
 
@@ -1072,7 +1072,7 @@ export function ReferralPane({ onBackToMenu }: PaneProps) {
           </button>
         ) : (
           <p className="px-1 text-center text-body leading-relaxed text-muted-foreground">
-            No one has joined with your code yet. When they do, they’ll show here.
+            No one has joined with your code yet. When they do, they will show here.
           </p>
         )}
       </div>
@@ -1250,7 +1250,7 @@ function ChangeLimit({
           />
           {wrongCode ? (
             <p role="alert" className="-mt-2 text-caption text-destructive">
-              That code isn’t right. Try again.
+              That code is not right. Try again.
             </p>
           ) : null}
           <Button size="xl" className="w-full sm:w-fit sm:px-6" disabled={code.some((c) => !c)} onClick={() => checkCode(code.join(""))}>

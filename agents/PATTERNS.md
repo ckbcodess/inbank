@@ -278,7 +278,7 @@ Each pattern has the same fields: **When** · **Structure** · **Behavior** · *
 - **MoMo:** a number → "Approve on your phone" pending screen → *I've approved it* → saved. Resend
   works once.
 - **Card:** number, expiry and CVV, each formatted as typed (no cardholder name) → a 3-D Secure stand-in
-  at `/card-verification` → the result comes back through `useCardLinkReturn()`.
+  at `/register/verify-card` → the result comes back through `useCardLinkReturn()`.
 - After funding or linking, `SaveSourcePrompt` asks "Save this wallet?" with *Not now / Save*.
 - **Examples:** `LinkSourceAccountModal`, `src/lib/card-link.ts`, `QuickFundFlow`.
 

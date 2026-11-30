@@ -61,7 +61,7 @@ Ask these for every surface. If any answer is "no", say it out loud in the reply
   payments, and standing orders. There is no transaction PIN: every transaction gets a 6-digit code by SMS, or
   the customer reads it off their phone with the shortcode (Dial, the shortcode, to see your code). The gate is
   shared (`useAuthorisation`, `TransactionOtpModal`), so a new rail can't skip it. Sign-in keeps its own PIN
-  (`/mfa`); that is not a payment.
+  (`/login/verify-device`); that is not a payment.
 - **The payment is restated above the PIN or code boxes:** amount, payee, and the account it leaves
   from. A bare "enter your code" screen is what makes codes easy to phish.
 - **A payment code never auto-submits.** Sign-in may verify on the last digit because sign-in is
@@ -280,8 +280,8 @@ here. Never fall back to dense, boxed layouts.
 - **Three firewalled surfaces.** Personal banking (`(customer)`), business banking (`business`, served at
   `/business/*`) and the admin portal (`admin`) are separate products. Never cross-import between them: code
   under `(customer)` never imports `src/app/business`, `components/corporate` or `lib/corporate`, and the
-  reverse. `eslint.config.mjs` enforces it. Personal and business share only sign-in (`/login`, `/mfa`) and
-  the onboarding routes; admin shares only `/login` and `/mfa`. `shell` is fixed on the actor credential,
+  reverse. `eslint.config.mjs` enforces it. Personal and business share only sign-in (`/login`, `/login/verify-device`) and
+  the onboarding routes; admin shares only `/login` and `/login/verify-device`. `shell` is fixed on the actor credential,
   never a runtime toggle.
 - **What they share.** `components/ui`, the tokens, `motion`, `money`, i18n, the authorisation gate
   (`useAuthorisation`, `TransactionOtpModal`), the layout chrome and the plain libs. Anything specific to one

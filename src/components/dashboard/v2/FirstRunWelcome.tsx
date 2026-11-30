@@ -356,7 +356,7 @@ export function FirstRunWelcome({
         description: "Fund your GCB account",
         returnTo: `${pathname}${window.location.search}`,
       });
-      window.setTimeout(() => router.push("/card-verification"), 500);
+      window.setTimeout(() => router.push("/register/verify-card"), 500);
     }
   };
 

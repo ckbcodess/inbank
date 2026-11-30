@@ -52,7 +52,7 @@ export const PRODUCT_TOUR_STEPS: TourStep[] = [
     id: "profile",
     title: "Your Profile & Settings",
     body: () =>
-      "Manage your personal details, app appearance, security preferences and notifications. You can also log out securely when you're done.",
+      "Manage your personal details, app appearance, security preferences and notifications. You can also log out securely when you are done.",
     side: "bottom",
     sideNarrow: "bottom",
   },

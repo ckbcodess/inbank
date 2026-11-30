@@ -389,7 +389,7 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
               <div className={reveal}>
                 <YesNoQuestion text="Have you been diagnosed with any medical condition or illness?" value={condition} onChange={setCondition} />
                 {isYes(condition) && (
-                  <Question text="What’s the condition or illness?">
+                  <Question text="What is the condition or illness?">
                     <Input value={conditionDetail} onChange={(e) => setConditionDetail(e.target.value)} placeholder="For example, hypertension" aria-label="The condition or illness" />
                   </Question>
                 )}

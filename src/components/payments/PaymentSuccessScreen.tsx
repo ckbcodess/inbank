@@ -339,7 +339,7 @@ export function PaymentSuccessScreen({
     if (onSchedulePayment) {
       onSchedulePayment();
     } else {
-      router.push("/payments/standing/new");
+      router.push("/payments/standing-orders/new");
     }
   };
 

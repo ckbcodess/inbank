@@ -58,7 +58,7 @@ export function useSaveSource(source: PendingFundingSource, onDone: () => void) 
       maskedNumber: masked,
     });
     toast.success(isMomo ? "Wallet saved" : "Card saved", {
-      description: "It's now one of your sources of funds for future top-ups.",
+      description: "It is now one of your sources of funds for future top-ups.",
     });
     onDone();
   };

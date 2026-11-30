@@ -171,7 +171,7 @@ export default function TransactionOtpModal({
             />
           </div>
 
-          <InlineError message={auth.state === "error" && "That code isn’t right or has expired. Request a new one below."} className="mt-3" />
+          <InlineError message={auth.state === "error" && "That code is not right or has expired. Request a new one below."} className="mt-3" />
 
           <AlertToast when={auth.state === "resent"} kind="success" message={`A new 6-digit code has been sent to ${displayPhone}.`} />
 

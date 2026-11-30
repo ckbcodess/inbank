@@ -24,16 +24,16 @@ export const ISSUE_TOPICS = [
   "A Card",
   "Logging In",
   "My Account or Statement",
-  "The App Isn’t Working",
+  "The App Is Not Working",
   "Something Else",
 ] as const;
 export type IssueTopic = (typeof ISSUE_TOPICS)[number];
 
 export const PAYMENT_REASONS = [
-  "I Didn’t Make This",
+  "I Did not Make This",
   "The Amount Is Wrong",
   "I Was Charged Twice",
-  "It Hasn’t Arrived",
+  "It Has Not Arrived",
   "Something Else",
 ] as const;
 
@@ -68,7 +68,7 @@ export function issueTitle(i: Issue): string {
   return i.topic;
 }
 
-const RECEIVED_NOTE = "We have your report. You’ll get an SMS and an email when someone picks it up.";
+const RECEIVED_NOTE = "We have your report. You will get an SMS and an email when someone picks it up.";
 
 const SEED: Issue[] = [
   {
@@ -76,7 +76,7 @@ const SEED: Issue[] = [
     ref: "CASE-318204",
     actorId: "u-retail",
     topic: "A Payment or Transfer",
-    reason: "It Hasn’t Arrived",
+    reason: "It Has Not Arrived",
     transactionRef: "GIP2611080412",
     details: "Sent to my brother at Ecobank on Saturday and he still hasn’t received it.",
     createdAt: "2026-11-15T09:12:00Z",
@@ -86,7 +86,7 @@ const SEED: Issue[] = [
       {
         at: "2026-11-16T11:40:00Z",
         status: "in-review",
-        note: "We’ve asked Ecobank to confirm the credit. Most transfers are traced within 3 working days.",
+        note: "We have asked Ecobank to confirm the credit. Most transfers are traced within 3 working days.",
       },
     ],
   },
@@ -100,7 +100,7 @@ const SEED: Issue[] = [
     status: "resolved",
     updates: [
       { at: "2026-10-28T16:05:00Z", status: "received", note: RECEIVED_NOTE },
-      { at: "2026-10-29T10:20:00Z", status: "in-review", note: "We’re checking the decline with the card network." },
+      { at: "2026-10-29T10:20:00Z", status: "in-review", note: "We are checking the decline with the card network." },
       {
         at: "2026-10-30T14:02:00Z",
         status: "resolved",

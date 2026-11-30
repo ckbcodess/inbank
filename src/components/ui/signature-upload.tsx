@@ -184,7 +184,7 @@ export function SignatureUpload({
 
   function pick(f: File | undefined) {
     if (!f) return;
-    if (!FILE_TYPES.includes(f.type)) return setError("That file type isn’t supported. Choose a JPG, PNG or PDF.");
+    if (!FILE_TYPES.includes(f.type)) return setError("That file type is not supported. Choose a JPG, PNG or PDF.");
     if (f.size > MAX_FILE_BYTES) return setError("That file is over 5 MB. Choose a smaller one.");
     setError("");
     if (file?.url) URL.revokeObjectURL(file.url);

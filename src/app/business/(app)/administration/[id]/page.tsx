@@ -61,13 +61,13 @@ export default function CompanyUserPage({ params }: { params: Promise<{ id: stri
     if (draftProblem(editing)) return;
     const { applied } = proposeUserChange({ kind: "update", userId: user.id, after: editing, proposedBy: actor.name });
     setEditing(null);
-    toast.success(applied ? `Saved. It applies to ${first} now.` : "Sent for approval. It applies once it's approved.");
+    toast.success(applied ? `Saved. It applies to ${first} now.` : "Sent for approval. It applies once it is approved.");
   }
 
   function reactivate() {
     if (!actor || !user) return;
     proposeUserChange({ kind: "reactivate", userId: user.id, after: draftOf(user), proposedBy: actor.name });
-    toast.success(`Sent for approval. ${first} can log in again once it's approved.`);
+    toast.success(`Sent for approval. ${first} can log in again once it is approved.`);
   }
 
   return (
@@ -167,9 +167,9 @@ export default function CompanyUserPage({ params }: { params: Promise<{ id: stri
             </div>
             <p className="text-caption text-muted-foreground">
               {pending
-                ? "A change is already waiting for approval. Once it's decided you can make another."
+                ? "A change is already waiting for approval. Once it is decided you can make another."
                 : suspended
-                  ? `${first} can't log in. Reactivating gives access back, so it needs approval.`
+                  ? `${first} cannot log in. Reactivating gives access back, so it needs approval.`
                   : "Suspending stops them logging in straight away."}
             </p>
           </section>

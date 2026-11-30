@@ -138,7 +138,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
   /* What each type needs before the documents. */
   const eventInFuture = eventDate !== "" && eventDate > MOCK_TODAY;
   const beforeCover = eventDate !== "" && eventDate < `${policy.startMonth}-01`;
-  const dateError = eventInFuture ? "That date is in the future." : beforeCover ? "That’s before this policy started." : null;
+  const dateError = eventInFuture ? "That date is in the future." : beforeCover ? "That is before this policy started." : null;
   const withinWaiting =
     type === "death" && eventDate !== "" && !dateError && accidental === "no" && daysBetween(`${policy.startMonth}-01`, eventDate) < WAITING_PERIOD_DAYS;
   const loanAmount = asNumber(amount);
@@ -224,7 +224,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
   if (screen === "failed") {
     return (
       <OutcomeFailure
-        title="Your claim wasn’t sent"
+        title="Your claim was not sent"
         message="Nothing was submitted, and your answers are still here. Try again."
         onRetry={() => setScreen("review")}
         onLeave={() => router.push(base)}
@@ -302,7 +302,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
       <PageHeader title="File a Claim" backTo={{ href: base, label: plan?.name ?? "Policy" }} actions={<StepBar current={1} total={2} compact />} />
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-2 px-1">
-          <p className="text-body text-foreground">{type === "death" ? "We’re sorry for your loss. To make this claim, have these ready:" : "To make a claim, have these ready:"}</p>
+          <p className="text-body text-foreground">{type === "death" ? "We are sorry for your loss. To make this claim, have these ready:" : "To make a claim, have these ready:"}</p>
           <ul className="flex flex-col gap-2">
             {(type ? ["A valid ID", ...requiredDocs] : (plan?.claimChecklist ?? [])).map((item) => (
               <li key={item} className="flex items-start gap-2 text-body text-muted-foreground">
@@ -390,7 +390,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
             <Field label="Date Admitted" htmlFor="claim-admitted" error={dateError}>
               <Input id="claim-admitted" type="date" value={eventDate} max={MOCK_TODAY} onChange={(e) => setEventDate(e.target.value)} />
             </Field>
-            <Field label="Date Discharged" htmlFor="claim-discharged" error={endDate !== "" && eventDate !== "" && endDate < eventDate ? "That’s before the date admitted." : null}>
+            <Field label="Date Discharged" htmlFor="claim-discharged" error={endDate !== "" && eventDate !== "" && endDate < eventDate ? "That is before the date admitted." : null}>
               <Input id="claim-discharged" type="date" value={endDate} max={MOCK_TODAY} onChange={(e) => setEndDate(e.target.value)} />
             </Field>
           </div>
@@ -444,7 +444,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
                   : [
                       ["Estimated payout", money(surrender)],
                       ["Premiums paid", money(policy.payments.reduce((n, p) => n + p.amount, 0))],
-                      ["Your cover", "Ends when it’s paid"],
+                      ["Your cover", "Ends when it is paid"],
                     ]
               }
             />
@@ -491,7 +491,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
             <FromAccountSelector accounts={accounts} value={toId} onChange={setPickedTo} label="Pay Into" />
             <label className="flex cursor-pointer items-start gap-2 px-1 py-2 text-body leading-relaxed text-foreground">
               <Checkbox checked={truthful} onCheckedChange={(v) => setTruthful(Boolean(v))} aria-label="Confirm the information is true" className="mt-0.5" />
-              <span>I confirm that all the information I’ve given is true and accurate.</span>
+              <span>I confirm that all the information I have given is true and accurate.</span>
             </label>
           </div>
         )}
@@ -512,7 +512,7 @@ export function ClaimFlow({ policyId }: { policyId: string }) {
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="File a Claim" backTo={{ href: `/insure/policies/${policy.id}`, label: "Policy" }} />
         <TrueEmptyState
-          title="This policy hasn’t started yet"
+          title="This policy has not started yet"
           description="Claims open once your medical assessment is done and your cover is confirmed."
           action={
             <Button nativeButton={false} render={<Link href={`/insure/policies/${policy.id}`} />}>

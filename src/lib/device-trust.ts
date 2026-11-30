@@ -2,7 +2,7 @@
 
 /**
  * Device checks at sign-in. There is no "remember this device" any more: every log-in from a browser that isn't the
- * customer's usual one goes through the verification step (a selfie, then a one-time code, `/mfa`). Nothing here is
+ * customer's usual one goes through the verification step (a selfie, then a one-time code, `/login/verify-device`). Nothing here is
  * stored as trust, so there is no trusted browser to skip that step.
  *
  * Prototype only: a real bank decides "new device" from a device key held server-side.

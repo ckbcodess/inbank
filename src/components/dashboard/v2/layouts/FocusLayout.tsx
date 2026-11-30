@@ -53,7 +53,7 @@ function Forecast({ data, showAmounts }: { data: DashData; showAmounts: boolean 
   return (
     <p className="text-body text-muted-foreground tabular">
       Scheduled payments over the next 30 days come to {money(data.scheduledNext30)} — more than you have available.{" "}
-      <Link href="/payments/standing" className="text-foreground underline-offset-4 hover:underline">
+      <Link href="/payments/standing-orders" className="text-foreground underline-offset-4 hover:underline">
         Review them
       </Link>
     </p>
@@ -103,7 +103,7 @@ export function FocusLayout(props: DashViewProps) {
         <Notices status={status} onRefresh={onRefresh} />
 
         <Section>
-          <CardHeader title={t("dashboard.comingUp", "Coming up")} href="/payments/standing" cta={t("common.manage", "Manage")} />
+          <CardHeader title={t("dashboard.comingUp", "Coming up")} href="/payments/standing-orders" cta={t("common.manage", "Manage")} />
           {loading ? (
             <Skeleton loading>
               <UpcomingList items={UPCOMING_SAMPLE} showAmounts={showAmounts} />

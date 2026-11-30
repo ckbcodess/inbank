@@ -103,7 +103,7 @@ export function AccountExpensesView({
         <div className="rounded-2xl border border-border bg-card">
           <ListErrorState
             onRetry={onRetry}
-            description="We couldn't load spending for this account. Your money hasn't moved — try again."
+            description="We could not load spending for this account. Your money has not moved — try again."
           />
         </div>
       )}
@@ -120,7 +120,7 @@ export function AccountExpensesView({
             <div className="flex flex-col items-center gap-4">
               <Donut slices={data.slices} selected={selected}>
                 <span className="max-w-[160px] truncate text-body text-muted-foreground">
-                  {activeSlice ? activeSlice.category : "You’ve spent"}
+                  {activeSlice ? activeSlice.category : "You have spent"}
                 </span>
                 <RevealingAmount
                   amount={activeSlice ? activeSlice.amount : data.total}

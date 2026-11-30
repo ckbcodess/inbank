@@ -109,7 +109,7 @@ export default function ReferralStep({
 
             <AlertToast
               when={notFound}
-              message="We don't recognise that code. Check it, or skip."
+              message="We do not recognise that code. Check it, or skip."
             />
           </div>
         )}

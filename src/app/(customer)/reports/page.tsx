@@ -215,7 +215,7 @@ export default function ReportsPage() {
       {effective === "error" && (
         <ListErrorState
           onRetry={() => setState("populated")}
-          description="We couldn't generate this report. No data has changed — try again."
+          description="We could not generate this report. No data has changed — try again."
         />
       )}
 

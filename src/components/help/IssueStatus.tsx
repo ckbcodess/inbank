@@ -18,7 +18,7 @@ export function IssueStatusBadge({ status }: { status: IssueStatus }) {
 /** What each stage says before the case reaches it. */
 const UPCOMING: Partial<Record<IssueStatus, string>> = {
   "in-review": "Someone at the bank looks into it.",
-  resolved: "We’ll tell you by SMS and email when it’s sorted.",
+  resolved: "We will tell you by SMS and email when it is sorted.",
 };
 
 /**

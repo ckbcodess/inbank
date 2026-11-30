@@ -1,6 +1,6 @@
 /**
- * The shared step list for both onboarding flows (`/activate` for GCB account
- * holders, `/signup` for new-to-GCB). Either page opens on a step via
+ * The shared step list for both onboarding flows (`/register/account-holder` for GCB account
+ * holders, `/register/new-customer` for new-to-GCB). Either page opens on a step via
  * `?step=<id>` — the Demo hub uses it to jump anywhere in a flow. Neither flow
  * asks for a referral code or a first deposit: both are offered once, inside the
  * app, right after onboarding (referral, then funding for new-to-GCB customers).

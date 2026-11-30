@@ -80,7 +80,7 @@ export default function BulkPaymentPage() {
   const blocked = !from
     ? "Choose the account to pay from."
     : !batchName.trim()
-      ? "Name the batch, so approvers know what it's for."
+      ? "Name the batch, so approvers know what it is for."
       : lines.length === 0
         ? "Add at least one payment."
         : needAttention > 0
@@ -140,7 +140,7 @@ export default function BulkPaymentPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">Submitted for approval</h1>
           <p className="text-body leading-relaxed text-muted-foreground">
-            {`${submitted.lines.length} payments in ${submitted.name} go to ${describePath(approvalPath(sum.amount))}. Nothing leaves ${from?.name ?? "the account"} until it's authorised.`}
+            {`${submitted.lines.length} payments in ${submitted.name} go to ${describePath(approvalPath(sum.amount))}. Nothing leaves ${from?.name ?? "the account"} until it is authorised.`}
           </p>
           <p className="tabular text-caption text-muted-foreground">{`Batch ${submitted.id}`}</p>
         </div>
@@ -177,7 +177,7 @@ export default function BulkPaymentPage() {
           totalLabel="Total Once Approved"
         />
         <p className="text-body leading-relaxed text-muted-foreground">
-          {`This goes to ${describePath(approvalPath(sum.amount))}. Either can send it back to you with a comment. Nothing is debited until it's authorised; then each payment goes out on its own and shows its own status.`}
+          {`This goes to ${describePath(approvalPath(sum.amount))}. Either can send it back to you with a comment. Nothing is debited until it is authorised; then each payment goes out on its own and shows its own status.`}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => setOtpOpen(true)}>Submit for Approval</Button>

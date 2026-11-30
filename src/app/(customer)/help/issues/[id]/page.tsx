@@ -45,7 +45,7 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
         <PageHeader title="Reported Issue" backTo={{ href: "/help/issues", label: "Reported Issues" }} />
         <TrueEmptyState
           icon={<MessageSquareWarning size={22} />}
-          title="We can’t find this case"
+          title="We cannot find this case"
           description="It may belong to another login. Your reported issues are all in one list."
         />
       </div>

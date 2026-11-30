@@ -7,6 +7,8 @@
  * ("0241234567") because network detection and name resolution key off it.
  */
 
+import { dialCodeFor } from "./dial-codes";
+
 export const GH_MOBILE_DIGITS = 9;
 
 /** The nine national digits (or fewer while typing), never more. */
@@ -46,4 +48,24 @@ export function displayGhanaMobile(raw: string): string {
 
 export function isCompleteGhanaMobile(raw: string): boolean {
   return toNationalDigits(raw).length === GH_MOBILE_DIGITS;
+}
+
+/* ── Any country (phone fields with the country picker) ─────────────────────── */
+
+/** Digits a number abroad may have, without its country code (ITU E.164 allows 15 in all). */
+const MIN_INTERNATIONAL_DIGITS = 6;
+const MAX_INTERNATIONAL_DIGITS = 15;
+
+/** Complete for its country: Ghana's nine national digits, or 6 to 15 digits anywhere else. */
+export function isCompletePhone(raw: string, country = "GH"): boolean {
+  if (country === "GH") return isCompleteGhanaMobile(raw);
+  const digits = raw.replace(/\D/g, "").length;
+  return digits >= MIN_INTERNATIONAL_DIGITS && digits <= MAX_INTERNATIONAL_DIGITS;
+}
+
+/** How a number from a country-picker field is recorded and printed: "+233 24 123 4567", "+44 7700900123". */
+export function displayInternationalPhone(raw: string, country = "GH"): string {
+  if (country === "GH") return displayGhanaMobile(raw);
+  const digits = raw.replace(/\D/g, "");
+  return digits ? `+${dialCodeFor(country)} ${digits}` : "";
 }

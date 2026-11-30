@@ -217,7 +217,7 @@ export default function TopHeader({
               {/* There is no release-notes screen yet, so this goes nowhere until one exists. */}
               <DropdownMenuItem className={HELP_ITEM}>
                 <Sparkles size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.whatsNew", "What's new?")}</span>
+                <span>{t("header.whatsNew", "What is new?")}</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={playTour} className={HELP_ITEM}>
                 <Play size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />

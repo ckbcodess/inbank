@@ -619,7 +619,7 @@ const BANNER_ITEMS: Record<string, AlertItem[]> = {
     bannerItem("b", "Savings", { tone: "wait", headline: "Account dormant", action: { label: "View account", onClick: bannerToast("View account") } }),
   ],
   many: [
-    bannerItem("a", "ECG Prepaid Electricity · GHS 150.00", { tone: "act", headline: "Payment didn't go through", action: { label: "Retry", onClick: bannerToast("Retry") } }),
+    bannerItem("a", "ECG Prepaid Electricity · GHS 150.00", { tone: "act", headline: "Payment did not go through", action: { label: "Retry", onClick: bannerToast("Retry") } }),
     bannerItem("b", "Visa Debit · ∗∗∗∗ 4012", { tone: "act", headline: "Card blocked", action: { label: "View card", onClick: bannerToast("View card") } }),
     bannerItem("c", "Mastercard Virtual · expires next month", { tone: "act", headline: "Card expiring soon", action: { label: "View card", onClick: bannerToast("View card") } }),
     bannerItem("d", "Visa Platinum · Osu branch", { tone: "wait", headline: "Card ready for pickup", action: { label: "View card", onClick: bannerToast("View card") } }),

@@ -223,7 +223,7 @@ ${masked ? '<p class="note">Amounts are hidden on this receipt.</p>' : ""}
     const doc = frame.contentDocument;
     if (!doc || !frame.contentWindow) {
       frame.remove();
-      toast.error("Couldn’t prepare the PDF");
+      toast.error("Could not prepare the PDF");
       return;
     }
     doc.open();
@@ -253,7 +253,7 @@ ${masked ? '<p class="note">Amounts are hidden on this receipt.</p>' : ""}
       await navigator.clipboard.writeText(text);
       toast.success(masked ? "Receipt copied with amounts hidden" : "Receipt copied", { description: "Paste it into any chat or email." });
     } catch {
-      toast.error("Couldn’t copy the receipt");
+      toast.error("Could not copy the receipt");
     }
   };
 

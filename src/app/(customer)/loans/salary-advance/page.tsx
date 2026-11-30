@@ -1,5 +1,5 @@
-import { AdvanceFlow } from "@/components/loans/AdvanceFlow";
+import { AdvanceProductPage } from "@/components/loans/AdvanceProductPage";
 
-export default function SalaryAdvancePage() {
-  return <AdvanceFlow />;
+export default function SalaryAdvanceProductPage() {
+  return <AdvanceProductPage />;
 }

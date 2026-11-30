@@ -106,7 +106,7 @@ export default function FeeConcessionsPage() {
       {effective === "error" && (
         <ListErrorState
           onRetry={() => setState("populated")}
-          description="We couldn't load fee concessions. Existing concessions are still being applied — try again."
+          description="We could not load fee concessions. Existing concessions are still being applied — try again."
         />
       )}
 

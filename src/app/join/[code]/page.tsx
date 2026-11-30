@@ -13,7 +13,7 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
   const router = useRouter();
   useEffect(() => {
     rememberReferralFromLink(decodeURIComponent(code));
-    router.replace("/get-started");
+    router.replace("/register");
   }, [code, router]);
   return null;
 }

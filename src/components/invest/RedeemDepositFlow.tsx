@@ -64,7 +64,7 @@ export function RedeemDepositFlow() {
         <PageHeader title={title} backTo={{ href: INVEST_HOME, label: "Invest" }} />
         <TrueEmptyState
           icon={<XCircle size={22} />}
-          title="We couldn’t find this deposit"
+          title="We could not find this deposit"
           description="It may have been closed. Your other deposits are still on your Invest page."
           action={
             <Button nativeButton={false} render={<Link href={INVEST_HOME} />}>
@@ -123,8 +123,8 @@ export function RedeemDepositFlow() {
   if (screen === "failed") {
     return (
       <OutcomeFailure
-        title="Your redemption didn’t go through"
-        message="Your deposit hasn’t changed, and nothing was paid out. Check the details and try again."
+        title="Your redemption did not go through"
+        message="Your deposit has not changed, and nothing was paid out. Check the details and try again."
         onRetry={() => setScreen("form")}
         onLeave={() => router.push(INVEST_HOME)}
         leaveLabel="Back to Invest"
@@ -183,7 +183,7 @@ export function RedeemDepositFlow() {
 
         <div>
           <ProceedButton disabled={!valid} onClick={() => setAuthOpen(true)} />
-          {valid && <p className="px-1 pt-2 text-center text-caption text-muted-foreground">Once it’s paid out, this can’t be undone.</p>}
+          {valid && <p className="px-1 pt-2 text-center text-caption text-muted-foreground">Once it is paid out, this cannot be undone.</p>}
         </div>
       </div>
 

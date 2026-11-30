@@ -49,7 +49,7 @@ export default function BusinessAccountsPage() {
       {state === "error" && (
         <ListErrorState
           onRetry={() => setState("populated")}
-          description="We couldn't load your accounts. Nothing has changed on them — try again."
+          description="We could not load your accounts. Nothing has changed on them — try again."
         />
       )}
 

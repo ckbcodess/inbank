@@ -73,7 +73,7 @@ export default function HoldingDetailPage() {
           <ActionTile icon={Undo2} title="Rediscount" description="Cash in all or part of it early" href={`${base}/rediscount`} disabled={cashing} />
           {cashing && (
             <p className="px-1 text-caption text-muted-foreground">
-              A cash-in is on its way, so changes aren’t available until it’s processed.
+              A cash-in is on its way, so changes are not available until it is processed.
             </p>
           )}
         </section>

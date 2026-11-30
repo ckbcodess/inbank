@@ -448,7 +448,8 @@ export default function AdminEnrolmentDetailPage({
                     )}
                   </div>
                   <p className="text-caption text-muted-foreground truncate">
-                    {u.email} · {u.mobile}
+                    {u.email}
+                    {u.mobile && ` · ${u.mobile}`}
                     {u.dateOfBirth && ` · Born ${displayDateOfBirth(u.dateOfBirth)}`}
                   </p>
                   <p className="text-caption text-foreground tabular">

@@ -127,7 +127,7 @@ const DEMO_ATTENTION_ITEMS: AttentionItem[] = [
   {
     id: "fail-demo-1",
     tone: "warning",
-    title: "Payment didn't go through",
+    title: "Payment did not go through",
     detail: "ECG Prepaid Electricity · GHS 150.00 · see why and retry",
     href: "/payments/bills",
   },
@@ -329,7 +329,7 @@ export function getSimulatedDashboardData({
     case "banner_many":
       // Past three rows the banner shows "Show all 4".
       attention = [
-        { id: "fail-demo-1", tone: "warning", title: "Payment didn't go through", detail: "ECG Prepaid Electricity · GHS 150.00 · see why and retry", href: "/payments/bills" },
+        { id: "fail-demo-1", tone: "warning", title: "Payment did not go through", detail: "ECG Prepaid Electricity · GHS 150.00 · see why and retry", href: "/payments/bills" },
         ITEM_CARD_BLOCKED,
         ITEM_CARD_EXPIRING,
         ITEM_CARD_PICKUP,

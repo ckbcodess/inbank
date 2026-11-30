@@ -115,7 +115,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
         <div className="rounded-2xl border border-border bg-card">
           <ListErrorState
             onRetry={() => setState("populated")}
-            description="We couldn't load this account. Your money hasn't moved — try again."
+            description="We could not load this account. Your money has not moved — try again."
           />
         </div>
       )}
@@ -138,7 +138,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
                     icon={RefreshCw}
                     label="Reactivate"
                     onClick={() =>
-                      toast.success("Reactivation requested", { description: `We'll let you know when ${account.name} is active again.` })
+                      toast.success("Reactivation requested", { description: `We will let you know when ${account.name} is active again.` })
                     }
                   />
                 ) : (

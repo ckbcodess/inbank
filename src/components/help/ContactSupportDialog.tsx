@@ -50,7 +50,7 @@ export function ContactSupportDialog({ open, onOpenChange }: { open: boolean; on
             ))}
           </ul>
           <p className="px-2 text-caption leading-relaxed text-muted-foreground">
-            We’ll never ask for your PIN, password or a one-time code, on the phone or in a message.
+            We will never ask for your PIN, password or a one-time code, on the phone or in a message.
           </p>
         </DialogBody>
       </DialogContent>

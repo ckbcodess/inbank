@@ -61,7 +61,7 @@ export function ReportIssueDialog({
   // The note is what the bank has to go on unless a payment and its problem already say it.
   const detailsRequired = !isPayment || !reason || reason === "Something Else";
   const errors = {
-    topic: !effectiveTopic ? "Choose what it’s about." : null,
+    topic: !effectiveTopic ? "Choose what it is about." : null,
     transaction: isPayment && !effectiveRef ? "Choose the payment." : null,
     reason: isPayment && !reason ? "Choose what went wrong." : null,
     details: detailsRequired && !details.trim() ? "Tell us what happened." : null,
@@ -112,7 +112,7 @@ export function ReportIssueDialog({
               <span className="tabular text-body text-foreground" translate="no">{reference}</span>
             </div>
           ) : (
-            <Field label="What’s It About?" error={show(errors.topic)}>
+            <Field label="What is It About?" error={show(errors.topic)}>
               <Select value={topic} onValueChange={(v) => setTopic(v as IssueTopic)}>
                 <SelectTrigger className="w-full" aria-invalid={!!show(errors.topic)}>
                   <SelectValue placeholder="Choose a topic" />
@@ -170,7 +170,7 @@ export function ReportIssueDialog({
                 aria-invalid={!!show(errors.details)}
                 placeholder={
                   detailsRequired
-                    ? "What happened, and when? Don’t include your PIN or any code."
+                    ? "What happened, and when? Do not include your PIN or any code."
                     : "Anything that helps us look into it"
                 }
               />

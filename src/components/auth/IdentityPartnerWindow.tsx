@@ -214,9 +214,9 @@ function PartnerStep({ progress, onNext }: { progress: PartnerProgress; onNext: 
             <ShieldCheck size={18} />
           </span>
         </div>
-        <h2 className="text-h3 font-medium tracking-[var(--ls-tight)]">GCB Bank wants to confirm it’s you</h2>
+        <h2 className="text-h3 font-medium tracking-[var(--ls-tight)]">GCB Bank wants to confirm it is you</h2>
         <p className="max-w-80 text-body leading-relaxed text-muted-foreground">
-          You’ll check your passport and take a selfie on your phone. Then we share this with GCB Bank, and nothing else:
+          You will check your passport and take a selfie on your phone. Then we share this with GCB Bank, and nothing else:
         </p>
         <ul className="w-full rounded-xl border border-border px-4 py-3 text-left text-body leading-loose">
           <li>Your name and date of birth</li>
@@ -236,7 +236,7 @@ function PartnerStep({ progress, onNext }: { progress: PartnerProgress; onNext: 
       <>
         <h2 className="text-h3 font-medium tracking-[var(--ls-tight)]">Continue on your phone</h2>
         <p className="max-w-80 text-body leading-relaxed text-muted-foreground">
-          Scan this with your phone’s camera to check your passport there. This window moves on when you’re done.
+          Scan this with your phone’s camera to check your passport there. This window moves on when you are done.
         </p>
         <div className="rounded-xl border border-border bg-background p-3 text-foreground">
           <QrCode value="https://example.com/verify/session" size={160} aria-label="Code to continue on your phone" />

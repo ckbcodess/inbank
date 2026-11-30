@@ -50,7 +50,7 @@ export const SIGNUP_SCENARIOS: readonly SignupScenario[] = [
   { id: "identity-existing", label: "Already a customer", step: "identity", variant: "existingCustomer" },
   { id: "confirm", label: "Confirm your details", step: "confirm", variant: "default" },
   { id: "selfie", label: "Selfie match", step: "selfie", variant: "default" },
-  { id: "selfie-mismatch", label: "Selfie didn't match", step: "selfie", variant: "selfieMismatch" },
+  { id: "selfie-mismatch", label: "Selfie did not match", step: "selfie", variant: "selfieMismatch" },
   { id: "verify", label: "Enter code", step: "verify", variant: "default" },
   { id: "verify-error", label: "Code rejected", step: "verify", variant: "codeError" },
   { id: "verify-locked", label: "Attempts used up", step: "verify", variant: "codeLocked" },

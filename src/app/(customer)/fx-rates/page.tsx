@@ -228,7 +228,7 @@ function FxRatesTab() {
         <TrueEmptyState
           illustration="empty-rates"
           title="No rates published yet today"
-          description="Yesterday's rates aren't shown; they may be out of date."
+          description="Yesterday's rates are not shown; they may be out of date."
         />
       )}
 

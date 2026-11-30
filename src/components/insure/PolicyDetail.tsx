@@ -135,7 +135,7 @@ export function PolicyDetail({ policyId }: { policyId: string }) {
         <ListCard>
           <ActionRow href={`${base}/beneficiaries`} icon={Users} title="Update Beneficiaries" meta="Add, remove or change shares" />
           {policy.payments.length > 0 && (
-            <ActionRow href={`${base}/statement`} icon={FileText} title="Statement" meta="Every premium you’ve paid" />
+            <ActionRow href={`${base}/statement`} icon={FileText} title="Statement" meta="Every premium you have paid" />
           )}
           {canClaim && <ActionRow href={`${base}/claim`} icon={ClipboardList} title="File a Claim" meta="Tell us what happened and upload documents" />}
         </ListCard>

@@ -1,7 +1,7 @@
 /**
  * Demo data and helpers for business onboarding journeys:
- * - Invited business user activation (/business/activate)
- * - The business door (/business/signup). Companies and sole proprietors apply at /business/signup/enrol
+ * - Invited business user activation (/business/register/invitation)
+ * - The business door (/business/register). Companies and sole proprietors apply at /business/register/company
  *   (lib/corporate-enrolment.ts)
  */
 

@@ -280,7 +280,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
       destinationId: ctx.destinationId,
     });
     if (status !== "approved") {
-      toast("Payment not completed", { description: "Your bank didn’t approve it, so nothing was taken. You can try again." });
+      toast("Payment not completed", { description: "Your bank did not approve it, so nothing was taken. You can try again." });
     }
   }, !forced);
   const [removing, setRemoving] = useState<LinkedSource | null>(null);
@@ -313,7 +313,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
       return;
     }
     toast("Card not linked", {
-      description: "Nothing was saved. You can try again whenever you're ready.",
+      description: "Nothing was saved. You can try again whenever you are ready.",
       action: { label: "Try again", onClick: () => setLinkOpen(true) },
     });
   }, !forced);
@@ -344,7 +344,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
               label: "Add Account selfie",
               states: [
                 { id: "match", label: "Matches Ghana Card" },
-                { id: "no-match", label: "Doesn't Match" },
+                { id: "no-match", label: "Does not Match" },
               ],
               value: selfieMatch,
               onChange: (v: string) => setSelfieMatch(v as "match" | "no-match"),
@@ -438,7 +438,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
             {screenState === "error" && (
               <ListErrorState
                 onRetry={() => setScreenState("populated")}
-                description="We couldn't load your accounts. Your money is safe — try again."
+                description="We could not load your accounts. Your money is safe — try again."
               />
             )}
 
@@ -466,7 +466,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
             <SectionHeading
               id="sources-heading"
               title="Other Funding Sources"
-              hint="Mobile money wallets and bank cards you've linked, so you can add money to your accounts from them. Your money stays with them, and you can remove one any time."
+              hint="Mobile money wallets and bank cards you have linked, so you can add money to your accounts from them. Your money stays with them, and you can remove one any time."
               action={
                 sources.length > 0 && screenState === "populated" ? (
                   <SectionAction onClick={() => setLinkOpen(true)}>Link a Wallet or Card</SectionAction>
@@ -481,7 +481,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
               {screenState === "sources-error" && (
                 <ListErrorState
                   onRetry={() => setScreenState("populated")}
-                  description="We couldn't load your linked cards and wallets. Your accounts aren't affected."
+                  description="We could not load your linked cards and wallets. Your accounts are not affected."
                 />
               )}
 

@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * The business request (/business/signup/enrol) on a wide screen: the steps down the left, the form beside them
+ * The business request (/business/register/company) on a wide screen: the steps down the left, the form beside them
  * (designer, 2026-11-26: layout 2 of the five desktop explorations, without its summary panel). It is only a frame:
  * the page owns the flow and hands in the current step's content and its button, so the card (phones, narrow
  * windows, the Dev Mode switch) and this layout behave the same.
  *
- * A finished step can be reopened from the list; steps not reached yet can't be. Back, above the title, leaves the
- * form for the business type question; Previous, beside the button, goes one step back and isn't shown on the first
- * step (designer, 2026-11-26).
+ * A finished step can be reopened from the list; steps not reached yet can't be. Back, above the title, goes one step
+ * back, the same as Previous, and on the first step it leaves the form (with the leave pop-up). Previous, beside the
+ * button, isn't shown on the first step (designer, 2026-11-26; Back made to match Previous, 2026-11-29).
  */
 
 import type { ReactNode } from "react";
@@ -30,7 +30,7 @@ export default function EnrolmentDesktopShell({
   reached,
   onGoTo,
   description,
-  onExit,
+  onBack,
   onPrevious,
   action,
   children,
@@ -41,8 +41,8 @@ export default function EnrolmentDesktopShell({
   reached: number;
   onGoTo: (step: number) => void;
   description: string;
-  /** Back, above the title: leaves the form. */
-  onExit: () => void;
+  /** Back, above the title: one step back, or leaves the form from the first step. */
+  onBack: () => void;
   /** Previous, beside the button: one step back. Left out on the first step. */
   onPrevious?: () => void;
   /** The step's main button. */
@@ -120,8 +120,8 @@ export default function EnrolmentDesktopShell({
             <div className="mx-auto flex max-w-[600px] flex-col gap-8">
               <button
                 type="button"
-                onClick={onExit}
-                aria-label="Back to the business type"
+                onClick={onBack}
+                aria-label="Back"
                 className="-mb-2 inline-flex cursor-pointer items-center gap-2 self-start text-body font-medium text-muted-foreground transition-colors duration-hover hover:text-foreground"
               >
                 <ChevronLeft size={16} aria-hidden="true" />

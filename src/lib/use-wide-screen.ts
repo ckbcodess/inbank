@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * True on a screen at least Tailwind's `lg` wide (1024px). The business request (/business/signup/enrol) uses it to
+ * True on a screen at least Tailwind's `lg` wide (1024px). The business request (/business/register/company) uses it to
  * put its steps down the left on a desktop and keep the onboarding card on phones and narrow windows. False while
  * rendering on the server, so the card renders first.
  */

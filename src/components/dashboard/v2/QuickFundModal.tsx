@@ -112,7 +112,7 @@ export function QuickFundFlow({
   const [countdown, setCountdown] = useState(30);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState(
-    resume?.status === "cancelled" ? "Your bank didn’t approve this payment, so nothing was taken. You can try again." : "",
+    resume?.status === "cancelled" ? "Your bank did not approve this payment, so nothing was taken. You can try again." : "",
   );
 
   // Countdown timer for OTP
@@ -171,7 +171,7 @@ export function QuickFundFlow({
         description: "Fund your GCB account",
         returnTo: `${pathname}${window.location.search}`,
       });
-      window.setTimeout(() => router.push("/card-verification"), 500);
+      window.setTimeout(() => router.push("/register/verify-card"), 500);
     }
   }
 

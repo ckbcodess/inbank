@@ -130,7 +130,7 @@ export default function AuditLogPage() {
       {effective === "error" && (
         <ListErrorState
           onRetry={() => setState("populated")}
-          description="We couldn't load the audit log. No entries have been lost — the log is append-only. Try again."
+          description="We could not load the audit log. No entries have been lost — the log is append-only. Try again."
         />
       )}
 

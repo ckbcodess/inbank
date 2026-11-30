@@ -33,7 +33,7 @@ export default function TermDepositDetailPage() {
         <PageHeader title="Term Deposit" backTo={back} />
         <TrueEmptyState
           icon={<XCircle size={22} strokeWidth={1.8} />}
-          title="We couldn’t find this deposit"
+          title="We could not find this deposit"
           description="It may have been closed. Your other deposits are still on your Invest page."
           action={
             <Button nativeButton={false} render={<Link href={INVEST_HOME} />}>

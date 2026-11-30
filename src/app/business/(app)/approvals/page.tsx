@@ -166,7 +166,7 @@ export default function ApprovalQueuePage() {
         {effective === "error" && (
           <ListErrorState
             onRetry={() => setState("populated")}
-            description="We couldn't load your approval queue. Nothing has been approved or rejected — try again."
+            description="We could not load your approval queue. Nothing has been approved or rejected — try again."
           />
         )}
 

@@ -94,7 +94,7 @@ export default function HoldingAdvicePage() {
   <h2>What it pays</h2>
   ${rowsHtml(pays)}
 </body></html>`;
-    if (!printDocument(html)) toast.error("Couldn't prepare the PDF");
+    if (!printDocument(html)) toast.error("Could not prepare the PDF");
   };
 
   return (

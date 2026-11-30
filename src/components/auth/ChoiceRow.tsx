@@ -6,7 +6,7 @@ import { ChevronRight } from "@/components/ui/icons";
 /**
  * One option in an onboarding funnel ("GCB Account Holder", "With Passport"): an amber icon disc, a title, one line
  * that says who it's for, and a chevron (or another end mark, such as an external-link icon). Tapping it moves on.
- * Stack them in a `flex flex-col gap-2`. Used by `/get-started` and the ID choice on `/activate`.
+ * Stack them in a `flex flex-col gap-2`. Used by `/register` and the ID choice on `/register/account-holder`.
  */
 export default function ChoiceRow({
   icon,

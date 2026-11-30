@@ -42,7 +42,7 @@ export function SchedulePaymentFlow() {
   }, []);
   // Opened without a payment to carry (a refresh, a bookmark): start a scheduled payment the usual way.
   useEffect(() => {
-    if (!draft) router.replace("/payments/standing/new");
+    if (!draft) router.replace("/payments/standing-orders/new");
   }, [draft, router]);
 
   const [screen, setScreen] = useState<Screen>("form");
@@ -116,7 +116,7 @@ export function SchedulePaymentFlow() {
         }.`}
         transactionId={createdId}
         receiptRows={[["Reference ID", createdId], ...paymentRows, ...scheduleRows]}
-        onPrimaryAction={() => router.push("/payments/standing")}
+        onPrimaryAction={() => router.push("/payments/standing-orders")}
         primaryActionLabel="View scheduled payments"
         showSaveBeneficiary={false}
         hideSchedule

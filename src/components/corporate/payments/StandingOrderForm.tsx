@@ -60,8 +60,8 @@ export default function StandingOrderForm() {
   const overBalance = numAmount > (fromAccount?.available ?? 0);
   const days = Math.max(1, Number(intervalDays) || 1);
 
-  const startError = startDate && startDate < todayIso() ? "The first payment can't be in the past." : null;
-  const endError = endDate && endDate < startDate ? "The last payment can't be before the first." : null;
+  const startError = startDate && startDate < todayIso() ? "The first payment cannot be in the past." : null;
+  const endError = endDate && endDate < startDate ? "The last payment cannot be before the first." : null;
   const valid = Boolean(fromAccount) && Boolean(supplierName) && numAmount > 0 && !overBalance && Boolean(startDate) && !startError && !endError;
 
   const preview = { frequency, intervalDays: frequency === "Custom" ? days : undefined };

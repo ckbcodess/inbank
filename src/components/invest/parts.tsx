@@ -156,7 +156,7 @@ export function HoldingNotFound({ title = "Investment" }: { title?: string }) {
       <PageHeader title={title} backTo={{ href: INVEST_HOME, label: "Invest" }} />
       <TrueEmptyState
         icon={<FileText size={22} />}
-        title="We couldn’t find this investment"
+        title="We could not find this investment"
         description="It may have matured or been cashed in. Your other investments are still on your Invest page."
         action={
           <Button nativeButton={false} render={<Link href={INVEST_HOME} />}>
@@ -217,7 +217,7 @@ const ACCOUNT_STATES = [
   /** Set up after the customer chose an investment first: Invest says it is ready and offers to carry on. */
   { id: "ready", label: "Active, choice saved" },
 ];
-const SAMPLE_INTENT = { href: "/invest/treasury/buy?id=p-1500", label: "91-day Treasury Bill" };
+const SAMPLE_INTENT = { href: "/invest/products/treasury/new?id=p-1500", label: "91-day Treasury Bill" };
 const MARKET_STATES = [
   { id: "open", label: "Open" },
   { id: "closed", label: "Closed" },

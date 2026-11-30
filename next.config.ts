@@ -36,6 +36,48 @@ const nextConfig: NextConfig = {
     qualities: [75, 95],
   },
 
+  // Onboarding and sign-in addresses were renamed (see agents/AGENTS.md). Every old address still works. These are
+  // temporary (307) while the paths settle; make them permanent once they're final. Order matters: the most specific
+  // rule comes first.
+  async redirects() {
+    return [
+      { source: "/signup", has: [{ type: "query", key: "flow", value: "wallet_card" }], destination: "/register/wallet-card", permanent: false },
+      { source: "/signup", destination: "/register/new-customer", permanent: false },
+      { source: "/get-started", destination: "/register", permanent: false },
+      { source: "/activate", destination: "/register/account-holder", permanent: false },
+      { source: "/card-verification", destination: "/register/verify-card", permanent: false },
+      { source: "/migrate", destination: "/login/migrate", permanent: false },
+      { source: "/forgot-password", destination: "/login/forgot-password", permanent: false },
+      { source: "/forgot-pin", destination: "/login/forgot-pin", permanent: false },
+      { source: "/mfa", destination: "/login/verify-device", permanent: false },
+      { source: "/business/signup/enrol", has: [{ type: "query", key: "type", value: "sole" }], destination: "/business/register/sole-proprietor", permanent: false },
+      { source: "/business/signup/enrol", destination: "/business/register/company", permanent: false },
+      { source: "/business/signup", has: [{ type: "query", key: "step", value: "type" }], destination: "/business/register/business-type", permanent: false },
+      { source: "/business/signup", has: [{ type: "query", key: "type" }], destination: "/business/register/business-type", permanent: false },
+      { source: "/business/signup", destination: "/business/register", permanent: false },
+      { source: "/business/activate", destination: "/business/register/invitation", permanent: false },
+      // Personal in-app routes. `/loans/salary-advance` now means the product page, so the old flow address can't
+      // redirect (it would loop); it opens the product page, whose button starts the flow.
+      { source: "/cards/request", destination: "/cards/new", permanent: false },
+      { source: "/payments/standing", destination: "/payments/standing-orders", permanent: false },
+      { source: "/payments/standing/:path*", destination: "/payments/standing-orders/:path*", permanent: false },
+      { source: "/payments/groups/new", destination: "/beneficiaries/groups/new", permanent: false },
+      { source: "/invest/products/term-deposits/open", destination: "/invest/products/term-deposits/offers", permanent: false },
+      { source: "/invest/products/treasury/open", destination: "/invest/products/treasury/offers", permanent: false },
+      { source: "/invest/products/treasury-bills/open", destination: "/invest/products/treasury/offers", permanent: false },
+      { source: "/invest/products/bonds/open", destination: "/invest/products/treasury/offers", permanent: false },
+      { source: "/invest/treasury/buy", destination: "/invest/products/treasury/new", permanent: false },
+      { source: "/invest/treasury", destination: "/invest", permanent: false },
+      { source: "/invest/term-deposits/new", destination: "/invest/products/term-deposits/new", permanent: false },
+      { source: "/loans/products/salary-advance/:path*", destination: "/loans/salary-advance/:path*", permanent: false },
+      { source: "/groups", destination: "/beneficiaries?tab=groups", permanent: false },
+      { source: "/groups/new", destination: "/beneficiaries/groups/new", permanent: false },
+      { source: "/groups/:id/edit", destination: "/beneficiaries?tab=groups&edit=:id", permanent: false },
+      { source: "/beneficiaries/groups", destination: "/beneficiaries?tab=groups", permanent: false },
+      { source: "/beneficiaries/groups/:id/edit", destination: "/beneficiaries?tab=groups&edit=:id", permanent: false },
+    ];
+  },
+
   // Files in /public are served with "revalidate every time" unless told otherwise. These never change under the
   // same name in practice (rename a file when you replace it), so a browser can keep them for a week and refresh in
   // the background for another day.

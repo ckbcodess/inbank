@@ -182,9 +182,33 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+### 2026-11-29
+
+- Decision (designer): UX copy voice is calm, direct, formal. Never cute, casual or legalistic. Skill: `.claude/skills/gcb-ux-writing` (mirrored to `.agents/skills`).
+- Decision (designer): onboarding header is "Your Virtual Account Is Set Up", not "Ready". The screen shows before funding (PRODUCT §3 "funds it afterwards"), so "ready" implied usability on an unfunded account (CONSTITUTION §1).
+- Gap: the same "ready" wording ships in `FirstRunWelcome.tsx:452` ("Your virtual account is ready. Fund your account…") and its FR/ES/ZH rows in `lib/i18n/catalog/recent.ts:325`. Change to match, once the designer confirms the dashboard copy.
+- Gap: "How will you like to Register?" breaks sentence case for questions (CONSTITUTION §5). Proposed "How do you want to register?".
+- Gap: "log into the app" in Create Your Password. Use "log in" (CONSTITUTION §5).
+- Decision (designer): customer copy uses full forms only. No contractions ("do not", "we will"). Applies to headers, body, buttons, errors and states. Skill: `gcb-ux-writing`.
+- Done: contraction sweep of the i18n catalog (349 unique English keys, 16 files) and the matching source literals. Title Case keys expand as Title Case ("Could Not Find"). Catalog FR/ES/ZH rows unchanged. Source comments untouched. Some keys are stale (no source literal, e.g. "It's Almost That Time Again"); they were changed in the catalog too.
+- Question: "Virtual Account" capitalisation (product name or generic?).
+- Question: who approves external marketing copy.
+- Decision (designer): onboarding routes renamed to one vocabulary (`register`, `log in`). Personal: `/register` (was `/get-started`), `/register/account-holder` (`/activate`), `/register/new-customer` (`/signup`), `/register/wallet-card`, `/register/verify-card` (`/card-verification`); sign-in helpers under `/login/*`: `/login/migrate`, `/login/forgot-password`, `/login/forgot-pin`, `/login/verify-device` (`/mfa`). Business: `/business/register`, `/business/register/business-type`, `/business/register/company`, `/business/register/sole-proprietor` (was `/business/signup/enrol?type=`), `/business/register/invitation` (`/business/activate`). Old addresses redirect (`next.config.ts`, 307). Canonical names live in agents/AGENTS.md.
+- Gap: `/register/wallet-card` renders the new-customer flow for now; the wallet flow ignores `flow=wallet_card`. Give it its own steps or drop the route.
+- Gap: `/business/register/company` and `/sole-proprietor` share one form. Sole proprietor is a `kind` set by the route, not by a query.
+- Decision (designer): personal in-app routes renamed. `/cards/request` → `/cards/new`; `/payments/standing` → `/payments/standing-orders`; create flows are `/new` and offer pickers are `/offers` (`/invest/products/term-deposits/offers`, `/invest/products/treasury/offers`); treasury buy is `/invest/products/treasury/new`; salary advance is `/loans/salary-advance` (product page), `/loans/salary-advance/new` (flow), `/loans/salary-advance/history`. Groups live only under Beneficiaries: `/beneficiaries/groups/new`, `/beneficiaries?tab=groups&edit=<id>`. Redirect-only pages (`/groups`, `/payments/groups/new`, `/invest/treasury`, `/invest/term-deposits/new`, the `treasury-bills` and `bonds` `open` pages) are gone; their addresses redirect in `next.config.ts`.
+- Gap: the old `/loans/salary-advance` (flow) address now opens the product page. A redirect would loop, so bookmarks land on the product page instead.
+- Gap: `/payments/groups/success` is the only group page left under Payments. Decide whether it belongs under Beneficiaries.
+- Gap: `/locate-us` (signed in) and `/branches` (signed out) render the same locator. Could share one route if the shells allow it.
+
 ### 2026-11-27
 
+- Override (designer): the business request form (`/business/signup/enrol`) opens with a small centred spinner (`EnrolmentLoader`, held 600ms) instead of the content-shaped skeleton the constitution asks for. Also its `loading.tsx`.
 - Decision (designer): business login is open in production, so the login screen shows Switch to Business Banking on the live site. `BUSINESS_SIGN_IN_OPEN` in `lib/launch.ts` is now always true; admin login and the enrolment portal stay closed.
+- Conflict (designer): business users log in with email and password (`/login?type=business`, `findActorByEmail`). PRODUCT.md still says mobile + password for everyone (DECIDED 2026-10-03); personal stays on mobile. The business request no longer asks users for a mobile (dialog, upload, letter).
+- Gap: with no mobile on file, business users have nothing to receive the SMS codes for activation, `/mfa` and payment authorisation (CONSTITUTION §2). Email codes or the bank's Flexcube number? Also: business Forgot password goes to the mobile + selfie flow; Administration → Add a User still asks for a mobile.
+- Decision (designer): the letter of request lists users in one table per role, with services ticked under the form's codes (FT, TI, BU) and a codes legend above. Account numbers on the request are exactly 13 digits (GCB). Both phone fields on the request take any country (`isCompletePhone`, `displayInternationalPhone` in `lib/phone.ts`).
+- Decision (designer): the authorised-users template is an Excel file (`lib/xlsx.ts`, no library) with dropdowns for Role and Accounts, and no services: inputters and authorisers get all of them (FT, TI, BU), viewers none, and the review shows each person's codes. Narrowing is done per person in the dialog. A per-service Yes/No version was tried and dropped: wide, and it let a viewer be "given" transfers. Older files still read; a viewer with services is refused. Uploads take .xlsx or CSV.
 
 ### 2026-11-26
 - Decision (bank meeting): corporate onboarding collects company info and a request letter online; account and user verification stays in-house (staff copy the account number from the letter, check signatures, pull Flexcube details, pick services and accounts, create users). Nothing is looked up from what the applicant types: an account number returning a company name lets anyone probe accounts.

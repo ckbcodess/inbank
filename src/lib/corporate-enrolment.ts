@@ -3,7 +3,7 @@
  * banking. Retail covers personal and joint accounts only; every other account, sole proprietors included, comes here
  * (bank meeting, 2026-11-26).
  *
- *   Customer (/business/signup/enrol?type=company|sole), the bank's form rethought (designer, 2026-11-26):
+ *   Customer (/business/register/company|sole), the bank's form rethought (designer, 2026-11-26):
  *     Your details -> Company details -> Accounts -> Authorised users -> Letter (download it filled in, upload it
  *     signed, accept the terms) -> Submitted
  *   The request is saved when the letter screen opens, because signatures take days; the emailed link
@@ -75,16 +75,26 @@ export function rolesFor(isFromMandate: boolean): readonly CorporateAppRole[] {
 export type CorporateService = "transfers" | "bulk" | "trade";
 
 /**
- * The services a user can be given, named as the bank's form names them (FT, BU and TI), so the letter and the
- * bank's records use the same words (designer, 2026-11-26). Trade Inquiries came back at the designer's request
- * (2026-11-26) although the bank said on 2026-11-18 it isn't active on its platform yet (open in WORKING_LOG). Term
- * deposits (TD) are on the form but not offered.
+ * The services a user can be given, named and coded as the bank's form does (FT, TI, BU), in the form's order, so the
+ * letter ticks the same codes the bank's records use (designer, 2026-11-26 and 2026-11-27). Trade Inquiries came back
+ * at the designer's request (2026-11-26) although the bank said on 2026-11-18 it isn't active on its platform yet (open
+ * in WORKING_LOG). Term deposits (TD) are on the form but not offered.
  */
-export const CORPORATE_SERVICES: readonly { id: CorporateService; label: string }[] = [
-  { id: "transfers", label: "Funds Transfer" },
-  { id: "bulk", label: "Bulk Uploads (Salary Processing)" },
-  { id: "trade", label: "Trade Inquiries" },
+export const CORPORATE_SERVICES: readonly { id: CorporateService; code: string; label: string }[] = [
+  { id: "transfers", code: "FT", label: "Funds Transfer" },
+  { id: "trade", code: "TI", label: "Trade Inquiries" },
+  { id: "bulk", code: "BU", label: "Bulk Uploads (Salary Processing)" },
 ];
+
+/** A user's services as the letter's codes, in the form's order: "FT, TI, BU". */
+export function serviceCodes(services: readonly CorporateService[]): string {
+  return CORPORATE_SERVICES.filter((s) => services.includes(s.id))
+    .map((s) => s.code)
+    .join(", ");
+}
+
+/** What every user gets without asking, as the form's "Default" code lists it. */
+export const DEFAULT_SERVICES_LABEL = "Account Operations, Cheque Operations and Customer Services";
 
 export function serviceLabels(services: readonly CorporateService[]): string {
   return CORPORATE_SERVICES.filter((s) => services.includes(s.id))
@@ -141,7 +151,6 @@ export function userMissing(user: CorporateUserDraft): string[] {
   const missing: string[] = [];
   if (!user.name.trim()) missing.push("full name");
   if (!user.email.includes("@")) missing.push("email address");
-  if (user.mobile.replace(/\D/g, "").length < 9) missing.push("mobile number");
   if (!user.dateOfBirth) missing.push("date of birth");
   if (!user.role) missing.push("role");
   else if (roleActs(user.role)) {
@@ -168,7 +177,9 @@ export interface CorporateUserDraft {
   id: string;
   name: string;
   email: string;
-  mobile: string;
+  /** Business users log in with email and password, so the online request doesn't ask for it (designer,
+   *  2026-11-27). Staff-captured and older requests may carry one. */
+  mobile?: string;
   /** Null until the company chooses one. Nothing is chosen for them; only the limit starts at the bank's default
    *  (designer, 2026-11-26). Every submitted application has one. */
   role: CorporateAppRole | null;
@@ -223,12 +234,15 @@ export interface BusinessDetails {
   location: string;
 }
 
-/** Account numbers are typed, never looked up. GCB's are 13 digits; 10 to 16 allows for older ones. */
+/** Every account on the request is a GCB account, and GCB account numbers are 13 digits (designer, 2026-11-27). */
+export const GCB_ACCOUNT_DIGITS = 13;
+
+/** Account numbers are typed, never looked up. The field takes digits only and stops at 13, so only a short one is wrong. */
 export function accountNumberProblem(raw: string): string {
   const digits = cleanAccountNumber(raw);
   if (!digits) return "";
   if (!/^\d+$/.test(digits)) return "Please use digits only.";
-  if (digits.length < 10 || digits.length > 16) return "Account numbers must be 10 to 16 digits.";
+  if (digits.length !== GCB_ACCOUNT_DIGITS) return `GCB account numbers are ${GCB_ACCOUNT_DIGITS} digits.`;
   return "";
 }
 
@@ -272,7 +286,6 @@ export const ENROLMENT_DEMO = {
       id: "u-demo-1",
       name: "Adwoa Mensah",
       email: "adwoa.mensah@adinkratextiles.com",
-      mobile: "0244300420",
       dateOfBirth: "1988-03-14",
       role: "Inputter",
       limit: 50_000,
@@ -283,7 +296,6 @@ export const ENROLMENT_DEMO = {
       id: "u-demo-2",
       name: "Yaw Oppong",
       email: "yaw.oppong@adinkratextiles.com",
-      mobile: "0244123456",
       dateOfBirth: "1971-09-02",
       role: "Authoriser",
       isFromMandate: true,
@@ -295,7 +307,6 @@ export const ENROLMENT_DEMO = {
       id: "u-demo-3",
       name: "Esi Boateng",
       email: "esi.boateng@adinkratextiles.com",
-      mobile: "0552309981",
       dateOfBirth: "1993-11-21",
       role: "Viewer",
       limit: 0,

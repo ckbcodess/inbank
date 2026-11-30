@@ -1,5 +1,5 @@
-import { FormPageSkeleton } from "@/components/states/PageSkeletons";
+import { ProductPageSkeleton } from "@/components/states/PageSkeletons";
 
 export default function Loading() {
-  return <FormPageSkeleton fields={2} />;
+  return <ProductPageSkeleton />;
 }

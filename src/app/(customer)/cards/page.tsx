@@ -328,7 +328,7 @@ function CardsPageContent() {
           effective === "empty" ? null : (
             <Button
               nativeButton={false}
-              render={<Link href="/cards/request" />}
+              render={<Link href="/cards/new" />}
               className="shrink-0"
             >
               <Plus size={15} aria-hidden="true" />
@@ -415,7 +415,7 @@ function CardsPageContent() {
       {effective === "error" && (
         <ListErrorState
           onRetry={() => setState("populated")}
-          description="We couldn't load your cards. Card status and balances are unaffected — try again."
+          description="We could not load your cards. Card status and balances are unaffected — try again."
         />
       )}
 
@@ -425,7 +425,7 @@ function CardsPageContent() {
           title="No cards yet"
           description="Get a virtual card instantly or request a physical one."
           action={
-            <Button nativeButton={false} render={<Link href="/cards/request" />}>
+            <Button nativeButton={false} render={<Link href="/cards/new" />}>
               Request a card
             </Button>
           }
@@ -438,10 +438,10 @@ function CardsPageContent() {
             setTypeFilter("all");
             setState("populated");
           }}
-          description={`You don't have any ${typeFilter.toLowerCase()} cards.`}
+          description={`You do not have any ${typeFilter.toLowerCase()} cards.`}
           action={
             <Link
-              href="/cards/request"
+              href="/cards/new"
               className="text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               Request a card

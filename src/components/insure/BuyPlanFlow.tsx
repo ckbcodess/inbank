@@ -295,7 +295,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
         <TrueEmptyState
           icon={<ShieldCheck size={22} strokeWidth={1.8} />}
           title="Create your insurance profile first"
-          description="We’ll bring you back here when it’s done."
+          description="We will bring you back here when it is done."
           action={
             <Button nativeButton={false} render={<Link href={`/insure/profile?next=${encodeURIComponent(next)}&label=${encodeURIComponent(plan.name)}`} />}>
               Create Profile
@@ -441,7 +441,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
   if (screen === "failed") {
     return (
       <OutcomeFailure
-        title="Your policy wasn’t set up"
+        title="Your policy was not set up"
         message="Nothing was taken from your account and no policy was created. Check the details and try again."
         onRetry={() => setScreen("review")}
         onLeave={() => {
@@ -499,7 +499,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
           <ReviewSummary details={details} total={money(premium)} totalLabel={premiumLabel} />
           <p className="px-1 text-body leading-relaxed text-muted-foreground">
             {needsMedical
-              ? `Above ${money(NON_MEDICAL_LIMIT)}, ${PROVIDER} needs a medical first and will call you. Nothing is deducted until you’re covered.`
+              ? `Above ${money(NON_MEDICAL_LIMIT)}, ${PROVIDER} needs a medical first and will call you. Nothing is deducted until you are covered.`
               : monthly
                 ? `Nothing is taken today. Your first premium of ${money(premium)} is taken between ${firstDeduction}, then every month.`
                 : `Nothing is taken today. Your first premium of ${money(premium)} is taken between ${firstDeduction}, then every year.`}

@@ -32,7 +32,7 @@ export function findLegacyUser(mobile: string): Actor | undefined {
 
 export const MIGRATION_STEPS = [
   { id: "welcome", label: "Welcome" },
-  { id: "verify", label: "Confirm It's You" },
+  { id: "verify", label: "Confirm It is You" },
   { id: "carried", label: "Your Details Came With You" },
   { id: "password", label: "Create a New Password" },
   { id: "finish", label: "Finish Up" },

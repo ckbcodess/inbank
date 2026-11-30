@@ -273,7 +273,7 @@ export default function LinkSourceAccountModal({
       returnTo: `${pathname}${window.location.search}`,
       context: { sourceId: activeLinkedSource.id, destinationId: destinationAccount.id, amount: linkedAmount },
     });
-    router.push("/card-verification");
+    router.push("/register/verify-card");
   }
 
   // The operator sends an approval prompt to the phone; linking waits for the
@@ -734,7 +734,7 @@ export default function LinkSourceAccountModal({
                     <span>Verifying code…</span>
                   </div>
                 )}
-                <InlineError message={momoCodeError && "That code didn’t match. Check the latest SMS and try again."} />
+                <InlineError message={momoCodeError && "That code did not match. Check the latest SMS and try again."} />
                 <Button
                   type="button"
                   variant="ghost"
@@ -743,7 +743,7 @@ export default function LinkSourceAccountModal({
                   onClick={() => setMomoResent(true)}
                   className="text-body text-muted-foreground"
                 >
-                  {momoResent ? "Code sent again" : "Didn't get it? Send again"}
+                  {momoResent ? "Code sent again" : "Did not get it? Send again"}
                 </Button>
               </div>
             )}
@@ -849,7 +849,7 @@ export default function LinkSourceAccountModal({
           {screen === "link_momo_pending" && (
             <DialogFooter>
               <Button type="button" variant="ghost" disabled={busy || momoResent} onClick={() => setMomoResent(true)}>
-                {momoResent ? "Request sent again" : "Didn't get it? Send again"}
+                {momoResent ? "Request sent again" : "Did not get it? Send again"}
               </Button>
               <Button type="button" onClick={handleMomoLinkApproved} loading={busy}>
                 I&apos;ve approved it

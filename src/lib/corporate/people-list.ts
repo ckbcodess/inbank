@@ -1,8 +1,15 @@
 /**
- * Adding many authorised users to a business's request from one CSV file (designer, 2026-11-26, restored from the
+ * Adding many authorised users to a business's request from one spreadsheet (designer, 2026-11-26, restored from the
  * earlier people step). The bank's paper form has room for four initiators, four authorisers and six viewers, and
  * companies with more attach a list; some have over a hundred people. Good rows are added, and the rest come back
  * with the reason, so one mistake doesn't send the whole file back. Nothing is added until the review is confirmed.
+ *
+ * The template is an Excel file so Role can be a dropdown (designer, 2026-11-27). It asks nothing about services:
+ * inputters and authorisers get every service (FT, TI, BU), viewers none, so there is no choice to make and no way to
+ * give a viewer a service. The review shows each person's codes, and anyone can be narrowed in the dialog after the
+ * upload. Older files still read: a CSV's single services column, the brief FT / TI / BU Yes columns, and a mobile
+ * column (ignored: business users log in with email and password). A viewer given services there is refused, not
+ * quietly cleaned up.
  *
  * Every role on the request can come from the file. An Authoriser must be a signatory (BRL-03): the file says so by
  * the role, as the dialog does, and staff check it against the mandate.
@@ -19,46 +26,92 @@ import {
 } from "../corporate-enrolment";
 import { csvRows, splitCsvRow } from "../csv";
 import { parseDateOfBirth } from "../date-of-birth";
-import { isCompleteGhanaMobile, toLocalMobile } from "../phone";
+import { downloadXlsx, excelSerialToText, readXlsxRows, type SheetRow } from "../xlsx";
 
 const ROLES: CorporateAppRole[] = ["Viewer", "Inputter", "Authoriser"];
-const COLUMNS = ["name", "email", "mobile", "date_of_birth", "role", "limit", "services", "account_last_4_digits"] as const;
-/** Columns that may be left out of the file: an empty limit takes the bank's default, empty services take them all. */
-const OPTIONAL: readonly (typeof COLUMNS)[number][] = ["limit", "services"];
 
-/** Files made from the earlier template called the accounts column "accounts". */
-const COLUMN_ALIASES: Partial<Record<(typeof COLUMNS)[number], string>> = { account_last_4_digits: "accounts" };
+type Column = "name" | "email" | "dateOfBirth" | "role" | "limit" | "services" | "accounts";
 
-/** The words the services column takes, per service. */
+/** Each column's header in the template, and the other spellings a file may use (the earlier CSV template's too). */
+const COLUMNS: Record<Column, { header: string; also: string[] }> = {
+  name: { header: "Full Name", also: ["name"] },
+  email: { header: "Email Address", also: ["email"] },
+  dateOfBirth: { header: "Date of Birth", also: ["date_of_birth", "dob"] },
+  role: { header: "Role", also: [] },
+  limit: { header: "Limit for One Payment (GHS)", also: ["limit", "limit (GHS)"] },
+  services: { header: "Services", also: [] },
+  accounts: { header: "Accounts", also: ["account_last_4_digits"] },
+};
+/** Columns a file may leave out: an empty limit takes the bank's default; with no services given, an inputter or
+ *  authoriser gets every service. */
+const OPTIONAL: readonly Column[] = ["limit", "services"];
+
+/** "Limit for One Payment (GHS)" → "limitforonepaymentghs", so spacing and punctuation don't matter. */
+const norm = (header: string) => header.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** A service's own column in the brief Yes/No version of the template: "FT · Funds Transfer", or just "FT". */
+const serviceHeader = (s: (typeof CORPORATE_SERVICES)[number]) => `${s.code} · ${s.label}`;
+
+/** The words the earlier template's services column takes, per service. */
 const SERVICE_WORDS: Record<CorporateService, string[]> = {
   transfers: ["transfer", "transfers", "funds transfer", "ft"],
   bulk: ["bulk", "bulk uploads", "salary", "bu"],
   trade: ["trade", "trade inquiries", "trade enquiries", "ti"],
 };
 
-/**
- * A template with three example rows, using the request's own accounts. The accounts column takes each account's
- * last four digits, separated by semicolons, or "all". Services take "transfer", "bulk" and "trade", separated by
- * semicolons, or "all". Dates are written with the month's name (14 May 1990): Excel can re-save 14/05/1990 as 05/14/1990 on a
- * computer set to US dates, and a month name can't be misread.
- */
-export function peopleTemplateCsv(accounts: readonly EnrolledAccountSummary[]): string {
-  const last = accounts[0]?.number.slice(-4) ?? "0000";
-  return `${COLUMNS.join(",")}
-Adwoa Mensah,adwoa.mensah@example.com,0244300420,14 May 1990,Inputter,50000,transfer;bulk;trade,all
-Yaw Oppong,yaw.oppong@example.com,0244123456,2 Sep 1971,Authoriser,500000,transfer,${last}
-Esi Boateng,esi.boateng@example.com,0552309981,21 Nov 1993,Viewer,,,all
-`;
-}
+const YES = /^(yes|y|true|1|x|✓|✔)$/i;
 
-/** Downloads the template as a CSV file. */
+/**
+ * The Excel template: one sheet for the users, with dropdowns for Role and Accounts, and a second sheet saying how to
+ * fill it in. The users sheet starts empty, so no example person is uploaded by mistake.
+ * The date column is text, so "14 May 1990" stays as typed; a month name can't be misread the way 05/14 can.
+ */
 export function downloadPeopleTemplate(accounts: readonly EnrolledAccountSummary[]): void {
-  const url = URL.createObjectURL(new Blob([peopleTemplateCsv(accounts)], { type: "text/csv" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "GCB-authorised-users-template.csv";
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  const lastFours = accounts.map((a) => a.number.slice(-4));
+  downloadXlsx("GCB-authorised-users-template.xlsx", [
+    {
+      name: "Authorised Users",
+      columns: [
+        { header: COLUMNS.name.header, width: 26 },
+        { header: COLUMNS.email.header, width: 32 },
+        { header: COLUMNS.dateOfBirth.header, width: 16, text: true },
+        {
+          header: COLUMNS.role.header,
+          width: 14,
+          options: ROLES,
+          optionsError: "Please choose Viewer, Inputter or Authoriser.",
+        },
+        { header: COLUMNS.limit.header, width: 26 },
+        // A suggestion list: "All" or one account, and several can still be typed ("7890; 7100").
+        { header: COLUMNS.accounts.header, width: 18, text: true, options: ["All", ...lastFours], optionsStrict: false },
+      ],
+      rows: [],
+    },
+    {
+      name: "How to Fill",
+      columns: [
+        { header: "Column", width: 34 },
+        { header: "What to enter", width: 90 },
+      ],
+      rows: [
+        [COLUMNS.name.header, "As it appears on their ID."],
+        [COLUMNS.email.header, "Their own work email. They log in with it, so each user needs a different one."],
+        [COLUMNS.dateOfBirth.header, "With the month's name, for example 14 May 1990."],
+        [COLUMNS.role.header, "Viewer: views balances, statements and history on every account listed."],
+        ["", "Inputter: prepares payments for an authoriser to approve."],
+        ["", "Authoriser: approves payments prepared by others. Must be a signatory."],
+        [
+          "Services",
+          `Not needed. Inputters and authorisers get every service (${CORPORATE_SERVICES.map((s) => s.code).join(", ")}) and viewers none. To change one person's, select them after uploading.`,
+        ],
+        [COLUMNS.limit.header, `The most they may prepare or approve in one payment. Empty means GHS ${DEFAULT_USER_LIMIT.toLocaleString("en-GB")}.`],
+        [
+          COLUMNS.accounts.header,
+          `All, or the last four digits of each account, separated by semicolons. This request's accounts: ${lastFours.join(", ") || "none yet"}.`,
+        ],
+      ],
+    },
+  ]);
 }
 
 export interface PeopleListResult {
@@ -67,23 +120,55 @@ export interface PeopleListResult {
   problems: { row: number; reason: string }[];
 }
 
+type ListOutcome = PeopleListResult | { problem: string };
+
+/** Reads a chosen file: the Excel template, or a CSV. */
+export async function readPeopleFile(
+  file: File,
+  accounts: readonly EnrolledAccountSummary[],
+  existing: readonly Pick<CorporateUserDraft, "email">[],
+): Promise<ListOutcome> {
+  if (/\.xlsx$/i.test(file.name)) {
+    try {
+      return parsePeopleRows(await readXlsxRows(await file.arrayBuffer()), accounts, existing);
+    } catch {
+      return { problem: "This file cannot be read. Please save it as an Excel workbook (.xlsx) and try again." };
+    }
+  }
+  if (/\.csv$/i.test(file.name)) return parsePeopleCsv(await file.text(), accounts, existing);
+  return { problem: "Please upload the Excel template (.xlsx) or a CSV file." };
+}
+
 export function parsePeopleCsv(
   text: string,
   accounts: readonly EnrolledAccountSummary[],
   existing: readonly Pick<CorporateUserDraft, "email">[],
-): PeopleListResult | { problem: string } {
-  const rows = csvRows(text);
+): ListOutcome {
+  return parsePeopleRows(
+    csvRows(text).map((line, i) => ({ row: i + 1, cells: splitCsvRow(line) })),
+    accounts,
+    existing,
+  );
+}
+
+export function parsePeopleRows(
+  rows: readonly SheetRow[],
+  accounts: readonly EnrolledAccountSummary[],
+  existing: readonly Pick<CorporateUserDraft, "email">[],
+): ListOutcome {
   if (rows.length === 0) return { problem: "The file is empty." };
-  const header = splitCsvRow(rows[0]).map((h) => h.toLowerCase());
-  const column = (c: (typeof COLUMNS)[number]) => {
-    const at = header.indexOf(c);
-    const alias = COLUMN_ALIASES[c];
-    return at >= 0 || !alias ? at : header.indexOf(alias);
-  };
-  const missing = COLUMNS.filter((c) => !OPTIONAL.includes(c) && column(c) < 0);
+  const header = rows[0].cells.map(norm);
+  const column = (c: Column) => header.findIndex((h) => [COLUMNS[c].header, ...COLUMNS[c].also].map(norm).includes(h));
+  const serviceColumns = CORPORATE_SERVICES.map((s) => ({
+    id: s.id,
+    at: header.findIndex((h) => h === norm(s.code) || h === norm(serviceHeader(s)) || h === norm(s.label)),
+  })).filter((s) => s.at >= 0);
+
+  const missing = (Object.keys(COLUMNS) as Column[]).filter((c) => !OPTIONAL.includes(c) && column(c) < 0);
   if (missing.length > 0) {
+    const names = missing.map((c) => COLUMNS[c].header);
     return {
-      problem: `The file is missing the ${missing.join(", ")} column${missing.length > 1 ? "s" : ""}. Please use the template.`,
+      problem: `The file is missing the ${names.join(", ")} column${names.length > 1 ? "s" : ""}. Please use the template.`,
     };
   }
   if (rows.length === 1) return { problem: "The file has no users under the header row." };
@@ -92,26 +177,32 @@ export function parsePeopleCsv(
   const people: CorporateUserDraft[] = [];
   const problems: PeopleListResult["problems"] = [];
 
-  rows.slice(1).forEach((line, i) => {
-    const cells = splitCsvRow(line);
-    const cell = (name: (typeof COLUMNS)[number]) => (column(name) >= 0 ? (cells[column(name)] ?? "") : "");
-    const row = i + 2;
+  rows.slice(1).forEach(({ row, cells }) => {
+    const cell = (c: Column) => (column(c) >= 0 ? (cells[column(c)] ?? "").trim() : "");
     const fail = (reason: string) => problems.push({ row, reason });
 
     const name = cell("name");
     const email = cell("email");
-    const dateOfBirth = parseDateOfBirth(cell("date_of_birth"));
+    // Excel may store a typed date as a date number when the column isn't text.
+    const dateOfBirth = parseDateOfBirth(excelSerialToText(cell("dateOfBirth")));
     const role = ROLES.find((r) => r.toLowerCase() === cell("role").toLowerCase());
-    const wanted = cell("account_last_4_digits").split(/[;\s]+/).filter(Boolean);
+    const wanted = cell("accounts").split(/[;,\s]+/).filter(Boolean);
     const unknown = wanted.filter((w) => w.toLowerCase() !== "all" && !accounts.some((a) => a.number.endsWith(w)));
     const accountIds = wanted.some((w) => w.toLowerCase() === "all")
       ? accounts.map((a) => a.id)
       : accounts.filter((a) => wanted.some((w) => a.number.endsWith(w))).map((a) => a.id);
+    // Services only come from older files: the Yes columns, or one column of words. Given none, an inputter or
+    // authoriser gets every service.
     const serviceWords = cell("services").toLowerCase().split(";").map((w) => w.trim()).filter(Boolean);
-    const services =
-      serviceWords.length === 0 || serviceWords.includes("all")
-        ? CORPORATE_SERVICES.map((s) => s.id)
-        : CORPORATE_SERVICES.filter((s) => serviceWords.some((w) => SERVICE_WORDS[s.id].includes(w))).map((s) => s.id);
+    const answered = serviceColumns.some((s) => (cells[s.at] ?? "").trim() !== "");
+    const ticked = serviceColumns.filter((s) => YES.test((cells[s.at] ?? "").trim())).map((s) => s.id);
+    const given = serviceWords.length > 0 || ticked.length > 0;
+    const services: CorporateService[] =
+      answered
+        ? ticked
+        : !given || serviceWords.includes("all")
+          ? CORPORATE_SERVICES.map((s) => s.id)
+          : CORPORATE_SERVICES.filter((s) => serviceWords.some((w) => SERVICE_WORDS[s.id].includes(w))).map((s) => s.id);
     // "10,000.00" and "10000" are the same limit; an empty one takes the bank's default.
     const limitText = cell("limit").split(".")[0].replace(/\D/g, "");
     const limit = limitText === "" ? DEFAULT_USER_LIMIT : Number(limitText);
@@ -119,12 +210,18 @@ export function parsePeopleCsv(
     if (!name) return fail("The name is missing.");
     if (!email.includes("@")) return fail(`Please check ${name}'s email address.`);
     if (seen.has(email.toLowerCase())) return fail(`${email} is already on the list.`);
-    if (!isCompleteGhanaMobile(cell("mobile"))) return fail(`Please check ${name}'s mobile number.`);
     if (!dateOfBirth) return fail(`Please check ${name}'s date of birth. Write it as 14 May 1990.`);
     if (!role) return fail(`${name}'s role must be Viewer, Inputter or Authoriser.`);
     if (unknown.length > 0) return fail(`Account ${unknown[0]} is not one of the accounts on this request.`);
     if (roleActs(role) && accountIds.length === 0) return fail(`Please give an account for ${name}.`);
-    if (roleActs(role) && services.length === 0) return fail(`${name}'s services must be transfer, bulk, trade or all.`);
+    if (!roleActs(role) && given) return fail(`${name} is a Viewer, so can only view. Remove their services, or change the role.`);
+    if (roleActs(role) && services.length === 0) {
+      return fail(
+        answered
+          ? `Please choose Yes under at least one of ${CORPORATE_SERVICES.map((s) => s.code).join(", ")} for ${name}.`
+          : `${name}'s services must be transfer, bulk, trade or all.`,
+      );
+    }
     if (roleActs(role) && limit <= 0) return fail(`Please give a limit for ${name}.`);
 
     seen.add(email.toLowerCase());
@@ -132,7 +229,6 @@ export function parsePeopleCsv(
       id: `u-list-${Date.now()}-${row}`,
       name,
       email,
-      mobile: toLocalMobile(cell("mobile")),
       dateOfBirth,
       role,
       isFromMandate: role === "Authoriser",

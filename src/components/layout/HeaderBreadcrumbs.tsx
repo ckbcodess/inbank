@@ -265,7 +265,7 @@ export default function HeaderBreadcrumbs() {
       <BreadcrumbView
         list={[
           { label: "Loans", href: "/loans", isLast: false },
-          { label: "Salary Advance", href: "/loans/products/salary-advance", isLast: !sub },
+          { label: "Salary Advance", href: "/loans/salary-advance", isLast: !sub },
           ...(sub ? [{ label: sub, href: pathname, isLast: true }] : []),
         ]}
       />

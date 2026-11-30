@@ -1,6 +1,8 @@
 /**
  * The letter of request, written from the form's answers (designer, 2026-11-26): the business, its accounts and each
- * person's details, role, limit, services and accounts. The signatories sign it as their mandate requires and each
+ * person's details, role, limit, services and accounts. As on the bank's form, users are listed in a table per role
+ * and their services are ticked under the form's transaction codes (FT, TI, BU), which the letter defines above them
+ * (designer, 2026-11-27). No mobile numbers: business users log in with email and password. The signatories sign it as their mandate requires and each
  * user signs beside their name, which also makes it the "board resolution or letter specifying users" the bank's
  * form (GCB/IBCAF/2014/038) asks for. Because the signature sits on exactly what was asked for, staff check the
  * answers against it instead of retyping it.
@@ -14,9 +16,12 @@
 
 import {
   BANK_FORM_NUMBER,
+  CORPORATE_ROLE_LINE,
+  CORPORATE_ROLES,
+  CORPORATE_SERVICES,
+  DEFAULT_SERVICES_LABEL,
   lastFour,
   roleActs,
-  serviceLabels,
   type BusinessDetails,
   type CompanyApplicant,
   type CorporateUserDraft,
@@ -67,22 +72,40 @@ export function requestLetterHtml(
     .map((a, i) => `<tr><td class="num">${i + 1}</td><td class="num">${esc(a.number)}</td></tr>`)
     .join("");
 
-  const userRows = users
-    .map((u) => {
-      const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
-      return `<tr>
-        <td>${esc(u.name)}</td>
-        <td>${esc(u.role ?? "")}</td>
-        <td class="num">${roleActs(u.role) ? esc(formatMoney(u.limit, "GHS", true)) : "None"}</td>
-        <td>${roleActs(u.role) ? esc(serviceLabels(u.services)) : "View only"}</td>
-        <td class="num">${theirs.length === accounts.length ? "All" : esc(theirs.map((a) => lastFour(a.number)).join(", "))}</td>
-        <td>${esc(u.email)}</td>
-        <td class="num">${esc(u.mobile)}</td>
-        <td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td>
-        <td class="specimen"></td>
-      </tr>`;
-    })
-    .join("");
+  // The form's transaction codes, defined once above the users so the ticks read on their own.
+  const codeRows = [
+    `<tr><td>Default</td><td>${esc(DEFAULT_SERVICES_LABEL)}, included for every user</td></tr>`,
+    ...CORPORATE_SERVICES.map((s) => `<tr><td>${s.code}</td><td>${esc(s.label)}</td></tr>`),
+  ].join("");
+
+  // One table per role, as on the bank's form. Viewers act on nothing and see every account, so their table is
+  // only who they are.
+  const roleTables = CORPORATE_ROLES.map((role) => {
+    const people = users.filter((u) => u.role === role);
+    if (people.length === 0) return "";
+    const acts = roleActs(role);
+    const head = acts
+      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Date of birth</th><th>Signature</th>`
+      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Date of birth</th><th>Signature</th>`;
+    const rows = people
+      .map((u, i) => {
+        const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
+        const ticks = CORPORATE_SERVICES.map(
+          (s) => `<td class="code">${u.services.includes(s.id) ? `<span aria-label="Yes">&#10003;</span>` : ""}</td>`,
+        ).join("");
+        const who = `<td class="num n">${i + 1}</td><td>${esc(u.name)}</td>`;
+        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td><td class="specimen"></td>`;
+        return acts
+          ? `<tr>${who}${ticks}<td class="num">${esc(formatMoney(u.limit, "GHS", true))}</td><td class="num">${theirs.length === accounts.length ? "All" : esc(theirs.map((a) => lastFour(a.number)).join(", "))}</td>${rest}</tr>`
+          : `<tr>${who}${rest}</tr>`;
+      })
+      .join("");
+    return `<h3>${role}s <span class="muted">· ${esc(CORPORATE_ROLE_LINE[role])}</span></h3>
+<table>
+  <thead><tr>${head}</tr></thead>
+  <tbody>${rows}</tbody>
+</table>`;
+  }).join("");
 
   const signBlock = `<div class="sign"><div class="line"></div><div>Name:</div><div>Position:</div><div>Date:</div></div>`;
 
@@ -98,10 +121,16 @@ export function requestLetterHtml(
   .top { display: flex; justify-content: space-between; gap: 12mm; }
   h1 { font-size: 11.5pt; font-weight: 600; margin: 5mm 0 2mm; }
   h2 { font-size: 10.5pt; font-weight: 600; margin: 6mm 0 2mm; }
+  h3 { font-size: 9.5pt; font-weight: 600; margin: 4mm 0 1mm; }
+  h3 .muted { font-weight: 400; }
   table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 8.5pt; }
   th, td { text-align: left; border: 1px solid #bbb; padding: 4px 5px; vertical-align: top; }
   th { font-weight: 600; background: #f4f4f4; }
   td.specimen { width: 24mm; height: 10mm; }
+  th.n, td.n { width: 5mm; }
+  th.code, td.code { width: 7mm; text-align: center; }
+  table.codes { width: auto; }
+  table.codes td:first-child { width: 16mm; font-weight: 600; }
   .num { font-variant-numeric: tabular-nums; }
   .muted { color: #555; font-size: 9pt; }
   .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm 12mm; margin-top: 6mm; }
@@ -130,14 +159,18 @@ ${printButton ? `<button class="print" onclick="window.print()">Print</button>` 
   <tbody>${accountRows}</tbody>
 </table>
 
-<h2>Authorised users</h2>
-<table>
-  <thead><tr><th>Name</th><th>Role</th><th>Limit for one payment</th><th>Services</th><th>Accounts</th><th>Email</th><th>Mobile</th><th>Date of birth</th><th>Signature</th></tr></thead>
-  <tbody>${userRows}</tbody>
+<h2>Transaction codes</h2>
+<table class="codes">
+  <thead><tr><th>Code</th><th>Transactions</th></tr></thead>
+  <tbody>${codeRows}</tbody>
 </table>
-<p class="muted">Inputters prepare payments; Authorisers approve them; Viewers may view balances, statements and transaction history. Inputters and Authorisers may also view. Default account, cheque and customer services are included. Each authorised user signs beside their name.</p>
+<p class="muted">A tick under a code means the user may perform those transactions.</p>
 
-<p>We confirm that the authorised users above may act on internet banking in the roles, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms &amp; Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.</p>
+<h2>Authorised users</h2>
+${roleTables}
+<p class="muted">Inputters and Authorisers may also view. Each authorised user signs beside their name.</p>
+
+<p>We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms &amp; Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.</p>
 
 <p>Yours faithfully,</p>
 <div class="signs">${signBlock}${signBlock}</div>

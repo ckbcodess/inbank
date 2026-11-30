@@ -72,7 +72,7 @@ export function LoginFlowSections({
     <ol className="flex flex-col">
       {row("Log in", app === "business" ? "The business door" : "The front door", () => actions.login(app), pathname === "/login" && (type === "business") === (app === "business"))}
       {row("Wrong password", "The form with its error", () => actions.login(app, "error"))}
-      {row("Verify it's you", "Selfie, then a one-time code", () => actions.newDevice(app))}
+      {row("Verify it is you", "Selfie, then a one-time code", () => actions.newDevice(app))}
     </ol>
   );
 
@@ -95,7 +95,7 @@ export function LoginFlowSections({
         <div className="flex h-7 items-center px-2 text-[13px] text-muted-foreground">Both apps</div>
         <ol className="flex flex-col">
           {PASSWORD_STAGES.map((s, i) =>
-            stepRow(`/forgot-password?stage=${s.id}`, s.label, i + 1, pathname === "/forgot-password" && stage === s.id),
+            stepRow(`/login/forgot-password?stage=${s.id}`, s.label, i + 1, pathname === "/login/forgot-password" && stage === s.id),
           )}
         </ol>
       </section>
@@ -105,7 +105,7 @@ export function LoginFlowSections({
         <div className="flex h-7 items-center px-2 text-[13px] text-muted-foreground">Both apps</div>
         <ol className="flex flex-col">
           {PIN_STAGES.map((s, i) =>
-            stepRow(`/forgot-pin?stage=${s.id}`, s.label, i + 1, pathname === "/forgot-pin" && stage === s.id),
+            stepRow(`/login/forgot-pin?stage=${s.id}`, s.label, i + 1, pathname === "/login/forgot-pin" && stage === s.id),
           )}
         </ol>
       </section>

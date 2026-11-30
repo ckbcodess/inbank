@@ -96,7 +96,7 @@ export default function TreasuryStatementPage() {
                 ? type === "active"
                   ? "You have no active investments yet."
                   : "You have no closed investments yet."
-                : "We’ll email it to the address above."}
+                : "We will email it to the address above."}
           </p>
         </div>
       </div>

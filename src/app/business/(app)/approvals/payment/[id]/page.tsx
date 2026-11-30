@@ -64,7 +64,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   function approve() {
     if (!actor || !item) return;
     approveStep(item.id, actor.name, comment);
-    done(authorising ? "Payment authorised. It's on its way." : "Passed to an Authoriser.");
+    done(authorising ? "Payment authorised. It is on its way." : "Passed to an Authoriser.");
   }
 
   function handleSendBack() {
@@ -80,7 +80,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const blockedReason = !can.ok
     ? can.reason === "over-limit"
       ? `This is above your limit of ${formatMoney(can.limit, "GHS", true)} for one payment. Send it back, or it waits for someone with a higher limit.`
-      : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which isn't enough for this payment. It can be authorised tomorrow.`
+      : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
 
   return (
@@ -167,7 +167,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
             ? "This payment has been authorised."
             : item.status === "returned"
               ? `This payment was sent back to ${item.submittedBy}.`
-              : "This payment isn't waiting on you."}
+              : "This payment is not waiting on you."}
         </p>
       )}
 

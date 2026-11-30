@@ -611,7 +611,7 @@ export function GroupPaymentFlow({
             {overBalance && (
               <InlineError
                 className="text-left"
-                message={`With the fee, that's ${formatMoney(shortfall, "GHS", true)} more than this account has. Lower the amounts, or pay from another account.`}
+                message={`With the fee, that is ${formatMoney(shortfall, "GHS", true)} more than this account has. Lower the amounts, or pay from another account.`}
               />
             )}
           </div>

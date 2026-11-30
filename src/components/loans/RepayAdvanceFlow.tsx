@@ -98,7 +98,7 @@ export function RepayAdvanceFlow({ advanceId }: { advanceId: string }) {
   if (failed) {
     return (
       <OutcomeFailure
-        title="The repayment didn’t go through"
+        title="The repayment did not go through"
         message="Nothing was taken from your account. Your advance is still open, so try again."
         onRetry={() => setFailed(false)}
         onLeave={() => router.push(base)}

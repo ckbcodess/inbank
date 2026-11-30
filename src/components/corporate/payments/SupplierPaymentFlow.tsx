@@ -346,7 +346,7 @@ export default function SupplierPaymentFlow() {
                 }
               />
 
-              <Field label="How It's Sent">
+              <Field label="How It Is Sent">
                 <PaymentMethodSelect value={method} onChange={setMethod} />
               </Field>
 

@@ -127,7 +127,7 @@ export function AdvanceFlow() {
   if (screen === "failed") {
     return (
       <OutcomeFailure
-        title="Your request wasn’t sent"
+        title="Your request was not sent"
         message="Nothing was requested and nothing will be taken from your salary. Try again."
         onRetry={() => setScreen("review")}
         onLeave={() => router.push(LOANS_HOME)}
@@ -145,7 +145,7 @@ export function AdvanceFlow() {
         <TrueEmptyState
           icon={<HandCoins size={22} strokeWidth={1.8} />}
           title="Advances are for customers paid into GCB"
-          description="You can take up to 80% of your salary, national service allowance or pension once it’s paid into a GCB account."
+          description="You can take up to 80% of your salary, national service allowance or pension once it is paid into a GCB account."
           action={
             <Button nativeButton={false} render={<Link href={LOANS_HOME} />}>
               Back to Loans
@@ -159,7 +159,7 @@ export function AdvanceFlow() {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title={title} backTo={back} />
-        <TrueEmptyState title="You need an account to receive the advance" description="It’s paid in cedis into an active current or savings account." />
+        <TrueEmptyState title="You need an account to receive the advance" description="It is paid in cedis into an active current or savings account." />
       </div>
     );
   }
@@ -201,7 +201,7 @@ export function AdvanceFlow() {
               { label: "Repayment date", value: formatDate(dueOn), tabular: true },
               { label: `Interest (${pct(MONTHLY_RATE)} a month)`, value: `${money(dailyInterest(num))} a day`, tabular: true },
               { label: "Repaid on that date", value: money(repay.total), tabular: true },
-              { label: "If it’s late", value: `${pct(LATE_CHARGE_RATE)} of the advance a month`, tabular: true },
+              { label: "If it is late", value: `${pct(LATE_CHARGE_RATE)} of the advance a month`, tabular: true },
               ...(needsSwitch && incomeAccount
                 ? [{ label: "Account change", value: `${incomeAccount.name} becomes a Salary Account · ${money(SALARY_ACCOUNT_FEE)} a month` }]
                 : []),

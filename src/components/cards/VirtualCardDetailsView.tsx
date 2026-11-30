@@ -376,7 +376,7 @@ export function VirtualCardDetailsView({
       return;
     }
     if (activationPin !== activationPinConfirm) {
-      setActivationError("PINs don’t match. Check and re-enter them.");
+      setActivationError("PINs do not match. Check and re-enter them.");
       setActivationPinConfirm("");
       return;
     }
@@ -1733,7 +1733,7 @@ export function VirtualCardDetailsView({
             </Button>
             <Button
               nativeButton={false}
-              render={<Link href={`/cards/request?replace=${encodeURIComponent(currentCard.id)}`} />}
+              render={<Link href={`/cards/new?replace=${encodeURIComponent(currentCard.id)}`} />}
             >
               Continue
             </Button>

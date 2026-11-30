@@ -8,10 +8,10 @@
  *   Personal / Business: the onboarding flows of each app, spelled out step by step (the Business view is
  *   `BusinessFlowSections`).
  *   Log in: every login and recovery screen for both apps (`LoginFlowSections`).
- *   GCB account holder (/activate): pick the demo customer, then a step.
- *   New to GCB (/signup): a step, or straight to linking after sign-up.
+ *   GCB account holder (/register/account-holder): pick the demo customer, then a step.
+ *   New to GCB (/register/new-customer): a step, or straight to linking after sign-up.
  *   Returning customers: a first-timer on a new device, and someone moving
- *   from the old internet banking (/migrate).
+ *   from the old internet banking (/login/migrate).
  *
  * Steps open with `?step=<id>` (see `src/lib/onboarding-steps.ts`). Opened from the
  * "Jump to a step" row in the Dev Mode panel, on the entry and onboarding screens only
@@ -151,13 +151,13 @@ function PersonaFlowSwitcherContent() {
   function goNewDevice(type: LoginApp) {
     signOut();
     signIn(loginActor(type));
-    go("/mfa");
+    go("/login/verify-device");
   }
 
   /** First internet-banking login, on a device we've never seen: activation, then the welcome. */
   function goFirstTimer() {
     signOut();
-    go("/activate?persona=single&step=ghana_card");
+    go("/register/account-holder?persona=single&step=ghana_card");
   }
 
   function goLinkAfterSignup() {
@@ -342,10 +342,10 @@ function PersonaFlowSwitcherContent() {
                 <ol className="flex flex-col">
                   {ACTIVATION_STEPS.map((s, i) =>
                     stepRow(
-                      `/activate?persona=${persona}&step=${s.id}`,
+                      `/register/account-holder?persona=${persona}&step=${s.id}`,
                       s.label,
                       i + 1,
-                      pathname === "/activate" && currentStep === s.id && urlPersona === persona,
+                      pathname === "/register/account-holder" && currentStep === s.id && urlPersona === persona,
                     ),
                   )}
                 </ol>
@@ -357,7 +357,7 @@ function PersonaFlowSwitcherContent() {
                 <div className="h-7" aria-hidden="true" />
                 <ol className="flex flex-col">
                   {SIGNUP_STEPS.map((s, i) =>
-                    stepRow(`/signup?step=${s.id}`, s.label, i + 1, pathname === "/signup" && currentStep === s.id),
+                    stepRow(`/register/new-customer?step=${s.id}`, s.label, i + 1, pathname === "/register/new-customer" && currentStep === s.id),
                   )}
                   <li>
                     <button
@@ -449,10 +449,10 @@ function PersonaFlowSwitcherContent() {
                 <ol className="flex flex-col">
                   {MIGRATION_STEPS.map((s, i) =>
                     stepRow(
-                      `/migrate?user=${LEGACY_DEMO_MOBILE}&step=${s.id}`,
+                      `/login/migrate?user=${LEGACY_DEMO_MOBILE}&step=${s.id}`,
                       s.label,
                       i + 1,
-                      pathname === "/migrate" && parseMigrationStep(searchParams.get("step")) === s.id,
+                      pathname === "/login/migrate" && parseMigrationStep(searchParams.get("step")) === s.id,
                     ),
                   )}
                 </ol>

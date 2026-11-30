@@ -97,7 +97,7 @@ export default function CardDetailsPage({ params }: { params: Promise<{ id: stri
       {state === "error" && (
         <ListErrorState
           onRetry={() => setState("populated")}
-          description="Couldn't load card details. Your account has not changed — try again."
+          description="Could not load card details. Your account has not changed — try again."
         />
       )}
 

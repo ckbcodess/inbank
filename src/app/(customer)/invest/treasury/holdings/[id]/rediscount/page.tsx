@@ -74,8 +74,8 @@ export default function RediscountPage() {
         title="Request submitted"
         message={
           full
-            ? `Your full rediscount request for ${h.title} has been submitted. We’ll let you know once it’s processed.`
-            : `Your partial rediscount request for ${h.title} has been submitted. We’ll let you know once it’s processed.`
+            ? `Your full rediscount request for ${h.title} has been submitted. We will let you know once it is processed.`
+            : `Your partial rediscount request for ${h.title} has been submitted. We will let you know once it is processed.`
         }
         onPrimaryAction={() => router.push(INVEST_HOME)}
         primaryActionLabel="Back to Invest"
@@ -101,7 +101,7 @@ export default function RediscountPage() {
               label="Face Value to Cash In"
               helper={`Up to ${money(h.face)}.`}
               hasError={wholeByAccident}
-              error={wholeByAccident ? <InlineError message="That’s the whole investment. Choose Full Rediscount to cash it all in." className="text-left" /> : undefined}
+              error={wholeByAccident ? <InlineError message="That is the whole investment. Choose Full Rediscount to cash it all in." className="text-left" /> : undefined}
             />
           </div>
         )}
@@ -126,7 +126,7 @@ export default function RediscountPage() {
 
         <div>
           <ProceedButton disabled={!valid} onClick={() => setAuthOpen(true)} />
-          {valid && <p className="px-1 pt-2 text-center text-caption text-muted-foreground">Once it’s processed, this can’t be undone.</p>}
+          {valid && <p className="px-1 pt-2 text-center text-caption text-muted-foreground">Once it is processed, this cannot be undone.</p>}
         </div>
       </div>
 

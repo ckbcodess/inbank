@@ -46,7 +46,7 @@ export function ActionsLayout(props: DashViewProps) {
     ...(data.accounts.length > 1
       ? [{ icon: ArrowLeftRight, title: t("dashboard.betweenAccounts", "Between My Accounts"), href: withFrom("/payments/send?category=own", from) }]
       : []),
-    { icon: CalendarClock, title: t("dashboard.schedulePayment", "Schedule a payment"), href: withFrom("/payments/standing/new", from) },
+    { icon: CalendarClock, title: t("dashboard.schedulePayment", "Schedule a payment"), href: withFrom("/payments/standing-orders/new", from) },
     { icon: CreditCard, title: t("dashboard.cards", "Cards"), href: "/cards" },
   ];
 

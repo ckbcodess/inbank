@@ -12,7 +12,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import AuthLayout from "@/components/auth/AuthLayout";
 import { useSession } from "@/lib/session-store";
-import { ACTORS, findActorByPhone } from "@/lib/mock-data";
+import { ACTORS, findActorByEmail, findActorByPhone } from "@/lib/mock-data";
 import { toLocalMobile } from "@/lib/phone";
 import type { Actor } from "@/lib/roles";
 import { findLegacyUser } from "@/lib/migration";
@@ -38,6 +38,9 @@ function LoginForm() {
 
   const [mobile, setMobile] = useState("");
   const [country, setCountry] = useState("GH");
+  // Business users log in with email and password; personal customers with their mobile (designer, 2026-11-27).
+  const [email, setEmail] = useState("");
+  const business = bankingType === "business";
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [state, setState] = useState<LoginState>(() => (searchParams.get("state") === "error" ? "error" : "idle"));
@@ -46,6 +49,7 @@ function LoginForm() {
     setBankingType(nextType);
     setMobile("");
     setCountry("GH");
+    setEmail("");
     setPassword("");
     setState("idle");
     const params = new URLSearchParams(window.location.search);
@@ -63,12 +67,12 @@ function LoginForm() {
         setClosed(true);
         return;
       }
-      // An old internet-banking customer: this person is moving to the new system.
-      if (findLegacyUser(mobile)) {
-        router.push(`/migrate?user=${encodeURIComponent(toLocalMobile(mobile))}`);
+      // An old internet-banking customer: this person is moving to the new system. Legacy users are found by mobile.
+      if (!business && findLegacyUser(mobile)) {
+        router.push(`/login/migrate?user=${encodeURIComponent(toLocalMobile(mobile))}`);
         return;
       }
-      const actor = findActorByPhone(mobile);
+      const actor = business ? findActorByEmail(email) : findActorByPhone(mobile);
       if (!actor) {
         // Fallback for prototype testing: allow login if email matches demo pattern or default actor
         const defaultActor =
@@ -93,7 +97,7 @@ function LoginForm() {
   /** Every password log-in goes on to the verification step (a selfie, then a one-time code) before the customer is in. */
   function continueWith(actor: Actor) {
     signIn(actor);
-    router.push("/mfa");
+    router.push("/login/verify-device");
   }
 
   if (closed) {
@@ -134,25 +138,41 @@ function LoginForm() {
       <form onSubmit={handleSubmit} className="flex flex-col">
         {/* Fields Group */}
         <div className="flex flex-col gap-3">
-          {/* Mobile number */}
-          <Field label="Mobile Number" htmlFor="mobile">
-            <PhoneInput
-              id="mobile"
-              autoComplete="username"
-              value={mobile}
-              country={country}
-              onCountryChange={(code) => {
-                setCountry(code);
-                setMobile("");
-                if (state === "error") setState("idle");
-              }}
-              onValueChange={(v) => {
-                setMobile(v);
-                if (state === "error") setState("idle");
-              }}
-              required
-            />
-</Field>
+          {business ? (
+            <Field label="Email Address" htmlFor="email">
+              <Input
+                id="email"
+                type="email"
+                autoComplete="username"
+                placeholder="name@company.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (state === "error") setState("idle");
+                }}
+                required
+              />
+            </Field>
+          ) : (
+            <Field label="Mobile Number" htmlFor="mobile">
+              <PhoneInput
+                id="mobile"
+                autoComplete="username"
+                value={mobile}
+                country={country}
+                onCountryChange={(code) => {
+                  setCountry(code);
+                  setMobile("");
+                  if (state === "error") setState("idle");
+                }}
+                onValueChange={(v) => {
+                  setMobile(v);
+                  if (state === "error") setState("idle");
+                }}
+                required
+              />
+            </Field>
+          )}
 
           {/* Password Input */}
           <div className={`flex flex-col gap-2 ${state === "error" ? "animate-pin-shake" : ""}`}>
@@ -183,7 +203,7 @@ function LoginForm() {
               </button>
             </div>
             <Link
-              href="/forgot-password"
+              href="/login/forgot-password"
               className="mt-1 self-end text-caption text-foreground underline underline-offset-4 hover:text-foreground/70"
             >
               Forgot password?
@@ -191,7 +211,14 @@ function LoginForm() {
           </div>
         </div>
 
-        <AlertToast when={state === "error"} message="The mobile number or password entered is incorrect. Please try again." />
+        <AlertToast
+          when={state === "error"}
+          message={
+            business
+              ? "The email address or password entered is incorrect. Please try again."
+              : "The mobile number or password entered is incorrect. Please try again."
+          }
+        />
 
         {/* Action Buttons Group */}
         <div className="mt-5 flex flex-col gap-2">
@@ -209,13 +236,13 @@ function LoginForm() {
 
           <Button
             nativeButton={false}
-            render={<Link href={bankingType === "business" ? "/business/signup" : "/get-started"} data-tour="login-get-started" />}
+            render={<Link href={bankingType === "business" ? "/business/register" : "/register"} data-tour="login-get-started" />}
             variant="outline"
             size="md"
             className="sm:h-10 w-full"
           >
             {bankingType === "business" ? (
-              "Register"
+              "Register for Business Banking"
             ) : (
               <>
                 <span>New to Internet Banking?</span> Register

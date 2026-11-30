@@ -18,7 +18,7 @@ export function toAttachedFile(file: File): AttachedFile {
 
 /**
  * Attach the signed request letter: a quiet row with the file once chosen, and one button to choose or replace
- * it. Used when applying (/business/signup/enrol). Kept as a row rather than a drop zone (designer, 2026-11-26).
+ * it. Used when applying (/business/register/company). Kept as a row rather than a drop zone (designer, 2026-11-26).
  */
 export default function LetterUpload({
   id,

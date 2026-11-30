@@ -96,11 +96,11 @@ export function BuyFlow() {
           <PageHeader title="Buy" backTo={backTo} />
           <TrueEmptyState
             icon={<SearchX size={22} strokeWidth={1.8} />}
-            title="We couldn’t find that one"
-            description="It may have been sold or the auction may have closed. Here’s what’s on offer now."
+            title="We could not find that one"
+            description="It may have been sold or the auction may have closed. Here is what is on offer now."
             action={
               <Button nativeButton={false} render={<Link href={PRODUCTS_HREF} />}>
-                See what’s available
+                See what is available
               </Button>
             }
           />
@@ -121,7 +121,7 @@ export function BuyFlow() {
           <TrueEmptyState
             icon={<Clock size={22} strokeWidth={1.8} />}
             title="The market is closed right now"
-            description="Treasury bills and bonds can’t be bought at the moment. Your details weren’t saved, and nothing was charged."
+            description="Treasury bills and bonds cannot be bought at the moment. Your details were not saved, and nothing was charged."
           />
         </div>
       );
@@ -152,7 +152,7 @@ export function BuyFlow() {
     return (
       <PaymentSuccessScreen
         title="Purchase requested"
-        message={`Your ${sec.title} purchase request has been submitted. We’ll let you know once it’s completed.`}
+        message={`Your ${sec.title} purchase request has been submitted. We will let you know once it is completed.`}
         onPrimaryAction={() => router.push(INVEST_HOME)}
         primaryActionLabel="Back to Invest"
         onSecondaryAction={() => router.push(PRODUCTS_HREF)}
@@ -220,7 +220,7 @@ export function BuyFlow() {
       <div className="flex flex-col gap-5 animate-in fade-in duration-200">
         {accounts.length === 0 ? (
           <TrueEmptyState
-            title="You don’t have an account to pay from"
+            title="You do not have an account to pay from"
             description="Treasury bills and bonds are paid for in cedis from an active current or savings account."
           />
         ) : (

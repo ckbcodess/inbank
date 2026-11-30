@@ -161,20 +161,20 @@ export default function AccountDetailsPage({ params }: { params: Promise<{ id: s
     });
     setFundOpen(true);
     if (status !== "approved") {
-      toast("Payment not completed", { description: "Your bank didn’t approve it, so nothing was taken. You can try again." });
+      toast("Payment not completed", { description: "Your bank did not approve it, so nothing was taken. You can try again." });
     }
   });
 
   // Back from the bank's card page (Add money → new card): reopen with the card.
   useCardLinkReturn((result) => {
     if (result.status === "linked") {
-      toast.success(`${result.source.title} linked`, { description: "It's selected — choose an amount to add." });
+      toast.success(`${result.source.title} linked`, { description: "It is selected — choose an amount to add." });
       setFundResume({ screen: "linked_source_select", sourceId: result.source.id });
       setFundOpen(true);
       return;
     }
     toast("Card not linked", {
-      description: "Nothing was saved. You can try again whenever you're ready.",
+      description: "Nothing was saved. You can try again whenever you are ready.",
       action: {
         label: "Try again",
         onClick: () => {
@@ -253,7 +253,7 @@ export default function AccountDetailsPage({ params }: { params: Promise<{ id: s
             <HeaderPill
               onClick={() =>
                 toast.success("Reactivation requested", {
-                  description: `We'll let you know when ${account.name} is active again.`,
+                  description: `We will let you know when ${account.name} is active again.`,
                 })
               }
             >
@@ -269,7 +269,7 @@ export default function AccountDetailsPage({ params }: { params: Promise<{ id: s
         <div className="rounded-2xl border border-border bg-card">
           <ListErrorState
             onRetry={() => setState("populated")}
-            description="We couldn't load this account. Your money hasn't moved — try again."
+            description="We could not load this account. Your money has not moved — try again."
           />
         </div>
       )}
@@ -292,7 +292,7 @@ export default function AccountDetailsPage({ params }: { params: Promise<{ id: s
               <ActionTile href={`/accounts/${account.id}/expenses`} icon={PieChart} title="My Spends" />
             </div>
             <div className="flex flex-col gap-3">
-              <ActionTile href="/payments/standing" icon={Repeat} title="Scheduled Payments" />
+              <ActionTile href="/payments/standing-orders" icon={Repeat} title="Scheduled Payments" />
               <ActionTile
                 href={`/accounts/${account.id}/requests`}
                 icon={Files}

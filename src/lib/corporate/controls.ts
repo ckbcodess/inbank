@@ -58,7 +58,7 @@ export const LIMIT_MEANING: Record<CompanyRole, string> = {
   Reviewer: "Most they can pass on in one payment",
   Authoriser: "Most they can release in one payment",
   Viewer: "No payment limit: viewers only see balances and history",
-  Administrator: "No payment limit: administrators don't take part in payments",
+  Administrator: "No payment limit: administrators do not take part in payments",
 };
 
 export const ROLE_LINE: Record<CompanyRole, string> = {

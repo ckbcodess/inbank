@@ -219,15 +219,15 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
 
 ## 6. Major journeys
 
-- **New to GCB** (`/signup`), 7 steps: Ghana Card → selfie → review details (title, email, mobile) →
+- **New to GCB** (`/register/new-customer`), 7 steps: Ghana Card → selfie → review details (title, email, mobile) →
   code → password → set PIN → confirm PIN → dashboard.
   - A post-onboarding card follows: account ready → fund → save wallet → referral → tips.
   - The new customer gets a virtual account and funds it afterwards.
   - `[CONFIRMED v2]` v2's retail onboarding asks for Ghana Card or passport, matches an existing account
     record, and on failure sends the customer to the Ghana Card linkage page on the GCB website (§13).
-- **GCB account holder activating** (`/activate`): a Ghana Card match against existing accounts, then
+- **GCB account holder activating** (`/register/account-holder`): a Ghana Card match against existing accounts, then
   code, password and PIN. There is no funding step.
-- **Migrating from the old internet banking** (`/migrate`): welcome → confirm code → "your details came
+- **Migrating from the old internet banking** (`/login/migrate`): welcome → confirm code → "your details came
   with you" → new password → finish. Accounts, payees, standing orders and the PIN carry over; only the
   password is new.
 - **Signing in:**
@@ -251,7 +251,7 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
   - Account Details: balance card, Top up, Share details, My Spends, last 10 transactions, standing
     orders, Place a request, Set as default.
   - Linking a source: MoMo needs approval on the phone; a card goes through a 3-D Secure stand-in
-    at `/card-verification`.
+    at `/register/verify-card`.
 - **Cards:**
   - The list shows no balances.
   - Details: a Card details sheet (number, expiry, CVV, tap to copy), Show PIN, Block, daily limit, edit, reset PIN, replace, track
@@ -278,7 +278,7 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
     expire (BRL-27, BRL-28; what happens to the funds is OI-10).
   - **Corporate password reset:** the bank-approved method (OI-01), a lockout rule, then in-branch recovery.
   - **Onboarding and setup:**
-    - `[DECIDED 2026-11-26]` Companies and sole proprietors ask online at `/business/signup/enrol` (`?type=company|sole`).
+    - `[DECIDED 2026-11-26]` Companies and sole proprietors ask online at `/business/register/company` (`?type=company|sole`).
       It is the bank's form (GCB/IBCAF/2014/038) rethought, not copied, in five steps: their details (name, mobile,
       email); the company's (registered name, nature of business, address, official email, office phone); account numbers; one list of people, each with one role (Viewer, Inputter,
       Authoriser) and, for anyone who acts, services, accounts and a limit for one payment; then the letter. The letter is
@@ -289,7 +289,7 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
       as data, match the account numbers in Flexcube, check the letter against the answers and the signatures, call and
       approve at `/admin/enrolments`; branch, email and post letters share the queue (FR-ADM-05). No tracking page:
       updates go to the requester and the business's official email (2026-11-25). On approval each user
-      activates at `/business/activate` (date of birth match, OTP, password, PIN; 3 mismatches lock out to branch).
+      activates at `/business/register/invitation` (date of birth match, OTP, password, PIN; 3 mismatches lock out to branch).
   - **Prototype today:** sole proprietor payments send directly without an approval leg (`paysWithoutApproval`);
     company payments go review (above the threshold) then authorise, with comments and send-back (2026-10-22); bulk is the original stub;
     New to GCB opens the bank's account opening portal (COOS), as personal does (2026-11-25); trade initiation and lifecycle
@@ -444,9 +444,9 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
     Authoriser needs an Inputter (2026-11-26). A sole proprietor can be the only person, as an Authoriser.
   - `[DECIDED 2026-11-25]` What each person gives follows the bank's current form (GCB/IBCAF/2014/038): name, email, mobile,
     date of birth, role, limit, services and accounts. No Ghana Card. The signed letter carries all of it, as the contract.
-  - Invited users activate at `/business/activate` by confirming their date of birth, an OTP, password and PIN.
+  - Invited users activate at `/business/register/invitation` by confirming their date of birth, an OTP, password and PIN.
   - Sole proprietor payments need no approval leg (`paysWithoutApproval`) and leave after the OTP.
-  - Accounts are opened on the bank's COOS portal, never here. `/activate` is personal activation only.
+  - Accounts are opened on the bank's COOS portal, never here. `/register/account-holder` is personal activation only.
 - `[DECIDED 2026-10-22]` **Company user administration is option C.** The bank sets ceilings at setup (enabled accounts,
   the highest per-person limit, the approval matrix, the daily limit). Inside them the company's administrator adds users
   and changes access. Widening access (new user, new role, higher limit, another account, reactivation) waits for an

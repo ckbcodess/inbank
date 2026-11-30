@@ -332,7 +332,7 @@ export function PolicyNotFound({ title = "Policy" }: { title?: string }) {
       <PageHeader title={title} backTo={{ href: INSURE_HOME, label: "Insure" }} />
       <TrueEmptyState
         icon={<FileText size={22} strokeWidth={1.8} />}
-        title="We couldn’t find this policy"
+        title="We could not find this policy"
         description="Your other policies are still on your Insure page."
         action={
           <Button nativeButton={false} render={<Link href={INSURE_HOME} />}>

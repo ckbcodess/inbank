@@ -2,7 +2,7 @@
 
 /**
  * What a person can do for a company: role, limit for one payment, and the accounts they can see. Shared by Add User
- * and Change Access in Administration and by the company's application (/business/signup/enrol), so all show the same
+ * and Change Access in Administration and by the company's application (/business/register/company), so all show the same
  * rules in the same place: roles a person can't hold aren't offered (reviewers and authorisers must be on the
  * mandate) and only the accounts enabled for the company are listed.
  *

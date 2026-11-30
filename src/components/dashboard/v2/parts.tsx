@@ -637,7 +637,7 @@ export function ComingUpEmpty({ accountId }: { accountId: string | null }) {
     <PanelEmpty
       icon={Timer}
       text="Nothing scheduled from this account."
-      action={{ label: "Schedule a payment", href: withFrom("/payments/standing/new", accountId) }}
+      action={{ label: "Schedule a payment", href: withFrom("/payments/standing-orders/new", accountId) }}
     />
   );
 }
@@ -656,7 +656,7 @@ export function ComingUpCard({
   const { t } = useTranslation();
   return (
     <Card className={className}>
-      <CardHeader title={t("dashboard.comingUp", "Coming up")} href="/payments/standing" cta={t("common.manage", "Manage")} />
+      <CardHeader title={t("dashboard.comingUp", "Coming up")} href="/payments/standing-orders" cta={t("common.manage", "Manage")} />
       {loading ? (
         <PanelSkeleton rows={3} avatar={false} />
       ) : data.upcoming.length === 0 ? (
@@ -859,7 +859,7 @@ export function CardsCard({
           <CardsMini cards={CARDS_SAMPLE} limit={2} />
         </Skeleton>
       ) : data.cards.length === 0 ? (
-        <PanelEmpty icon={CreditCard} illustration="empty-cards" text={t("dashboard.noCardsOnAccount", "No card on this account.")} action={{ label: t("dashboard.requestCard", "Request a card"), href: "/cards/request" }} />
+        <PanelEmpty icon={CreditCard} illustration="empty-cards" text={t("dashboard.noCardsOnAccount", "No card on this account.")} action={{ label: t("dashboard.requestCard", "Request a card"), href: "/cards/new" }} />
       ) : (
         <div className="flex flex-1 flex-col justify-between gap-2">
           <CardsMini cards={data.cards} />

@@ -163,7 +163,7 @@ import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
   const router = useRouter();
-  const { handleBack: handleBackNavigation } = useContextualBack("/payments/standing");
+  const { handleBack: handleBackNavigation } = useContextualBack("/payments/standing-orders");
   const activeProfile = useSession((s) => s.activeProfile);
   const accounts = useMemo(() => accountsForProfile(activeProfile?.kind), [activeProfile?.kind]);
   const auth = useAuthorisation();
@@ -617,14 +617,14 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
     return (
       <PaymentSuccessScreen
         title="Payment scheduled"
-        message={`We’ll automatically send ${formatMoney(numAmount, "GHS", true)} ${f.frequency === "Once" ? "once" : frequencyText.toLowerCase()} for “${orderName}”.`}
+        message={`We will automatically send ${formatMoney(numAmount, "GHS", true)} ${f.frequency === "Once" ? "once" : frequencyText.toLowerCase()} for “${orderName}”.`}
         transactionId={createdId}
         receiptRows={receiptRows}
         onSecondaryAction={resetAll}
         secondaryActionLabel="Create another"
         onPrimaryAction={() => {
           if (onDone) onDone();
-          else router.push("/payments/standing");
+          else router.push("/payments/standing-orders");
         }}
         primaryActionLabel="Back to Overview"
         showSaveBeneficiary={false}

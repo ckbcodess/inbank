@@ -90,7 +90,7 @@ function ReportedIssues() {
         <TrueEmptyState
           icon={<MessageSquareWarning size={22} />}
           title="Nothing reported"
-          description="If something goes wrong with a payment, a card or the app, tell us here and follow it until it’s sorted."
+          description="If something goes wrong with a payment, a card or the app, tell us here and follow it until it is sorted."
           action={
             <Button onClick={() => setReporting(true)}>
               <Plus size={15} aria-hidden="true" />

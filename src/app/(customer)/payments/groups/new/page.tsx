@@ -1,5 +1,0 @@
-import { redirect } from "next/navigation";
-
-export default function OldNewPaymentGroupPage() {
-  redirect("/beneficiaries/groups/new");
-}

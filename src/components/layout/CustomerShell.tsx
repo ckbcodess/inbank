@@ -98,7 +98,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (!hydrated) return;
     if (!actor) router.replace(loginPath);
-    else if (!mfaVerified) router.replace("/mfa");
+    else if (!mfaVerified) router.replace("/login/verify-device");
     else if (actor.shell === "admin") router.replace("/admin");
     else if (!activeProfile) {
       if (actor.profiles.length > 0) selectProfile(actor.profiles[0]);

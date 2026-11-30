@@ -411,7 +411,7 @@ export function attentionItemsForProfile(
       items.push({
         id: `fail-${t.id}`,
         tone: "warning",
-        title: "Payment didn't go through",
+        title: "Payment did not go through",
         detail: `${t.counterparty || t.description} · see why and retry`,
         href: `/transactions?open=${encodeURIComponent(t.id)}`,
         accountId: t.accountId,

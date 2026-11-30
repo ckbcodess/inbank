@@ -108,7 +108,7 @@ export default function UserChangeApprovalPage({ params }: { params: Promise<{ i
               ? `Declined by ${change.decidedBy}: “${change.reason}”`
               : change.proposedBy === actor?.name
                 ? "You proposed this, so someone else approves it."
-                : "This change isn't waiting on you."}
+                : "This change is not waiting on you."}
         </p>
       )}
 

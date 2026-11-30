@@ -2057,22 +2057,22 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
       const recipientDisplayName = resolvedName || f.benName || f.wName || "recipient";
 
       let successTitle = "Payment sent!";
-      let successMsg = `You’ve sent ${formattedAmount} to ${recipientDisplayName}.`;
+      let successMsg = `You have sent ${formattedAmount} to ${recipientDisplayName}.`;
 
       if (isDualMandate) {
         successTitle = "Awaiting approval";
-        successMsg = `Your transfer of ${formattedAmount} is authorized. We’ve notified Esther Appiah to review and approve.`;
+        successMsg = `Your transfer of ${formattedAmount} is authorized. We have notified Esther Appiah to review and approve.`;
       } else if (f.isScheduled) {
         successTitle = "Payment scheduled";
-        successMsg = `We’ll automatically send ${formattedAmount} to ${recipientDisplayName} on ${scheduleWhen(f)}.`;
+        successMsg = `We will automatically send ${formattedAmount} to ${recipientDisplayName} on ${scheduleWhen(f)}.`;
       } else if (isOwnTransfer) {
         successTitle = "Transfer complete!";
-        successMsg = `You’ve moved ${formattedAmount} to your ${toOwnAccount?.name || "account"}.`;
+        successMsg = `You have moved ${formattedAmount} to your ${toOwnAccount?.name || "account"}.`;
       } else if (rail === "group") {
-        successMsg = `You’ve sent ${formattedAmount} to ${groupPeople} of ${recipientDisplayName}.`;
+        successMsg = `You have sent ${formattedAmount} to ${groupPeople} of ${recipientDisplayName}.`;
       } else if (rail === "card-topup") {
         successTitle = "Card topped up!";
-        successMsg = `You’ve added ${formattedAmount} to your ${cardObj?.name || "card"}. It’s ready to spend.`;
+        successMsg = `You have added ${formattedAmount} to your ${cardObj?.name || "card"}. It is ready to spend.`;
       } else if (rail === "cardless") {
         successTitle = "Your ATM code is ready";
         successMsg =
@@ -2082,46 +2082,46 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
       } else if (rail === "wallet" || rail === "momo") {
         successTitle = "Money sent!";
         if (walletCategory === "self") {
-          successMsg = `You’ve sent ${formattedAmount} to your ${f.wNetwork || "mobile money"} wallet (${formatGhPhone(f.wPhone)}).`;
+          successMsg = `You have sent ${formattedAmount} to your ${f.wNetwork || "mobile money"} wallet (${formatGhPhone(f.wPhone)}).`;
         } else {
-          successMsg = `You’ve sent ${formattedAmount} to ${recipientDisplayName}. They’ll receive an SMS confirmation shortly.`;
+          successMsg = `You have sent ${formattedAmount} to ${recipientDisplayName}. They will receive an SMS confirmation shortly.`;
         }
       } else if (rail === "airtime") {
         successTitle = "Airtime sent!";
-        successMsg = `You’ve recharged ${f.aPhone || recipientDisplayName} with ${formattedAmount} airtime.`;
+        successMsg = `You have recharged ${f.aPhone || recipientDisplayName} with ${formattedAmount} airtime.`;
       } else if (rail === "data") {
         if (topupCategory === "broadband") {
           successTitle = "Broadband paid!";
-          successMsg = `You’ve bought the ${bundle?.name || "broadband package"} for ${recipientDisplayName} (${f.aPhone}).`;
+          successMsg = `You have bought the ${bundle?.name || "broadband package"} for ${recipientDisplayName} (${f.aPhone}).`;
         } else {
           successTitle = "Bundle activated!";
-          successMsg = `You’ve sent the ${bundle?.name || "internet bundle"} to ${f.aPhone || recipientDisplayName}.`;
+          successMsg = `You have sent the ${bundle?.name || "internet bundle"} to ${f.aPhone || recipientDisplayName}.`;
         }
       } else if (rail === "ecg") {
         successTitle = "Power recharged!";
-        successMsg = `You’ve purchased ${formattedAmount} of electricity units for meter ${f.ecgMeter}.`;
+        successMsg = `You have purchased ${formattedAmount} of electricity units for meter ${f.ecgMeter}.`;
       } else if (rail === "bill") {
         successTitle = "Bill paid!";
         const billerName = biller?.id === "bil-004b" && f.govService ? f.govService : biller?.name || "your biller";
         // An invoice raised here is settled now, so it is not offered again
         useGovInvoices.getState().remove(f.billRef);
-        successMsg = `You’ve paid ${formattedAmount} to ${billerName}. Your payment has been received.`;
+        successMsg = `You have paid ${formattedAmount} to ${billerName}. Your payment has been received.`;
       } else if (rail === "ghanagov") {
         successTitle = "Payment confirmed!";
-        successMsg = `You’ve paid ${formattedAmount} for ${f.govService || "Ghana.gov"} (${f.govRef}).`;
+        successMsg = `You have paid ${formattedAmount} for ${f.govService || "Ghana.gov"} (${f.govRef}).`;
       } else if (rail === "proxy") {
         successTitle = "Payment sent!";
-        successMsg = `You’ve sent ${formattedAmount} to proxy ${f.pxId}.`;
+        successMsg = `You have sent ${formattedAmount} to proxy ${f.pxId}.`;
       } else if (rail === "papss" || rail === "swift") {
         successTitle = "Transfer on its way";
-        successMsg = `We’ve initiated your international transfer of ${formattedAmount} to ${recipientDisplayName}.`;
+        successMsg = `We have initiated your international transfer of ${formattedAmount} to ${recipientDisplayName}.`;
       } else if (rail === "bank") {
         successTitle = "Payment sent!";
         if (bankCategory === "gcb") {
-          successMsg = `You’ve sent ${formattedAmount} to ${recipientDisplayName}’s GCB account. The funds reflect immediately.`;
+          successMsg = `You have sent ${formattedAmount} to ${recipientDisplayName}’s GCB account. The funds reflect immediately.`;
         } else {
           const bankName = f.bank ? ` at ${f.bank}` : "";
-          successMsg = `You’ve sent ${formattedAmount} to ${recipientDisplayName}${bankName}.`;
+          successMsg = `You have sent ${formattedAmount} to ${recipientDisplayName}${bankName}.`;
         }
       }
 
@@ -2298,7 +2298,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     return (
       <>
         <PaymentFailedScreen
-          title="Payment didn’t go through"
+          title="Payment did not go through"
           message="Nothing was taken from your account. Check the details and try again."
           onRetry={() => {
             auth.reset();

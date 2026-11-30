@@ -55,7 +55,7 @@ export default function BusinessStatementPage({ params }: { params: Promise<{ id
       {pageState === "error" && (
         <ListErrorState
           onRetry={() => setPageState("populated")}
-          description="Couldn't generate the statement setup. Your account has not changed — try again."
+          description="Could not generate the statement setup. Your account has not changed — try again."
         />
       )}
 

@@ -213,7 +213,7 @@ npm run build                          # only when explicitly asked
 ## Repo map (only the non-obvious parts)
 
 - `src/app/(customer)/` is personal banking, `src/app/business/` is business banking (`/business/*`) and `src/app/admin/` is the bank's internal portal. They never import each other (lint-enforced); business data and logic live in `src/lib/corporate/`, and business components in `src/components/corporate/`.
-- Onboarding and auth routes sit outside the shells: `/business/signup` (in `business/(entry)`, signed out, so it never meets the shell's sign-in guard), `/signup`, `/activate`, `/migrate`, `/forgot-password`, `/get-started`, `/card-verification`.
+- Onboarding and auth routes sit outside the shells, signed out, so they never meet the shell's sign-in guard. Personal: `/register` (chooser), `/register/account-holder`, `/register/new-customer`, `/register/wallet-card`, `/register/verify-card`, `/login`, `/login/migrate`, `/login/forgot-password`, `/login/forgot-pin`, `/login/verify-device`. Business (in `business/(entry)`): `/business/register`, `/business/register/business-type`, `/business/register/company`, `/business/register/sole-proprietor`, `/business/register/invitation`. Old addresses redirect in `next.config.ts`; use the new ones in new code.
 - `src/lib/navigation.ts` builds the nav for each actor (`getNavigation`). Its icons map in `components/layout/Sidebar.tsx` (`ICON_MAP`).
 - `src/lib/mock-data.ts` holds the demo personas, accounts, ledger and standing orders.
 - `src/components/payments/PaymentFlow.tsx` is the single payment state machine for Send & Pay.

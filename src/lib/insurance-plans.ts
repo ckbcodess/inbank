@@ -77,10 +77,10 @@ export const INSURANCE_PLANS: readonly InsurancePlan[] = [
     description:
       "Financial support to help you protect your child’s future and cover unexpected expenses during difficult times.",
     poweredBy: true,
-    benefits: ["Lump sum paid within 48 to 72 hours of an approved claim", "School fees are paid even if you can’t"],
+    benefits: ["Lump sum paid within 48 to 72 hours of an approved claim", "School fees are paid even if you cannot"],
     highlights: [
       { icon: "payout", label: "Claims paid within 48 to 72 hours of approval" },
-      { icon: "school", label: "Your child’s school fees paid if you can’t" },
+      { icon: "school", label: "Your child’s school fees paid if you cannot" },
     ],
     kind: "savings",
     term: { min: 10, max: 25 },
@@ -139,7 +139,7 @@ export const INSURANCE_PLANS: readonly InsurancePlan[] = [
     highlights: [
       { icon: "payout", label: "Claims paid within 48 to 72 hours of approval" },
       { icon: "disability", label: "An income if you can never work again" },
-      { icon: "illness", label: "Cover if you’re diagnosed with a serious illness" },
+      { icon: "illness", label: "Cover if you are diagnosed with a serious illness" },
     ],
     kind: "protection",
     term: { min: 8, max: 20 },
@@ -166,7 +166,7 @@ export const CLAIM_TYPES: Record<ClaimTypeId, { label: string; detail: string }>
   loan: { label: "Policy Loan", detail: "Borrow against the policy’s cash value. Your cover continues." },
   refund: { label: "Refund", detail: "A premium was taken in error or twice." },
   disability: { label: "Total and Permanent Disability", detail: "An illness or injury means you can no longer work." },
-  "critical-illness": { label: "Critical Illness", detail: "You’ve been diagnosed with a covered serious illness." },
+  "critical-illness": { label: "Critical Illness", detail: "You have been diagnosed with a covered serious illness." },
   retrenchment: { label: "Retrenchment", detail: "You lost your job, so premiums are paused for you." },
   "school-fees": { label: "School Fees", detail: "Pay this term’s fees from the plan." },
   cashback: { label: "Policy Cashback", detail: "The cash back this plan pays at set points in its life." },

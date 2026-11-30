@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * The authorised users on the business's online request (/business/signup/enrol). The bank's form has three
+ * The authorised users on the business's online request (/business/register/company). The bank's form has three
  * tables (viewers, initiators, authorisers) cross-referenced to account codes A to H; here it is one list, one role
  * per person, so nobody can both prepare and approve (BRL-04). Adding or editing someone opens a dialog with what the
- * form asks: name, email, mobile, date of birth, then role, and for anyone who acts, their services, accounts and a
- * limit for one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html).
+ * form asks: name, email, date of birth, then role, and for anyone who acts, their services, accounts and a limit for
+ * one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). No mobile number: business users
+ * log in with email and password (designer, 2026-11-27).
  *
  * Viewers see every account on the request, as on the form, so they choose none. Authorisers must sign for the
  * business (BRL-03); the applicant says so by choosing the role and staff check it against the mandate.
@@ -19,7 +20,6 @@ import {
   FileSpreadsheet,
   Plus,
   Upload,
-  UserPlus,
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,7 +27,6 @@ import { DateOfBirthInput } from "@/components/ui/date-of-birth-input";
 import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { PhoneInput } from "@/components/ui/phone-input";
 import {
   Select,
   SelectContent,
@@ -40,6 +39,7 @@ import {
   DEFAULT_USER_LIMIT,
   lastFour,
   roleActs,
+  serviceCodes,
   type BusinessKind,
   type CorporateAppRole,
   type CorporateUserDraft,
@@ -47,7 +47,7 @@ import {
 } from "@/lib/corporate-enrolment";
 import {
   downloadPeopleTemplate,
-  parsePeopleCsv,
+  readPeopleFile,
   type PeopleListResult,
 } from "@/lib/corporate/people-list";
 import {
@@ -56,7 +56,6 @@ import {
   parseDateOfBirth,
 } from "@/lib/date-of-birth";
 import { formatMoney } from "@/lib/mock-data";
-import { isCompleteGhanaMobile } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 /** The form's three roles, in the order a business thinks of them. Reviewer isn't on the form. */
@@ -105,23 +104,20 @@ export default function RequestPeople({
   onUsersChange,
   accounts,
   kind,
-  self,
 }: {
   users: CorporateUserDraft[];
   onUsersChange: (users: CorporateUserDraft[]) => void;
   /** The accounts typed on the previous screen. */
   accounts: EnrolledAccountSummary[];
   kind: BusinessKind;
-  /** The requester, offered as "Add Myself" until they're on the list. */
-  self: Pick<CorporateUserDraft, "name" | "email" | "mobile">;
 }) {
   const [open, setOpen] = useState<Open>(null);
-  /** What a chosen CSV holds, shown for review before anyone is added. */
+  /** What a chosen file holds, shown for review before anyone is added. */
   const [review, setReview] = useState<PeopleListResult | null>(null);
   const [uploading, setUploading] = useState(false);
 
   async function readList(file: File) {
-    const result = parsePeopleCsv(await file.text(), accounts, users);
+    const result = await readPeopleFile(file, accounts, users);
     if ("problem" in result) toast.error(result.problem);
     else setReview(result);
   }
@@ -132,7 +128,6 @@ export default function RequestPeople({
     id: `u-added-${Date.now()}`,
     name: "",
     email: "",
-    mobile: "",
     role: null,
     limit: 0,
     // With one account there is nothing to choose, so it's ticked.
@@ -144,9 +139,6 @@ export default function RequestPeople({
   const add = (known: Partial<CorporateUserDraft> = {}) =>
     setOpen({ user: blank(known), isNew: true });
 
-  const selfListed = users.some(
-    (u) => u.email.trim().toLowerCase() === self.email.trim().toLowerCase(),
-  );
   const hasInputter = users.some((u) => u.role === "Inputter");
   const hasAuthoriser = users.some((u) => u.role === "Authoriser");
   // What needs them is a row, first, with its action (CONSTITUTION §3).
@@ -218,7 +210,7 @@ export default function RequestPeople({
         </ul>
       )}
 
-      {/* Add a User opens the form; Upload a List is its own button and dialog for many users from a CSV
+      {/* Add a User opens the form; Upload a List is its own button and dialog for many users from the Excel template or a CSV
           (designer, 2026-11-26). */}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" onClick={() => add()}>
@@ -229,22 +221,6 @@ export default function RequestPeople({
           <Upload size={15} aria-hidden="true" />
           Upload a List
         </Button>
-        {!selfListed && self.name.trim() && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              add({
-                name: self.name.trim(),
-                email: self.email.trim(),
-                mobile: self.mobile,
-              })
-            }
-          >
-            <UserPlus size={15} aria-hidden="true" />
-            Add Myself
-          </Button>
-        )}
       </div>
 
       {review && (
@@ -313,8 +289,9 @@ export default function RequestPeople({
                         {u.role}
                       </span>
                       {roleActs(u.role) && (
+                        // What they'll get, before anyone is added: the file doesn't ask, so it's said here.
                         <span className="tabular block text-muted-foreground">
-                          {formatMoney(u.limit, "GHS", true)}
+                          {`${formatMoney(u.limit, "GHS", true)} · ${serviceCodes(u.services)}`}
                         </span>
                       )}
                     </span>
@@ -327,8 +304,8 @@ export default function RequestPeople({
             <section className="flex flex-col gap-2">
               <h3 className="text-body font-medium text-foreground">
                 {review.problems.length === 1
-                  ? "1 Row Won't Be Added"
-                  : `${review.problems.length} Rows Won't Be Added`}
+                  ? "1 Row Will Not Be Added"
+                  : `${review.problems.length} Rows Will Not Be Added`}
               </h3>
               <ul className="flex flex-col gap-1">
                 {review.problems.map((p) => (
@@ -411,7 +388,6 @@ function PersonDialog({
 }) {
   const [name, setName] = useState(initial.name);
   const [email, setEmail] = useState(initial.email);
-  const [mobile, setMobile] = useState(initial.mobile);
   const [birth, setBirth] = useState(
     initial.dateOfBirth ? displayDateOfBirth(initial.dateOfBirth) : "",
   );
@@ -430,10 +406,6 @@ function PersonDialog({
     isCompleteDateOfBirth(birth) && !dateOfBirth
       ? "Please enter a valid date, day first."
       : "";
-  const mobileError =
-    mobile && !isCompleteGhanaMobile(mobile)
-      ? "Please enter a complete Ghana mobile number."
-      : "";
   const emailError = taken.includes(email.trim().toLowerCase())
     ? "This email address is already used by another user."
     : "";
@@ -443,17 +415,15 @@ function PersonDialog({
     ? "Enter the Full Name"
     : !email.includes("@") || emailError
       ? "Enter the Email Address"
-      : !isCompleteGhanaMobile(mobile)
-        ? "Enter the Mobile Number"
-        : !dateOfBirth
-          ? "Enter the Date of Birth"
-          : !role
-            ? "Select a Role"
-            : acts && services.length === 0
-              ? "Select a Service"
-              : acts && accountIds.length === 0
-                ? "Select an Account"
-                : "";
+      : !dateOfBirth
+        ? "Enter the Date of Birth"
+        : !role
+          ? "Select a Role"
+          : acts && services.length === 0
+            ? "Select a Service"
+            : acts && accountIds.length === 0
+              ? "Select an Account"
+              : "";
 
   function save() {
     if (problem || !role) return;
@@ -462,7 +432,6 @@ function PersonDialog({
       ...initial,
       name: name.trim(),
       email: email.trim(),
-      mobile,
       dateOfBirth,
       role,
       isFromMandate: role === "Authoriser",
@@ -526,17 +495,6 @@ function PersonDialog({
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
-          <Field
-            label="Mobile Number"
-            htmlFor="personMobile"
-            error={mobileError}
-          >
-            <PhoneInput
-              id="personMobile"
-              value={mobile}
-              onValueChange={setMobile}
-            />
-          </Field>
           <Field label="Date of Birth" htmlFor="personBirth" error={birthError}>
             <DateOfBirthInput
               id="personBirth"
@@ -589,7 +547,9 @@ function PersonDialog({
                         setServices(toggle(services, s.id, Boolean(on)))
                       }
                     />
-                    <span className="text-body text-foreground">{s.label}</span>
+                    {/* The code the letter ticks for it. */}
+                    <span className="min-w-0 flex-1 text-body text-foreground">{s.label}</span>
+                    <span className="text-caption text-muted-foreground">{s.code}</span>
                   </label>
                 ))}
               </div>
@@ -637,7 +597,7 @@ function PersonDialog({
   );
 }
 
-/* ── Many users from a CSV ──────────────────────────────────────────────────── */
+/* ── Many users from a spreadsheet ──────────────────────────────────────────────────── */
 
 /** Upload a List: a drop zone and the template. The file is read and reviewed before anyone is added. */
 function UploadListDialog({
@@ -686,7 +646,7 @@ function UploadListDialog({
           <FileSpreadsheet size={18} aria-hidden="true" />
         </span>
         <span className="text-body font-medium text-foreground">
-          Drop your CSV file here
+          Drop your Excel or CSV file here
         </span>
         <span className="text-caption text-muted-foreground">
           or{" "}
@@ -696,7 +656,7 @@ function UploadListDialog({
         </span>
         <input
           type="file"
-          accept=".csv,text/csv"
+          accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
           aria-label="Choose a list of users"
           className="sr-only"
           onChange={(e) => {
@@ -712,7 +672,7 @@ function UploadListDialog({
           onClick={() => downloadPeopleTemplate(accounts)}
           className="cursor-pointer text-foreground underline underline-offset-4"
         >
-          Download the CSV template
+          Download the Excel template
         </button>
       </p>
     </Modal>

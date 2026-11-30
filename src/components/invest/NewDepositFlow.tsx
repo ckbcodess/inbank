@@ -89,7 +89,7 @@ export function NewDepositFlow() {
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="New Term Deposit" backTo={back} />
         <TrueEmptyState
-          title="You don’t have an account to deposit from"
+          title="You do not have an account to deposit from"
           description="A term deposit is paid for in cedis from an active current or savings account."
         />
       </div>
@@ -143,7 +143,7 @@ export function NewDepositFlow() {
   if (screen === "failed") {
     return (
       <OutcomeFailure
-        title="Your term deposit wasn’t created"
+        title="Your term deposit was not created"
         message="Nothing was taken from your account. Check the details and try again."
         onRetry={() => setScreen("review")}
         onLeave={() => router.push(INVEST_HOME)}
@@ -246,7 +246,7 @@ export function NewDepositFlow() {
               {(
                 [
                   ["Interest rate", `${rate}%`],
-                  ["You’ll receive", instruction === "rollover-all" ? "Nothing paid out" : money(atMaturity)],
+                  ["You will receive", instruction === "rollover-all" ? "Nothing paid out" : money(atMaturity)],
                   ["Maturity date", formatDate(maturity)],
                 ] as Array<[string, string]>
               ).map(([label, value]) => (

@@ -19,11 +19,11 @@ import { MOCK_TODAY, useTreasuryAccounts } from "@/lib/treasury";
 
 export const LOANS_HOME = "/loans";
 /** The advance's own page: the customer's loans under it, what it is, and one button to apply. */
-export const ADVANCE_PRODUCT_HREF = "/loans/products/salary-advance";
+export const ADVANCE_PRODUCT_HREF = "/loans/salary-advance";
 /** The apply flow. */
-export const ADVANCE_HREF = "/loans/salary-advance";
+export const ADVANCE_HREF = "/loans/salary-advance/new";
 /** Every advance that has been repaid, by year. */
-export const ADVANCE_HISTORY_HREF = "/loans/products/salary-advance/history";
+export const ADVANCE_HISTORY_HREF = "/loans/salary-advance/history";
 
 /**
  * Posts one line to the ledger when an advance is paid in (credit) or repaid (debit), so it shows in Transactions with
@@ -81,7 +81,7 @@ export function AdvanceNotFound({ title = "Salary Advance" }: { title?: string }
       <PageHeader title={title} backTo={{ href: LOANS_HOME, label: "Loans" }} />
       <TrueEmptyState
         icon={<FileText size={22} strokeWidth={1.8} />}
-        title="We couldn’t find this advance"
+        title="We could not find this advance"
         description="Your other loans are still on your Loans page."
         action={
           <Button nativeButton={false} render={<Link href={LOANS_HOME} />}>

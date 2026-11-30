@@ -61,7 +61,7 @@ function SuccessContent() {
       message={`“${groupName}” is all set up with ${memberCount} members and ready for group payments.`}
       transactionId={queryRef}
       receiptRows={receiptRows}
-      onSecondaryAction={() => router.push("/payments/groups/new")}
+      onSecondaryAction={() => router.push("/beneficiaries/groups/new")}
       secondaryActionLabel="Create another"
       onPrimaryAction={() => router.push("/beneficiaries")}
       primaryActionLabel="Back to Overview"
