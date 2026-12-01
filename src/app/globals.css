@@ -425,7 +425,7 @@
    */
   --background: var(--white);
   --foreground: var(--gray-950);
-  --card: #faf9f8;
+  --card: #f7f7f7;
   /* Dashboard panels (Recent activity, Cards, Accounts...). Follows the page background; tune on its own. */
   --panel: var(--background);
   /* Card surface for auth & onboarding screens (distinct from in-app --card). */
@@ -437,18 +437,18 @@
   --modal: var(--white);
   /* Tile surface tokens. Hub tiles are filled with --tile, with no stroke, and --tile-hover on hover; the fill also
      serves the empty PIN dots. Single source for both modes so a change reflects everywhere. */
-  --tile: #f7f6f5;
+  --tile: #f7f7f7;
   /* The cash-out ticket is warm paper with black ink in both themes. */
   --ticket-paper: #f1efe8;
   --ticket-ink: #0a0a0a;
   --ticket-rule: #cbc8bf;
-  --tile-hover: #f2f1f0;
+  --tile-hover: #f0f0f0;
   /* The round quick actions (Share, Receipt, Report Issue, Edit): the chip behind the icon, and its hover. */
   --action-chip: #f7f6f5;
   --action-chip-hover: #f2f1f0;
   /* The action tile on a modal, dialog or sheet: a step lighter than the page tile. */
   --tile-modal: #f7f7f7;
-  --tile-modal-hover: #f2f1f0;
+  --tile-modal-hover: #f0f0f0;
   /* Shared list item hover token for lists, accounts, and dashboard panels (replaces raw muted/tile-hover) */
   --item-hover: color-mix(in srgb, var(--black) 4%, transparent);
   /* Hub tile icon (INTERFACE §E): amber-500 on light. */
@@ -517,7 +517,7 @@
   --mc-overlap: #ff5f00;
   /* The ring drawn around a button or link reached with the keyboard. Follows --ring until set. */
   /* Chips: the grey rail of a segmented filter, the chip that is selected, and the text on each. */
-  --chip: #f7f6f5;
+  --chip: #f5f5f5;
   --chip-selected: var(--white);
   --chip-selected-foreground: var(--gray-950);
   --chip-foreground: var(--gray-600);
@@ -602,7 +602,7 @@
   --plan-art-business-loan-2: var(--smoke-500);
   --plan-art-sme-loan-1: var(--amber-300);
   --plan-art-sme-loan-2: var(--amber-500);
-  --muted: #edeceb;
+  --muted: #f0f0f0;
   --muted-foreground: var(--gray-500);
   --accent: var(--gray-100);
   --accent-foreground: var(--gray-875);
@@ -1129,10 +1129,10 @@ a,
    top bar and the phone bottom bar use the top colour, so they always match the card. */
 :root {
   --shell-top: #ffffff;
-  --shell-bottom: #fdfcfc;
+  --shell-bottom: #fafafa;
   /* The backdrop behind the card: the sidebar and the margin around the card are one continuous gradient. */
-  --shell-surface-top: #f8f7f6;
-  --shell-surface-bottom: #f8f7f6;
+  --shell-surface-top: #f9f9f9;
+  --shell-surface-bottom: #f7f7f7;
   /* The top bar's fill: the card's top colour, translucent, blurred behind. Shared by the app's top bar (TopHeader)
      and the login and sign-up header (AuthHeader), so both read as one bar (designer, 2026-11-26). */
   --shell-header: color-mix(in srgb, var(--shell-top) 88%, transparent);
