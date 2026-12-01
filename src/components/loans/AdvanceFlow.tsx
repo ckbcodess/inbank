@@ -21,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { HandCoins } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { TermsAgreement } from "@/components/ui/terms-agreement";
+import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
 import { advanceTerms } from "@/lib/terms";
 import { InlineError } from "@/components/ui/inline-error";
 import { ReviewSummary } from "@/components/ui/review-summary";
@@ -223,6 +223,7 @@ export function AdvanceFlow() {
               Confirm
             </Button>
           </div>
+          {!accepted && <TermsHint className="-mt-2 text-center" />}
         </div>
         <TransactionOtpModal
           open={authOpen}

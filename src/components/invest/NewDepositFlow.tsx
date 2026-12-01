@@ -26,7 +26,7 @@ import { INVEST_HOME, TERM_PRODUCTS_HREF } from "@/components/invest/parts";
 import { DepositInstructionField, OutcomeFailure, postDepositEntry } from "@/components/invest/term-deposit-parts";
 import { formatDate, formatMoney } from "@/lib/mock-data";
 import { sumMoney } from "@/lib/money";
-import { TermsAgreement } from "@/components/ui/terms-agreement";
+import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
 import { depositTerms } from "@/lib/terms";
 import { useSession } from "@/lib/session-store";
 import { useCustomerAccounts } from "@/lib/use-customer-accounts";
@@ -180,6 +180,7 @@ export function NewDepositFlow() {
               Confirm
             </Button>
           </div>
+          {!accepted && <TermsHint className="-mt-2 text-center" />}
         </div>
         <TransactionOtpModal
           open={authOpen}

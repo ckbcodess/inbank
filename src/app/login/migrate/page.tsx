@@ -21,7 +21,8 @@ import NewPasswordFields, { newPasswordReady } from "@/components/auth/NewPasswo
 import { AppLoader } from "@/components/ui/loader";
 import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
-import { Checkbox } from "@/components/ui/checkbox";
+import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
+import { PERSONAL_TERMS } from "@/lib/legal";
 import { useSession } from "@/lib/session-store";
 import { setFirstRun } from "@/lib/device-trust";
 import {
@@ -233,23 +234,17 @@ function MigrateContent() {
 
       {step === "finish" && (
         <div className="flex flex-col gap-4">
-          <label className="flex items-start gap-2 rounded-2xl border border-border px-3 py-3 text-body text-foreground cursor-pointer select-none">
-            <Checkbox
-              checked={acceptTerms}
-              onCheckedChange={(c) => setAcceptTerms(!!c)}
-              aria-label="I accept the updated Terms of Use"
-              className="mt-0.5"
-            />
-            <span className="flex flex-col gap-1">
-              <span>I accept the updated Terms of Use</span>
-              <span className="text-caption text-muted-foreground">
-                The main change: you can now log in with a passkey on devices you choose to remember.
-              </span>
-            </span>
-          </label>
-          <Button size="md" onClick={finish} disabled={!acceptTerms} loading={busy} className="w-full">
-            Go to my dashboard
-          </Button>
+          <p className="text-body text-muted-foreground">
+            Our Terms &amp; Conditions have changed. The main change: you can now log in with a passkey on devices you
+            choose to remember.
+          </p>
+          <TermsAgreement checked={acceptTerms} onCheckedChange={setAcceptTerms} terms={PERSONAL_TERMS} />
+          <div className="flex flex-col gap-3">
+            <Button size="md" onClick={finish} disabled={!acceptTerms} loading={busy} className="w-full">
+              Go to my dashboard
+            </Button>
+            {!acceptTerms && <TermsHint className="text-center" />}
+          </div>
         </div>
       )}
     </AuthLayout>

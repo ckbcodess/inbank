@@ -92,8 +92,8 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - `/migrate` never offers the referral.
 - The guided tours (`tours.ts`, `TourOverlay`) have no launcher, and the activation and sign-up tours
   need to be walked again.
-- Terms and Privacy links are `href="#"` (the pages don't exist), and acceptance is by tap only, with
-  nothing logged.
+- Accepting the personal terms (sign-up, migration, purchases) isn't recorded: no version, time or device
+  is kept, so the bank couldn't show who agreed to what.
 - The verified mobile is per browser (`nibs-verified-mobile`), not on the customer record.
   `SaveSourcePrompt` doesn't record whether the number was verified.
 - The post-onboarding card's single-step dev triggers show the full 3-step plan. Esc acts as skip on
@@ -190,6 +190,11 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Note: PRODUCT.md records that the bank's form says Initiator, Authorizer, Viewer, which matches the designer's 2026-12-01 choice. The 2026-11-30 override still stands for the rest of the app.
 - Gap: approvals, controls and the activated business user (`lib/corporate/controls.ts`, `lib/activation.ts`) still hold a single role per person. A person with both roles activates with one. Needs a decision on how activation maps a combined role.
 - Gap: the CSV template's role dropdown lists "Initiator & Authorizer" as one choice; the file reader also accepts "&", "and" or a comma between two roles. The template text is English only.
+- Decision (designer, 2026-12-01): personal terms work like business. Sign-up (`/register/account-holder`, `/register/new-customer`, so also wallet-card), the migration finish step and every purchase tick a box whose terms open in one shared modal (`LegalDialog`, `components/ui/legal-dialog.tsx`). The box ticks directly; the "Terms & Conditions" link opens the modal, where "I Accept" unlocks at the end of the text and also ticks the box. Continue or Confirm stays off with "Agree to the terms to continue." under it (`TermsHint`). The "By continuing, you agree" line is gone. Business `TermsDialog` is now the corporate text on the same modal.
+- Gap: the personal text (`PERSONAL_TERMS`, `lib/legal.ts`) is a plain-language working version [ASSUMPTION], with privacy as section 7 rather than a separate Privacy Policy. Swap in the bank's personal terms and privacy notice when Legal supplies them. Its body has no FR/ES/ZH rows on purpose.
+- Gap: invited business users (`/business/register/invitation`) accept no terms themselves; only the requester does, for the company. Ask the bank whether each user must accept.
+- Gap: the sign-up tours point at Continue (`signup-card`, `activate-card` in `lib/tours.ts`), which is now off until the terms are ticked. Walk them again.
+- Reuse: the Help menu's Terms item still opens gcbbank.com.gh; it could open `PERSONAL_TERMS` in `LegalDialog` (without the accept button).
 
 ### 2026-11-30
 

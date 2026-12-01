@@ -23,7 +23,7 @@ import { Plus, ShieldCheck, X } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
-import { TermsAgreement } from "@/components/ui/terms-agreement";
+import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
 import { insuranceTerms } from "@/lib/terms";
 import { Field } from "@/components/ui/field";
 import { InlineError } from "@/components/ui/inline-error";
@@ -513,6 +513,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
               Confirm
             </Button>
           </div>
+          {!accepted && <TermsHint className="-mt-2 text-center" />}
         </div>
         <TransactionOtpModal
           open={authOpen}

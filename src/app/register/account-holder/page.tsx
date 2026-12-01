@@ -47,6 +47,8 @@ import {
 
 import { Field } from "@/components/ui/field";
 import { GhanaCardInput } from "@/components/ui/ghana-card-input";
+import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
+import { PERSONAL_TERMS } from "@/lib/legal";
 import {
   NIA_SELFIE_OUTCOME_LABELS,
   NIA_SELFIE_OUTCOMES,
@@ -163,6 +165,7 @@ function ActivateContent() {
     setBusy(false);
   }, [stepParam]);
   const [ghanaCard, setGhanaCard] = useState(activePersona.ghanaCard);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   // What the Ghana Card check found on the last attempt. "idle" shows the number field; the checking itself
   // runs on the Continue button (its loading state).
   const [ghanaCardState, setGhanaCardState] = useState<GhanaCardView>("idle");
@@ -260,6 +263,7 @@ function ActivateContent() {
 
   function handleGhanaCardSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!acceptedTerms) return;
     if (!isCompleteGhanaCard(ghanaCard)) {
       setErrorMsg("Enter all ten digits of your Ghana Card number: nine, then the check digit.");
       return;
@@ -687,6 +691,8 @@ function ActivateContent() {
             />
 </Field>
 
+          <TermsAgreement checked={acceptedTerms} onCheckedChange={setAcceptedTerms} terms={PERSONAL_TERMS} />
+
           <AlertToast when={errorMsg} message={errorMsg} />
 
           <div className="mt-3 flex flex-col gap-3">
@@ -696,18 +702,14 @@ function ActivateContent() {
                 variant="default"
                 size="md"
                 data-tour="activate-card"
+                disabled={!acceptedTerms}
                 loading={busy}
                 className="w-full"
               >
                 Continue
               </Button>
             </KeyboardDock>
-            <p className="text-center text-caption leading-5 text-muted-foreground">
-              By continuing, you agree to our{" "}
-              <a href="#" className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">Terms</a>{" "}
-              and{" "}
-              <a href="#" className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">Privacy Policy</a>.
-            </p>
+            {!acceptedTerms && <TermsHint className="text-center" />}
           </div>
 
         </form>

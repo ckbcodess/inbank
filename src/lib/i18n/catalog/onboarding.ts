@@ -669,6 +669,11 @@ const onboarding: Entry[] = [
   ["Checking your passport", "Vérification de votre passeport", "Verificando tu pasaporte", "正在核验您的护照"],
   ["This takes a few seconds.", "Cela prend quelques secondes.", "Esto tarda unos segundos.", "这需要几秒钟。"],
   ["Taking you back to GCB Bank.", "Retour vers GCB Bank.", "Volviendo a GCB Bank.", "正在返回 GCB Bank。"],
+  // ── Terms tick (sign-up, migration, purchases) ──
+  ["I have read and agree to the", "J’ai lu et j’accepte les", "He leído y acepto los", "我已阅读并同意"],
+  ["Agree to the Terms and Conditions", "Accepter les conditions générales", "Aceptar los Términos y Condiciones", "同意条款与条件"],
+  ["Terms & Conditions of {0}", "Conditions générales de {0}", "Términos y Condiciones de {0}", "{0}的条款与条件"],
+  ["Our Terms & Conditions have changed. The main change: you can now log in with a passkey on devices you choose to remember.", "Nos conditions générales ont changé. Principal changement : vous pouvez désormais vous connecter avec une clé d’accès sur les appareils que vous choisissez de mémoriser.", "Nuestros Términos y Condiciones han cambiado. El cambio principal: ahora puedes iniciar sesión con una llave de acceso en los dispositivos que elijas recordar.", "我们的条款与条件已更新。主要变化：您现在可以在选择记住的设备上使用通行密钥登录。"],
 ];
 
 export default onboarding;

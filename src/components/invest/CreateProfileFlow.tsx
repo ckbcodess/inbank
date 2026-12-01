@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { ShieldCheck } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { TermsAgreement } from "@/components/ui/terms-agreement";
+import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
 import { securityTerms } from "@/lib/terms";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -232,6 +232,7 @@ export function CreateProfileFlow({ intent, onCreated }: { intent?: AccountInten
             <div className="flex flex-col gap-1">
               <TermsAgreement checked={accepted} onCheckedChange={setAccepted} subject="treasury bills and bonds" terms={SECURITIES_TERMS} />
               <ProceedButton disabled={!accepted || !from} onClick={() => setAuthOpen(true)} label="Open Securities Account" />
+              {!accepted && <TermsHint className="text-center" />}
             </div>
           </div>
         )}

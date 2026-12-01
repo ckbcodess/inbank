@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { LegalDialog } from "@/components/ui/legal-dialog";
+import type { LegalDocument } from "@/lib/legal";
 
 /**
- * The tick every purchase asks for on its review step, before the code. "Terms & Conditions" is a link that opens
- * them in a dialog, so nobody agrees to something they cannot read. The flow keeps the checked state and disables
- * Confirm until it is true (and says why under the button, CONSTITUTION §9).
+ * The terms tick, for sign-up and every purchase. The box ticks directly (designer, 2026-12-01). The "Terms &
+ * Conditions" link opens them in `LegalDialog`, as on business, and "I Accept" at the end of the text also ticks the
+ * box. The screen disables its action until this is ticked and says why with `TermsHint` (CONSTITUTION §9).
  */
 export function TermsAgreement({
   checked,
@@ -19,17 +19,27 @@ export function TermsAgreement({
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
-  /** What the terms are for: "the HomeCall Plan", "treasury bills and bonds". */
-  subject: string;
-  terms: string[];
+  /** What the terms are for: "the HomeCall Plan", "treasury bills and bonds". Left out at sign-up, where it's obvious. */
+  subject?: string;
+  /** A short list of plain terms (a purchase), or a full document (sign-up). */
+  terms: string[] | LegalDocument;
   /** Something else the same tick covers, said after the subject ("and to switching my account to a Salary Account"). */
   also?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const doc: LegalDocument = Array.isArray(terms)
+    ? { title: "Terms & Conditions", sections: [{ heading: subject ? `Terms & Conditions of ${subject}` : "Terms & Conditions", list: terms }] }
+    : terms;
+
   return (
     <>
       <label className="flex cursor-pointer items-start gap-2 px-1 py-2 text-body leading-relaxed text-foreground">
-        <Checkbox checked={checked} onCheckedChange={(v) => onCheckedChange(Boolean(v))} aria-label="Agree to the Terms and Conditions" className="mt-0.5" />
+        <Checkbox
+          checked={checked}
+          onCheckedChange={(v) => onCheckedChange(Boolean(v))}
+          aria-label="Agree to the Terms and Conditions"
+          className="mt-0.5"
+        />
         <span>
           {"I have read and agree to the "}
           <button
@@ -44,29 +54,21 @@ export function TermsAgreement({
           >
             Terms &amp; Conditions
           </button>
-          {` of ${subject}${also ? `, ${also}` : ""}.`}
+          {`${subject ? ` of ${subject}` : ""}${also ? `, ${also}` : ""}.`}
         </span>
       </label>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent size="sm">
-          <DialogHeader>
-            <DialogTitle>Terms and Conditions</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <ul className="flex flex-col gap-3 text-body leading-relaxed text-muted-foreground">
-              {terms.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </DialogBody>
-          <DialogFooter>
-            <Button type="button" onClick={() => setOpen(false)}>
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <LegalDialog
+        open={open}
+        onOpenChange={setOpen}
+        document={doc}
+        onAccept={() => onCheckedChange(true)}
+      />
     </>
   );
+}
+
+/** The reason under an action that waits for the terms tick. */
+export function TermsHint({ className = "" }: { className?: string }) {
+  return <p className={`text-caption text-muted-foreground ${className}`}>Agree to the terms to continue.</p>;
 }

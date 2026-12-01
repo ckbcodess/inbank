@@ -2,24 +2,13 @@
 
 /**
  * The GCB Internet Banking (Corporate) Terms & Conditions, word for word from the bank's form GCB/IBCAF/2014/038
- * (designer, 2026-11-26). Agreeing unlocks only once the reader reaches the end, as on Trade Hub. The text is the
- * bank's and is kept exactly as printed, including its numbering (there is no section 9) and its typos; corrections
- * are the bank's to make. Not translated: it is a legal document, shown as issued.
+ * (designer, 2026-11-26). Agreeing unlocks only once the reader reaches the end, as on Trade Hub (the shared
+ * `LegalDialog`). The text is the bank's and is kept exactly as printed, including its numbering (there is no
+ * section 9) and its typos; corrections are the bank's to make. Not translated: it is a legal document, shown as issued.
  */
 
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-type Clause = string | { text: string; sub: string[] };
-
-interface TermsSection {
-  heading: string;
-  /** Plain paragraphs, for sections with no lettered clauses. */
-  paragraphs?: string[];
-  /** Lettered clauses: a), b), c)… */
-  clauses?: Clause[];
-}
+import { LegalDialog } from "@/components/ui/legal-dialog";
+import type { LegalDocument, LegalSection } from "@/lib/legal";
 
 const DEFINITIONS = [
   "‘The Bank’ means GCB Bank Limited (GCB)",
@@ -27,7 +16,7 @@ const DEFINITIONS = [
   "‘The Service’ means GCB Bank Limited Internet Banking Service.",
 ];
 
-const SECTIONS: TermsSection[] = [
+const SECTIONS: LegalSection[] = [
   {
     heading: "1. HARDWARE AND SOFTWARE REQUIREMENTS",
     clauses: [
@@ -173,8 +162,19 @@ const SECTIONS: TermsSection[] = [
   },
 ];
 
-const LETTERS = "abcdefghijklmnopqrstuvwxyz";
-const ROMAN = ["i", "ii", "iii", "iv", "v"];
+const CORPORATE_TERMS: LegalDocument = {
+  title: "Terms & Conditions",
+  heading: "GCB INTERNET BANKING (CORPORATE) TERMS & CONDITIONS",
+  sections: [
+    {
+      heading: "DEFINITIONS",
+      paragraphs: ["These expressions in the Terms and Conditions shall have the following meanings:"],
+      list: DEFINITIONS,
+      closing: ["In consideration of GCB allowing the Customer access to the Service, the Customer agrees with the Bank as follows:"],
+    },
+    ...SECTIONS,
+  ],
+};
 
 export default function TermsDialog({
   open,
@@ -185,92 +185,5 @@ export default function TermsDialog({
   onOpenChange: (open: boolean) => void;
   onAgree: () => void;
 }) {
-  const body = useRef<HTMLDivElement>(null);
-  const [reachedEnd, setReachedEnd] = useState(false);
-
-  function check() {
-    const el = body.current;
-    if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setReachedEnd(true);
-  }
-
-  // Each time it opens, reading starts again from the top.
-  useEffect(() => {
-    if (!open) return;
-    setReachedEnd(false);
-    const t = window.setTimeout(check, 50);
-    return () => window.clearTimeout(t);
-  }, [open]);
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>Terms &amp; Conditions</DialogTitle>
-        </DialogHeader>
-        <DialogBody ref={body} onScroll={check} className="gap-5 text-body leading-relaxed text-foreground">
-          <section className="flex flex-col gap-2">
-            <h3 className="font-medium">GCB INTERNET BANKING (CORPORATE) TERMS &amp; CONDITIONS</h3>
-            <h4 className="font-medium">DEFINITIONS</h4>
-            <p className="text-muted-foreground">These expressions in the Terms and Conditions shall have the following meanings:</p>
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
-              {DEFINITIONS.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground">
-              In consideration of GCB allowing the Customer access to the Service, the Customer agrees with the Bank as
-              follows:
-            </p>
-          </section>
-
-          {SECTIONS.map((section) => (
-            <section key={section.heading} className="flex flex-col gap-2">
-              <h4 className="font-medium">{section.heading}</h4>
-              {section.paragraphs?.map((p) => (
-                <p key={p} className="text-muted-foreground">
-                  {p}
-                </p>
-              ))}
-              {section.clauses && (
-                <ol className="flex flex-col gap-1.5 text-muted-foreground">
-                  {section.clauses.map((clause, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="w-5 shrink-0">{`${LETTERS[i]})`}</span>
-                      {typeof clause === "string" ? (
-                        <span>{clause}</span>
-                      ) : (
-                        <ol className="flex flex-col gap-1.5">
-                          {clause.sub.map((s, j) => (
-                            <li key={j} className="flex gap-2">
-                              <span className="w-6 shrink-0">{`(${ROMAN[j]})`}</span>
-                              <span>{s}</span>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-          ))}
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          {/* Agreeing unlocks at the end; until then the button says so itself. */}
-          <Button
-            disabled={!reachedEnd}
-            onClick={() => {
-              onAgree();
-              onOpenChange(false);
-            }}
-          >
-            {reachedEnd ? "I Accept" : "Read to the End"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+  return <LegalDialog open={open} onOpenChange={onOpenChange} document={CORPORATE_TERMS} onAccept={onAgree} />;
 }

@@ -13,7 +13,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { TermsAgreement } from "@/components/ui/terms-agreement";
+import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
 import { securityTerms } from "@/lib/terms";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -196,6 +196,7 @@ export function BuyFlow() {
               Confirm
             </Button>
           </div>
+          {!accepted && <TermsHint className="-mt-2 text-center" />}
         </div>
         <TransactionOtpModal
           open={authOpen}
