@@ -490,7 +490,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     >
       <p className="text-body text-muted-foreground">
         {saving
-          ? `Your answers are saved for ${DRAFT_DAYS} days. Continue from the link sent to ${requester.email}, or from Resume Your Application when you register.`
+          ? `Continue from the link sent to ${requester.email}, or from Resume Your Application when you register.`
           : step === "letter"
             ? `Your request has been saved, and the link to upload the signed letter has been sent to ${requester.email}. If you go back now, you will need to start again to change your answers.`
             : "If you go back now, the information you have entered will be lost and you will need to start again."}

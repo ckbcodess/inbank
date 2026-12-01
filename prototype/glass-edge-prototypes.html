@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Glass Edge: 5 Variations</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* Chrome around the stage. */
+  :root{--ui-bg:#ececea;--ui-surf:#fff;--ui-tile:#f4f4f5;--ui-bd:#e5e7eb;--ui-tx:#0b0b0c;--ui-mu:#6b7280;--am:#FFC423}
+  [data-theme=dark]{--ui-bg:#050505;--ui-surf:#0b0b0b;--ui-tile:#1c1c1c;--ui-bd:#2a2a2a;--ui-tx:#f5f5f5;--ui-mu:#a3a3a3}
+  /* The app's real tokens (globals.css after the gray ramp). */
+  :root{--shell-top:#ffffff;--shell-bottom:#ffffff;--card:#f7f7f7;--tile:#f7f7f7;--tile-hover:#f0f0f0;--item-hover:#f0f0f0;--fg:#0a0a0a;--mfg:#8a8a8a;--chip:#ebebeb}
+  [data-theme=dark]{--shell-top:#121212;--shell-bottom:#0a0a0a;--card:#121212;--tile:#141414;--tile-hover:#1c1c1c;--item-hover:#1c1c1c;--fg:#fafafa;--mfg:#a1a1a1;--chip:#212121}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ui-bg);color:var(--ui-tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--ui-surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--ui-bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500;margin:0}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--ui-tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--ui-mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .rec{font-size:11px;font-weight:500;color:#111;background:var(--am);border-radius:999px;padding:2px 8px;margin-left:6px}
+  .pill.on .rec{background:#111;color:var(--am)}
+  .note-bar{font-size:13px;color:var(--ui-mu);line-height:1.5;max-width:1100px}.note-bar b{color:var(--ui-tx);font-weight:500}
+  main{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .cap{font-size:12px;color:var(--ui-mu)}
+  /* The stage: the app's shell card, where these surfaces actually sit. */
+  .stage{width:100%;max-width:900px;border-radius:16px;padding:40px;background:linear-gradient(var(--shell-top),var(--shell-bottom));display:flex;flex-direction:column;gap:32px;color:var(--fg);overflow:hidden}
+  @media (max-width:600px){.stage{padding:20px 12px}}
+  .zoomwrap{transform-origin:top left}
+  h2{margin:0;font-size:16px;font-weight:500}
+  .sec{display:flex;flex-direction:column;gap:12px}
+
+  /* The glass recipe, from the variation's variables. */
+  .glass{
+    border:var(--g-width) solid transparent;
+    background:linear-gradient(var(--g-fill),var(--g-fill)) padding-box,
+               linear-gradient(180deg,var(--g-start),var(--g-mid) 18%,var(--g-end)) border-box;
+    box-shadow:var(--g-shadow);
+    transition:--g-fill .14s cubic-bezier(.23,1,.32,1), box-shadow .14s cubic-bezier(.23,1,.32,1), transform .2s cubic-bezier(.23,1,.32,1);
+  }
+  @property --g-fill{syntax:"<color>";inherits:false;initial-value:transparent}
+  .list{border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:2px;--g-fill:var(--card)}
+  .item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;transition:background-color .14s cubic-bezier(.23,1,.32,1)}
+  .item:hover{background:var(--item-hover)}
+  .chip{width:40px;height:40px;border-radius:8px;background:var(--chip);display:flex;align-items:center;justify-content:center;flex:none}
+  .t1{font-size:16px;font-weight:500}.t2{color:var(--mfg);font-variant-numeric:tabular-nums}
+  .badge{font-size:12px;font-weight:500;background:var(--am);color:#111;border-radius:999px;padding:1px 8px;margin-left:8px}
+  .grow{flex:1;min-width:0}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:600px){.tiles{grid-template-columns:1fr 1fr}}
+  .tile{border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;--g-fill:var(--tile);cursor:pointer}
+  .tile:hover{--g-fill:var(--tile-hover);box-shadow:var(--g-shadow-hover,var(--g-shadow))}
+  .tile:active{transform:scale(.99)}
+  svg{flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row"><h1>Glass edge and shadow, on the real shell</h1>
+    <div class="row" style="gap:12px"><div class="pills" id="pills"></div>
+      <div class="seg" id="zoom"><button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="4">4×</button></div>
+      <div class="seg" id="theme"><button data-t="light">Light</button><button data-t="dark" class="on">Dark</button></div></div></div>
+  <p class="note-bar" id="note"></p>
+</div>
+<main>
+  <div class="cap" id="cap"></div>
+  <div class="stage" id="stageOuter"><div class="zoomwrap" id="stage">
+    <div class="sec"><h2>My Accounts</h2>
+      <div class="glass list">
+        <div class="item"><span class="chip">${'LANDMARK'}</span><span class="grow"><div class="t1">Current Account</div><div class="t2">Current · 1001482145610</div></span></div>
+        <div class="item"><span class="chip">${'LANDMARK'}</span><span class="grow"><div class="t1">Savings Account<span class="badge">Default</span></div><div class="t2">Savings · 4001992211000</div></span></div>
+        <div class="item"><span class="chip">${'WALLET'}</span><span class="grow"><div class="t1">GCB Virtual Account</div><div class="t2">Virtual · 024 123 4567</div></span></div>
+      </div>
+    </div>
+    <div class="sec" style="margin-top:32px"><h2>Quick Actions</h2>
+      <div class="tiles">
+        <div class="glass tile"><span class="chip">${'SEND'}</span><span class="t1" style="font-size:14px">Send Money</span></div>
+        <div class="glass tile"><span class="chip">${'WALLET'}</span><span class="t1" style="font-size:14px">Add Money</span></div>
+        <div class="glass tile"><span class="chip">${'LANDMARK'}</span><span class="t1" style="font-size:14px">Pay a Bill</span></div>
+      </div>
+    </div>
+  </div></div>
+</main>
+
+<script>
+/* Each variation: per theme, the edge stops, its width, the resting shadow and the hover shadow. */
+const V = [
+  {
+    name: "Current",
+    note: "<b>What the app has now.</b> Light: white → gray-200 edge, an almost invisible shadow. Dark: 800 → 825 → 900 edge with the 6% white ring outside it, and two tight black drops.",
+    light: { start: "#ffffff", mid: "#fafafa", end: "#ebebeb", width: "0.5px", shadow: "0 0 0 1px rgba(0,0,0,0), 0 1px 2px 0 rgba(0,0,0,.02), 0 2px 8px -2px rgba(0,0,0,.04)" },
+    dark: { start: "#262626", mid: "#212121", end: "#121212", width: "0.5px", shadow: "0 0 0 .5px rgba(255,255,255,.06), 0 1px 2px 0 rgba(0,0,0,.5), 0 3px 4px -2px rgba(0,0,0,.5)" },
+  },
+  {
+    name: "Soft glass",
+    rec: true,
+    note: "<b>The glass, finished.</b> The edge is 1px so the gradient can actually read, and an inner 1px highlight sits under the top edge: that is what makes glass look lit, rather than outlined. The outer ring goes, so there is one edge, not two. Shadows are layered and short: a 1px contact shadow, then a soft 12px lift. Hover lifts the shadow a little, not just the fill.",
+    light: { start: "#ffffff", mid: "#f7f7f7", end: "#e3e3e3", width: "1px", shadow: "inset 0 1px 0 0 rgba(255,255,255,.9), 0 1px 1px 0 rgba(0,0,0,.04), 0 2px 4px -1px rgba(0,0,0,.04), 0 8px 16px -8px rgba(0,0,0,.08)", hover: "inset 0 1px 0 0 rgba(255,255,255,.9), 0 1px 1px 0 rgba(0,0,0,.05), 0 4px 8px -2px rgba(0,0,0,.06), 0 12px 24px -10px rgba(0,0,0,.12)" },
+    dark: { start: "#2b2b2b", mid: "#212121", end: "#121212", width: "1px", shadow: "inset 0 1px 0 0 rgba(255,255,255,.04), 0 1px 1px 0 rgba(0,0,0,.6), 0 2px 4px -1px rgba(0,0,0,.5), 0 8px 16px -8px rgba(0,0,0,.7)", hover: "inset 0 1px 0 0 rgba(255,255,255,.06), 0 1px 1px 0 rgba(0,0,0,.6), 0 4px 8px -2px rgba(0,0,0,.55), 0 12px 24px -10px rgba(0,0,0,.8)" },
+  },
+  {
+    name: "Hairline glass",
+    note: "<b>The same idea at the current 0.5px.</b> Keeps today's thin edge, drops the outer ring, adds the inner top highlight and the layered shadow. Quieter than Soft glass; on a standard screen the gradient is harder to see because half a pixel is drawn faintly.",
+    light: { start: "#ffffff", mid: "#f7f7f7", end: "#dedede", width: "0.5px", shadow: "inset 0 1px 0 0 rgba(255,255,255,.9), 0 1px 1px 0 rgba(0,0,0,.04), 0 2px 4px -1px rgba(0,0,0,.04), 0 8px 16px -8px rgba(0,0,0,.08)", hover: "inset 0 1px 0 0 rgba(255,255,255,.9), 0 1px 1px 0 rgba(0,0,0,.05), 0 4px 8px -2px rgba(0,0,0,.06), 0 12px 24px -10px rgba(0,0,0,.12)" },
+    dark: { start: "#333333", mid: "#262626", end: "#121212", width: "0.5px", shadow: "inset 0 1px 0 0 rgba(255,255,255,.04), 0 1px 1px 0 rgba(0,0,0,.6), 0 2px 4px -1px rgba(0,0,0,.5), 0 8px 16px -8px rgba(0,0,0,.7)" },
+  },
+  {
+    name: "Deep glass",
+    note: "<b>More lift.</b> The same edge as Soft glass with a longer ambient shadow, so cards float clearly off the shell. Reads premium on a dashboard; can feel heavy on long settings pages where every group is a card.",
+    light: { start: "#ffffff", mid: "#f7f7f7", end: "#e3e3e3", width: "1px", shadow: "inset 0 1px 0 0 rgba(255,255,255,.9), 0 1px 1px 0 rgba(0,0,0,.04), 0 4px 8px -2px rgba(0,0,0,.05), 0 16px 32px -12px rgba(0,0,0,.14)", hover: "inset 0 1px 0 0 rgba(255,255,255,.9), 0 1px 1px 0 rgba(0,0,0,.05), 0 6px 12px -3px rgba(0,0,0,.07), 0 20px 40px -14px rgba(0,0,0,.18)" },
+    dark: { start: "#2b2b2b", mid: "#212121", end: "#121212", width: "1px", shadow: "inset 0 1px 0 0 rgba(255,255,255,.05), 0 1px 1px 0 rgba(0,0,0,.6), 0 4px 8px -2px rgba(0,0,0,.6), 0 16px 32px -12px rgba(0,0,0,.85)" },
+  },
+  {
+    name: "Crisp, no glass",
+    note: "<b>For comparison: the tactile guide's flat recipe.</b> One even 0.5px edge all round (no gradient, no lit top), a crisp 1px drop and one short drop. Most precise and quietest; it gives up the glass character you asked for.",
+    light: { start: "rgba(0,0,0,.07)", mid: "rgba(0,0,0,.07)", end: "rgba(0,0,0,.07)", width: "0.5px", shadow: "0 1px 2px 0 rgba(0,0,0,.06), 0 3px 4px -2px rgba(0,0,0,.04)" },
+    dark: { start: "#262626", mid: "#262626", end: "#262626", width: "0.5px", shadow: "0 1px 2px 0 rgba(0,0,0,.5), 0 3px 4px -2px rgba(0,0,0,.5)" },
+  },
+];
+
+const ICONS = {
+  LANDMARK: '<path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
+  WALLET: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  SEND: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+};
+document.querySelectorAll(".chip").forEach((c) => {
+  const k = c.textContent.replace(/[${}']/g, "");
+  c.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+});
+
+let cur = 1, theme = "dark", zoom = 1;
+function render() {
+  const v = V[cur], t = v[theme];
+  document.documentElement.dataset.theme = theme;
+  document.getElementById("pills").innerHTML = V.map((x, i) => `<button class="pill ${i === cur ? "on" : ""}" data-v="${i}">${i + 1}. ${x.name}${x.rec ? '<span class="rec">Pick</span>' : ""}</button>`).join("");
+  document.getElementById("note").innerHTML = v.note;
+  document.getElementById("cap").textContent = `${cur + 1}. ${v.name} · ${theme} · ${zoom}× · hover the rows and tiles`;
+  const st = document.getElementById("stage");
+  st.style.cssText = `--g-start:${t.start};--g-mid:${t.mid};--g-end:${t.end};--g-width:${t.width};--g-shadow:${t.shadow};${t.hover ? `--g-shadow-hover:${t.hover};` : ""}zoom:${zoom}`;
+}
+document.addEventListener("click", (e) => {
+  const p = e.target.closest("[data-v]"); if (p) { cur = +p.dataset.v; render(); return; }
+  const th = e.target.closest("[data-t]"); if (th) { theme = th.dataset.t; document.querySelectorAll("#theme button").forEach((b) => b.classList.toggle("on", b === th)); render(); return; }
+  const z = e.target.closest("[data-z]"); if (z) { zoom = +z.dataset.z; document.querySelectorAll("#zoom button").forEach((b) => b.classList.toggle("on", b === z)); render(); }
+});
+render();
+</script>
+</body>
+</html>

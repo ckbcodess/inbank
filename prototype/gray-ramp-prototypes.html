@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gray Ramp: Current vs Consolidated</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tile:#f4f4f5;--bd:#e5e7eb;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423}
+  [data-ui=dark]{--page:#050505;--surf:#0b0b0b;--tile:#1c1c1c;--bd:#2a2a2a;--tx:#f5f5f5;--mu:#a3a3a3}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  h2{font-size:16px;font-weight:500;margin:0}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500;margin:0}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:12px;padding:4px}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1100px}.note-bar b{color:var(--tx);font-weight:500}
+  main{max-width:1180px;margin:0 auto;padding:32px 16px 96px;display:flex;flex-direction:column;gap:48px}
+  section{display:flex;flex-direction:column;gap:12px}
+  .lead{color:var(--mu);font-size:13px;line-height:1.5;margin:0}
+  .mu{color:var(--mu)}.s12{font-size:12px}.tab{font-variant-numeric:tabular-nums}
+  /* ramps */
+  .ramp{display:flex;gap:4px;flex-wrap:wrap}
+  .sw{width:58px;display:flex;flex-direction:column;gap:4px}
+  .chip{height:44px;border-radius:8px;border:1px solid var(--bd);position:relative}
+  .sw p{margin:0;font-size:11px;line-height:1.3}
+  .sw.gone .chip::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:#e5484d;transform:rotate(-20deg)}
+  .sw.gone p{color:#e5484d}
+  .gap{width:3px;border-radius:2px;background:#e5484d;align-self:stretch;margin:0 2px;opacity:.7}
+  /* compare */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:860px){.cmp{grid-template-columns:1fr}}
+  .cap{font-size:12px;color:var(--mu);margin-bottom:6px}
+  /* the mock app, coloured only by --t-* */
+  .app{border-radius:16px;overflow:hidden;border:1px solid var(--bd);background:linear-gradient(var(--t-shell-surface-top),var(--t-shell-surface-bottom));padding:14px;display:flex;gap:12px;min-height:420px;color:var(--t-foreground)}
+  .side{width:120px;display:flex;flex-direction:column;gap:6px;padding:4px}
+  .nav{height:28px;border-radius:8px;display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--t-muted-foreground)}
+  .nav.on{background:var(--t-muted);color:var(--t-foreground)}
+  .card{flex:1;border-radius:12px;background:linear-gradient(var(--t-shell-top),var(--t-shell-bottom));padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--t-border)}
+  .ttl{font-size:15px;font-weight:500}
+  .item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--t-card-item);border:1px solid var(--t-border);font-size:12px}
+  .item:hover,.item.hv{background:var(--t-card-item-hover)}
+  .dot{width:24px;height:24px;border-radius:50%;background:var(--am);flex:none}
+  .sub{color:var(--t-muted-foreground);font-size:11px}
+  .fld{height:32px;border-radius:8px;background:var(--t-field);border:1px solid var(--t-field-border);display:flex;align-items:center;padding:0 10px;font-size:12px;color:var(--t-muted-foreground)}
+  .chips{display:flex;gap:6px}
+  .ch{height:24px;padding:0 10px;border-radius:999px;background:var(--t-chip);color:var(--t-chip-foreground);font-size:11px;display:flex;align-items:center}
+  .ch.sel{background:var(--t-chip-selected);color:var(--t-chip-selected-foreground)}
+  .pair{display:flex;gap:10px}
+  .tile{flex:1;border-radius:10px;background:var(--t-tile,var(--t-card-item));padding:10px;font-size:11px}
+  .modal{border-radius:12px;background:var(--t-modal);border:1px solid var(--t-border);padding:12px;display:flex;flex-direction:column;gap:8px}
+  .menu{border-radius:8px;background:var(--t-menu);padding:4px;display:flex;flex-direction:column}
+  .mi{padding:6px 8px;border-radius:6px;font-size:11px}.mi.hv{background:var(--t-menu-item-hover)}
+  .ab{display:flex;justify-content:center;gap:8px}
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;font-weight:500;color:var(--mu);padding:8px;border-bottom:1px solid var(--bd)}
+  td{padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+  .tsw{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid var(--bd);vertical-align:middle;margin-right:6px}
+  tr.same td{opacity:.45}
+  .tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--tile);white-space:nowrap}
+  .tag.raw{background:color-mix(in srgb,#e5484d 18%,transparent)}
+  @media (max-width:600px){.side{display:none}.app{padding:10px}}
+  .tw{overflow-x:auto}
+  .flip{height:36px;padding:0 14px;border-radius:10px;background:var(--am);color:#111;font-weight:500}
+</style>
+</head>
+<body data-ui="dark">
+<div class="bar">
+  <div class="row"><h1>Gray ramp: 18 steps now, 15 proposed</h1>
+    <div class="row" style="gap:12px">
+      <div class="seg" id="theme"><button data-t="light">Light</button><button data-t="dark" class="on">Dark</button></div>
+    </div></div>
+  <p class="note-bar"><b>Every token keeps its role and moves to the nearest step of a smaller ramp.</b> Steps 2 shades or less apart are merged: 25 into white, 890 into 900, 975 into 950. 300 goes because nothing uses it. Raw hex values in tokens are snapped onto the ramp too. Nothing here is chosen by eye; it is all derived from globals.css.</p>
+</div>
+<main>
+  <section>
+    <h2>The ramps</h2>
+    <p class="lead">Current, with the merged steps struck through. Red bars mark the two big gaps (200 → 400 and 600 → 700, about 50 shades each) that stay; they are worth filling only if a role needs them.</p>
+    <div class="cap">Current · 18 steps</div><div class="ramp" id="rampNow"></div>
+    <div class="cap" style="margin-top:8px">Proposed · 15 steps</div><div class="ramp" id="rampNew"></div>
+  </section>
+
+  <section>
+    <div class="row"><h2>The app, before and after</h2><button class="flip" id="flip">Flip Left Side</button></div>
+    <p class="lead">Both mocks are coloured only by the tokens. Hover the rows. "Flip" swaps the left mock between current and proposed in place, which is the honest way to see a 2-shade change.</p>
+    <div class="cmp">
+      <div><div class="cap" id="capL">Current</div><div class="app" id="appL"></div></div>
+      <div><div class="cap">Proposed</div><div class="app" id="appR"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="row"><h2>Every neutral token</h2><div class="seg" id="filter"><button data-f="changed" class="on">Changed</button><button data-f="all">All</button></div></div>
+    <p class="lead" id="sum"></p>
+    <div class="tw"><table><thead><tr><th>Token</th><th>Current</th><th>Proposed</th><th>Change</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+</main>
+
+<script>
+const DATA = {"prim":{"gray-25":"#fefefe","gray-50":"#fafafa","gray-100":"#f7f7f7","gray-150":"#f0f0f0","gray-200":"#ebebeb","gray-300":"#b8b8b8","gray-400":"#a1a1a1","gray-500":"#8a8a8a","gray-600":"#737373","gray-700":"#404040","gray-750":"#2b2b2b","gray-800":"#262626","gray-825":"#212121","gray-850":"#1c1c1c","gray-875":"#181818","gray-890":"#141414","gray-900":"#121212","gray-950":"#0a0a0a","gray-975":"#080808","white":"#ffffff","black":"#000000"},"out":{"light":{"background":"white","foreground":"gray-950","card":"#f7f7f7","card-auth":"white","card-item":"gray-100","card-item-hover":"gray-150","modal":"white","tile":"#f7f7f7","ticket-ink":"#0a0a0a","tile-hover":"#f0f0f0","tile-modal":"#f7f7f7","tile-modal-hover":"#f0f0f0","chip":"#f5f5f5","chip-selected":"white","chip-selected-foreground":"gray-950","chip-foreground":"gray-600","logo-disc":"white","field":"gray-50","field-raised":"#fcfcfc","field-focus":"white","field-border":"gray-200","field-border-focus":"gray-875","menu":"white","menu-item-hover":"gray-50","device-frame":"#2a2a2a","device-screen":"#141414","muted":"#f0f0f0","muted-foreground":"gray-500","accent":"gray-100","accent-foreground":"gray-875","destructive-foreground":"white","success-foreground":"white","border":"gray-200","edge-glass-start":"#f5f5f5","edge-glass-mid":"#f5f5f5","edge-glass-end":"#f5f5f5","cat-other":"gray-400","hero-foreground":"white","hero-balance-foreground":"white","hero-button-foreground":"white","active-bg":"white","active-border":"black","surface":"gray-50","shell-top":"gray-25","shell-bottom":"gray-25","shell-surface-top":"#f9f9f9","shell-surface-bottom":"#f7f7f7"},"dark":{"background":"gray-950","foreground":"gray-50","card":"#141414","panel":"gray-875","card-auth":"gray-950","card-item":"gray-890","card-item-hover":"gray-850","modal":"gray-900","ticket-ink":"#0a0a0a","tile-hover":"gray-850","action-chip":"gray-850","action-chip-hover":"gray-800","tile-modal":"gray-875","tile-modal-hover":"gray-850","chip":"gray-850","chip-selected":"gray-750","chip-selected-foreground":"gray-50","chip-foreground":"gray-600","logo-disc":"white","field":"#181818","field-raised":"gray-850","field-focus":"gray-875","field-border":"#212121","field-border-focus":"gray-500","menu":"gray-850","menu-item-hover":"gray-800","device-frame":"#2a2a2a","device-screen":"#141414","muted":"gray-800","muted-foreground":"gray-400","accent":"gray-700","accent-foreground":"gray-50","destructive-foreground":"white","success-foreground":"white","border":"#212121","edge-glass-start":"#262626","edge-glass-mid":"#212121","edge-glass-end":"#171717","cat-other":"gray-600","hero-surface":"gray-900","hero-border":"gray-825","hero-foreground":"white","hero-balance-foreground":"white","hero-button-foreground":"white","active-border":"white","surface":"gray-975","shell-top":"gray-900","shell-bottom":"gray-975","shell-surface-top":"gray-975","shell-surface-bottom":"#050505"}}};
+const PRIM = DATA.prim; // name -> hex (gray-NN, white, black)
+const GONE = ["gray-25", "gray-300", "gray-890", "gray-975"];
+const NEW = Object.fromEntries(Object.entries(PRIM).filter(([k]) => !GONE.includes(k)));
+const lum = (h) => parseInt(h.slice(1, 3), 16);
+const resolve = (v) => (v.startsWith("#") ? v : PRIM[v]);
+const label = (v) => (v.startsWith("#") ? v : v);
+const nearest = (hex) => {
+  let best = null;
+  for (const [k, h] of Object.entries(NEW)) { const d = Math.abs(lum(h) - lum(hex)); if (!best || d < best.d) best = { k, h, d }; }
+  return best;
+};
+const order = (k) => (k === "white" ? -1 : k === "black" ? 9999 : +k.split("-")[1]);
+let theme = "dark", flipped = false, filter = "changed";
+
+function ramp(el, set, strike) {
+  const keys = Object.keys(set).filter((k) => k.startsWith("gray-")).sort((a, b) => order(a) - order(b));
+  el.innerHTML = keys.map((k, i) => {
+    const gapBefore = (k === "gray-400" || k === "gray-700") ? '<span class="gap" title="about 50 shades"></span>' : "";
+    return `${gapBefore}<div class="sw ${strike && GONE.includes(k) ? "gone" : ""}"><span class="chip" style="background:${set[k]}"></span><p>${k.slice(5)}</p><p class="mu tab">${set[k]}</p></div>`;
+  }).join("");
+}
+
+function tokens(which) {
+  const now = DATA.out[theme];
+  const out = {};
+  for (const [t, v] of Object.entries(now)) {
+    const hex = resolve(v);
+    out[t] = which === "now" ? hex : nearest(hex).h;
+  }
+  return out;
+}
+
+function mock(el, vars) {
+  el.setAttribute("style", Object.entries(vars).map(([k, v]) => `--t-${k}:${v}`).join(";"));
+  el.innerHTML = `
+    <div class="side"><div class="nav on">Overview</div><div class="nav">Payments</div><div class="nav">Accounts</div><div class="nav">Settings</div></div>
+    <div class="card">
+      <div class="ttl">Register Your Business</div>
+      <div class="item"><span class="dot"></span><span><div>GCB Account Holder</div><div class="sub">Already banks with GCB.</div></span></div>
+      <div class="item hv"><span class="dot"></span><span><div>Resume Your Application</div><div class="sub">Hover state</div></span></div>
+      <div class="fld">Email address</div>
+      <div class="chips"><span class="ch sel">All</span><span class="ch">Payments</span><span class="ch">Transfers</span></div>
+      <div class="pair"><div class="tile">Tile</div><div class="tile" style="background:var(--t-tile-hover)">Tile hover</div><div class="tile" style="background:var(--t-muted)">Muted</div></div>
+      <div class="modal"><div class="ttl" style="font-size:13px">Modal</div><div class="menu"><div class="mi">Menu item</div><div class="mi hv">Menu item hover</div></div></div>
+    </div>`;
+}
+
+function table() {
+  const now = DATA.out[theme];
+  let changed = 0, raw = 0;
+  const rows = Object.entries(now).map(([t, v]) => {
+    const hex = resolve(v), n = nearest(hex);
+    const same = n.h === hex && !v.startsWith("#") && !GONE.includes(v);
+    if (!same) changed++;
+    if (v.startsWith("#")) raw++;
+    const d = lum(n.h) - lum(hex);
+    const change = v.startsWith("#") ? `<span class="tag raw">raw hex → step${d ? `, ${d > 0 ? "+" : ""}${d}` : ""}</span>` : GONE.includes(v) ? `<span class="tag">merged, ${d > 0 ? "+" : ""}${d} shades</span>` : same ? "" : `<span class="tag">${d} shades</span>`;
+    return { same, html: `<tr class="${same ? "same" : ""}"><td>--${t}</td><td><span class="tsw" style="background:${hex}"></span><span class="tab">${label(v)}${v.startsWith("#") ? "" : ` <span class="mu">${hex}</span>`}</span></td><td><span class="tsw" style="background:${n.h}"></span><span class="tab">${n.k} <span class="mu">${n.h}</span></span></td><td>${change}</td></tr>` };
+  });
+  document.getElementById("rows").innerHTML = rows.filter((r) => filter === "all" || !r.same).map((r) => r.html).join("");
+  document.getElementById("sum").textContent = `${theme === "dark" ? "Dark" : "Light"}: ${Object.keys(now).length} neutral tokens, ${changed} change. ${raw} use raw hex today; all of them land on a step. The largest move is ${Math.max(...Object.values(now).map((v) => Math.abs(lum(nearest(resolve(v)).h) - lum(resolve(v)))))} shades.`;
+}
+
+function render() {
+  document.body.dataset.ui = theme;
+  ramp(document.getElementById("rampNow"), PRIM, true);
+  ramp(document.getElementById("rampNew"), NEW, false);
+  mock(document.getElementById("appL"), tokens(flipped ? "new" : "now"));
+  mock(document.getElementById("appR"), tokens("new"));
+  document.getElementById("capL").textContent = flipped ? "Proposed (flipped)" : "Current";
+  table();
+}
+
+document.getElementById("theme").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-t]"); if (!b) return;
+  theme = b.dataset.t; document.querySelectorAll("#theme button").forEach((x) => x.classList.toggle("on", x === b)); render();
+});
+document.getElementById("filter").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f; document.querySelectorAll("#filter button").forEach((x) => x.classList.toggle("on", x === b)); table();
+});
+document.getElementById("flip").addEventListener("click", () => { flipped = !flipped; render(); });
+render();
+</script>
+</body>
+</html>
