@@ -50,7 +50,7 @@ import {
 } from "@/components/ui/select";
 import ReturnForClarificationDialog from "@/components/approvals/ReturnForClarificationDialog";
 import RejectionDialog from "@/components/approvals/RejectionDialog";
-import { CHANNEL_LABEL, lastFour, roleActs, serviceLabels, type LetterChannel } from "@/lib/corporate-enrolment";
+import { CHANNEL_LABEL, lastFour, roleActs, roleLabel, serviceLabels, type LetterChannel } from "@/lib/corporate-enrolment";
 import { displayDateOfBirth } from "@/lib/date-of-birth";
 import {
   approveEnrolment,
@@ -454,7 +454,7 @@ export default function AdminEnrolmentDetailPage({
                   </p>
                   <p className="text-caption text-foreground tabular">
                     {[
-                      roleActs(u.role) ? `Up to ${formatMoney(u.limit, "GHS", true)} for one payment` : "View only",
+                      roleActs(u.roles) ? `Up to ${formatMoney(u.limit, "GHS", true)} for one payment` : "View only",
                       serviceLabels(u.services),
                       application.accounts
                         .filter((a) => u.accountIds.includes(a.id))
@@ -468,7 +468,7 @@ export default function AdminEnrolmentDetailPage({
 
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <Badge variant="outline" className="text-caption">
-                    {u.role}
+                    {roleLabel(u.roles)}
                   </Badge>
                   {application.status === "approved" &&
                     (u.inviteStatus === "used" ? (

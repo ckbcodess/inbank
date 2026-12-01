@@ -23,6 +23,7 @@ import {
   countryName,
   lastFour,
   roleActs,
+  roleLabel,
   type BusinessDetails,
   type CompanyApplicant,
   type CorporateUserDraft,
@@ -86,12 +87,20 @@ export function requestLetterHtml(
     ...CORPORATE_SERVICES.map((s) => `<tr><td>${s.code}</td><td>${esc(s.label)}</td></tr>`),
   ].join("");
 
-  // One table per role, as on the bank's form. Viewers act on nothing and see every account, so their table is
-  // only who they are.
-  const roleTables = CORPORATE_ROLES.map((role) => {
-    const people = users.filter((u) => u.role === role);
-    if (people.length === 0) return "";
-    const acts = roleActs(role);
+  // One table per group of roles, as on the bank's form. Someone who holds both Initiator and Authorizer is listed once,
+  // in the group that names both. Viewers act on nothing and see every account, so their table is only who they are.
+  const groupRolesOf = (u: CorporateUserDraft) => CORPORATE_ROLES.filter((r) => u.roles.includes(r));
+  const groupKeys = [...new Set(users.map((u) => roleLabel(groupRolesOf(u))))];
+  const roleTables = groupKeys.map((key) => {
+    const people = users.filter((u) => roleLabel(groupRolesOf(u)) === key);
+    const groupRoles = groupRolesOf(people[0]);
+    if (people.length === 0 || groupRoles.length === 0) return "";
+    const acts = roleActs(groupRoles);
+    const heading = groupRoles.length === 1 ? `${groupRoles[0]}s` : groupRoles.join(" and ");
+    const line =
+      groupRoles.length === 1
+        ? CORPORATE_ROLE_LINE[groupRoles[0]]
+        : "Prepares payments and gives the final approval that sends them.";
     const head = acts
       ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Signature</th>`
       : `<th class="n">#</th><th>Name</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Signature</th>`;
@@ -108,7 +117,7 @@ export function requestLetterHtml(
           : `<tr>${who}${rest}</tr>`;
       })
       .join("");
-    return `<h3>${role}s <span class="muted">· ${esc(CORPORATE_ROLE_LINE[role])}</span></h3>
+    return `<h3>${esc(heading)} <span class="muted">· ${esc(line)}</span></h3>
 <table>
   <thead><tr>${head}</tr></thead>
   <tbody>${rows}</tbody>

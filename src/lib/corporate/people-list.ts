@@ -18,6 +18,7 @@
 import {
   CORPORATE_SERVICES,
   DEFAULT_USER_LIMIT,
+  approvesPayments,
   roleActs,
   type CorporateAppRole,
   type CorporateService,
@@ -29,7 +30,31 @@ import { parseDateOfBirth } from "../date-of-birth";
 import { displayInternationalPhone, isCompletePhone } from "../phone";
 import { downloadXlsx, excelSerialToText, readXlsxRows, type SheetRow } from "../xlsx";
 
-const ROLES: CorporateAppRole[] = ["Viewer", "Initiator", "Authoriser"];
+/** The role choices in the template's dropdown. A person who both prepares and approves gets the combined choice. */
+const ROLES = ["Viewer", "Initiator", "Authorizer", "Initiator & Authorizer"];
+
+/** The words the role column reads. The earlier names (Initiator, Authoriser) still work in old files. */
+const ROLE_WORDS: Partial<Record<string, CorporateAppRole>> = {
+  viewer: "Viewer",
+  initiator: "Initiator",
+  authorizer: "Authorizer",
+  authoriser: "Authorizer",
+};
+
+/** One or more roles from the role column, joined by "&", "and" or a comma; null if any word is unknown. */
+function parseRoles(text: string): CorporateAppRole[] | null {
+  const words = text.split(/\s*(?:&|,|\band\b)\s*/i).map((w) => w.trim().toLowerCase()).filter(Boolean);
+  if (words.length === 0) return null;
+  const roles: CorporateAppRole[] = [];
+  for (const w of words) {
+    const role = ROLE_WORDS[w];
+    if (!role) return null;
+    if (!roles.includes(role)) roles.push(role);
+  }
+  // Viewers only see; they can't also prepare or approve.
+  if (roles.includes("Viewer") && roles.length > 1) return null;
+  return roles;
+}
 
 type Column = "name" | "email" | "mobile" | "dateOfBirth" | "role" | "limit" | "services" | "accounts";
 
@@ -83,7 +108,7 @@ export function downloadPeopleTemplate(accounts: readonly EnrolledAccountSummary
           header: COLUMNS.role.header,
           width: 14,
           options: ROLES,
-          optionsError: "Please choose Viewer, Initiator or Authoriser.",
+          optionsError: "Please choose Viewer, Initiator, Authorizer or Initiator & Authorizer.",
         },
         { header: COLUMNS.limit.header, width: 26 },
         // A suggestion list: "All" or one account, and several can still be typed ("7890; 7100").
@@ -102,12 +127,13 @@ export function downloadPeopleTemplate(accounts: readonly EnrolledAccountSummary
         [COLUMNS.email.header, "Their own work email. They log in with it, so each user needs a different one."],
         [COLUMNS.mobile.header, "A Ghana mobile number, for example 024 123 4567."],
         [COLUMNS.dateOfBirth.header, "With the month's name, for example 14 May 1990."],
-        [COLUMNS.role.header, "Viewer: views balances, statements and history on every account listed."],
-        ["", "Initiator: prepares payments for an authoriser to approve."],
-        ["", "Authoriser: approves payments prepared by others. Must be a signatory."],
+        [COLUMNS.role.header, "Viewer: views balances, statements and history on every account listed. Viewer can't be combined."],
+        ["", "Initiator: prepares payments for an authorizer to approve."],
+        ["", "Authorizer: approves payments prepared by others. Must be a signatory."],
+        ["", "Initiator & Authorizer: prepares and approves payments. Someone else must approve the ones they prepare."],
         [
           "Services",
-          `Not needed. Initiators and authorisers get every service (${CORPORATE_SERVICES.map((s) => s.code).join(", ")}) and viewers none. To change one person's, select them after uploading.`,
+          `Not needed. Initiators and authorizers get every service (${CORPORATE_SERVICES.map((s) => s.code).join(", ")}) and viewers none. To change one person's, select them after uploading.`,
         ],
         [COLUMNS.limit.header, `The most they may prepare or approve in one payment. Empty means GHS ${DEFAULT_USER_LIMIT.toLocaleString("en-GB")}.`],
         [
@@ -191,7 +217,7 @@ export function parsePeopleRows(
     const mobile = cell("mobile");
     // Excel may store a typed date as a date number when the column isn't text.
     const dateOfBirth = parseDateOfBirth(excelSerialToText(cell("dateOfBirth")));
-    const role = ROLES.find((r) => r.toLowerCase() === cell("role").toLowerCase());
+    const roles = parseRoles(cell("role"));
     const wanted = cell("accounts").split(/[;,\s]+/).filter(Boolean);
     const unknown = wanted.filter((w) => w.toLowerCase() !== "all" && !accounts.some((a) => a.number.endsWith(w)));
     const accountIds = wanted.some((w) => w.toLowerCase() === "all")
@@ -218,18 +244,18 @@ export function parsePeopleRows(
     if (!isCompletePhone(mobile)) return fail(`Please check ${name}'s mobile number. Write it as 024 123 4567.`);
     if (seen.has(email.toLowerCase())) return fail(`${email} is already on the list.`);
     if (!dateOfBirth) return fail(`Please check ${name}'s date of birth. Write it as 14 May 1990.`);
-    if (!role) return fail(`${name}'s role must be Viewer, Initiator or Authoriser.`);
+    if (!roles) return fail(`${name}'s role must be Viewer, Initiator, Authorizer or Initiator & Authorizer.`);
     if (unknown.length > 0) return fail(`Account ${unknown[0]} is not one of the accounts on this request.`);
-    if (roleActs(role) && accountIds.length === 0) return fail(`Please give an account for ${name}.`);
-    if (!roleActs(role) && given) return fail(`${name} is a Viewer, so can only view. Remove their services, or change the role.`);
-    if (roleActs(role) && services.length === 0) {
+    if (roleActs(roles) && accountIds.length === 0) return fail(`Please give an account for ${name}.`);
+    if (!roleActs(roles) && given) return fail(`${name} is a Viewer, so can only view. Remove their services, or change the role.`);
+    if (roleActs(roles) && services.length === 0) {
       return fail(
         answered
           ? `Please choose Yes under at least one of ${CORPORATE_SERVICES.map((s) => s.code).join(", ")} for ${name}.`
           : `${name}'s services must be transfer, bulk, trade or all.`,
       );
     }
-    if (roleActs(role) && limit <= 0) return fail(`Please give a limit for ${name}.`);
+    if (roleActs(roles) && limit <= 0) return fail(`Please give a limit for ${name}.`);
 
     seen.add(email.toLowerCase());
     people.push({
@@ -238,12 +264,12 @@ export function parsePeopleRows(
       email,
       mobile: displayInternationalPhone(mobile),
       dateOfBirth,
-      role,
-      isFromMandate: role === "Authoriser",
-      limit: roleActs(role) ? limit : 0,
+      roles,
+      isFromMandate: approvesPayments(roles),
+      limit: roleActs(roles) ? limit : 0,
       // Viewers see every account on the request, as in the dialog.
-      accountIds: roleActs(role) ? accountIds : accounts.map((a) => a.id),
-      services: roleActs(role) ? services : [],
+      accountIds: roleActs(roles) ? accountIds : accounts.map((a) => a.id),
+      services: roleActs(roles) ? services : [],
     });
   });
 

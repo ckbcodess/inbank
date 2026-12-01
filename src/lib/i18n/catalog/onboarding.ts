@@ -271,6 +271,7 @@ const onboarding: Entry[] = [
   ["One signature does not match our records", "Une signature ne correspond pas à nos dossiers", "Una firma no coincide con nuestros registros", "有一处签名与我们的记录不符"],
   ["Initiator", "Initiateur", "Iniciador", "发起人"],
   ["Authoriser", "Valideur", "Autorizador", "授权人"],
+  ["Authorizer", "Valideur", "Autorizador", "授权人"],
   ["Prepares payments. Someone else authorises them.", "Prépare les paiements. Une autre personne les valide.", "Prepara los pagos. Otra persona los autoriza.", "准备付款，由他人授权。"],
   ["Approves payments before they leave.", "Valide les paiements avant leur envoi.", "Aprueba los pagos antes de que salgan.", "在付款发出前审批。"],
   ["Sees balances, statements and history.", "Consulte les soldes, les relevés et l’historique.", "Consulta saldos, extractos e historial.", "查看余额、对账单和交易记录。"],

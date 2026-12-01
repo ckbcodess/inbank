@@ -54,24 +54,36 @@ export function findCorporateEnrolmentScenario(id: string): CorporateEnrolmentSc
 /* ── Roles ─────────────────────────────────────────────────────────────────── */
 
 /**
- * The roles a company asks for. "Initiator" is the designer's name (2026-11-30), used where the BRD v2 called it
- * Inputter (see WORKING_LOG Override). Reviewer is v2's middle step (BRL-03). Viewer is on the form but not in v2, an
- * open question in WORKING_LOG.
+ * The roles a person can hold. The request form offers Initiator and Authorizer as the bank's own words (designer,
+ * 2026-12-01), ticked as checkboxes so one person can hold both. "Authoriser" is the earlier spelling (see WORKING_LOG)
+ * and acts the same; saved requests may still carry it. Reviewer is v2's middle step (BRL-03). Viewer is on the form
+ * but not in v2, an open question in WORKING_LOG.
  */
-export type CorporateAppRole = "Initiator" | "Reviewer" | "Authoriser" | "Viewer";
+export type CorporateAppRole = "Initiator" | "Reviewer" | "Authoriser" | "Authorizer" | "Viewer";
 
-export const CORPORATE_ROLES: readonly CorporateAppRole[] = ["Initiator", "Reviewer", "Authoriser", "Viewer"];
+export const CORPORATE_ROLES: readonly CorporateAppRole[] = ["Initiator", "Reviewer", "Authoriser", "Authorizer", "Viewer"];
 
 export const CORPORATE_ROLE_LINE: Record<CorporateAppRole, string> = {
   Initiator: "Prepares payments for others to approve.",
   Reviewer: "Checks payments, then passes them on or sends them back.",
   Authoriser: "Gives the final approval that sends a payment.",
+  Authorizer: "Gives the final approval that sends a payment.",
   Viewer: "Sees balances, statements and history.",
 };
 
-/** Reviewers and authorisers must be named on the mandate (BRL-03), so someone added by the applicant can be neither. */
-export function rolesFor(isFromMandate: boolean): readonly CorporateAppRole[] {
-  return isFromMandate ? CORPORATE_ROLES : CORPORATE_ROLES.filter((r) => r !== "Authoriser" && r !== "Reviewer");
+/** Initiators prepare payments for someone else to approve. */
+export function preparesPayments(roles: readonly CorporateAppRole[]): boolean {
+  return roles.includes("Initiator");
+}
+
+/** Authorisers and authorizers give the final approval that sends a payment. */
+export function approvesPayments(roles: readonly CorporateAppRole[]): boolean {
+  return roles.some((r) => r === "Authoriser" || r === "Authorizer");
+}
+
+/** "Initiator & Authorizer", as the people list and the letter name a person's roles. */
+export function roleLabel(roles: readonly CorporateAppRole[]): string {
+  return roles.join(" & ");
 }
 
 /** What a person may do, beyond seeing accounts. The bank's form also lists term deposits and trade inquiries. */
@@ -114,16 +126,16 @@ export const BANK_FORM_NUMBER = "GCB/IBCAF/2014/038";
 /** Where the corporate terms are read. A placeholder until the bank hosts the document (see WORKING_LOG). */
 export const TERMS_URL = "https://www.gcbbank.com.gh";
 
-/** Viewers only see balances and history, so they carry no limit and no services. No role chosen yet acts on nothing. */
-export function roleActs(role: CorporateAppRole | null): role is Exclude<CorporateAppRole, "Viewer"> {
-  return role !== null && role !== "Viewer";
+/** Viewers only see balances and history, so they carry no limit and no services. No role ticked acts on nothing. */
+export function roleActs(roles: readonly CorporateAppRole[]): boolean {
+  return roles.some((r) => r !== "Viewer");
 }
 
 /** What's missing from one person's access, or "". */
-export function accessProblem(user: Pick<CorporateUserDraft, "role" | "limit" | "accountIds" | "services">): string {
-  if (!user.role) return "Choose a role.";
+export function accessProblem(user: Pick<CorporateUserDraft, "roles" | "limit" | "accountIds" | "services">): string {
+  if (user.roles.length === 0) return "Choose a role.";
   if (user.accountIds.length === 0) return "Choose at least one account.";
-  if (!roleActs(user.role)) return "";
+  if (!roleActs(user.roles)) return "";
   if (user.services.length === 0) return "Choose at least one service.";
   if (user.limit <= 0) return "Enter a limit for one payment.";
   return "";
@@ -137,10 +149,14 @@ export function accessProblem(user: Pick<CorporateUserDraft, "role" | "limit" | 
  */
 export function usersReady(users: CorporateUserDraft[], kind: BusinessKind = "company"): string {
   if (users.length === 0) return "Add a User";
-  const hasInitiator = users.some((u) => u.role === "Initiator");
-  const hasAuthoriser = users.some((u) => u.role === "Authoriser");
-  if (hasInitiator && !hasAuthoriser) return "Add an Authoriser";
-  if (hasAuthoriser && !hasInitiator && kind !== "sole") return "Add an Initiator";
+  const preparers = users.filter((u) => preparesPayments(u.roles));
+  const approvers = users.filter((u) => approvesPayments(u.roles));
+  if (preparers.length > 0 && approvers.length === 0) return "Add an Authoriser";
+  if (approvers.length > 0 && preparers.length === 0 && kind !== "sole") return "Add an Initiator";
+  // One person can prepare and approve, but a company's payments still need someone other than the preparer to
+  // approve them (BRL-04). A sole proprietor approves their own.
+  const someoneElseApproves = approvers.some((a) => preparers.some((p) => p.id !== a.id));
+  if (kind !== "sole" && preparers.length > 0 && !someoneElseApproves) return "Add Another Approver";
   const emails = users.map((u) => u.email.trim().toLowerCase()).filter(Boolean);
   if (new Set(emails).size !== emails.length) return "Remove the Duplicate Email";
   // The table on wide screens lets a row be half filled in, so every detail is checked, not only the access.
@@ -156,8 +172,8 @@ export function userMissing(user: CorporateUserDraft): string[] {
   if (!user.email.includes("@")) missing.push("email address");
   if (!user.mobile) missing.push("mobile number");
   if (!user.dateOfBirth) missing.push("date of birth");
-  if (!user.role) missing.push("role");
-  else if (roleActs(user.role)) {
+  if (user.roles.length === 0) missing.push("role");
+  else if (roleActs(user.roles)) {
     if (user.services.length === 0) missing.push("services");
     if (user.accountIds.length === 0) missing.push("accounts");
   }
@@ -169,9 +185,10 @@ export function userMissing(user: CorporateUserDraft): string[] {
  * and those payments would stall, so the review says it before anyone signs.
  */
 export function limitsStall(users: CorporateUserDraft[]): { prepare: number; release: number } | null {
-  const top = (role: CorporateAppRole) => Math.max(0, ...users.filter((u) => u.role === role).map((u) => u.limit));
-  const prepare = top("Initiator");
-  const release = top("Authoriser");
+  const top = (matches: (roles: readonly CorporateAppRole[]) => boolean) =>
+    Math.max(0, ...users.filter((u) => matches(u.roles)).map((u) => u.limit));
+  const prepare = top(preparesPayments);
+  const release = top(approvesPayments);
   return prepare > release ? { prepare, release } : null;
 }
 
@@ -184,9 +201,10 @@ export interface CorporateUserDraft {
   /** Business users log in with email and password, so the online request doesn't ask for it (designer,
    *  2026-11-27). Staff-captured and older requests may carry one. */
   mobile?: string;
-  /** Null until the company chooses one. Nothing is chosen for them; only the limit starts at the bank's default
-   *  (designer, 2026-11-26). Every submitted application has one. */
-  role: CorporateAppRole | null;
+  /** Empty until the company ticks one. Nothing is ticked for them; only the limit starts at the bank's default
+   *  (designer, 2026-11-26). Every submitted application has at least one. One person may hold several, such as
+   *  Initiator and Authorizer (designer, 2026-12-01). */
+  roles: CorporateAppRole[];
   /** Their position, where it's known. */
   designation?: string;
   /** ISO date. A signatory's is on the bank's records; anyone else gives theirs. Activation checks it. */
@@ -304,7 +322,7 @@ export const ENROLMENT_DEMO = {
       email: "adwoa.mensah@adinkratextiles.com",
       mobile: "+233 24 430 0420",
       dateOfBirth: "1988-03-14",
-      role: "Initiator",
+      roles: ["Initiator"],
       limit: 50_000,
       accountIds: ["1001234567890", "1001234577100"],
       services: ["transfers", "bulk"],
@@ -315,7 +333,7 @@ export const ENROLMENT_DEMO = {
       email: "yaw.oppong@adinkratextiles.com",
       mobile: "+233 24 555 0187",
       dateOfBirth: "1971-09-02",
-      role: "Authoriser",
+      roles: ["Authoriser"],
       isFromMandate: true,
       limit: 500_000,
       accountIds: ["1001234567890", "1001234577100"],
@@ -327,7 +345,7 @@ export const ENROLMENT_DEMO = {
       email: "esi.boateng@adinkratextiles.com",
       mobile: "+233 20 311 4475",
       dateOfBirth: "1993-11-21",
-      role: "Viewer",
+      roles: ["Viewer"],
       limit: 0,
       accountIds: ["1001234567890", "1001234577100"],
       services: [],

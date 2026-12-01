@@ -250,7 +250,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   /** Users keep only accounts still on the request; viewers see all of them. */
   function syncedUsers(): CorporateUserDraft[] {
     const ids = accounts.map((a) => a.id);
-    return users.map((u) => ({ ...u, accountIds: roleActs(u.role) ? u.accountIds.filter((id) => ids.includes(id)) : ids }));
+    return users.map((u) => ({ ...u, accountIds: roleActs(u.roles) ? u.accountIds.filter((id) => ids.includes(id)) : ids }));
   }
 
   /** Opens one of the five steps, as long as every step before it is complete. */

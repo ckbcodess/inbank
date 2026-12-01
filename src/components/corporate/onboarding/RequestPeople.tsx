@@ -30,17 +30,13 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   CORPORATE_SERVICES,
   DEFAULT_USER_LIMIT,
+  approvesPayments,
   lastFour,
+  preparesPayments,
   roleActs,
+  roleLabel,
   serviceCodes,
   type BusinessKind,
   type CorporateAppRole,
@@ -61,19 +57,19 @@ import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { formatMoney } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
-/** The form's three roles, in the order a business thinks of them. Reviewer isn't on the form. */
+/** The form's roles, each with its one line. Reviewer isn't on the form. One person can tick Initiator and Authorizer both (designer, 2026-12-01). */
 const REQUEST_ROLES: { role: CorporateAppRole; line: string }[] = [
-  {
-    role: "Viewer",
-    line: "May view balances, statements and transaction history on all listed accounts.",
-  },
   {
     role: "Initiator",
     line: "May prepare payments for approval by an authoriser.",
   },
   {
-    role: "Authoriser",
+    role: "Authorizer",
     line: "May approve payments prepared by others. Must be a signatory.",
+  },
+  {
+    role: "Viewer",
+    line: "May view balances, statements and transaction history on all listed accounts.",
   },
 ];
 
@@ -95,7 +91,7 @@ function accessLine(
   accounts: readonly EnrolledAccountSummary[],
 ): string {
   const theirs = accounts.filter((a) => user.accountIds.includes(a.id));
-  return !roleActs(user.role) || theirs.length === accounts.length
+  return !roleActs(user.roles) || theirs.length === accounts.length
     ? "All accounts"
     : theirs.map((a) => lastFour(a.number)).join(", ");
 }
@@ -131,7 +127,7 @@ export default function RequestPeople({
     id: `u-added-${Date.now()}`,
     name: "",
     email: "",
-    role: null,
+    roles: [],
     limit: 0,
     // With one account there is nothing to choose, so it's ticked.
     accountIds: accounts.length === 1 ? [accounts[0].id] : [],
@@ -142,8 +138,8 @@ export default function RequestPeople({
   const add = (known: Partial<CorporateUserDraft> = {}) =>
     setOpen({ user: blank(known), isNew: true });
 
-  const hasInitiator = users.some((u) => u.role === "Initiator");
-  const hasAuthoriser = users.some((u) => u.role === "Authoriser");
+  const hasInitiator = users.some((u) => preparesPayments(u.roles));
+  const hasAuthoriser = users.some((u) => approvesPayments(u.roles));
   // What needs them is a row, first, with its action (CONSTITUTION §3).
   // One line, no lecture (designer, 2026-11-26).
   const needs =
@@ -194,9 +190,9 @@ export default function RequestPeople({
                 </span>
                 <span className="shrink-0 text-right text-caption">
                   <span className="block text-body text-foreground">
-                    {u.role}
+                    {roleLabel(u.roles)}
                   </span>
-                  {roleActs(u.role) && (
+                  {roleActs(u.roles) && (
                     <span className="tabular block text-muted-foreground">
                       {formatMoney(u.limit, "GHS", true)}
                     </span>
@@ -289,9 +285,9 @@ export default function RequestPeople({
                     </span>
                     <span className="shrink-0 text-right text-caption">
                       <span className="block text-body text-foreground">
-                        {u.role}
+                        {roleLabel(u.roles)}
                       </span>
-                      {roleActs(u.role) && (
+                      {roleActs(u.roles) && (
                         // What they'll get, before anyone is added: the file doesn't ask, so it's said here.
                         <span className="tabular block text-muted-foreground">
                           {`${formatMoney(u.limit, "GHS", true)} · ${serviceCodes(u.services)}`}
@@ -396,12 +392,12 @@ function PersonDialog({
   const [birth, setBirth] = useState(
     initial.dateOfBirth ? displayDateOfBirth(initial.dateOfBirth) : "",
   );
-  const [role, setRole] = useState<CorporateAppRole | null>(initial.role);
+  const [roles, setRoles] = useState<CorporateAppRole[]>(initial.roles);
   const [services, setServices] = useState(initial.services);
   const [accountIds, setAccountIds] = useState(initial.accountIds);
   // Empty means the bank's default, which the placeholder says.
   const [limit, setLimit] = useState(
-    roleActs(initial.role) && initial.limit
+    roleActs(initial.roles) && initial.limit
       ? initial.limit.toLocaleString("en-GB")
       : "",
   );
@@ -416,7 +412,7 @@ function PersonDialog({
     : "";
   const mobileError =
     mobile && !isCompletePhone(mobile, mobileCountry) ? "Please enter a complete mobile number." : "";
-  const acts = roleActs(role);
+  const acts = roleActs(roles);
 
   const problem = !name.trim()
     ? "Enter the Full Name"
@@ -426,7 +422,7 @@ function PersonDialog({
         ? "Enter the Mobile Number"
       : !dateOfBirth
         ? "Enter the Date of Birth"
-        : !role
+        : roles.length === 0
           ? "Select a Role"
           : acts && services.length === 0
             ? "Select a Service"
@@ -435,7 +431,7 @@ function PersonDialog({
               : "";
 
   function save() {
-    if (problem || !role) return;
+    if (problem || roles.length === 0) return;
     const limitValue = Number(limit.split(".")[0].replace(/\D/g, ""));
     onSave({
       ...initial,
@@ -443,8 +439,8 @@ function PersonDialog({
       email: email.trim(),
       mobile: displayInternationalPhone(mobile, mobileCountry),
       dateOfBirth,
-      role,
-      isFromMandate: role === "Authoriser",
+      roles,
+      isFromMandate: approvesPayments(roles),
       // Viewers see every account on the request and act on none.
       services: acts ? services : [],
       accountIds: acts ? accountIds : accounts.map((a) => a.id),
@@ -454,6 +450,12 @@ function PersonDialog({
 
   const toggle = <T,>(list: T[], item: T, on: boolean) =>
     on ? [...list, item] : list.filter((x) => x !== item);
+
+  // Viewer stands alone: ticking it clears the others, and ticking another clears Viewer.
+  const toggleRole = (current: CorporateAppRole[], item: CorporateAppRole, on: boolean): CorporateAppRole[] => {
+    if (!on) return current.filter((x) => x !== item);
+    return item === "Viewer" ? ["Viewer"] : [...current.filter((x) => x !== "Viewer"), item];
+  };
 
   return (
     <Modal
@@ -527,31 +529,26 @@ function PersonDialog({
           </Field>
         </div>
 
-        {/* A dropdown, as in Administration (designer, 2026-11-26). Each option keeps its one line, so the roles are
-          explained where they're chosen. */}
-        <Field label="Role" htmlFor="personRole">
-          <Select
-            value={role}
-            onValueChange={(v) => v && setRole(v as CorporateAppRole)}
-          >
-            <SelectTrigger id="personRole" className="w-full">
-              <SelectValue placeholder="Select a role">
-                {role ?? undefined}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {REQUEST_ROLES.map((r) => (
-                <SelectItem key={r.role} value={r.role}>
-                  <span className="flex min-w-0 flex-col whitespace-normal">
-                    <span className="text-body text-foreground">{r.role}</span>
-                    <span className="text-caption text-muted-foreground">
-                      {r.line}
-                    </span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        {/* Checkboxes, so one person can hold both Initiator and Authorizer (designer, 2026-12-01). Each keeps its one
+          line, so the roles are explained where they're ticked. */}
+        <Field label="Roles">
+          <div className="flex flex-col gap-1">
+            {REQUEST_ROLES.map((r) => (
+              <label
+                key={r.role}
+                className="-mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50"
+              >
+                <Checkbox
+                  checked={roles.includes(r.role)}
+                  onCheckedChange={(on) => setRoles(toggleRole(roles, r.role, Boolean(on)))}
+                />
+                <span className="flex min-w-0 flex-1 flex-col whitespace-normal">
+                  <span className="text-body text-foreground">{r.role}</span>
+                  <span className="text-caption text-muted-foreground">{r.line}</span>
+                </span>
+              </label>
+            ))}
+          </div>
         </Field>
 
         {acts && (

@@ -182,6 +182,15 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+### 2026-12-01
+
+- Decision (designer, 2026-12-01): the request form's role is a set of checkboxes, Initiator and Authorizer, plus Viewer, which stands alone. One person can hold both (`roles: CorporateAppRole[]` on `CorporateUserDraft`, `lib/corporate-enrolment.ts`). The form offers Initiator, not Inputter, and Authorizer, not Authoriser; saved requests still read "Authoriser" (`approvesPayments` accepts both spellings). Saved requests with one `role` are migrated on load (`withRoleLists`, `lib/enrolment-store.ts`).
+- Decision (2026-12-01, proposed by the assistant, not yet confirmed by the designer): a company where one person both prepares and approves still needs a second person who approves their payments (BRL-04). `usersReady` says "Add Another Approver" until it has one. A sole proprietor is exempt.
+- Question: should the two-spelling problem be settled? The app's stored data and older copy say "Authoriser"; the bank's form says "Authorizer". The picker now uses "Authorizer" only.
+- Note: PRODUCT.md records that the bank's form says Initiator, Authorizer, Viewer, which matches the designer's 2026-12-01 choice. The 2026-11-30 override still stands for the rest of the app.
+- Gap: approvals, controls and the activated business user (`lib/corporate/controls.ts`, `lib/activation.ts`) still hold a single role per person. A person with both roles activates with one. Needs a decision on how activation maps a combined role.
+- Gap: the CSV template's role dropdown lists "Initiator & Authorizer" as one choice; the file reader also accepts "&", "and" or a comma between two roles. The template text is English only.
+
 ### 2026-11-30
 
 - Override (designer, 2026-11-30): the business "Add a User" dialog asks for a mobile number again, after the 2026-11-27 decision to drop it (business users log in with email and password). Required, after email, with the same country picker as the requester's number. Stored on the draft as `mobile` (`lib/corporate-enrolment.ts`), and `userMissing` now lists it. If it should become permanent, propose it for CONSTITUTION §10 rather than leaving it as an override.

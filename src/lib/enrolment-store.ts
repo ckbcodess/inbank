@@ -12,6 +12,7 @@ import {
   lookupCorporateAccount,
   reviewerFor,
   type BusinessKind,
+  type CorporateAppRole,
   type CorporateCompanyRecord,
   type CorporateUserDraft,
   type EnrolledAccountSummary,
@@ -68,7 +69,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Yaw Oppong",
         email: "yaw.oppong@adinkratextiles.com",
         mobile: "0541300413",
-        role: "Authoriser",
+        roles: ["Authoriser"],
         dateAppointed: "2018-04-12",
         isFromMandate: true,
         limit: 1_000_000,
@@ -81,7 +82,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Ransford Gyasi",
         email: "ransford.gyasi@adinkratextiles.com",
         mobile: "0244300411",
-        role: "Initiator",
+        roles: ["Initiator"],
         dateAppointed: "2020-09-01",
         isFromMandate: true,
         limit: 500_000,
@@ -94,7 +95,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Esther Appiah",
         email: "esther.appiah@adinkratextiles.com",
         mobile: "0244300412",
-        role: "Authoriser",
+        roles: ["Authoriser"],
         dateAppointed: "2019-01-15",
         isFromMandate: true,
         limit: 1_000_000,
@@ -107,7 +108,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Adjoa Frimpong",
         email: "adjoa.frimpong@adinkratextiles.com",
         mobile: "0209988776",
-        role: "Viewer",
+        roles: ["Viewer"],
         dateAppointed: "2023-02-10",
         isFromMandate: false,
         dateOfBirth: "1990-05-14",
@@ -178,7 +179,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Kofi Mensah",
         email: "kofi.mensah@voltariver.com",
         mobile: "0201200314",
-        role: "Authoriser",
+        roles: ["Authoriser"],
         isFromMandate: true,
         limit: 1_000_000,
         accountIds: ["acc-volta-1"],
@@ -190,7 +191,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Ama Serwaa",
         email: "ama.serwaa@voltariver.com",
         mobile: "0244889911",
-        role: "Initiator",
+        roles: ["Initiator"],
         isFromMandate: true,
         limit: 500_000,
         accountIds: ["acc-volta-1"],
@@ -254,7 +255,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Kwabena Yeboah",
         email: "kyeboah@accratimber.com",
         mobile: "0243112233",
-        role: "Authoriser",
+        roles: ["Authoriser"],
         isFromMandate: true,
         limit: 1_000_000,
         accountIds: ["acc-timber-1"],
@@ -266,7 +267,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Emmanuel Adjei",
         email: "eadjei@accratimber.com",
         mobile: "0277889900",
-        role: "Initiator",
+        roles: ["Initiator"],
         isFromMandate: true,
         limit: 500_000,
         accountIds: ["acc-timber-1"],
@@ -347,7 +348,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Nana Akua Osei",
         email: "akua.osei@ashantiagro.com",
         mobile: "0244778899",
-        role: "Authoriser",
+        roles: ["Authoriser"],
         isFromMandate: true,
         limit: 1_000_000,
         accountIds: ["acc-ashanti-1", "acc-ashanti-2"],
@@ -360,7 +361,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Osei Kwadwo",
         email: "okwadwo@ashantiagro.com",
         mobile: "0554112233",
-        role: "Initiator",
+        roles: ["Initiator"],
         isFromMandate: true,
         limit: 500_000,
         accountIds: ["acc-ashanti-1", "acc-ashanti-2"],
@@ -373,7 +374,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Akosua Mansah",
         email: "amansah@ashantiagro.com",
         mobile: "0209445566",
-        role: "Authoriser",
+        roles: ["Authoriser"],
         isFromMandate: true,
         limit: 1_000_000,
         accountIds: ["acc-ashanti-1", "acc-ashanti-2"],
@@ -386,7 +387,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Felix Boakye",
         email: "fboakye@ashantiagro.com",
         mobile: "0244001122",
-        role: "Viewer",
+        roles: ["Viewer"],
         isFromMandate: false,
         dateOfBirth: "1990-05-14",
         limit: 0,
@@ -450,7 +451,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Kofi Mensah",
         email: "kofi.mensah@voltariver.com",
         mobile: "0201200314",
-        role: "Authoriser",
+        roles: ["Authoriser"],
         designation: "Chief Executive Officer",
         isFromMandate: true,
         limit: 1_000_000,
@@ -463,7 +464,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
         name: "Efua Badu",
         email: "efua.badu@voltariver.com",
         mobile: "0245567788",
-        role: "Initiator",
+        roles: ["Initiator"],
         isFromMandate: false,
         dateOfBirth: "1990-05-14",
         limit: 500_000,
@@ -502,6 +503,18 @@ function isBrowser(): boolean {
 
 let inMemoryStore: EnrolmentApplication[] = [...INITIAL_ENROLMENTS];
 
+/** Saved requests from before the role checkboxes kept one `role` per person; each becomes a list of roles. */
+function withRoleLists(app: EnrolmentApplication): EnrolmentApplication {
+  return {
+    ...app,
+    users: app.users.map((u) => {
+      if (Array.isArray(u.roles)) return u;
+      const legacy = (u as unknown as { role?: CorporateAppRole | null }).role;
+      return { ...u, roles: legacy ? [legacy] : [] };
+    }),
+  };
+}
+
 function loadFromStorage(): EnrolmentApplication[] {
   if (!isBrowser()) return inMemoryStore;
   try {
@@ -512,7 +525,7 @@ function loadFromStorage(): EnrolmentApplication[] {
     }
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      return parsed.map(withRoleLists);
     }
     return INITIAL_ENROLMENTS;
   } catch {
