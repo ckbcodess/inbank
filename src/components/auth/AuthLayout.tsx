@@ -80,6 +80,9 @@ export default function AuthLayout({
   const maxWidthClass = "max-w-[500px]";
 
   const hasBack = Boolean(onBack || backHref);
+  // Quiet text back link: a chevron and a label, no filled hover. The chevron's 16px box is
+  // pulled left so its tip lines up with the card's text edge, and gap-1 keeps it close to "Back".
+  const backLinkClassName = "-ml-2 inline-flex items-center gap-1 text-body font-medium text-muted-foreground transition-colors hover:text-foreground";
   const cardClassName = cn("surface-raised rounded-3xl border border-border/80 bg-card-auth/95 px-5 sm:px-6", padY ?? "py-10 sm:py-12", "shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl overflow-hidden");
 
 
@@ -120,28 +123,15 @@ export default function AuthLayout({
               <>
                 {/* In-Card Back Navigation Trigger */}
                 {hasBack && (
-                  <div className={stepProgress ? "mb-5 -ml-1 flex items-center" : "mb-10 -ml-1 flex items-center"}>
+                  <div className={stepProgress ? "mb-5 flex items-center" : "mb-10 flex items-center"}>
                     {backHref ? (
-                      <Link
-                        href={backHref}
-                        aria-label={backLabel}
-                        className="group inline-flex items-center gap-2 text-body font-medium text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        <div className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground">
-                          <ChevronLeft size={16} className="transition-transform" />
-                        </div>
+                      <Link href={backHref} aria-label={backLabel} className={backLinkClassName}>
+                        <ChevronLeft size={16} aria-hidden="true" />
                         <span>Back</span>
                       </Link>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={onBack}
-                        aria-label={backLabel}
-                        className="group inline-flex items-center gap-2 text-body font-medium text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
-                      >
-                        <div className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground">
-                          <ChevronLeft size={16} className="transition-transform" />
-                        </div>
+                      <button type="button" onClick={onBack} aria-label={backLabel} className={cn(backLinkClassName, "cursor-pointer")}>
+                        <ChevronLeft size={16} aria-hidden="true" />
                         <span>Back</span>
                       </button>
                     )}

@@ -21,11 +21,12 @@
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Check, CheckCircle2, Download, Eye, Paperclip, Plus, X } from "@/components/ui/icons";
+import { Check, CheckCircle2, Download, Eye, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import EnrolmentDesktopShell, { type ShellStep } from "@/components/corporate/onboarding/EnrolmentDesktopShell";
 import { toAttachedFile, type AttachedFile } from "@/components/corporate/onboarding/LetterUpload";
 import RequestPeople from "@/components/corporate/onboarding/RequestPeople";
+import { UploadAccountsDialog } from "@/components/corporate/onboarding/UploadAccountsDialog";
 import EnrolmentLoader from "@/components/corporate/onboarding/EnrolmentLoader";
 import TermsDialog from "@/components/corporate/onboarding/TermsDialog";
 import {
@@ -61,6 +62,7 @@ import {
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
+import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { useWideScreen } from "@/lib/use-wide-screen";
 
@@ -85,6 +87,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const searchParams = useSearchParams();
   const scenarioParam = searchParams.get("scenario");
   const uploadParam = searchParams.get("upload");
+  const draftParam = searchParams.get("draft");
   const [kind, setKind] = useState<BusinessKind>(routeKind);
 
   const [step, setStep] = useState<Step>(uploadParam ? "upload" : "details");
@@ -100,6 +103,17 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
 
   const [accountInputs, setAccountInputs] = useState<string[]>([""]);
   const [touched, setTouched] = useState<number[]>([]);
+  const [uploadingAccounts, setUploadingAccounts] = useState(false);
+
+  /** Adds numbers from a spreadsheet after the ones already typed, skipping any already in the form. */
+  function addAccountNumbers(numbers: string[]) {
+    const have = new Set(accountInputs.map(cleanAccountNumber).filter(Boolean));
+    const kept = accountInputs.filter((a) => cleanAccountNumber(a) !== "");
+    const fresh = numbers.filter((n) => !have.has(n));
+    const next = [...kept, ...fresh];
+    setAccountInputs(next.length > 0 ? next : [""]);
+    setTouched([]);
+  }
   const [users, setUsers] = useState<CorporateUserDraft[]>([]);
 
   const [reference, setReference] = useState(uploadParam ?? "");
@@ -112,6 +126,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const [termsOpen, setTermsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  /** The draft this request saves to. Set on the first save after "Your Details", or by the emailed link. */
+  const draftId = useRef<string | null>(draftParam);
+  /** True when a continue link points at a draft that has gone (expired, or already sent as a request). */
+  const [draftGone, setDraftGone] = useState(false);
   /** True while a file is dragged over the upload row. */
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -247,6 +265,65 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     if (uploadParam) setSavedRequest(getEnrolment(uploadParam) ?? null);
   }, [uploadParam]);
 
+  // The emailed link or Resume Your Application: open the draft on the step it was left at, answers as they were.
+  const appliedDraft = useRef<string | null>(null);
+  useEffect(() => {
+    if (!draftParam || appliedDraft.current === draftParam) return;
+    appliedDraft.current = draftParam;
+    const d = getDraft(draftParam);
+    if (!d) {
+      setDraftGone(true);
+      return;
+    }
+    setKind(d.kind);
+    setRequesterName(d.requester.name);
+    setRequesterMobile(d.requester.mobile);
+    setRequesterCountry(d.requester.country);
+    setRequesterEmail(d.requester.email);
+    setBusiness(d.business);
+    setBusinessPhoneCountry(d.businessPhoneCountry);
+    setAccountInputs(d.accountInputs.length > 0 ? d.accountInputs : [""]);
+    setUsers(d.users);
+    setStep(d.step);
+    toast.success("Your answers are as you left them.");
+  }, [draftParam]);
+
+  // Saved at every step once "Your Details" is done (designer, 2026-12-01), so closing the tab loses nothing. The
+  // first save sends the link to carry on, once.
+  const draftStep: EnrolmentDraft["step"] | null =
+    step === "business" || step === "accounts" || step === "people" ? step : null;
+  useEffect(() => {
+    if (!draftStep || !detailsReady) return;
+    // A link being opened: wait until its answers are in, so they aren't overwritten by the empty form.
+    if (draftParam && appliedDraft.current !== draftParam) return;
+    const first = !draftId.current;
+    if (first) draftId.current = newDraftId();
+    saveDraft({
+      id: draftId.current!,
+      kind,
+      step: draftStep,
+      requester: { name: requesterName, mobile: requesterMobile, country: requesterCountry, email: requesterEmail },
+      business,
+      businessPhoneCountry,
+      accountInputs,
+      users,
+    });
+    if (first) toast.success(`Your answers are saved as you go. We have sent a link to continue to ${requesterEmail.trim()}.`);
+  }, [
+    draftStep,
+    detailsReady,
+    draftParam,
+    kind,
+    requesterName,
+    requesterMobile,
+    requesterCountry,
+    requesterEmail,
+    business,
+    businessPhoneCountry,
+    accountInputs,
+    users,
+  ]);
+
   /** Users keep only accounts still on the request; viewers see all of them. */
   function syncedUsers(): CorporateUserDraft[] {
     const ids = accounts.map((a) => a.id);
@@ -269,7 +346,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     if (usersReady(list, kind)) return;
     const ref = reference || newEnrolmentReference();
     setReference(ref);
-    // Saved now, so the requester can come back with the signed letter from the emailed link.
+    // Saved now, so the requester can come back with the signed letter from the emailed link. The draft has done its job.
+    if (draftId.current) deleteDraft(draftId.current);
+    draftId.current = null;
     setSavedRequest(
       submitEnrolment({
         reference: ref,
@@ -310,19 +389,17 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       savedRequest?.applicant.email ?? requester.email,
       savedRequest?.companyEmail ?? business.email,
     ].filter((e, i, all) => e && all.indexOf(e) === i);
+    // Nothing is verified yet, so the screen never says which of the two will call: naming the company's RM would
+    // reveal, to anyone who typed its account numbers, that it has one. The reference is left off (designer, 2026-12-01).
     return (
       <AuthLayout
         title="Request Submitted"
-        description="We will verify your letter against our records and contact you."
+        description="Your relationship manager or our Corporate Banking Team will contact you within 48 hours."
         icon={CheckCircle2}
         align="center"
         width="compact"
       >
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col items-center gap-1">
-            <span className="text-caption text-muted-foreground">Reference</span>
-            <span className="tabular text-h1 tracking-[var(--ls-heading)] text-foreground">{reference}</span>
-          </div>
           <div className="flex flex-col items-center gap-1 text-center">
             <span className="text-caption text-muted-foreground">Updates will be sent to</span>
             {updatesTo.map((email) => (
@@ -363,39 +440,66 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     );
   }
 
+  /* ── A continue link whose draft has gone ────────────────────────────────── */
+
+  if (draftGone) {
+    return (
+      <AuthLayout
+        title="Request Not Found"
+        description={`Saved requests are kept for ${DRAFT_DAYS} days. A request that reached the letter carries on from the upload link instead.`}
+        align="center"
+        width="compact"
+      >
+        <Button size="md" className="w-full" onClick={() => router.push("/business/register/business-type")}>
+          Start a New Request
+        </Button>
+      </AuthLayout>
+    );
+  }
+
   /* ── The steps ───────────────────────────────────────────────────────────── */
 
   if (!mounted || held) return <EnrolmentLoader />;
 
-  // Leaving the form drops everything typed (nothing is saved before the letter step), so leaving from the first step
-  // asks first, every time, the letter step too (designer, 2026-11-26; always shown, 2026-11-29).
+  // Before "Your Details" is done nothing is saved, so leaving from the first step asks first (designer, 2026-11-26).
+  // From step 2 the answers are saved, so leaving is Finish Later and keeps them (designer, 2026-12-01).
   const leave = () => router.push("/business/register/business-type");
+  const saving = draftStep !== null && detailsReady;
   const leaveDialog = (
     <Modal
       open={leaveOpen}
       onOpenChange={setLeaveOpen}
-      title="Leave This Request?"
+      title={saving ? "Finish Later?" : "Leave This Request?"}
       size="sm"
       footer={
         <>
           <Button variant="outline" size="md" onClick={() => setLeaveOpen(false)}>
             Stay on This Page
           </Button>
-          <Button variant="destructive" size="md" onClick={leave}>
-            Leave and Discard
-          </Button>
+          {saving ? (
+            <Button size="md" onClick={() => router.push("/business/register")}>
+              Leave
+            </Button>
+          ) : (
+            <Button variant="destructive" size="md" onClick={leave}>
+              Leave and Discard
+            </Button>
+          )}
         </>
       }
     >
       <p className="text-body text-muted-foreground">
-        {step === "letter"
-          ? `Your request has been saved, and the link to upload the signed letter has been sent to ${requester.email}. If you go back now, you will need to start again to change your answers.`
-          : "If you go back now, the information you have entered will be lost and you will need to start again."}
+        {saving
+          ? `Your answers are saved for ${DRAFT_DAYS} days. Continue from the link sent to ${requester.email}, or from Resume Your Application when you register.`
+          : step === "letter"
+            ? `Your request has been saved, and the link to upload the signed letter has been sent to ${requester.email}. If you go back now, you will need to start again to change your answers.`
+            : "If you go back now, the information you have entered will be lost and you will need to start again."}
       </p>
     </Modal>
   );
+  const finishLater = saving ? () => setLeaveOpen(true) : undefined;
 
-  const HEAD: Record<Exclude<Step, "submitted">, { title: string; nav: string; description: string }> = {
+  const HEAD: Record<Exclude<Step, "submitted">, { title: string; nav: string; description?: string }> = {
     details: {
       title: "Your Details",
       nav: "Your details",
@@ -621,12 +725,21 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           </Field>
         ))}
       </div>
-      <div>
+      {/* Add Another Account types one more field; Upload a List reads many from the Excel template or a CSV, and shows
+          them before they're added (same as the people step). */}
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => setAccountInputs([...accountInputs, ""])}>
           <Plus size={15} aria-hidden="true" />
           Add Another Account
         </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setUploadingAccounts(true)}>
+          <Upload size={15} aria-hidden="true" />
+          Upload a List
+        </Button>
       </div>
+      {uploadingAccounts && (
+        <UploadAccountsDialog onClose={() => setUploadingAccounts(false)} onAdd={addAccountNumbers} />
+      )}
     </form>
   );
 
@@ -642,92 +755,108 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
 
   /* 5. The letter, as numbered steps that tick when done (amber, designer 2026-11-26). The upload screen is the same
      list with the letter already in hand. */
+  // Only the next step carries buttons; done steps keep a quiet link to redo them (designer, 2026-12-01).
+  const letterAt = !downloaded ? 0 : !letter ? 1 : !agreed ? 2 : 3;
   const letterContent = letterData && (
     <div className="flex flex-col gap-6">
       <ol className="flex flex-col">
         {[
           {
-            title: step === "upload" ? "Your letter of request" : "Download the letter of request",
+            title: step === "upload" ? "Your letter" : "Download the letter",
             line: outOfDate ? (
               <span className="block text-caption text-warning-text">
                 Your details have changed. Please download the letter again.
               </span>
             ) : (
-              <span className="tabular block truncate text-caption text-muted-foreground">
-                {step === "upload"
-                  ? `Lost the letter? Download it again · ${reference}`
-                  : `Prepared from the information provided · ${reference}`}
-              </span>
+              <span className="tabular block truncate text-caption text-muted-foreground">{reference}</span>
             ),
             done: downloaded,
-            action: (
-              <span className="flex shrink-0 gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setPreviewOpen(true)}>
-                  <Eye size={14} aria-hidden="true" />
-                  Preview
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
+            dim: false,
+            drop: false,
+            action:
+              letterAt === 0 ? (
+                <span className="flex shrink-0 gap-1">
+                  <Button variant="ghost" size="sm" onClick={() => setPreviewOpen(true)}>
+                    <Eye size={14} aria-hidden="true" />
+                    Preview
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      downloadRequestLetter(letterData);
+                      setDownloadedAs(letterKey);
+                    }}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    Download
+                  </Button>
+                </span>
+              ) : (
+                <RedoLink
                   onClick={() => {
                     downloadRequestLetter(letterData);
                     setDownloadedAs(letterKey);
                   }}
                 >
-                  <Download size={14} aria-hidden="true" />
-                  Download
-                </Button>
-              </span>
-            ),
+                  Download Again
+                </RedoLink>
+              ),
           },
           {
-            title: "Upload the signed letter",
-            line: (
-              <span className="tabular block truncate text-caption text-muted-foreground">
-                {letter ? `${letter.name} · ${letter.size}` : "Signed by each user and your signatories · PDF or Word"}
-              </span>
-            ),
+            title: "Upload it signed with authorised signatories",
+            line:
+              letter || letterAt === 1 ? (
+                <span className="tabular block truncate text-caption text-muted-foreground">
+                  {letter ? `${letter.name} · ${letter.size}` : "PDF or Word"}
+                </span>
+              ) : null,
             done: Boolean(letter),
-            drop: true,
-            action: (
-              <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                <Paperclip size={14} aria-hidden="true" />
-                {letter ? "Replace" : "Choose File"}
-              </Button>
-            ),
+            dim: letterAt < 1,
+            drop: letterAt >= 1,
+            action:
+              letterAt === 1 ? (
+                <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+                  <Paperclip size={14} aria-hidden="true" />
+                  Choose File
+                </Button>
+              ) : letter ? (
+                <RedoLink onClick={() => fileInput.current?.click()}>Replace</RedoLink>
+              ) : null,
           },
           {
             title: "Accept the Terms & Conditions",
-            line: (
-              <span className="block truncate text-caption text-muted-foreground">
-                {agreed ? "Read and accepted" : "Please read them in full before accepting"}
-              </span>
-            ),
+            line: null,
             done: agreed,
-            action: (
-              <Button variant="outline" size="sm" onClick={() => setTermsOpen(true)}>
-                {agreed ? "Read Again" : "Read"}
-              </Button>
-            ),
+            dim: letterAt < 2,
+            drop: false,
+            action:
+              letterAt === 2 ? (
+                <Button variant="outline" size="sm" onClick={() => setTermsOpen(true)}>
+                  Read
+                </Button>
+              ) : agreed ? (
+                <RedoLink onClick={() => setTermsOpen(true)}>Read Again</RedoLink>
+              ) : null,
           },
         ].map((item, i, all) => (
           // The upload row also takes a dropped file (designer, 2026-11-26), and lights up while one is over it.
           <li
             key={item.title}
             className={`-mx-2 flex gap-3 rounded-xl px-2 transition-colors duration-hover ${
-              "drop" in item && dragging ? "bg-primary/10 outline outline-1 outline-dashed outline-primary" : ""
+              item.drop && dragging ? "bg-primary/10 outline outline-1 outline-dashed outline-primary" : ""
             }`}
             onDragOver={
-              "drop" in item
+              item.drop
                 ? (e) => {
                     e.preventDefault();
                     setDragging(true);
                   }
                 : undefined
             }
-            onDragLeave={"drop" in item ? () => setDragging(false) : undefined}
+            onDragLeave={item.drop ? () => setDragging(false) : undefined}
             onDrop={
-              "drop" in item
+              item.drop
                 ? (e) => {
                     e.preventDefault();
                     setDragging(false);
@@ -749,7 +878,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             </span>
             <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-2 pb-5">
               <span className="min-w-0">
-                <span className="block text-body font-medium text-foreground">{item.title}</span>
+                <span className={`block text-body ${item.dim ? "text-muted-foreground" : "font-medium text-foreground"}`}>{item.title}</span>
                 {item.line}
               </span>
               {item.action}
@@ -770,9 +899,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         }}
       />
 
-      {step === "letter" && (
+      {step === "letter" && !letter && (
         <p className="-mt-3 text-caption text-muted-foreground">
-          {`Signatures may take a few days. Your request has been saved, and a link to upload the signed letter has been sent to ${requester.email}.`}
+          {`You can also upload it later from the link sent to ${requester.email}.`}
         </p>
       )}
 
@@ -878,6 +1007,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         description={HEAD[step as Exclude<Step, "submitted">].description}
         onBack={BACK[step] ?? (() => setLeaveOpen(true))}
         onPrevious={progress > 0 ? BACK[step] : undefined}
+        onFinishLater={finishLater}
         action={action}
       >
         {content}
@@ -903,6 +1033,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         <div className="flex flex-col gap-6">
           {content}
           {action}
+          {finishLater && (
+            <button
+              type="button"
+              onClick={finishLater}
+              className="-mt-2 cursor-pointer self-center text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
+            >
+              Finish Later
+            </button>
+          )}
         </div>
       )}
       {leaveDialog}
@@ -915,5 +1054,18 @@ export default function EnrolmentPage({ kind }: { kind: BusinessKind }) {
     <Suspense fallback={<EnrolmentLoader />}>
       <CorporateEnrolmentFlow routeKind={kind} />
     </Suspense>
+  );
+}
+
+/** A done step's way back: quiet, underlined, no button chrome. */
+function RedoLink({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="shrink-0 cursor-pointer text-caption text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
+    >
+      {children}
+    </button>
   );
 }

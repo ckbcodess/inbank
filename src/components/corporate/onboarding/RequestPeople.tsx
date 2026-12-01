@@ -127,7 +127,8 @@ export default function RequestPeople({
     id: `u-added-${Date.now()}`,
     name: "",
     email: "",
-    roles: [],
+    // Viewer by default: no services and no approval power until someone ticks Initiator or Authorizer.
+    roles: ["Viewer"],
     limit: 0,
     // With one account there is nothing to choose, so it's ticked.
     accountIds: accounts.length === 1 ? [accounts[0].id] : [],
@@ -549,6 +550,7 @@ function PersonDialog({
               </label>
             ))}
           </div>
+          <p className="text-caption text-muted-foreground">Initiators and Authorisers are viewers by default.</p>
         </Field>
 
         {acts && (

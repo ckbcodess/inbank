@@ -56,6 +56,7 @@ export default function EnrolmentDesktopShell({
   description,
   onBack,
   onPrevious,
+  onFinishLater,
   action,
   children,
 }: {
@@ -64,11 +65,13 @@ export default function EnrolmentDesktopShell({
   /** The furthest step opened so far; steps before it are done and can be returned to. */
   reached: number;
   onGoTo: (step: number) => void;
-  description: string;
+  description?: string;
   /** Back, above the title: one step back, or leaves the form from the first step. */
   onBack: () => void;
   /** Previous, beside the button: one step back. Left out on the first step. */
   onPrevious?: () => void;
+  /** Leave and carry on later, opposite Back. Only once the answers are being saved. */
+  onFinishLater?: () => void;
   /** The step's main button. */
   action: ReactNode;
   /** The step's content. */
@@ -147,7 +150,7 @@ export default function EnrolmentDesktopShell({
           <div className="custom-scrollbar scroll-fade min-h-0 flex-1 overflow-y-auto px-12 py-12">
             <div className="mx-auto flex max-w-[600px] flex-col gap-8">
               {/* Wrapped, because the button has its own transition utilities (enter-rise sets the transition). */}
-              <div className="enter-rise -mb-2 flex self-start" style={enterAt(0)}>
+              <div className="enter-rise -mb-2 flex items-center justify-between gap-4" style={enterAt(0)}>
                 <button
                   type="button"
                   onClick={onBack}
@@ -157,6 +160,15 @@ export default function EnrolmentDesktopShell({
                   <ChevronLeft size={16} aria-hidden="true" />
                   Back
                 </button>
+                {onFinishLater && (
+                  <button
+                    type="button"
+                    onClick={onFinishLater}
+                    className="cursor-pointer text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
+                  >
+                    Finish Later
+                  </button>
+                )}
               </div>
               {/* The step's title, description and content rise in on entry, then swipe together between steps. The title is
                   inside the swipe, so it moves with the content. `mode="wait"` mounts one step at a time, so the footer
@@ -174,7 +186,7 @@ export default function EnrolmentDesktopShell({
                   >
                     <div className="flex flex-col gap-2">
                       <h1 className="text-h2 text-foreground">{step.title}</h1>
-                      <p className="text-body text-muted-foreground">{description}</p>
+                      {description && <p className="text-body text-muted-foreground">{description}</p>}
                     </div>
                     {children}
                   </motion.div>

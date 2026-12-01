@@ -13,8 +13,8 @@ const RAW = /^(avatar|tx|tint|banner|icon|spend|mc|device|dm|ticket|hover-mix-co
 // Ramps. gray uses the code's own neutrals (with dark-mode depth steps); amber and smoke are the existing Figma
 // ramps; red/green/blue/orange/teal/violet/pink are the Tailwind ramps Figma already uses (or will add).
 const RAMPS = {
-  gray: { 50: '#fafafa', 100: '#f5f5f5', 200: '#ebebeb', 300: '#b8b8b8', 400: '#a1a1a1', 500: '#8a8a8a', 600: '#737373', 700: '#404040',
-    750: '#2b2b2b', 800: '#262626', 825: '#212121', 850: '#1c1c1c', 875: '#181818', 900: '#121212', 950: '#0a0a0a', 975: '#080808' },
+  gray: { 25: '#fefefe', 50: '#fafafa', 75: '#f7f7f7', 100: '#f5f5f5', 150: '#f0f0f0', 200: '#ebebeb', 300: '#b8b8b8', 400: '#a1a1a1', 500: '#8a8a8a', 600: '#737373', 700: '#404040',
+    750: '#2b2b2b', 800: '#262626', 825: '#212121', 850: '#1c1c1c', 875: '#181818', 890: '#141414', 900: '#121212', 950: '#0a0a0a', 975: '#080808' },
   amber: { 50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d', 400: '#ffc423', 500: '#f59e0b', 600: '#d97706', 700: '#b45309', 800: '#92400e', 900: '#78350f', 950: '#451a03' },
   orange: { 50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c', 800: '#9a3412', 900: '#7c2d12', 950: '#431407' },
   red: { 50: '#fef2f2', 100: '#fee2e2', 200: '#fecaca', 300: '#fca5a5', 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c', 800: '#991b1b', 900: '#7f1d1d', 950: '#450a0a' },

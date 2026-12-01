@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Letter Step: 7 Variations</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tile:#f4f4f5;--bd:#e5e7eb;--fld:#fcfcfc;--fbd:#e2e2e2;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--amsoft:#fff6dc;--modal:#fff;--shadow:0 24px 60px -24px rgba(0,0,0,.3)}
+  [data-theme=dark]{--page:#050505;--surf:#0b0b0b;--tile:#1c1c1c;--bd:#2a2a2a;--fld:#161616;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--amsoft:#2a2410;--modal:#161616;--shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h2,ol{margin:0;padding:0;font-weight:inherit}
+  ol{list-style:none}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500;margin:0}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:980px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:32px 16px 80px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .cap{font-size:12px;color:var(--mu)}
+  .frame{position:relative;width:680px;max-width:100%;background:var(--surf);border:1px solid var(--bd);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .frame.phone{width:375px}
+  .page{padding:40px;display:flex;flex-direction:column;gap:32px;min-height:520px}.phone .page{padding:24px 12px;gap:24px}
+  .hd{display:flex;flex-direction:column;gap:8px}.hd h2{font-size:28px;font-weight:500;letter-spacing:-.02em}.phone .hd h2{font-size:22px}.hd p{color:var(--mu);font-size:16px}.phone .hd p{font-size:14px}
+  .tab{font-variant-numeric:tabular-nums}
+  .mu{color:var(--mu)}.s12{font-size:12px}.md{font-weight:500}
+  .btn{height:28px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  .btn.out{border:1px solid var(--bd);background:var(--surf)}
+  .btn.xl{height:44px;padding:0 20px;font-size:14px;border-radius:10px}
+  .btn.am{background:var(--am);color:#111}.btn.am:disabled{opacity:.4;cursor:default}
+  .link{text-decoration:underline;text-underline-offset:3px;color:var(--tx);font-size:13px}
+  .link.mu{color:var(--mu)}.link.mu:hover{color:var(--tx)}
+  .foot{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:8px}.phone .foot{flex-direction:column-reverse}.phone .foot .btn{width:100%}
+  /* numbered list */
+  .steps li{display:flex;gap:12px;margin:0 -8px;padding:0 8px;border-radius:10px}
+  .rail{display:flex;flex-direction:column;align-items:center}
+  .dot{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
+  .dot.ok{background:var(--am);border-color:var(--am);color:#111}
+  .ln{flex:1;width:1px;background:var(--bd);margin:4px 0;min-height:12px}
+  .body{flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;padding-bottom:20px}
+  .steps li:last-child .body{padding-bottom:0}
+  .ttl{font-size:16px;font-weight:500;line-height:24px}.phone .ttl{font-size:14px}
+  .ln2{font-size:12px;color:var(--mu);line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grow{flex:1;min-width:0}
+  .acts{display:flex;gap:4px;flex:none;align-items:center}
+  .dim .ttl{color:var(--mu);font-weight:400}
+  .drag{background:color-mix(in srgb,var(--am) 10%,transparent);outline:1px dashed var(--am)}
+  /* files and zones */
+  .file{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--bd);border-radius:10px}
+  .phone .file{flex-wrap:wrap}.phone .file .acts{width:100%;padding-left:52px}
+  .ico{width:40px;height:40px;border-radius:8px;background:var(--tile);display:flex;align-items:center;justify-content:center;flex:none;color:#b7860b}[data-theme=dark] .ico{color:var(--am)}
+  .zone{border:1px dashed var(--fbd);background:var(--fld);border-radius:10px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+  .zone.over{border-color:var(--am);background:var(--amsoft)}
+  .chk{display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:8px 4px;line-height:1.6}
+  .box{width:16px;height:16px;border:1px solid var(--fbd);border-radius:4px;flex:none;margin-top:3px;display:flex;align-items:center;justify-content:center}
+  .box.on{background:var(--am);border-color:var(--am);color:#111}
+  .sec{display:flex;flex-direction:column;gap:12px}.sec h3{font-size:16px;font-weight:500;margin:0}
+  .rows>div{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--bd)}.rows>div:first-child{border-top:0;padding-top:0}
+  /* toast */
+  .toast{position:absolute;left:50%;bottom:20px;transform:translate(-50%,12px);opacity:0;background:var(--modal);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);transition:opacity .15s,transform .15s;width:max-content;max-width:calc(100% - 24px);font-size:13px}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* modal */
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+  .modal{background:var(--modal);border:1px solid var(--bd);border-radius:14px;width:100%;max-width:520px;display:flex;flex-direction:column;max-height:90%}
+  .modal h4{margin:0;padding:16px 20px;font-size:18px;font-weight:500;border-bottom:1px solid var(--bd)}
+  .mbody{overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px;height:240px}
+  .sk{height:8px;border-radius:4px;background:var(--tile)}
+  .mfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--bd)}
+  .mfoot .btn{height:36px;padding:0 14px;font-size:14px}
+  .mfoot .btn:disabled{opacity:.4;cursor:default}
+  .rec{font-size:11px;font-weight:500;color:#111;background:var(--am);border-radius:999px;padding:2px 8px;margin-left:6px}
+  @keyframes in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}.in{animation:in .2s ease}
+  svg{flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row"><h1>Letter of Request step: less to read</h1>
+    <div class="row" style="gap:12px"><div class="pills" id="pills"></div>
+      <div class="seg" id="size"><button data-s="desk" class="on">Desktop</button><button data-s="phone">Phone</button></div>
+      <div class="seg" id="theme"><button data-t="light">Light</button><button data-t="dark" class="on">Dark</button></div></div></div>
+  <p class="note-bar" id="note"></p>
+</div>
+<div class="stage">
+  <div class="cap" id="cap"></div>
+  <div class="frame" id="frame"></div>
+  <div class="cap"><button class="link mu" id="reset">Start this variation again</button></div>
+</div>
+
+<script>
+const EMAIL = "rnsfordgyasi@gmail.com";
+const REF = "ENR-2026-4863";
+const FILE = { name: "Letter of Request (signed).pdf", size: "284 KB" };
+
+const I = {
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  dl: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+  clip: '<path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  up: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+};
+const ic = (k, s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+
+/* ---------- shared pieces ---------- */
+const dlBtns = () => `<span class="acts"><button class="btn" data-a="preview">${ic("eye")}Preview</button><button class="btn out" data-a="dl">${ic("dl")}Download</button></span>`;
+const fileBtn = (s) => `<button class="btn out" data-a="file">${ic("clip")}${s.file ? "Replace" : "Choose File"}</button>`;
+const readBtn = (s) => `<button class="btn out" data-a="read">${s.ok ? "Read Again" : "Read"}</button>`;
+const dot = (done, n) => `<span class="dot ${done ? "ok" : ""}">${done ? ic("check", 12) : n}</span>`;
+
+function stepList(items) {
+  return `<ol class="steps">${items.map((it, i) => `
+    <li class="${it.dim ? "dim" : ""} ${it.drop ? "dropzone" : ""}" ${it.drop ? 'data-drop="1"' : ""}>
+      <span class="rail">${dot(it.done, i + 1)}${i < items.length - 1 ? '<span class="ln"></span>' : ""}</span>
+      <span class="body"><span class="grow"><p class="ttl">${it.title}</p>${it.line ? `<p class="ln2 tab">${it.line}</p>` : ""}</span>${it.action || ""}</span>
+    </li>`).join("")}</ol>`;
+}
+
+function footer(s) {
+  const label = !s.dl ? "Download the Letter" : !s.file ? "Upload the Signed Letter" : !s.ok ? "Accept the Terms" : "Submit Request";
+  const ready = s.dl && s.file && s.ok;
+  return `<div class="foot"><button class="btn out xl" data-a="noop">Back</button><button class="btn am xl" data-a="submit" ${ready ? "" : "disabled"}>${label}</button></div>`;
+}
+
+/* ---------- variations ---------- */
+const V = [
+  {
+    name: "Trimmed",
+    note: "<b>Same layout, every line cut.</b> No subtitle (row 1 already says what the letter is). Each row keeps one short fact: the reference, the file types, nothing on the terms. The email note becomes one line: it now says why it matters, that they can upload later.",
+    head: () => ({ title: "Letter of Request" }),
+    body: (s) => stepList([
+      { title: "Download the letter", line: REF, done: s.dl, action: dlBtns() },
+      { title: "Upload it signed", line: s.file ? `${s.file.name} · ${s.file.size}` : "PDF or Word", done: !!s.file, drop: true, action: fileBtn(s) },
+      { title: "Accept the terms", done: s.ok, action: readBtn(s) },
+    ]) + `<p class="s12 mu">You can also upload it later from the link sent to ${EMAIL}.</p>`,
+  },
+  {
+    name: "Titles only",
+    note: "<b>Three lines for three actions.</b> No grey line under any row: the buttons say what to do and the file chooser says what it accepts. The reference moves up beside the title. That the request is saved and a link was emailed is a confirmation, so it is a toast on arrival (CONSTITUTION §9), not text on the page.",
+    head: () => ({ title: "Letter of Request", sub: `<span class="tab">${REF}</span>` }),
+    toast: `${ic("mail", 16)}<span>Request saved. We sent an upload link to ${EMAIL}.</span>`,
+    body: (s) => stepList([
+      { title: "Download the letter", done: s.dl, action: dlBtns() },
+      { title: s.file ? s.file.name : "Upload it signed", done: !!s.file, drop: true, action: fileBtn(s) },
+      { title: "Accept the terms", done: s.ok, action: readBtn(s) },
+    ]),
+  },
+  {
+    name: "Note in its row",
+    note: "<b>The email fact sits where it is useful.</b> It is about uploading, so it becomes the upload row's line: 'Or later, from the link sent to …'. Nothing under the list. Row 1 shows the reference only.",
+    head: () => ({ title: "Letter of Request" }),
+    body: (s) => stepList([
+      { title: "Download the letter", line: REF, done: s.dl, action: dlBtns() },
+      { title: "Upload it signed", line: s.file ? `${s.file.name} · ${s.file.size}` : `Or later, from the link sent to ${EMAIL}`, done: !!s.file, drop: true, action: fileBtn(s) },
+      { title: "Accept the terms", done: s.ok, action: readBtn(s) },
+    ]),
+  },
+  {
+    name: "One at a time",
+    note: "<b>Only the next step has a button.</b> Steps ahead are muted titles. Done steps keep a quiet link to redo them. The eye has one place to go, and three button groups become one.",
+    head: () => ({ title: "Letter of Request", sub: `<span class="tab">${REF}</span>` }),
+    body: (s) => {
+      const cur = !s.dl ? 0 : !s.file ? 1 : !s.ok ? 2 : 3;
+      const redo = (a, t) => `<button class="link mu" data-a="${a}">${t}</button>`;
+      return stepList([
+        { title: "Download the letter", line: cur === 0 ? null : "Downloaded", done: s.dl, action: cur === 0 ? dlBtns() : redo("dl", "Download Again") },
+        { title: "Upload it signed", line: s.file ? s.file.name : cur === 1 ? `Or later, from the link sent to ${EMAIL}` : null, done: !!s.file, dim: cur < 1, drop: cur >= 1, action: cur === 1 ? fileBtn(s) : s.file ? redo("file", "Replace") : "" },
+        { title: "Accept the terms", line: s.ok ? "Accepted" : null, done: s.ok, dim: cur < 2, action: cur === 2 ? readBtn(s) : s.ok ? redo("read", "Read Again") : "" },
+      ]);
+    },
+  },
+  {
+    name: "Things, not steps",
+    note: "<b>No numbers: the letter is a file, the upload is a drop area, the terms are a tick.</b> The tick matches the personal sign-up one (the box ticks, the link opens the terms). Reads as a form rather than a procedure. Costs more height.",
+    head: () => ({ title: "Letter of Request" }),
+    body: (s) => `
+      <div class="file"><span class="ico">${ic("doc", 18)}</span><span class="grow"><p class="md">Letter of Request</p><p class="s12 mu tab">${REF}</p></span>${dlBtns()}</div>
+      ${s.file
+        ? `<div class="file in"><span class="ico">${ic("check", 18)}</span><span class="grow"><p class="md">${s.file.name}</p><p class="s12 mu tab">${s.file.size}</p></span><button class="btn out" data-a="file">Replace</button></div>`
+        : `<button class="zone" data-a="file" data-drop="1">${ic("up", 18)}<span class="md">Drop the signed letter here, or choose a file</span><span class="s12 mu">Or later, from the link sent to ${EMAIL}</span></button>`}
+      <label class="chk" data-a="tick"><span class="box ${s.ok ? "on" : ""}">${s.ok ? ic("check", 11) : ""}</span><span>I have read and accept the <button class="link" data-a="read">Terms &amp; Conditions</button>.</span></label>`,
+  },
+  {
+    name: "Say it once",
+    note: "<b>One sentence above does the explaining; the rows are just nouns and actions.</b> 'Download the letter, have it signed, and upload it.' Then three plain rows with hairlines, no numbers and no grey lines. Done shows as a tick beside the noun.",
+    head: () => ({ title: "Letter of Request", sub: "Download the letter, have it signed, and upload it." }),
+    body: (s) => {
+      const t = (d) => (d ? `<span style="color:var(--am)">${ic("check", 14)}</span>` : "");
+      return `<div class="rows">
+        <div><span class="grow md">Letter ${t(s.dl)}</span>${dlBtns()}</div>
+        <div data-drop="1" class="dropzone"><span class="grow md">${s.file ? s.file.name : "Signed letter"} ${t(!!s.file)}</span>${fileBtn(s)}</div>
+        <div><span class="grow md">Terms &amp; Conditions ${t(s.ok)}</span>${readBtn(s)}</div>
+      </div><p class="s12 mu">We also sent an upload link to ${EMAIL}.</p>`;
+    },
+  },
+  {
+    name: "Mix of 1 and 4",
+    rec: true,
+    note: "<b>1's copy, 4's focus.</b> No subtitle; each row has at most one short fact. Only the next step has buttons, steps ahead are muted titles, and done steps keep their fact with a quiet link to redo them. The email note shows only while the upload is still to do, then goes.",
+    head: () => ({ title: "Letter of Request" }),
+    body: (s) => {
+      const at = !s.dl ? 0 : !s.file ? 1 : !s.ok ? 2 : 3;
+      const redo = (a, t) => `<button class="link mu" data-a="${a}">${t}</button>`;
+      return stepList([
+        { title: "Download the letter", line: REF, done: s.dl, action: at === 0 ? dlBtns() : redo("dl", "Download Again") },
+        { title: "Upload it signed", line: s.file ? `${s.file.name} · ${s.file.size}` : at === 1 ? "PDF or Word" : null, done: !!s.file, dim: at < 1, drop: at >= 1, action: at === 1 ? fileBtn(s) : s.file ? redo("file", "Replace") : "" },
+        { title: "Accept the terms", done: s.ok, dim: at < 2, action: at === 2 ? readBtn(s) : s.ok ? redo("read", "Read Again") : "" },
+      ]) + (s.file ? "" : `<p class="s12 mu">You can also upload it later from the link sent to ${EMAIL}.</p>`);
+    },
+  },
+];
+
+/* ---------- state and render ---------- */
+let cur = 0, size = "desk", modal = false, reached = false, toastTimer;
+const S = V.map(() => ({ dl: false, file: null, ok: false, sent: false }));
+
+function render() {
+  const v = V[cur], s = S[cur], h = v.head(s);
+  document.getElementById("pills").innerHTML = V.map((x, i) => `<button class="pill ${i === cur ? "on" : ""}" data-v="${i}">${i + 1}. ${x.name}${x.rec ? '<span class="rec">Pick</span>' : ""}</button>`).join("");
+  document.getElementById("note").innerHTML = v.note;
+  document.getElementById("cap").textContent = `${cur + 1}. ${v.name}`;
+  const f = document.getElementById("frame");
+  f.className = `frame ${size === "phone" ? "phone" : ""}`;
+  f.innerHTML = s.sent
+    ? `<div class="page"><div class="hd in"><h2>Request Sent</h2><p>We will email ${EMAIL} once the bank has reviewed it.</p></div><div class="foot"><span></span><button class="btn out xl" data-a="restart">Start Again</button></div></div>`
+    : `<div class="page"><div class="hd"><h2>${h.title}</h2>${h.sub ? `<p>${h.sub}</p>` : ""}</div><div class="sec">${v.body(s)}</div>${footer(s)}</div>`
+      + (v.toast ? `<div class="toast" id="toast">${v.toast}</div>` : "")
+      + (modal ? `<div class="scrim" data-a="close"><div class="modal" data-stop="1"><h4>Terms &amp; Conditions</h4><div class="mbody" id="mbody">${Array.from({ length: 34 }, (_, i) => `<div class="sk" style="width:${i % 6 === 0 ? 40 : 70 + ((i * 37) % 30)}%"></div>`).join("")}</div><div class="mfoot"><button class="btn out" data-a="close">Cancel</button><button class="btn am" data-a="accept" ${reached ? "" : "disabled"}>${reached ? "I Accept" : "Read to the End"}</button></div></div></div>` : "");
+  if (modal) document.getElementById("mbody").addEventListener("scroll", (e) => {
+    const el = e.target;
+    if (!reached && el.scrollTop + el.clientHeight >= el.scrollHeight - 8) { reached = true; render(); document.getElementById("mbody").scrollTop = 9999; }
+  });
+}
+
+function showToast() {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  clearTimeout(toastTimer);
+  requestAnimationFrame(() => t.classList.add("show"));
+  toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
+}
+
+document.addEventListener("click", (e) => {
+  const p = e.target.closest("[data-v]");
+  if (p) { cur = +p.dataset.v; modal = false; render(); showToast(); return; }
+  const sz = e.target.closest("[data-s]");
+  if (sz) { size = sz.dataset.s; document.querySelectorAll("#size button").forEach((b) => b.classList.toggle("on", b === sz)); render(); return; }
+  const th = e.target.closest("[data-t]");
+  if (th) { document.documentElement.dataset.theme = th.dataset.t; document.querySelectorAll("#theme button").forEach((b) => b.classList.toggle("on", b === th)); return; }
+  if (e.target.id === "reset") { S[cur] = { dl: false, file: null, ok: false, sent: false }; modal = false; render(); showToast(); return; }
+  const a = e.target.closest("[data-a]");
+  if (!a) return;
+  if (a.dataset.a === "close" && e.target.closest("[data-stop]") && !e.target.closest('button[data-a="close"]')) return;
+  const s = S[cur];
+  switch (a.dataset.a) {
+    case "dl": s.dl = true; break;
+    case "preview": break;
+    case "file": e.preventDefault(); e.stopPropagation(); s.file = FILE; break;
+    case "read": e.preventDefault(); e.stopPropagation(); modal = true; reached = false; render(); setTimeout(() => { const el = document.getElementById("mbody"); if (el && el.scrollHeight <= el.clientHeight) { reached = true; render(); } }, 50); return;
+    case "tick": e.preventDefault(); s.ok = !s.ok; break;
+    case "accept": s.ok = true; modal = false; break;
+    case "close": modal = false; break;
+    case "submit": s.sent = true; break;
+    case "restart": S[cur] = { dl: false, file: null, ok: false, sent: false }; break;
+    default: return;
+  }
+  render();
+});
+
+/* Drop a file on the upload row or zone. */
+document.addEventListener("dragover", (e) => { const z = e.target.closest("[data-drop]"); if (z) { e.preventDefault(); z.classList.add(z.classList.contains("zone") ? "over" : "drag"); } });
+document.addEventListener("dragleave", (e) => { const z = e.target.closest("[data-drop]"); if (z) z.classList.remove("over", "drag"); });
+document.addEventListener("drop", (e) => { const z = e.target.closest("[data-drop]"); if (!z) return; e.preventDefault(); const f = e.dataTransfer.files[0]; S[cur].file = f ? { name: f.name, size: `${Math.max(1, Math.round(f.size / 1024))} KB` } : FILE; render(); });
+
+cur = 6;
+render();
+showToast();
+</script>
+</body>
+</html>

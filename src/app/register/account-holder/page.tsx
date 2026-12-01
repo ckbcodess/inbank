@@ -1051,16 +1051,6 @@ function ActivateContent() {
           >
             Proceed
           </Button>
-
-          {!isPassport && (
-            <button
-              type="button"
-              onClick={() => setStep("ghana_card")}
-              className="text-center text-caption text-muted-foreground hover:text-foreground transition-colors cursor-pointer py-1"
-            >
-              Use a different Ghana Card
-            </button>
-          )}
         </div>
       )}
 

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Resume a Request: 5 Variations</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tile:#f4f4f5;--bd:#e5e7eb;--fld:#fcfcfc;--fbd:#e2e2e2;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--amsoft:#fff6dc;--modal:#fff;--shadow:0 24px 60px -24px rgba(0,0,0,.3);--scrim:rgba(0,0,0,.35)}
+  [data-theme=dark]{--page:#050505;--surf:#0b0b0b;--tile:#1c1c1c;--bd:#2a2a2a;--fld:#161616;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--amsoft:#2a2410;--modal:#161616;--shadow:0 24px 60px -24px rgba(0,0,0,.9);--scrim:rgba(0,0,0,.6)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  input{font:inherit;color:inherit}
+  p,h2,h3{margin:0;font-weight:inherit}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500;margin:0}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .rec{font-size:11px;font-weight:500;color:#111;background:var(--am);border-radius:999px;padding:2px 8px;margin-left:6px}
+  .pill.on .rec{background:#111;color:var(--am)}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1100px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:28px 16px 80px;display:flex;justify-content:center;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  .col{display:flex;flex-direction:column;gap:8px;width:330px}
+  .cap{font-size:12px;color:var(--mu)}.cap b{color:var(--tx);font-weight:500}
+  .frame{position:relative;background:var(--surf);border:1px solid var(--bd);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;min-height:520px;display:flex;flex-direction:column}
+  .frame.hl{outline:2px solid var(--am);outline-offset:3px;transition:outline-color .4s}
+  .pg{padding:24px 20px;display:flex;flex-direction:column;gap:20px;flex:1}
+  .back{font-size:13px;color:var(--mu);display:flex;gap:6px;align-items:center}
+  .prog{display:flex;gap:4px}.prog span{flex:1;height:4px;border-radius:2px;background:var(--tile)}.prog span.on{background:var(--am)}
+  .hd{display:flex;flex-direction:column;gap:6px}.hd h2{font-size:20px;font-weight:500;letter-spacing:-.02em}.hd p{color:var(--mu)}
+  .hd.c{text-align:center;align-items:center}
+  .fld{display:flex;flex-direction:column;gap:6px}.fld label{font-size:12px;font-weight:500}
+  .inp{height:40px;border:1px solid var(--fbd);background:var(--fld);border-radius:10px;padding:0 12px;display:flex;align-items:center;width:100%;outline:none}
+  .inp:focus{border-color:var(--tx)}
+  .mu{color:var(--mu)}.s12{font-size:12px}.md{font-weight:500}.tab{font-variant-numeric:tabular-nums}
+  .btn{height:40px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn.full{width:100%}.btn.am{background:var(--am);color:#111}.btn.out{border:1px solid var(--bd)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .link{text-decoration:underline;text-underline-offset:3px;font-size:13px}.link.mu{color:var(--mu)}.link.mu:hover{color:var(--tx)}
+  .tilec{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--bd);border-radius:12px;width:100%}
+  .tilec:hover{background:var(--tile)}
+  .tilec.act{border-color:var(--am);background:color-mix(in srgb,var(--am) 8%,transparent)}
+  .ico{width:36px;height:36px;border-radius:8px;background:var(--tile);display:flex;align-items:center;justify-content:center;flex:none;color:#b7860b}[data-theme=dark] .ico{color:var(--am)}
+  .grow{flex:1;min-width:0}
+  .otp{display:flex;gap:6px;justify-content:center}.otp span{width:38px;height:44px;border:1px solid var(--fbd);border-radius:10px;background:var(--fld);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .otp span.f{border-color:var(--tx)}
+  .scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:14px}
+  .modal{background:var(--modal);border:1px solid var(--bd);border-radius:14px;width:100%;display:flex;flex-direction:column}
+  .modal h3{font-size:16px;font-weight:500;padding:14px 16px 0}
+  .modal .mb{padding:10px 16px 16px;color:var(--mu);line-height:1.55}
+  .modal .mf{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--bd)}
+  .modal .mf .btn{height:36px;font-size:13px;padding:0 12px}
+  /* email */
+  .mail{display:flex;flex-direction:column;flex:1}
+  .mailtop{padding:14px 16px;border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:2px}
+  .mailbody{padding:20px 16px;display:flex;flex-direction:column;gap:14px;line-height:1.55}
+  .logo{font-weight:500;font-size:13px;display:flex;align-items:center;gap:8px}.logo i{width:20px;height:20px;border-radius:6px;background:var(--am);display:inline-block}
+  .done li{color:var(--mu)}
+  ul.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+  ul.steps li{display:flex;gap:8px;align-items:center}
+  .dot{width:16px;height:16px;border-radius:50%;border:1px solid var(--bd);flex:none;display:flex;align-items:center;justify-content:center}
+  .dot.ok{background:var(--am);border-color:var(--am);color:#111}
+  .toast{position:absolute;left:12px;right:12px;bottom:14px;background:var(--modal);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);font-size:13px;opacity:0;transform:translateY(8px);transition:opacity .15s,transform .15s}
+  .toast.show{opacity:1;transform:none}
+  .empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);padding:24px;font-size:13px}
+  .hairs>*{border-top:1px solid var(--bd);padding:12px 0}.hairs>*:first-child{border-top:0;padding-top:0}
+  @keyframes in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}.in{animation:in .2s ease}
+  svg{flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row"><h1>Business request: leave, come back, carry on</h1>
+    <div class="row" style="gap:12px"><div class="pills" id="pills"></div>
+      <div class="seg" id="theme"><button data-t="light">Light</button><button data-t="dark" class="on">Dark</button></div></div></div>
+  <p class="note-bar" id="note"></p>
+</div>
+<div class="stage" id="stage"></div>
+
+<script>
+const EMAIL = "ama.owusu@asantelogistics.com";
+const CO = "Asante Logistics Ltd";
+const I = {
+  back: '<path d="m15 18-6-6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  play: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+};
+const ic = (k, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+
+/* ---------- screens ---------- */
+const prog = (n) => `<div class="prog">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= n ? "on" : ""}"></span>`).join("")}</div>`;
+
+function step3(opts = {}) {
+  return `<div class="pg">
+    <div class="row"><span class="back">${ic("back", 14)}Back</span>${opts.later ? `<button class="link mu" data-a="leave">Finish Later</button>` : ""}</div>
+    ${prog(3)}
+    <div class="hd"><h2>Accounts</h2><p>Please list the accounts to be enabled for internet banking.</p></div>
+    <div class="fld"><label>Account Number</label><div class="inp tab">1011 2345 6789 0</div></div>
+    <div class="fld"><label>Account Number</label><div class="inp tab">1011 2345 9876 1</div></div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="btn am full">Continue</button></div>
+  </div>`;
+}
+
+function leaveDialog(v) {
+  return `<div class="scrim"><div class="modal in">
+    <h3>${v.leaveTitle}</h3>
+    <p class="mb">${v.leaveBody}</p>
+    <div class="mf"><button class="btn out">Stay</button><button class="btn am" data-a="sent">${v.leaveCta}</button></div>
+  </div></div>`;
+}
+
+function email(v) {
+  return `<div class="mail">
+    <div class="mailtop"><span class="md">Continue your internet banking request</span><span class="s12 mu">GCB Bank &lt;no-reply@gcb.com.gh&gt; · to ${EMAIL}</span></div>
+    <div class="mailbody">
+      <span class="logo"><i></i>GCB Business Internet Banking</span>
+      <p>Your request for ${CO} is saved as you go. Continue it at any time:</p>
+      <ul class="steps">
+        <li><span class="dot ok">${ic("check", 10)}</span>Your details</li>
+        <li><span class="dot ok">${ic("check", 10)}</span>Business details</li>
+        <li><span class="dot"></span><span class="md">Accounts</span></li>
+        <li><span class="dot"></span><span class="mu">Authorised users</span></li>
+        <li><span class="dot"></span><span class="mu">Letter of request</span></li>
+      </ul>
+      <button class="btn am" data-a="resume" data-via="email">Continue Your Request</button>
+      <p class="s12 mu">The link works for 30 days. Reference <span class="tab">ENR-2026-4863</span>.</p>
+    </div>
+  </div>`;
+}
+
+function register(v, st) {
+  const card = v.deviceCard ? `<button class="tilec act" data-a="resume" data-via="device"><span class="ico">${ic("play")}</span><span class="grow"><p class="md">Continue Your Request</p><p class="s12 mu">${CO} · Accounts, step 3 of 5</p></span></button>` : "";
+  const door = v.door && !(v.deviceCard && v.doorHiddenWithCard)
+    ? `<button class="tilec" data-a="door"><span class="ico">${ic("play")}</span><span class="grow"><p class="md">Continue a Request</p><p class="s12 mu">Started one already? Pick up where you left off.</p></span></button>` : "";
+  if (st.door === "email") return doorEmail();
+  if (st.door === "code") return doorCode(st);
+  return `<div class="pg">
+    <span class="back">${ic("back", 14)}Back to login</span>
+    <div class="hd"><h2>Register Your Business</h2><p>Select the option that best describes your relationship with GCB.</p></div>
+    ${card ? `<div style="display:flex;flex-direction:column;gap:8px">${card}<p class="s12 mu" style="padding-left:4px">Saved on this device. <button class="link mu">Start a new request instead</button></p></div>` : ""}
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="tilec"><span class="ico">${ic("user")}</span><span class="grow"><p class="md">GCB Account Holder</p><p class="s12 mu">Already banks with GCB.</p></span></div>
+      <div class="tilec"><span class="ico">${ic("plus")}</span><span class="grow"><p class="md">New to GCB</p><p class="s12 mu">Open a business account first.</p></span></div>
+      ${door}
+    </div>
+    <p class="mu" style="text-align:center;margin-top:auto">Already registered? <span class="link" style="color:var(--tx)">Log In</span></p>
+  </div>`;
+}
+
+function login(v, st) {
+  if (st.door === "email") return doorEmail();
+  if (st.door === "code") return doorCode(st);
+  return `<div class="pg">
+    <div class="hd c"><h2>GCB Business Internet Banking</h2></div>
+    <div class="fld"><label>Email Address</label><div class="inp mu">Enter your email address</div></div>
+    <div class="fld"><label>Password</label><div class="inp mu">Enter your password</div></div>
+    <button class="btn am full">Log In</button>
+    <div class="hairs" style="margin-top:auto;text-align:center">
+      <p class="mu">New to business internet banking? <span class="link" style="color:var(--tx)">Register</span></p>
+      <p class="mu">Started a request? <button class="link" style="color:var(--tx)" data-a="door">Continue It</button></p>
+    </div>
+  </div>`;
+}
+
+function doorEmail() {
+  return `<div class="pg in">
+    <button class="back" data-a="doorback">${ic("back", 14)}Back</button>
+    <div class="hd"><h2>Continue a Request</h2><p>Enter the email address you gave on the request. We will send a code to it.</p></div>
+    <div class="fld"><label>Email Address</label><input class="inp" value="${EMAIL}" /></div>
+    <button class="btn am full" data-a="code" style="margin-top:auto">Send Code</button>
+  </div>`;
+}
+
+function doorCode(st) {
+  const n = st.digits || 0;
+  return `<div class="pg in">
+    <button class="back" data-a="door">${ic("back", 14)}Back</button>
+    <div class="hd"><h2>Enter the Code</h2><p>Sent to ${EMAIL}.</p></div>
+    <button class="otp" data-a="type">${[0, 1, 2, 3, 4, 5].map((i) => `<span class="tab ${i === n ? "f" : ""}">${i < n ? "•" : ""}</span>`).join("")}</button>
+    <p class="s12 mu" style="text-align:center">${n < 6 ? "Tap the boxes to fill the code." : "Code confirmed."}</p>
+    ${n >= 6 ? `<button class="tilec act in" data-a="resume" data-via="door"><span class="ico">${ic("doc")}</span><span class="grow"><p class="md">${CO}</p><p class="s12 mu">Accounts, step 3 of 5 · saved yesterday</p></span></button>` : ""}
+    <button class="btn out full" style="margin-top:auto" ${n >= 6 ? "" : "disabled"}>Resend Code</button>
+  </div>`;
+}
+
+function backIn(v, via) {
+  return `${step3({ later: v.later })}<div class="toast ${via ? "show" : ""}" id="toast">${ic("check", 14)}<span>Your answers are as you left them.</span></div>`;
+}
+
+/* ---------- variations ---------- */
+const V = [
+  {
+    name: "Email link only",
+    note: "<b>The lightest change.</b> Answers save as they go, from step 1. The email with the link is sent once, when the request is first saved, so closing the tab loses nothing. The link is the only way back. Nothing new on the entry screens. Risk: no email to hand, no way back.",
+    leaveTitle: "Leave for Now?", leaveBody: `Your answers are saved. Continue from the link sent to ${EMAIL}.`, leaveCta: "Leave", later: true,
+    entry: null,
+  },
+  {
+    name: "Same device",
+    note: "<b>Coming back on the same computer just works.</b> Register Your Business opens with the saved request on top. Another device still needs the email link. Most requests are finished at one desk, so this covers the common case at no cost.",
+    leaveTitle: "Leave for Now?", leaveBody: `Your answers are saved. Continue on this device, or from the link sent to ${EMAIL}.`, leaveCta: "Leave", later: true,
+    entry: "register", deviceCard: true,
+  },
+  {
+    name: "Any device",
+    note: "<b>A door for people without the email.</b> 'Continue a Request' sits with the other choices on Register Your Business. They give their email, enter the code sent to it and pick up the request. The code proves they own the email; the request holds company and user details.",
+    leaveTitle: "Leave for Now?", leaveBody: `Your answers are saved. Continue from the link sent to ${EMAIL}.`, leaveCta: "Leave", later: true,
+    entry: "register", door: true,
+  },
+  {
+    name: "All three",
+    rec: true,
+    note: "<b>Email link, same device and any device, without doubling up.</b> On the device that has it, the saved request leads Register Your Business and the door is hidden (two controls would do the same job). Elsewhere the door shows. ",
+    leaveTitle: "Finish Later?", leaveBody: `Your answers are saved. Continue on this device, or from the link sent to ${EMAIL}.`, leaveCta: "Leave", later: true,
+    entry: "register", deviceCard: true, door: true, doorHiddenWithCard: true, later: true, both: true,
+  },
+  {
+    name: "From the login page",
+    note: "<b>Where returning people go first.</b> Someone coming back heads for Log In, not Register. 'Started a request? Continue It' sits under Register on the business login page and opens the email and code. Register Your Business stays as it is.",
+    leaveTitle: "Leave for Now?", leaveBody: `Your answers are saved. Continue from the link sent to ${EMAIL}.`, leaveCta: "Leave", later: true,
+    entry: "login", door: true,
+  },
+];
+
+/* ---------- state and render ---------- */
+let cur = 3;
+const S = V.map(() => ({ sent: false, door: null, digits: 0, via: null, other: false }));
+
+function render() {
+  const v = V[cur], st = S[cur];
+  document.getElementById("pills").innerHTML = V.map((x, i) => `<button class="pill ${i === cur ? "on" : ""}" data-v="${i}">${i + 1}. ${x.name}${x.rec ? '<span class="rec">Pick</span>' : ""}</button>`).join("");
+  document.getElementById("note").innerHTML = v.note;
+
+  // In "All three", frame 3 can show this device (card) or another device (door).
+  const vv = v.both && st.other ? { ...v, deviceCard: false } : v;
+  const entryTitle = !v.entry ? "3. No way back except the email" : v.entry === "login" ? "3. Back at the business login" : v.both ? `3. Back at Register Your Business, <button class="link" data-a="flip">${st.other ? "another device" : "this device"}</button>` : "3. Back at Register Your Business";
+  const entryBody = !v.entry ? `<div class="empty">Register Your Business and the login page are unchanged. Without the email, the answers can't be reached.</div>` : v.entry === "login" ? login(vv, st) : register(vv, st);
+
+  document.getElementById("stage").innerHTML = `
+    <div class="col"><p class="cap"><b>1. Leaving at step 3</b> · Finish Later, or just closing the tab</p>
+      <div class="frame">${step3({ later: v.later })}${leaveDialog(v)}</div></div>
+    <div class="col"><p class="cap"><b>2. The email</b> · sent once, when step 1 saves</p>
+      <div class="frame ${st.sent ? "hl" : ""}">${email(v)}</div></div>
+    <div class="col"><p class="cap"><b>${entryTitle}</b></p>
+      <div class="frame">${entryBody}</div></div>
+    <div class="col"><p class="cap"><b>4. Back in</b>${st.via ? ` · via ${st.via === "email" ? "the email" : st.via === "device" ? "this device" : "email and code"}` : " · press Continue in 2 or 3"}</p>
+      <div class="frame ${st.via ? "hl" : ""}">${backIn(v, st.via)}</div></div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const p = e.target.closest("[data-v]");
+  if (p) { cur = +p.dataset.v; render(); return; }
+  const th = e.target.closest("[data-t]");
+  if (th) { document.documentElement.dataset.theme = th.dataset.t; document.querySelectorAll("#theme button").forEach((b) => b.classList.toggle("on", b === th)); return; }
+  const a = e.target.closest("[data-a]");
+  if (!a) return;
+  const st = S[cur];
+  switch (a.dataset.a) {
+    case "sent": st.sent = true; break;
+    case "leave": st.sent = true; break;
+    case "door": st.door = "email"; st.digits = 0; break;
+    case "doorback": st.door = null; break;
+    case "code": st.door = "code"; st.digits = 0; break;
+    case "type": st.digits = Math.min(6, (st.digits || 0) + 3); break;
+    case "flip": st.other = !st.other; st.door = null; break;
+    case "resume": st.via = a.dataset.via; setTimeout(() => { st.via = null; render(); }, 3500); break;
+    default: return;
+  }
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

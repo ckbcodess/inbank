@@ -99,7 +99,6 @@ const onboarding: Entry[] = [
   ["Alerts will be sent to both signatories upon activation.", "Les alertes seront envoyées aux deux signataires lors de l’activation.", "Al activar, se enviarán alertas a ambos firmantes.", "开通后，双方签字人都会收到提醒。"],
   ["Registered Phone", "Téléphone enregistré", "Teléfono registrado", "注册手机"],
   ["Sending code...", "Envoi du code…", "Enviando código…", "正在发送验证码…"],
-  ["Use a different Ghana Card", "Utiliser une autre carte Ghana", "Usar otra Ghana Card", "使用其他加纳身份证"],
   ["Joint mandate notice:", "Avis de mandat joint :", "Aviso de firma conjunta:", "联名授权通知："],
   ["Notice sent to co-holder Esther (", "Avis envoyé à la cotitulaire Esther (", "Aviso enviado a la cotitular Esther (", "通知已发送给共同持有人 Esther（"],
   ["Verifying code...", "Vérification du code…", "Verificando código…", "正在验证…"],
