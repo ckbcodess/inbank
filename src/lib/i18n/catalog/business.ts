@@ -665,6 +665,8 @@ const business: Entry[] = [
   ["Nature of Business", "Nature de l’activité", "Actividad de la empresa", "业务性质"],
   ["Business Address", "Adresse de l’entreprise", "Dirección de la empresa", "企业地址"],
   ["Official Email Address", "Adresse e-mail officielle", "Correo electrónico oficial", "官方电子邮件地址"],
+  ["Official Phone Number", "Numéro de téléphone officiel", "Teléfono oficial", "官方电话号码"],
+  ["Official Address", "Adresse officielle", "Dirección oficial", "官方地址"],
   ["Office Telephone Number", "Numéro de téléphone du bureau", "Teléfono de la oficina", "办公电话号码"],
   ["As shown on your cheque book or statement", "Tel qu’indiqué sur votre chéquier ou relevé", "Tal como aparece en su chequera o estado de cuenta", "以支票簿或对账单所示为准"],
   ["Your letter of request", "Votre lettre de demande", "Su carta de solicitud", "您的申请信函"],

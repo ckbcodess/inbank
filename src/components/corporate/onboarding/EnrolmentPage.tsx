@@ -606,7 +606,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           autoFocus
         />
       </Field>
-      <Field label="Email Address" htmlFor="businessEmail">
+      <Field label="Official Email Address" htmlFor="businessEmail">
         <Input
           id="businessEmail"
           type="email"
@@ -615,7 +615,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           onChange={(e) => setBusiness({ ...business, email: e.target.value })}
         />
       </Field>
-      <Field label="Phone Number" htmlFor="businessPhone" error={businessPhoneError}>
+      <Field label="Official Phone Number" htmlFor="businessPhone" error={businessPhoneError}>
         <PhoneInput
           id="businessPhone"
           value={business.phone}
@@ -627,7 +627,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           }}
         />
       </Field>
-      <Field label="Address" htmlFor="businessAddress">
+      <Field label="Official Address" htmlFor="businessAddress">
         <Input
           id="businessAddress"
           autoComplete="street-address"
