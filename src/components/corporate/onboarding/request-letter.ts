@@ -168,7 +168,7 @@ ${printButton ? `<button class="print" onclick="window.print()">Print</button>` 
 
 <p>Dear Sir or Madam,</p>
 <h1>Request for GCB Internet Banking (Corporate): ${esc(business.name)}</h1>
-<p>${esc(business.name)}${sole ? ", a sole proprietorship" : ""}, of ${esc(where)}, hereby requests GCB Bank PLC to provide internet banking for the accounts and the authorised users listed below. Our official email address is ${esc(business.email)} and our office telephone number is <span class="num">${esc(business.phone)}</span>.</p>
+<p>${esc(business.name)}${sole ? ", a sole proprietorship" : ""}, of ${esc(where)}, hereby requests GCB Bank PLC to provide internet banking for the accounts and the authorised users listed below. Our official email address is ${esc(business.email)} and our official phone number is <span class="num">${esc(business.phone)}</span>.</p>
 
 <h2>Accounts</h2>
 <table>
