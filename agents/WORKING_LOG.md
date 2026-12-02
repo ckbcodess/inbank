@@ -183,6 +183,14 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 ## Inbox
 
 ### 2026-12-01
+- Decision (designer): Screen Remapper v2 (`C:\Users\rnsfo\xprmnts\screen-remapper`) works in three steps: a Kit of components with roles saved in the file, Wrap (any frame becomes a Screen or Modal template instance) and Swap (replace a selected layer with a Kit component, choosing where each text goes). v1 is kept in `v1/`.
+- Discovery: MOBILE-APP-SECTIONS now holds the Kit as shared plugin data (`screen_remapper` / `kit`). The library's Input set can't be found by node ID any more, so library components are looked up by key.
+- Gap: the test section "Remap test v2 · 1 Dec (safe to delete)" on the Send to Bank page is throwaway.
+- Decision (designer): MOBILE-APP-SECTIONS uses only 1. TOKENS, 2. ICONS and 3. CORE COMPONENTS. Variables, modes and styles from every other library were detached (values kept). Old-library component instances are still in the file, so those libraries still show as used.
+- Discovery: a file keeps a library "in use" through bound variables (including gradient stops, vector regions and text ranges), explicit modes, styles and component instances. Removing it from the subscribed list does nothing on its own. The Plugin API can't write PATTERN fills, so a colour bound under one must be detached by hand (9 layers: "Profile Menu Options" on Airtime, "Frame 213" on Wallet to bank).
+- Decision (designer): everything left on `acc-ret-002` (removed in the 12 Nov account trim) moved to `acc-personal`, the everyday persona's Current Account: the Everyday Checking debit card, 13 ledger rows, standing order `si-r04`, and the `insights.ts` income, spending and savings transfer. When an account id is removed, search for it across `src/lib` as well.
+
+### 2026-12-01
 - Decision: the corporate Accounts step has "Upload a List" beside "Add Another Account" (`components/corporate/onboarding/UploadAccountsDialog.tsx`, `lib/account-list.ts`). It reads one account number per row (Excel or CSV, same template style as the people list), checks each number like a typed one, and fills the fields only after the person confirms. It doesn't match against accounts held under a Ghana Card. Personal Add Account is unchanged.
 - Override (designer, 2026-12-01, supersedes "Signatories and added people start with no role" below): new people in the Add a User form start as Viewer (`blank()` in `RequestPeople.tsx`). Viewer has no services and no approval power, so Initiator or Authorizer is ticked on purpose. The Roles field carries the note "Initiators and Authorisers are viewers by default." (Help text under a field goes against CONSTITUTION §9; the designer asked for it, so it stays until they say otherwise.) The amber "Choose a role." state no longer appears for new people.
 - Gap: `components/accounts/AccountSpreadsheet.tsx` is an unused stub left by a reverted personal-side attempt. Delete it.

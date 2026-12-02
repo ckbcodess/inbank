@@ -79,7 +79,7 @@ export const DEMO_USER_CONFIGS: Record<DemoUserType, DemoUserConfig> = {
       name: "Personal Banking",
       reference: "∗∗∗∗ 5610",
     },
-    accountIds: ["acc-ret-001", "acc-ret-002", "acc-003"],
+    accountIds: ["acc-personal", "acc-ret-001", "acc-wallet"],
     defaultAccountId: "acc-ret-001",
     cardIds: ["card-ret-001", "card-ret-002", "card-ret-007"],
     summary: "Ransford Gyasi · 3 Accounts · 3 Cards (Debit, Prepaid, Virtual) · Full History",

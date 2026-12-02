@@ -236,11 +236,11 @@ const MODELS: Record<ProfileKind, ProfileModel> = {
       { category: "Health", perMonth: 1, min: 80, max: 420, channels: ["Card payments"] },
     ],
     income: [{ perMonth: 1, min: 8_400, max: 8_800, dayOfMonth: 25 }],
-    primaryAccount: "acc-ret-002",
+    primaryAccount: "acc-personal",
     // Money put aside each month. It leaves the current account and arrives in
     // savings, so it is a transfer — not income, and not spending.
     transfers: [
-      { from: "acc-ret-002", to: "acc-ret-001", perMonth: 1, min: 400, max: 1_600, dayOfMonth: 26 },
+      { from: "acc-personal", to: "acc-ret-001", perMonth: 1, min: 400, max: 1_600, dayOfMonth: 26 },
     ],
   },
 };
