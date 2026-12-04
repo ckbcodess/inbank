@@ -168,7 +168,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
             <main
               key={activeProfile.id}
               data-scroll-root
-              className="custom-scrollbar scroll-fade flex-1 overflow-y-auto pt-12"
+              className="custom-scrollbar scroll-fade-source flex-1 overflow-y-auto pt-12"
               style={{ scrollbarGutter: "stable" }}
             >
               <div
@@ -183,6 +183,8 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
               </div>
               {/* iOS leaves the layout under the keyboard; this is the room the last field needs to scroll up into. */}
               <div aria-hidden="true" className="shrink-0" style={{ height: "var(--keyboard-inset, 0px)" }} />
+              {/* The bottom fade for this scroll area (see `scroll-fade-edge` in globals.css). Not a mask on <main>. */}
+              <div aria-hidden="true" className="scroll-fade-edge" />
             </main>
             <PullToRefresh />
             <BottomNav onOpenDrawer={() => setSidebarOpen(true)} />
