@@ -1244,7 +1244,8 @@ a,
    whole content area render solid black when a modal opened or the page changed (reported 2026-12-03). So <main> only
    names its scroll position (`scroll-fade-source`), and a sticky strip at the end of its content (`scroll-fade-edge`)
    paints the same fade: the card's bottom colour, fading in over the last 24px while more waits below, and gone at the
-   end. The strip is hidden where scroll-driven animations are unsupported, which leaves a hard edge as before. */
+   end, and absent on a page that doesn't scroll. The strip is hidden where scroll-driven animations are unsupported,
+   which leaves a hard edge as before. */
 @supports (animation-timeline: scroll()) {
   .scroll-fade-source {
     scroll-timeline: --scroll-fade-source block;
@@ -1262,6 +1263,10 @@ a,
     height: 24px;
     margin-top: -24px;
     background: linear-gradient(to bottom, transparent, var(--shell-bottom));
+    /* Resting opacity is 0. On a page too short to scroll the strip can't stick to the bottom, so it sits just under
+       the content, and the scroll timeline is inactive, so the animation never applies. It must stay invisible there
+       (reported 2026-12-06: a band hugging the content on Cards). Only a live scroll timeline fades it in. */
+    opacity: 0;
     animation: scroll-fade-edge-out linear both;
     animation-timeline: --scroll-fade-source;
     animation-range: calc(100% - 24px) 100%;
