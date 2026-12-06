@@ -214,6 +214,16 @@ export function findApprovalByReference(reference: string): ApprovalItem | undef
 }
 
 /** The step waiting now, or undefined once the request is settled. */
+/**
+ * The status name of a payment waiting on approval, by its step: Pending Review or Pending Approval. The same words
+ * as the Tasks filters, the badges and the receipt. Undefined for anything not waiting on an approver.
+ */
+export function approvalStatusLabel(reference: string): string | undefined {
+  const item = findApprovalByReference(reference);
+  if (!item || item.status !== "open") return undefined;
+  return currentStep(item)?.kind === "review" ? "Pending Review" : "Pending Approval";
+}
+
 export function currentStep(item: ApprovalItem): ApprovalStep | undefined {
   return item.status === "open" ? item.steps[item.current] : undefined;
 }

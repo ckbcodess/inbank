@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import TransactionList from "@/components/TransactionList";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
+import { approvalStatusLabel } from "@/lib/corporate/approvals";
 
 function BusinessTransactionsContent() {
   const accountId = useSearchParams().get("account") ?? undefined;
@@ -22,6 +23,7 @@ function BusinessTransactionsContent() {
         startHref="/business/payments"
         receiptHref={(t) => `/business/transactions/${t.id}`}
         initialAccountId={accountId}
+        statusLabel={(t) => (t.state === "awaiting-approval" ? approvalStatusLabel(t.reference) : undefined)}
       />
     </div>
   );

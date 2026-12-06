@@ -75,14 +75,14 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
       return;
     }
     sendBack(item.id, actor.name, comment);
-    done(`Sent back to ${item.submittedBy}.`);
+    done(`Returned to ${item.submittedBy}.`);
   }
 
   const blockedReason = !can.ok
     ? can.reason === "over-limit"
-      ? `This is above your limit of ${formatMoney(can.limit, "GHS", true)} for one payment. Send it back, or it waits for someone with a higher limit.`
+      ? `This is above your limit of ${formatMoney(can.limit, "GHS", true)} for one payment. Return it, or it waits for someone with a higher limit.`
       : can.reason === "short-funds"
-        ? `${can.accountName} has ${formatMoney(can.available, item.currency, true)} available, which is not enough for this payment. Move money into it, or send the payment back.`
+        ? `${can.accountName} has ${formatMoney(can.available, item.currency, true)} available, which is not enough for this payment. Move money into it, or return the payment.`
         : can.scope === "account"
         ? `${account?.name ?? "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
         : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
@@ -144,7 +144,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
             <Textarea
               id="approval-comment"
               rows={3}
-              placeholder={`Needed if you send it back. ${initiator} and later approvers see it.`}
+              placeholder={`Needed if you return it. ${initiator} and later approvers see it.`}
               value={comment}
               aria-invalid={Boolean(commentError)}
               onChange={(e) => {
@@ -160,7 +160,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
                 {authorising ? "Authorise Payment" : "Pass to Authoriser"}
               </Button>
               <Button variant="outline" onClick={handleSendBack}>
-                Send Back to {initiator}
+                Return to {initiator}
               </Button>
             </div>
             {blockedReason && <p className="text-caption text-muted-foreground">{blockedReason}</p>}
@@ -171,7 +171,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
           {item.status === "authorised"
             ? "This payment has been authorised."
             : item.status === "returned"
-              ? `This payment was sent back to ${item.submittedBy}.`
+              ? `This payment was returned to ${item.submittedBy}.`
               : "This payment is not waiting on you."}
         </p>
       )}

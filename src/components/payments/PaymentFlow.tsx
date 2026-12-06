@@ -2060,7 +2060,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
       let successMsg = `You have sent ${formattedAmount} to ${recipientDisplayName}.`;
 
       if (isDualMandate) {
-        successTitle = "Awaiting approval";
+        successTitle = "Pending Approval";
         successMsg = `Your transfer of ${formattedAmount} is authorized. We have notified Esther Appiah to review and approve.`;
       } else if (f.isScheduled) {
         successTitle = "Payment scheduled";

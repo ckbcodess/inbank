@@ -8,15 +8,17 @@
  *   payment approval  -> /tasks/payment/[id]      (13.4)
  *   trade approval    -> /tasks/trade/[id]        (13.5)
  *   user change       -> /tasks/user-change/[id]
- *   fix, retry        -> the transaction's receipt, where it is fixed or tried again
+ *   returned, failed  -> the transaction's receipt, where it is edited and sent again
  *
- * The look (designer, 2026-12-06): a title, then one row of filters: the kinds as a segmented control with how many
- * of each (only kinds the person has today, shown when there are two or more), and Account and the order as dropdowns
- * on the right, with Group by (Status, Account, Urgency, None; only groupings that make two sections or more) beside
- * the order. Groups are sections that fold, each headed by a filled row with its name and count (designer, 2026-12-06). Then one line per task: an icon, what to do as a sentence, who or why after it, the amount and the
- * date; on hover "View" takes the date's place. The filters use the payment lists' status names: Pending Review, Pending Approval (the
- * authorise step and user changes), Returned and Failed. An approver with one step lands on it. The home's strip
- * links here with `?kind=` for each part of its count.
+ * The look (designer, 2026-12-06):
+ *   - A title, then one row of controls. On the left, the statuses as a segmented control with a count each
+ *     (Pending Review, Pending Approval, Returned, Failed; only those the person has, from two up). On the right,
+ *     Group by (Status, Account, Urgency, None; only groupings that split the person's tasks) and the order.
+ *   - No Account filter: Group by Account does that job, and two controls for one job made the row wrap.
+ *   - Groups fold, each headed by a filled row with its name and count.
+ *   - One line per task: an icon, what to do as a sentence, any badge, the amount and the date; on hover "View"
+ *     takes the date's place.
+ *   - An approver with one step lands on it. The home's strip links here with `?kind=` for each part of its count.
  */
 
 import { Skeleton } from "skullet/react";
@@ -170,7 +172,6 @@ function Tasks() {
 
   const [state, setState] = useState<ListState>("populated");
   const [kindChoice, setKind] = useState<"all" | TaskFilter | null>(null);
-  const [account, setAccount] = useState("all");
   const [order, setOrder] = useState<Order>("urgent");
   const [groupChoice, setGrouping] = useState<Grouping>("none");
   const [folded, setFolded] = useState<Set<string>>(new Set());
@@ -180,17 +181,17 @@ function Tasks() {
 
   const results = useMemo(() => {
     const list = tasks.filter(
-      (t) => (kind === "all" || filterFor(t) === kind) && (account === "all" || t.accountId === account),
+      (t) => kind === "all" || filterFor(t) === kind,
     );
     if (order === "oldest") return [...list].sort((a, b) => a.at.localeCompare(b.at));
     if (order === "newest") return [...list].sort((a, b) => b.at.localeCompare(a.at));
     return list; // tasksFor's own order: urgent, then what you can finish now, then the oldest
-  }, [tasks, kind, account, order]);
+  }, [tasks, kind, order]);
 
-  // Offer a grouping only when it would make two sections or more of what's on screen; a choice that no longer
-  // would (the filter narrowed it to one) falls back to a plain list.
+  // Offer a grouping only when it would split the person's tasks into two sections or more. Judged on all their tasks,
+  // not the filtered list, so Group by never appears or disappears while they switch filters.
   const groupings = (["status", "account", "urgency"] as const).filter(
-    (g) => groupTasks(results, g, accounts).filter((x) => x.tasks.length > 0).length > 1,
+    (g) => groupTasks(tasks, g, accounts).filter((x) => x.tasks.length > 0).length > 1,
   );
   const grouping: Grouping = groupChoice !== "none" && groupings.includes(groupChoice) ? groupChoice : "none";
   const groups = groupTasks(results, grouping, accounts).filter((g) => g.tasks.length > 0);
@@ -204,7 +205,7 @@ function Tasks() {
     });
   }
 
-  const filtersActive = kind !== "all" || account !== "all";
+  const filtersActive = kind !== "all";
   const effective: ListState =
     state === "populated" && tasks.length === 0
       ? "empty"
@@ -215,7 +216,6 @@ function Tasks() {
 
   function resetFilters() {
     setKind("all");
-    setAccount("all");
     setState("populated");
   }
 
@@ -225,10 +225,11 @@ function Tasks() {
       <StateSwitcher section="13.1" states={LIST_STATES} value={state} onChange={setState} labels={LIST_STATE_LABEL} />
 
       <section className="flex flex-col gap-4">
-        {/* Each control shows only when it can change what you see: kinds and accounts from two up, the order from
-            two tasks up. One task gets no controls at all (designer, 2026-12-06). */}
+        {/* Each control shows only when it can change what you see: kinds from two up, Group by when it can split
+            the tasks, the order from two tasks up. One task gets no controls at all (designer, 2026-12-06). */}
         {tasks.length > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* If the row runs out of width, the right-hand group wraps to a new line that starts at the left. */}
             {present.length > 1 && (
               <SegmentedControl
                 aria-label="Kind"
@@ -244,30 +245,7 @@ function Tasks() {
                 ]}
               />
             )}
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              {accounts.length > 1 && (
-                <Select value={account} onValueChange={(v) => v && setAccount(v)}>
-                  <SelectTrigger
-                    size="md"
-                    aria-label="Account"
-                    className="w-auto min-w-36"
-                    isActive={account !== "all"}
-                    onClear={account !== "all" ? () => setAccount("all") : undefined}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent align="end">
-                    <SelectItem value="all" label="All accounts">
-                      All accounts
-                    </SelectItem>
-                    {accounts.map((a) => (
-                      <SelectItem key={a.id} value={a.id} label={a.name}>
-                        {a.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+            <div className={`flex flex-wrap items-center gap-2 ${present.length > 1 ? "" : "ml-auto"}`}>
               {groupings.length > 0 && (
                 <Select value={grouping} onValueChange={(v) => v && setGrouping(v as Grouping)}>
                   <SelectTrigger size="md" aria-label="Group by" className="w-auto">
@@ -309,7 +287,7 @@ function Tasks() {
         {effective === "error" && (
           <ListErrorState
             onRetry={() => setState("populated")}
-            description="We could not load your tasks. Nothing has been approved, sent back or changed. Try again."
+            description="We could not load your tasks. Nothing has been approved, returned or changed. Try again."
           />
         )}
 

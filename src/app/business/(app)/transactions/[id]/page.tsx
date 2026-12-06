@@ -11,7 +11,7 @@
 import { use } from "react";
 import { AlertCircle, Clock, Undo2 } from "@/components/ui/icons";
 import { ReceiptActionRow, TransactionReceipt } from "@/components/transactions/TransactionReceipt";
-import { currentStep, findApprovalByReference, TRADE_VERSIONS } from "@/lib/corporate/approvals";
+import { approvalStatusLabel, currentStep, findApprovalByReference, TRADE_VERSIONS } from "@/lib/corporate/approvals";
 import { businessRepeatHref } from "@/lib/corporate/repeat-payment";
 import type { Transaction } from "@/lib/mock-data";
 import type { TransactionState } from "@/lib/states";
@@ -32,7 +32,7 @@ function renderBusinessActionRow(state: TransactionState, txn: Transaction) {
       <ReceiptActionRow
         tone="neutral"
         icon={<Clock size={18} aria-hidden="true" />}
-        title={step.kind === "review" ? "Waiting for a Reviewer" : "Waiting for an Authoriser"}
+        title={step.kind === "review" ? "Pending Review" : "Pending Approval"}
         detail={
           passed ? `Reviewed by ${passed.by}. Nothing has left the account yet.` : "Nothing has left the account yet."
         }
@@ -47,7 +47,7 @@ function renderBusinessActionRow(state: TransactionState, txn: Transaction) {
     return (
       <ReceiptActionRow
         icon={<Undo2 size={18} aria-hidden="true" />}
-        title={returned ? `Sent back by ${returned.by}` : "Sent back"}
+        title={returned ? `Returned by ${returned.by}` : "Returned"}
         detail={comment ? `“${comment}”` : undefined}
         action={repeat ? { label: "Edit and resubmit", href: repeat } : undefined}
       />
@@ -58,7 +58,7 @@ function renderBusinessActionRow(state: TransactionState, txn: Transaction) {
     return (
       <ReceiptActionRow
         icon={icon}
-        title="Payment failed. Nothing was debited."
+        title="Failed. Nothing was debited."
         detail={txn.failureReason}
         action={repeat ? { label: "Edit and pay again", href: repeat } : undefined}
       />
@@ -89,6 +89,7 @@ export default function BusinessTransactionDetailsPage({ params }: { params: Pro
       repeatHref={businessRepeatHref}
       extraStates={BUSINESS_STATES}
       renderActionRow={renderBusinessActionRow}
+      statusLabel={(t) => (t.state === "awaiting-approval" ? approvalStatusLabel(t.reference) : undefined)}
     />
   );
 }

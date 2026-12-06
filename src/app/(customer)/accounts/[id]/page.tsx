@@ -516,7 +516,7 @@ function ActivityRow({
           {isFailed ? (
             <span className="text-caption text-destructive">Failed</span>
           ) : isPending ? (
-            <span className="text-caption text-warning">Pending</span>
+            <span className="text-caption text-warning">Processing</span>
           ) : null}
         </span>
       </button>

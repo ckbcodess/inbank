@@ -98,13 +98,13 @@ export const LIST_STATE_LABEL: Record<ListState, string> = {
 };
 
 export const TRANSACTION_STATE_LABEL: Record<TransactionState, string> = {
-  pending: "Pending / Processing",
+  pending: "Processing",
   completed: "Completed",
   "failed-single": "Failed — single",
   "failed-bulk": "Failed — bulk",
   "failed-trade": "Failed — trade",
   reversed: "Reversed",
   disputed: "Disputed",
-  "awaiting-approval": "Awaiting approval",
-  returned: "Sent back",
+  "awaiting-approval": "Pending Approval",
+  returned: "Returned",
 };

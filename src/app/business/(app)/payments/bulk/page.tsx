@@ -187,7 +187,7 @@ export default function BulkPaymentPage() {
         <p className="text-body leading-relaxed text-muted-foreground">
           {ownRelease
             ? "You can authorise this yourself. The batch leaves when you enter the code, each payment goes out on its own and shows its own status, and the approval history records that you did both."
-            : `This goes to ${describePath(approvalPath(sum.amount))}. Either can send it back to you with a comment. Nothing is debited until it is authorised; then each payment goes out on its own and shows its own status.`}
+            : `This goes to ${describePath(approvalPath(sum.amount))}. Either can return it to you with a comment. Nothing is debited until it is authorised; then each payment goes out on its own and shows its own status.`}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => setOtpOpen(true)}>{ownRelease ? "Pay Batch" : "Submit for Approval"}</Button>

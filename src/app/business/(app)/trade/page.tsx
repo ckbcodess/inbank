@@ -31,10 +31,10 @@ const LIST_STATES: readonly ListState[] = [
 ] as const;
 
 const TRADES = [
-  { id: "trade-0417", ref: "TRD-2026-00417", desc: "Documentary collection — cotton import", cp: "Shenzhen Textile Group", amount: 128000, ccy: "USD", status: "Returned for correction", tone: "warning" as const },
-  { id: "trade-0421", ref: "TRD-2026-00421", desc: "Letter of credit — cotton import Q3", cp: "Shenzhen Textile Group", amount: 210000, ccy: "USD", status: "Submitted / in review", tone: "secondary" as const },
-  { id: "trade-0423", ref: "TRD-2026-00423", desc: "Documentary collection — machinery parts", cp: "Hamburg Werke GmbH", amount: 74500, ccy: "USD", status: "Under bank review", tone: "secondary" as const },
-  { id: "trade-0402", ref: "TRD-2026-00402", desc: "Letter of credit — dye materials", cp: "Mumbai Chemicals Ltd", amount: 56200, ccy: "USD", status: "Approved / active", tone: "success" as const },
+  { id: "trade-0417", ref: "TRD-2026-00417", desc: "Documentary collection — cotton import", cp: "Shenzhen Textile Group", amount: 128000, ccy: "USD", status: "Returned", tone: "warning" as const },
+  { id: "trade-0421", ref: "TRD-2026-00421", desc: "Letter of credit — cotton import Q3", cp: "Shenzhen Textile Group", amount: 210000, ccy: "USD", status: "Pending Review", tone: "secondary" as const },
+  { id: "trade-0423", ref: "TRD-2026-00423", desc: "Documentary collection — machinery parts", cp: "Hamburg Werke GmbH", amount: 74500, ccy: "USD", status: "Processing", tone: "secondary" as const },
+  { id: "trade-0402", ref: "TRD-2026-00402", desc: "Letter of credit — dye materials", cp: "Mumbai Chemicals Ltd", amount: 56200, ccy: "USD", status: "Approved", tone: "success" as const },
 ];
 
 export default function TradeHubPage() {

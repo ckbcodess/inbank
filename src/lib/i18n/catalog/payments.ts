@@ -249,7 +249,6 @@ const payments: Entry[] = [
   // ── Receipts ──
   ["Payment sent!", "Paiement envoyé !", "¡Pago enviado!", "付款已发送！"],
   ["You have sent {0} to {1}.", "Vous avez envoyé {0} à {1}.", "Has enviado {0} a {1}.", "您已向 {1} 转账 {0}。"],
-  ["Awaiting approval", "En attente d’approbation", "Pendiente de aprobación", "等待审批"],
   ["Your transfer of {0} is authorized. We have notified Esther Appiah to review and approve.", "Votre virement de {0} est autorisé. Nous avons prévenu Esther Appiah pour validation.", "Tu transferencia de {0} está autorizada. Hemos avisado a Esther Appiah para que la revise y apruebe.", "您的 {0} 转账已授权。我们已通知 Esther Appiah 审核批准。"],
   ["Payment scheduled", "Paiement programmé", "Pago programado", "付款已预约"],
   ["We will automatically send {0} to {1} on {2} ({3}).", "Nous enverrons automatiquement {0} à {1} le {2} ({3}).", "Enviaremos automáticamente {0} a {1} el {2} ({3}).", "我们将于 {2} 自动向 {1} 转账 {0}（{3}）。"],

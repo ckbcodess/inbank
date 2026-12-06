@@ -168,7 +168,7 @@ export default function CompanyUserPage({ params }: { params: Promise<{ id: stri
             </div>
             <p className="text-caption text-muted-foreground">
               {pending
-                ? "A change is already waiting for approval. Once it is decided you can make another."
+                ? "A change is already pending approval. Once it is decided you can make another."
                 : suspended
                   ? `${first} cannot log in. Reactivating gives access back, so it needs approval.`
                   : "Suspending stops them logging in straight away."}

@@ -60,7 +60,7 @@ const CHANNEL_OPTIONS: readonly { readonly id: ChannelFilter; readonly name: str
 
 const STATUS_OPTIONS: readonly { readonly id: StatusFilter; readonly name: string }[] = [
   { id: "completed", name: "Completed" },
-  { id: "pending", name: "Pending" },
+  { id: "pending", name: "Processing" },
   { id: "failed", name: "Failed / Exceptions" },
 ] as const;
 

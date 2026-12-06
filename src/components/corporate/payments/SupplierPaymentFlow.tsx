@@ -269,7 +269,7 @@ export default function SupplierPaymentFlow() {
         ) : (
           !direct && (
             <p className="text-body leading-relaxed text-muted-foreground">
-              {`This goes to ${describePath(path)}. Either can send it back to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.`}
+              {`This goes to ${describePath(path)}. Either can return it to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.`}
             </p>
           )
         )}

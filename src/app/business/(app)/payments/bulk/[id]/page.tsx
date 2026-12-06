@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { ListCard } from "@/components/ui/list-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { findBusinessAccount } from "@/lib/corporate/accounts";
-import { findApproval } from "@/lib/corporate/approvals";
+import { currentStep, findApproval } from "@/lib/corporate/approvals";
 import { findBatch, railFor, totals, type LineStatus } from "@/lib/corporate/bulk";
 import { formatMoney } from "@/lib/mock-data";
 
@@ -22,7 +22,7 @@ const STATUS: Record<LineStatus, { label: string; icon: React.ReactNode }> = {
   paid: { label: "Paid", icon: <CheckCircle2 size={14} className="text-success-text" aria-hidden="true" /> },
   processing: { label: "Processing", icon: <Clock size={14} className="text-muted-foreground" aria-hidden="true" /> },
   failed: { label: "Failed", icon: <XCircle size={14} className="text-destructive-text" aria-hidden="true" /> },
-  waiting: { label: "Waiting for approval", icon: <Clock size={14} className="text-muted-foreground" aria-hidden="true" /> },
+  waiting: { label: "Pending Approval", icon: <Clock size={14} className="text-muted-foreground" aria-hidden="true" /> },
 };
 
 export default function BatchPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,9 +42,11 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
 
   const headline =
     batch.status === "awaiting-approval"
-      ? "Waiting for approval. Nothing has left the account."
+      ? approval && currentStep(approval)?.kind === "review"
+        ? "Pending Review. Nothing has left the account."
+        : "Pending Approval. Nothing has left the account."
       : batch.status === "returned"
-        ? "Sent back to the initiator. Nothing left the account."
+        ? "Returned to the initiator. Nothing left the account."
         : [`${paid} paid`, processing ? `${processing} processing` : "", failed.length ? `${failed.length} failed` : ""].filter(Boolean).join(" · ");
 
   return (

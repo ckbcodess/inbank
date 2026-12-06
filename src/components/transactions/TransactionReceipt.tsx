@@ -72,6 +72,8 @@ export interface TransactionReceiptProps {
    * trade). Return undefined to use the common row, or null for none.
    */
   renderActionRow?: (state: TransactionState, txn: Transaction) => React.ReactNode | undefined;
+  /** A more exact status name than the state alone gives (business: Pending Review at the review step). */
+  statusLabel?: (t: Transaction) => string | undefined;
   /** Quick actions only this app has, after Share, Save as PDF and Repeat (personal: Report Issue). */
   renderActions?: (txn: Transaction) => React.ReactNode;
 }
@@ -118,6 +120,7 @@ export function TransactionReceipt({
   extraStates = [],
   renderActionRow,
   renderActions,
+  statusLabel,
 }: TransactionReceiptProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -181,7 +184,7 @@ export function TransactionReceipt({
     const to = txn.counterparty || txn.description;
     const lines = [
       "GCB Bank receipt",
-      `Status: ${transactionStatusLabel(state)}`,
+      `Status: ${statusLabel?.(txn) ?? transactionStatusLabel(state)}`,
       `Type: ${getTransactionType(txn)}`,
       `${isCredit ? "From" : "To"}: ${to}`,
       `Date: ${formattedDate}`,
@@ -198,7 +201,7 @@ export function TransactionReceipt({
   const saveReceiptPdf = (masked: boolean) => {
     const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const rows: [string, string][] = [
-      ["Status", transactionStatusLabel(state)],
+      ["Status", statusLabel?.(txn) ?? transactionStatusLabel(state)],
       ["Transaction type", getTransactionType(txn)],
       [isCredit ? "From" : "To", txn.counterparty || txn.description],
       ["Date", formattedDate],
@@ -325,7 +328,7 @@ ${masked ? '<p class="note">Amounts are hidden on this receipt.</p>' : ""}
           <div className="flex flex-col">
             {[
               [
-                { label: "Status", value: <TransactionStatusBadge state={state} /> },
+                { label: "Status", value: <TransactionStatusBadge state={state} label={statusLabel?.(txn)} /> },
                 {
                   label: "Reference",
                   value: (
@@ -436,7 +439,7 @@ function StateRow({
       return (
         <ReceiptActionRow
           icon={<AlertCircle size={18} aria-hidden="true" />}
-          title="Payment failed. Nothing was debited."
+          title="Failed. Nothing was debited."
           detail={txn.failureReason ?? "The receiving bank rejected this payment."}
           action={repeatTo ? { label: "Edit and pay again", href: repeatTo } : undefined}
         />
@@ -455,7 +458,7 @@ function StateRow({
         <ReceiptActionRow
           tone="neutral"
           icon={<ShieldQuestion size={18} aria-hidden="true" />}
-          title="Under dispute"
+          title="Disputed"
           detail="We're looking into it and will tell you the outcome."
         />
       );
@@ -464,7 +467,7 @@ function StateRow({
         <ReceiptActionRow
           tone="neutral"
           icon={<Clock size={18} aria-hidden="true" />}
-          title="Waiting for approval"
+          title="Pending Approval"
           detail="Nothing has left the account yet."
         />
       );

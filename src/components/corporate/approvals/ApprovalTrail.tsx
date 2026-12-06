@@ -12,7 +12,7 @@ const ACTION_LINE: Record<ApprovalEvent["action"], string> = {
   submitted: "Submitted",
   passed: "Reviewed and passed on",
   authorised: "Authorised",
-  returned: "Sent back",
+  returned: "Returned",
 };
 
 export default function ApprovalTrail({ item }: { item: ApprovalItem }) {

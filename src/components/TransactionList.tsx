@@ -7,7 +7,7 @@
  * - Header: "Transactions" title + "Export Transactions" button with download icon.
  * - Search: Full-width search bar with placeholder "Search by reference ID,  recipient ...."
  * - Filters: one Filters button beside the search (status, date, account, method, category), with the applied filters shown as chips.
- * - Data Table: Date, Recipient, Account (e.g. Current ***4561), Method, Amount (with status/direction color formatting and privacy toggle), Category, Status (Complete, Failed, Pending pill badges).
+ * - Data Table: Date, Recipient, Account (e.g. Current ***4561), Method, Amount (with status/direction color formatting and privacy toggle), Category, Status (Completed, Failed, Pending pill badges).
  * - Pagination: "Showing 1–10 of X payments" + Previous / page numbers / Next.
  */
 
@@ -72,14 +72,26 @@ const LIST_STATES: readonly ListState[] = [
   "error",
 ] as const;
 
-type StatusFilter = "completed" | "pending" | "failed";
+type StatusFilter = "completed" | "pending" | "approval" | "returned" | "failed";
 type DatePreset = "all" | "today" | "7d" | "30d" | "this-month" | "last-month" | "custom";
 
 const STATUS_OPTIONS: readonly { readonly id: StatusFilter; readonly name: string }[] = [
-  { id: "completed", name: "Complete" },
-  { id: "pending", name: "Pending" },
+  { id: "completed", name: "Completed" },
+  { id: "pending", name: "Processing" },
+  { id: "approval", name: "Pending Approval" },
+  { id: "returned", name: "Returned" },
   { id: "failed", name: "Failed" },
 ] as const;
+
+/** Which status filter a transaction falls under: the same names as its badge. */
+function statusFilterOf(t: Transaction): StatusFilter | undefined {
+  if (t.state === "completed") return "completed";
+  if (t.state === "pending") return "pending";
+  if (t.state === "awaiting-approval") return "approval";
+  if (t.state === "returned" || t.state === "failed-trade") return "returned";
+  if (t.state === "failed-single" || t.state === "failed-bulk") return "failed";
+  return undefined; // reversed and disputed have no filter of their own
+}
 
 function formatAccountDisplay(accountId: string): string {
   const acc = findAccount(accountId);
@@ -141,7 +153,7 @@ function exportTransactionsCSV(txns: Transaction[]) {
     t.currency,
     t.direction,
     `"${t.category || ""}"`,
-    t.state === "completed" ? "Complete" : t.state.startsWith("failed") ? "Failed" : "Pending",
+    t.state === "completed" ? "Completed" : t.state.startsWith("failed") ? "Failed" : "Processing",
     t.reference,
   ]);
   const csvContent =
@@ -168,10 +180,20 @@ interface TransactionListProps {
   emptyTitle?: string;
   /** Start filtered to one account (e.g. "View All Transactions" from Account Details). */
   initialAccountId?: string;
+  /** A more exact status name than the state alone gives (business: Pending Review at the review step). */
+  statusLabel?: (t: Transaction) => string | undefined;
 }
 
 /** One payment in the list. Also what the loading skeleton is measured from, so the two can't drift apart. */
-function TransactionRow({ t, onSelect }: { t: Transaction; onSelect: (t: Transaction) => void }) {
+function TransactionRow({
+  t,
+  onSelect,
+  statusLabel,
+}: {
+  t: Transaction;
+  onSelect: (t: Transaction) => void;
+  statusLabel?: (t: Transaction) => string | undefined;
+}) {
   const { colorClass, prefix } = amountStyling(t);
 
   return (
@@ -205,7 +227,7 @@ function TransactionRow({ t, onSelect }: { t: Transaction; onSelect: (t: Transac
           })}
         </span>
         {/* Only what needs a word: a completed payment says nothing */}
-        {t.state !== "completed" && <TransactionStatusBadge state={t.state} />}
+        {t.state !== "completed" && <TransactionStatusBadge state={t.state} label={statusLabel?.(t)} />}
       </div>
     </div>
   );
@@ -219,6 +241,7 @@ export default function TransactionList({
   showStateSwitcher = true,
   emptyTitle = "No transactions yet",
   initialAccountId,
+  statusLabel,
 }: TransactionListProps) {
 
   const [state, setState] = useState<ListState>("populated");
@@ -378,18 +401,8 @@ export default function TransactionList({
 
       // 5. Status Filter (multi-select)
       if (statusFilters.length > 0) {
-        const matchesStatus = statusFilters.some((sf) => {
-          if (sf === "completed") return t.state === "completed";
-          if (sf === "pending") return t.state === "pending" || t.state === "awaiting-approval";
-          if (sf === "failed") {
-            return (
-              t.state.startsWith("failed") ||
-              t.state === "reversed" ||
-              t.state === "disputed"
-            );
-          }
-          return false;
-        });
+        const own = statusFilterOf(t);
+        const matchesStatus = own !== undefined && statusFilters.includes(own);
         if (!matchesStatus) return false;
       }
 
@@ -459,7 +472,11 @@ export default function TransactionList({
       id: "status",
       kind: "multi",
       label: "Status",
-      options: STATUS_OPTIONS.map((st) => ({ value: st.id, label: st.name })),
+      // Only statuses these transactions have: personal never shows Pending Approval or Returned.
+      options: STATUS_OPTIONS.filter((st) => transactions.some((t) => statusFilterOf(t) === st.id)).map((st) => ({
+        value: st.id,
+        label: st.name,
+      })),
       value: statusFilters,
       onChange: (v) => setStatusFilters(v as StatusFilter[]),
     },
@@ -759,7 +776,7 @@ export default function TransactionList({
           {/* One list at every breakpoint, in the same white box as Beneficiaries and Accounts. */}
           <ListCard as="div">
             {paginatedRows.map((t) => (
-              <TransactionRow key={t.id} t={t} onSelect={openReceipt} />
+              <TransactionRow key={t.id} t={t} onSelect={openReceipt} statusLabel={statusLabel} />
             ))}
           </ListCard>
 

@@ -5,7 +5,6 @@ const common: Entry[] = [
   ["Page not found", "Page introuvable", "Página no encontrada", "页面未找到"],
   ["The page you are looking for does not exist or has been moved.", "La page que vous cherchez n’existe pas ou a été déplacée.", "La página que buscas no existe o se ha movido.", "您要查找的页面不存在或已被移动。"],
   ["Return home", "Retour à l’accueil", "Volver al inicio", "返回首页"],
-  ["Failed in batch", "Échec dans le lot", "Fallido en el lote", "批次中失败"],
   ["Disputed", "Contesté", "En disputa", "有争议"],
   ["Static stub.", "Maquette statique.", "Maqueta estática.", "静态占位。"],
   ["Structure and placement per", "Structure et emplacement selon", "Estructura y ubicación según", "结构与布局依据"],

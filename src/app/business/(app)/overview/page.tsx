@@ -8,12 +8,13 @@
  * holds one figure: available cash across the accounts this person can see, from the ledger, hidden until they
  * choose to show it (the same eye as personal).
  *
- * What needs the person is one strip at the top of the sheet (designer, 2026-12-06): how many tasks, what they are
+ * What needs the person is one row at the top of the page, above the greeting (designer, 2026-12-06): how many tasks, what they are
  * ("4 pending approval · 2 failed"), each part opening the Tasks page filtered to it, and View All. It
  * shows only when there is something to do (`lib/corporate/tasks.ts`); with nothing, the home is just the panels.
  * Because Tasks carries the queue, the panels don't repeat it: an initiator keeps "Your Payments in Approval"
  * (status, not work), then everyone gets recent activity and accounts. Initiators get the payment buttons beside
- * the greeting, where personal keeps Send. Nothing sits between the person and the balance.
+ * the greeting, where personal keeps Send. The Tasks strip is the one thing above the balance, and only when there is
+ * work (designer override, 2026-12-06); nothing else sits between the person and the balance.
  */
 
 import Link from "next/link";
@@ -113,6 +114,16 @@ export default function BusinessOverviewPage() {
     <div className="flex flex-col gap-5 sm:gap-10">
       <StateSwitcher section="Business home" label="Home state" states={HOME_STATES} labels={HOME_STATE_LABELS} value={homeState} onChange={setHomeState} />
 
+      {/* The person's own work comes first, above the greeting and balance (designer override, 2026-12-06). It only
+          exists when there is something to do, so a clear day leaves the balance first as usual. */}
+      {tasks.length > 0 && (
+        <TasksStrip
+          title={tasks.length === 1 ? "1 task needs you" : `${tasks.length} tasks need you`}
+          parts={parts}
+          href={`${TASKS_HREF}?kind=all`}
+        />
+      )}
+
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-2">
           <h1
@@ -165,21 +176,13 @@ export default function BusinessOverviewPage() {
         }
       >
         <div className="flex flex-col gap-2 sm:gap-4">
-          {tasks.length > 0 && (
-            <TasksStrip
-              title={tasks.length === 1 ? "1 task needs you" : `${tasks.length} tasks need you`}
-              parts={parts}
-              href={`${TASKS_HREF}?kind=all`}
-            />
-          )}
-
           <div className="dash-grid items-stretch gap-2 sm:gap-4">
             {/* Status, not work: the initiator's own payments still on the approval path. Sent-back ones are tasks. */}
             {initiator && !sole && (
               <Panel>
                 <PanelHeader title="Your Payments in Approval" href="/business/transactions" />
                 {inFlight.length === 0 ? (
-                  <PanelEmpty text="Nothing of yours is waiting for approval." />
+                  <PanelEmpty text="Nothing of yours is pending approval." />
                 ) : (
                   <ul className="flex flex-col">
                     {inFlight.slice(0, 3).map((item) => (
@@ -187,7 +190,7 @@ export default function BusinessOverviewPage() {
                         key={item.id}
                         href={recordHref(item.reference)}
                         title={item.counterparty}
-                        meta={currentStep(item)?.kind === "review" ? "Waiting for a Reviewer" : "Waiting for an Authoriser"}
+                        meta={currentStep(item)?.kind === "review" ? "Pending Review" : "Pending Approval"}
                         figure={formatMoney(item.amount, item.currency, true)}
                       />
                     ))}

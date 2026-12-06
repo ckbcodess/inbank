@@ -13,16 +13,22 @@ import type { TransactionState } from "@/lib/states";
 
 type Variant = "default" | "secondary" | "destructive" | "success" | "warning" | "outline";
 
+/**
+ * One name per state, everywhere (designer, 2026-12-06): Pending Review, Pending Approval, Processing, Completed,
+ * Returned, Failed, Reversed, Disputed. "Pending" alone is never used, so it can't be mistaken for an approval step.
+ * A business payment waiting at the review step reads Pending Review; the app passes that in as `label`, since only
+ * it knows the step.
+ */
 const TRANSACTION_STATUS: Record<TransactionState, { label: string; variant: Variant }> = {
-  pending: { label: "Pending", variant: "warning" },
+  pending: { label: "Processing", variant: "warning" },
   completed: { label: "Completed", variant: "success" },
   "failed-single": { label: "Failed", variant: "destructive" },
-  "failed-bulk": { label: "Failed in batch", variant: "destructive" },
+  "failed-bulk": { label: "Failed", variant: "destructive" },
   "failed-trade": { label: "Returned", variant: "warning" },
   reversed: { label: "Reversed", variant: "secondary" },
   disputed: { label: "Disputed", variant: "warning" },
-  "awaiting-approval": { label: "Awaiting approval", variant: "outline" },
-  returned: { label: "Sent back", variant: "warning" },
+  "awaiting-approval": { label: "Pending Approval", variant: "outline" },
+  returned: { label: "Returned", variant: "warning" },
 };
 
 /** The plain word for a state ("Completed"), for text that isn't a badge. */
@@ -30,9 +36,9 @@ export function transactionStatusLabel(state: TransactionState): string {
   return TRANSACTION_STATUS[state].label;
 }
 
-export function TransactionStatusBadge({ state }: { state: TransactionState }) {
-  const { label, variant } = TRANSACTION_STATUS[state];
-  return <Badge variant={variant}>{label}</Badge>;
+export function TransactionStatusBadge({ state, label }: { state: TransactionState; label?: string }) {
+  const status = TRANSACTION_STATUS[state];
+  return <Badge variant={status.variant}>{label ?? status.label}</Badge>;
 }
 
 const STATUS_TEXT_CLASS: Record<Variant, string> = {

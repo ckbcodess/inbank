@@ -969,7 +969,7 @@ export function VirtualCardDetailsView({
                       <span className="tabular text-body font-normal text-foreground">
                         {formatMoney(item.amount, currentCard.currency || "GHS", true)}
                       </span>
-                      {isFailed ? <Badge variant="destructive">Failed</Badge> : isPending ? <Badge variant="warning">Pending</Badge> : null}
+                      {isFailed ? <Badge variant="destructive">Failed</Badge> : isPending ? <Badge variant="warning">Processing</Badge> : null}
                     </div>
                   </div>
                 );
