@@ -1,0 +1,170 @@
+/**
+ * Tasks: everything waiting on the logged-in business user, in one list (designer, 2026-12-06). The home's strip
+ * counts them and the Tasks page (`/business/tasks`; old `/business/approvals` links redirect)
+ * lists them. Approvals are one kind among them.
+ *
+ *   approval      a payment or trade request at the step this person takes (review or authorise)
+ *   user-change   a change to someone's access, waiting for this person's approval (option C, retiring)
+ *   sent-back     the person's own payment, returned with a comment
+ *   failed        a payment that didn't go through, for people who can pay again
+ *
+ * The page and the home strip name them by what the person does, one word each (designer, 2026-12-06): Approve
+ * (approvals and user changes), Edit (sent back) and Resolve (failed). `TaskFilter` is that grouping.
+ *
+ * Each kind comes from what the person can do, never from a role name, so a Viewer has none and a Super Admin
+ * can have all four.
+ */
+
+import type { Actor } from "../roles";
+import { APPROVAL_QUEUE, currentStep, eligibility, queueFor } from "./approvals";
+import { businessTransactions } from "./accounts";
+import { canManageUsers, canInitiate, isApprover, type ApprovalStepKind } from "./roles";
+import { findCompanyUser, pendingUserChanges, userChangesToApprove, type UserChange } from "./controls";
+
+export type TaskKind = "approval" | "user-change" | "sent-back" | "failed";
+
+export const TASK_KINDS: readonly TaskKind[] = ["approval", "user-change", "sent-back", "failed"] as const;
+
+/** What the person does with a task, one word: the Tasks page's filter and the strip's `?kind=`. */
+export type TaskFilter = "approve" | "edit" | "resolve";
+
+export const TASK_FILTERS: readonly TaskFilter[] = ["approve", "edit", "resolve"] as const;
+
+export function filterFor(kind: TaskKind): TaskFilter {
+  return kind === "sent-back" ? "edit" : kind === "failed" ? "resolve" : "approve";
+}
+
+export interface Task {
+  id: string;
+  kind: TaskKind;
+  /** For an approval: the step waiting on this person. */
+  step?: ApprovalStepKind;
+  /** For an approval: payment or trade, which decides the icon and the screen it opens. */
+  approvalType?: "payment" | "trade";
+  /** What to do, as one sentence: "Authorise a payment to Accra Fabrics Ltd". */
+  sentence: string;
+  /** The account it leaves or left, for the page's Account filter. */
+  accountId?: string;
+  /** When it reached the person, sortable ("2026-08-11 10:02" or "2026-08-09"). */
+  at: string;
+  amount?: number;
+  currency?: string;
+  href: string;
+  urgent: boolean;
+  /** Why the person can't complete it today, when they can't. It still waits on them. */
+  held?: "over-limit" | "over-daily-limit";
+}
+
+/** Who has a Tasks page at all: anyone who can start, approve or administer. A Viewer never has a task. */
+export function canHaveTasks(actor: Actor | null | undefined): boolean {
+  return canInitiate(actor) || isApprover(actor) || canManageUsers(actor);
+}
+
+/** The kinds this person can ever have, for the page's filter. */
+export function taskKindsFor(actor: Actor | null | undefined): TaskKind[] {
+  const sole = actor?.role === "SOLE_PROPRIETOR";
+  return TASK_KINDS.filter((k) => {
+    if (k === "approval") return isApprover(actor);
+    if (k === "user-change") return isApprover(actor) || canManageUsers(actor);
+    if (k === "sent-back") return canInitiate(actor) && !sole;
+    return canInitiate(actor);
+  });
+}
+
+function changeSentence(c: UserChange): string {
+  const name = c.userId ? (findCompanyUser(c.userId)?.name ?? c.after.name) : c.after.name;
+  return c.kind === "add"
+    ? `Approve adding ${name} as a user`
+    : c.kind === "reactivate"
+      ? `Approve reactivating ${name}`
+      : `Approve a change to ${name}'s access`;
+}
+
+/**
+ * Everything waiting on this person, most pressing first: urgent, then what they can finish now, then the oldest.
+ * Read it again whenever the person or the controls change (`useControlsVersion`).
+ */
+export function tasksFor(actor: Actor | null | undefined): Task[] {
+  if (!actor) return [];
+  const kinds = new Set(taskKindsFor(actor));
+  const records = businessTransactions();
+  const tasks: Task[] = [];
+
+  if (kinds.has("approval")) {
+    for (const i of queueFor(actor)) {
+      const step = currentStep(i)?.kind;
+      const e = eligibility(actor, i);
+      tasks.push({
+        id: i.id,
+        kind: "approval",
+        step,
+        approvalType: i.type,
+        sentence:
+          i.type === "trade"
+            ? step === "review" ? `Review a trade request for ${i.counterparty}` : `Authorise a trade request for ${i.counterparty}`
+            : step === "review" ? `Review a payment to ${i.counterparty}` : `Authorise a payment to ${i.counterparty}`,
+        accountId: i.accountId,
+        at: i.submittedAt,
+        amount: i.amount,
+        currency: i.currency,
+        href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
+        urgent: i.priority === "urgent",
+        held: e.ok ? undefined : e.reason,
+      });
+    }
+  }
+
+  if (kinds.has("user-change")) {
+    const admin = canManageUsers(actor);
+    for (const c of admin ? pendingUserChanges() : userChangesToApprove(actor)) {
+      tasks.push({
+        id: c.id,
+        kind: "user-change",
+        sentence: changeSentence(c),
+        at: c.proposedAt,
+        href: admin ? "/business/administration" : `/business/tasks/user-change/${c.id}`,
+        urgent: false,
+      });
+    }
+  }
+
+  if (kinds.has("sent-back")) {
+    for (const i of APPROVAL_QUEUE.filter((x) => x.status === "returned" && x.submittedBy === actor.name)) {
+      const returned = [...i.trail].reverse().find((e) => e.action === "returned");
+      const record = records.find((t) => t.reference === i.reference);
+      tasks.push({
+        id: i.id,
+        kind: "sent-back",
+        sentence: `Edit your payment to ${i.counterparty}`,
+        accountId: i.accountId,
+        at: returned?.at ?? i.submittedAt,
+        amount: i.amount,
+        currency: i.currency,
+        href: record ? `/business/transactions/${record.id}` : "/business/transactions",
+        urgent: false,
+      });
+    }
+  }
+
+  if (kinds.has("failed")) {
+    for (const t of records) {
+      if (!t.state.startsWith("failed-")) continue;
+      if (t.kind === "trade" && !actor.tradeEligible) continue;
+      tasks.push({
+        id: t.id,
+        kind: "failed",
+        sentence: `Resolve your payment to ${t.counterparty}`,
+        accountId: t.accountId,
+        at: t.date,
+        amount: t.amount,
+        currency: t.currency,
+        href: `/business/transactions/${t.id}`,
+        urgent: false,
+      });
+    }
+  }
+
+  return tasks.sort(
+    (a, b) => Number(b.urgent) - Number(a.urgent) || Number(!!a.held) - Number(!!b.held) || a.at.localeCompare(b.at),
+  );
+}

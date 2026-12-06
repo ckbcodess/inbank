@@ -25,6 +25,7 @@ import {
   pendingChangeFor,
   proposeUserChange,
   ROLE_LINE,
+  limitOf,
   roleHasLimit,
   suspendUser,
   useControlsVersion,
@@ -120,7 +121,7 @@ export default function CompanyUserPage({ params }: { params: Promise<{ id: stri
             </div>
             <p className="text-body text-foreground">{ROLE_LINE[user.role]}</p>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-              {roleHasLimit(user.role) && <Fact label={LIMIT_MEANING[user.role]} value={formatMoney(user.limit, "GHS", true)} mono />}
+              {roleHasLimit(user.role) && <Fact label={LIMIT_MEANING[user.role]} value={formatMoney(limitOf(user), "GHS", true)} mono />}
               <Fact label="On the Mandate" value={user.onMandate ? "Yes" : "No"} />
             </dl>
           </section>

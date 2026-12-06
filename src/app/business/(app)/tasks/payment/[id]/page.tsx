@@ -9,7 +9,7 @@
  * Either can leave a comment; sending back needs one, because the initiator has to know what to change. The path
  * so far (who submitted it, who reviewed it, what they said) sits above the decision. A step above the person's
  * limit, or beyond what the company may still release today, can't be taken, and the screen says why.
- * Trade requests have their own screen (/approvals/trade/[id]).
+ * Trade requests have their own screen (/tasks/trade/[id]).
  */
 
 import { use, useState } from "react";
@@ -27,7 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider";
 import { businessTransactions, findBusinessAccount } from "@/lib/corporate/accounts";
 import { currentStep, eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
-import { companyUserFor } from "@/lib/corporate/controls";
+import { paymentLimitFor } from "@/lib/corporate/controls";
 import { approveStep, sendBack } from "@/lib/corporate/payments";
 import { formatMoney } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
@@ -43,7 +43,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const [otpOpen, setOtpOpen] = useState(false);
 
   if (!item || item.type !== "payment") {
-    return <PageHeader title="Approval Not Found" backTo={{ href: "/business/approvals", label: "Approvals" }} />;
+    return <PageHeader title="Approval Not Found" backTo={{ href: "/business/tasks", label: "Tasks" }} />;
   }
 
   const step = currentStep(item);
@@ -53,12 +53,12 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const account = item.accountId ? findBusinessAccount(item.accountId) : undefined;
   const accountLabel = account ? `${account.name} (•••• ${account.number.replace(/\s/g, "").slice(-4)})` : "";
   const record = businessTransactions().find((t) => t.reference === item.reference);
-  const limit = companyUserFor(actor)?.limit;
+  const limit = paymentLimitFor(actor);
   const initiator = item.submittedBy.split(" ")[0];
 
   function done(message: string) {
     toast.success(message);
-    router.push("/business/approvals");
+    router.push("/business/tasks");
   }
 
   function approve() {
@@ -80,7 +80,9 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const blockedReason = !can.ok
     ? can.reason === "over-limit"
       ? `This is above your limit of ${formatMoney(can.limit, "GHS", true)} for one payment. Send it back, or it waits for someone with a higher limit.`
-      : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
+      : can.scope === "account"
+        ? `${account?.name ?? "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
+        : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
 
   return (
@@ -88,7 +90,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
       <PageHeader
         title={!mine ? "Payment" : authorising ? "Authorise Payment" : "Review Payment"}
         description={`${item.reference} · submitted by ${item.submittedBy}`}
-        backTo={{ href: "/business/approvals", label: "Approvals" }}
+        backTo={{ href: "/business/tasks", label: "Tasks" }}
       />
 
       <section className="flex flex-col gap-2" aria-label="Amount">

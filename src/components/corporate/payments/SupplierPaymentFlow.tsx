@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * Pay a Supplier — the business payment an initiator prepares, or a sole proprietor sends directly.
+ * Send a Payment (was Pay a Supplier; renamed 2026-12-06) — the business payment an initiator prepares, or a sole proprietor sends directly.
  * An initiator prepares a payment within their limit and submits it down its approval path (review if the amount
- * needs it, then authorise); a sole proprietor's payment goes straight out after the code.
+ * needs it, then authorise); a sole proprietor's payment goes straight out after the code. Someone who can also
+ * authorise (a Super Admin) releases their own payment with the code, when their limit and today's room allow
+ * (RTM FR-COR-07); otherwise it goes for approval like anyone's.
  * One bank transfer to one supplier, in four quiet steps: where it comes from, who it goes to (the name is looked
  * up from the account number, never typed), how much and what for, then a review that says plainly what leaves
  * the account, what it costs and whether an approver sees it first.
@@ -37,9 +39,9 @@ import {
   resolveAccountName,
 } from "@/components/payments/flows/shared";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
-import { sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
-import { approvalPath, companyUserFor, describePath } from "@/lib/corporate/controls";
-import { canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
+import { authoriseOwn, releasesOnSubmit, sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
+import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
+import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
 import { findTransaction, formatMoney } from "@/lib/mock-data";
 import { roundMoney } from "@/lib/money";
 import { useSession } from "@/lib/session-store";
@@ -85,9 +87,9 @@ function recentSuppliers(): RecentSupplier[] {
 export default function SupplierPaymentFlow() {
   const search = useSearchParams();
   const actor = useSession((s) => s.actor);
-  const direct = actor ? paysWithoutApproval(actor.role) : false;
+  const soleTrader = actor ? paysWithoutApproval(actor.role) : false;
   // The initiator's limit for one payment (BRL-06). A sole proprietor has none.
-  const limit = direct ? undefined : companyUserFor(actor)?.limit;
+  const limit = soleTrader ? undefined : paymentLimitFor(actor);
 
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
   const suppliers = useMemo(() => recentSuppliers(), []);
@@ -111,7 +113,7 @@ export default function SupplierPaymentFlow() {
   const [reference, setReference] = useState(copy?.description ?? "");
   const [collapsed, setCollapsed] = useState(false);
   const [otpOpen, setOtpOpen] = useState(false);
-  const [submitted, setSubmitted] = useState<{ transactionId: string; reference: string } | null>(null);
+  const [submitted, setSubmitted] = useState<{ transactionId: string; reference: string; released: boolean } | null>(null);
 
   const fromAccount = accounts.find((a) => a.id === fromId);
   const supplierName = bank && account.length >= 8 ? resolveAccountName(account, knownName) : "";
@@ -124,6 +126,11 @@ export default function SupplierPaymentFlow() {
   const overLimit = limit !== undefined && numAmount > limit;
   const valid = Boolean(fromAccount) && verified && numAmount > 0 && !overBalance && !overLimit;
   const path = approvalPath(numAmount);
+  // Leaves when the code is entered: a sole proprietor always; a Super Admin within their limit and today's room.
+  const ownRelease = releasesOnSubmit(actor, numAmount, fromAccount?.id);
+  const direct = soleTrader || ownRelease;
+  // A Super Admin whose payment still goes for approval, because today's room on the account is too small.
+  const heldByDailyLimit = !direct && can(actor, "straight-through") && !overLimit;
 
   function pick(supplier: RecentSupplier) {
     setBank(supplier.bank);
@@ -154,21 +161,25 @@ export default function SupplierPaymentFlow() {
       method,
       reference,
     };
-    if (direct) {
+    if (soleTrader) {
       const { transaction } = sendSupplierPayment(request);
-      setSubmitted({ transactionId: transaction.id, reference: transaction.reference });
+      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: true });
+    } else if (ownRelease && actor) {
+      const { transaction, approval } = submitSupplierPayment(request, actor.name);
+      authoriseOwn(approval.id, actor.name);
+      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: true });
     } else {
       const { transaction } = submitSupplierPayment(request, actor?.name ?? "An initiator");
-      setSubmitted({ transactionId: transaction.id, reference: transaction.reference });
+      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: false });
     }
     setStep("submitted");
   }
 
-  // Reviewers, authorisers and administrators don't start payments (BRL-04); the nav doesn't offer this page.
-  if (actor && !canInitiate(actor.role)) {
+  // Viewers, reviewers, authorisers and administrators don't start payments (BRL-04); the nav doesn't offer this page.
+  if (actor && !canInitiate(actor)) {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-        <PageHeader title="Pay a Supplier" backTo={{ href: "/business/overview", label: "Home" }} />
+        <PageHeader title="Send a Payment" backTo={{ href: "/business/overview", label: "Home" }} />
         <p className="text-body leading-relaxed text-muted-foreground">
           Payments are prepared by initiators. You review or authorise them in Approvals.
         </p>
@@ -183,10 +194,10 @@ export default function SupplierPaymentFlow() {
           <CheckCircle2 size={24} className="text-success-text" aria-hidden="true" />
           <div className="flex flex-col gap-1">
             <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">
-              {direct ? "Payment on its way" : "Submitted for approval"}
+              {submitted.released ? "Payment on its way" : "Submitted for approval"}
             </h1>
             <p className="text-body leading-relaxed text-muted-foreground">
-              {direct ? (
+              {submitted.released ? (
                 <>
                   <span className="tabular">{formatMoney(numAmount, "GHS", true)}</span> to {supplierName} has left{" "}
                   {fromAccount.name}. You will see it settle in Transactions.
@@ -218,7 +229,7 @@ export default function SupplierPaymentFlow() {
               setStep("details");
             }}
           >
-            Pay Another Supplier
+            Send Another Payment
           </Button>
           <Button variant="ghost" nativeButton={false} render={<Link href="/business/payments" />}>
             Back to Send &amp; Pay
@@ -246,14 +257,25 @@ export default function SupplierPaymentFlow() {
           totalLabel={direct ? "Total Debit" : "Total Once Approved"}
         />
 
-        {!direct && (
+        {ownRelease ? (
           <p className="text-body leading-relaxed text-muted-foreground">
-            {`This goes to ${describePath(path)}. Either can send it back to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.`}
+            You can authorise this yourself. It leaves when you enter the code, and the approval history records that you did both.
           </p>
+        ) : heldByDailyLimit ? (
+          <p className="text-body leading-relaxed text-muted-foreground">
+            {fromAccount.name} can release <span className="tabular">{formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)}</span> more
+            today, so this goes to {describePath(path)} and can be authorised when there is room. Nothing is debited until then.
+          </p>
+        ) : (
+          !direct && (
+            <p className="text-body leading-relaxed text-muted-foreground">
+              {`This goes to ${describePath(path)}. Either can send it back to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.`}
+            </p>
+          )
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => setOtpOpen(true)}>{direct ? "Pay Supplier" : "Submit for Approval"}</Button>
+          <Button onClick={() => setOtpOpen(true)}>{direct ? "Send Payment" : "Submit for Approval"}</Button>
           <Button variant="ghost" onClick={() => setStep("details")}>
             Edit
           </Button>
@@ -274,7 +296,7 @@ export default function SupplierPaymentFlow() {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
-      <PageHeader title="Pay a Supplier" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
+      <PageHeader title="Send a Payment" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
 
       {accounts.length === 0 ? (
         <p className="text-body text-muted-foreground">There is no active account to pay from. Contact your bank if this looks wrong.</p>

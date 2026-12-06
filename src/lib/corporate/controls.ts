@@ -12,25 +12,31 @@
  *
  * One table per company so every screen reads the same facts: the payment form checks the initiator's limit, the
  * queue shows each person only what they may act on, and the account lists show only the accounts a person may see.
+ *
+ * Retiring (decision 2026-12-06, RTM FR-ADM-01): companies don't administer their own users. The user-change half of
+ * this file (option C) goes when the read-only Company page lands; the roles, limits and visibility stay.
  */
 
 import { useSyncExternalStore } from "react";
+import { DEFAULT_USER_LIMIT } from "../corporate-enrolment";
 import { findAccount } from "../mock-data";
 import { roundMoney, sumMoney } from "../money";
 import type { Actor } from "../roles";
 import type { ApprovalStepKind } from "./roles";
 
-export type CompanyRole = "Initiator" | "Reviewer" | "Authoriser" | "Viewer" | "Administrator";
+/** The RTM's roles (FR-COR-04). What each may do is in `roles.ts`. Administrator is option C's, retiring with it. */
+export type CompanyRole = "Viewer" | "Initiator" | "Reviewer" | "Authoriser" | "Super Admin" | "Administrator";
 
 /** Payment roles carry a limit; Viewers and Administrators don't take part in payments. */
 export function roleHasLimit(role: CompanyRole): boolean {
-  return role === "Initiator" || role === "Reviewer" || role === "Authoriser";
+  return role === "Initiator" || role === "Reviewer" || role === "Authoriser" || role === "Super Admin";
 }
 
-/** Reviewers and authorisers must be named on the mandate (BRL-03). */
+/** Reviewers and authorisers must be named on the mandate, and so must a Super Admin, who is both (BRL-03). */
 export function roleNeedsMandate(role: CompanyRole): boolean {
-  return role === "Reviewer" || role === "Authoriser";
+  return role === "Reviewer" || role === "Authoriser" || role === "Super Admin";
 }
+
 
 export interface CompanyUser {
   id: string;
@@ -44,9 +50,11 @@ export interface CompanyUser {
   onMandate: boolean;
   /**
    * The most this person may act on in one payment, in GHS: initiate (Initiator), pass on (Reviewer) or release
-   * (Authoriser). An Administrator holds no payment limit.
+   * (Authoriser, Super Admin). Left out when the bank set none: `limitOf` then gives the default, GHS 10,000
+   * (RTM FR-COR-08, `DEFAULT_USER_LIMIT`, the same one the enrolment form uses). Viewers and
+   * Administrators hold no payment limit.
    */
-  limit: number;
+  limit?: number;
   /** The accounts this person can see and act on (UAR-05). */
   accountIds: string[];
   status: "Active" | "Suspended";
@@ -57,6 +65,7 @@ export const LIMIT_MEANING: Record<CompanyRole, string> = {
   Initiator: "Most they can prepare in one payment",
   Reviewer: "Most they can pass on in one payment",
   Authoriser: "Most they can release in one payment",
+  "Super Admin": "Most they can prepare or release in one payment",
   Viewer: "No payment limit: viewers only see balances and history",
   Administrator: "No payment limit: administrators do not take part in payments",
 };
@@ -65,6 +74,7 @@ export const ROLE_LINE: Record<CompanyRole, string> = {
   Initiator: "Prepares payments. Someone else reviews and authorises them.",
   Reviewer: "Checks payments and passes them on, or sends them back with a comment.",
   Authoriser: "Gives the final approval that sends a payment.",
+  "Super Admin": "Prepares, reviews and authorises payments. Their own payment leaves with the one-time code.",
   Viewer: "Sees balances, statements and history.",
   Administrator: "Looks after the company's users.",
 };
@@ -108,6 +118,30 @@ export const COMPANY_USERS: CompanyUser[] = [
     status: "Active",
   },
   {
+    id: "cu-yaw",
+    actorId: "u-superadmin",
+    name: "Yaw Oppong",
+    email: "yaw.oppong@adinkratextiles.com",
+    designation: "Managing Director",
+    role: "Super Admin",
+    onMandate: true,
+    limit: 1_000_000,
+    accountIds: ["acc-001", "acc-002", "acc-003"],
+    status: "Active",
+  },
+  {
+    id: "cu-efua",
+    actorId: "u-viewer",
+    name: "Efua Ansah",
+    email: "efua.ansah@adinkratextiles.com",
+    designation: "Internal Auditor",
+    role: "Viewer",
+    onMandate: false,
+    // Sees the cedi accounts only: per-user visibility (FR-COR-10, UAR-05).
+    accountIds: ["acc-001", "acc-002"],
+    status: "Active",
+  },
+  {
     id: "cu-samuel",
     actorId: "u-corpadmin",
     name: "Samuel Quartey",
@@ -115,7 +149,6 @@ export const COMPANY_USERS: CompanyUser[] = [
     designation: "Head of Operations",
     role: "Administrator",
     onMandate: false,
-    limit: 0,
     accountIds: ["acc-001", "acc-002", "acc-003"],
     status: "Active",
   },
@@ -145,6 +178,15 @@ export const APPROVAL_MATRIX = {
 export const COMPANY_DAILY_LIMIT = 2_000_000;
 
 /**
+ * The most that can leave one account in a day, where the bank set one (BRL-08, FR-COR-08). An account without one
+ * is held only to the company's limit. Cedi accounts only, like the other limits. Placeholders.
+ */
+export const ACCOUNT_DAILY_LIMITS: Record<string, number> = {
+  "acc-001": 1_500_000,
+  "acc-002": 500_000,
+};
+
+/**
  * What the bank set at corporate setup (FR-ADM-01 to FR-ADM-03). The administrator works inside these and never
  * above them. Placeholders until the bank's setup screens exist.
  */
@@ -171,6 +213,17 @@ export function companyUserFor(actor: Pick<Actor, "id"> | null | undefined): Com
   return COMPANY_USERS.find((u) => u.actorId === actor.id);
 }
 
+/** The person's limit for one payment: what the bank set, or the default. Zero for a role without one. */
+export function limitOf(user: CompanyUser): number {
+  return roleHasLimit(user.role) ? (user.limit ?? DEFAULT_USER_LIMIT) : 0;
+}
+
+/** The logged-in person's limit for one payment. Undefined for someone the company limits don't cover (a sole proprietor). */
+export function paymentLimitFor(actor: Pick<Actor, "id"> | null | undefined): number | undefined {
+  const user = companyUserFor(actor);
+  return user && roleHasLimit(user.role) ? limitOf(user) : undefined;
+}
+
 /** The steps a payment of this amount passes, in order. */
 export function approvalPath(amount: number): ApprovalStepKind[] {
   return amount > APPROVAL_MATRIX.reviewAbove ? ["review", "authorise"] : ["authorise"];
@@ -191,21 +244,36 @@ export function canSeeAccount(actor: Pick<Actor, "id"> | null | undefined, accou
   return !user || user.accountIds.includes(accountId);
 }
 
-/* ── Released today (the company daily limit) ──────────────────────────────── */
+/* ── Released today (the company's and each account's daily limit) ─────────── */
 
-const released: number[] = [];
+const released: { amount: number; accountId?: string }[] = [];
 
-/** What the company has released today, from authorised payments in this session. */
-export function releasedToday(): number {
-  return sumMoney(released);
+/** What has been released today, from authorised payments in this session: the company's, or one account's. */
+export function releasedToday(accountId?: string): number {
+  return sumMoney(released.filter((r) => !accountId || r.accountId === accountId).map((r) => r.amount));
 }
 
-export function recordRelease(amount: number): void {
-  released.push(roundMoney(amount));
+export function recordRelease(amount: number, accountId?: string): void {
+  released.push({ amount: roundMoney(amount), accountId });
 }
 
-export function dailyRoomLeft(): number {
-  return roundMoney(COMPANY_DAILY_LIMIT - releasedToday());
+/** Which daily limit is the tighter one for a payment from this account. */
+export type DailyLimitScope = "company" | "account";
+
+/**
+ * How much more can be released today, from this account if one is given: the smaller of the company's room and
+ * the account's, and which of the two it is.
+ */
+export function dailyRoom(accountId?: string): { room: number; scope: DailyLimitScope } {
+  const company = roundMoney(COMPANY_DAILY_LIMIT - releasedToday());
+  const cap = accountId ? ACCOUNT_DAILY_LIMITS[accountId] : undefined;
+  if (cap === undefined) return { room: company, scope: "company" };
+  const account = roundMoney(cap - releasedToday(accountId));
+  return account < company ? { room: account, scope: "account" } : { room: company, scope: "company" };
+}
+
+export function dailyRoomLeft(accountId?: string): number {
+  return dailyRoom(accountId).room;
 }
 
 /* ── User changes (option C) ───────────────────────────────────────────────── */
@@ -245,7 +313,7 @@ export function draftOf(user: CompanyUser): UserDraft {
     designation: user.designation,
     role: user.role,
     onMandate: user.onMandate,
-    limit: user.limit,
+    limit: limitOf(user),
     accountIds: [...user.accountIds],
   };
 }

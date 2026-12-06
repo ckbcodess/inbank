@@ -73,7 +73,7 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
   const [clarificationNote, setClarificationNote] = useState("");
 
   if (!item || item.type !== "trade") {
-    return <PageHeader title="Approval Not Found" backTo={{ href: "/business/approvals", label: "Approvals" }} />;
+    return <PageHeader title="Approval Not Found" backTo={{ href: "/business/tasks", label: "Tasks" }} />;
   }
 
   const currentVersion = TRADE_VERSIONS[TRADE_VERSIONS.length - 1];
@@ -88,7 +88,7 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
   function submitDecision(kind: "approved" | "rejected") {
     setOutcome(kind);
     setState("decision-submitted");
-    window.setTimeout(() => router.push("/business/approvals"), 1600);
+    window.setTimeout(() => router.push("/business/tasks"), 1600);
   }
 
   return (
@@ -96,7 +96,7 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
       <PageHeader
         title="Trade Approval"
         description={`${item.reference} · submitted by ${item.submittedBy}`}
-        backTo={{ href: "/business/approvals", label: "Approvals" }}
+        backTo={{ href: "/business/tasks", label: "Tasks" }}
       />
 
       <StateSwitcher

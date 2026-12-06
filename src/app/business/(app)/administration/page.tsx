@@ -26,6 +26,7 @@ import {
   findCompanyUser,
   pendingChangeFor,
   pendingUserChanges,
+  limitOf,
   roleHasLimit,
   useControlsVersion,
   type CompanyUser,
@@ -34,7 +35,7 @@ import { formatMoney } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
 
 function limitLine(u: CompanyUser): string {
-  return roleHasLimit(u.role) ? `Up to ${formatMoney(u.limit, "GHS", true)} a payment` : "No payment limit";
+  return roleHasLimit(u.role) ? `Up to ${formatMoney(limitOf(u), "GHS", true)} a payment` : "No payment limit";
 }
 
 export default function AdministrationPage() {
@@ -84,7 +85,7 @@ export default function AdministrationPage() {
                       {change.kind === "add" ? `Add ${name}` : change.kind === "reactivate" ? `Reactivate ${name}` : `Change ${name}`}
                     </span>
                     {mine ? (
-                      <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/business/approvals/user-change/${change.id}`} />}>
+                      <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/business/tasks/user-change/${change.id}`} />}>
                         Review Change
                       </Button>
                     ) : (

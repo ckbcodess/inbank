@@ -6,29 +6,40 @@
  *
  * The question a finance officer opens it with is "what can we spend, and what is waiting for me?". So the hero
  * holds one figure: available cash across the accounts this person can see, from the ledger, hidden until they
- * choose to show it (the same eye as personal). The first panel is what's waiting, which depends on the role:
- *   Initiator     payments sent back to them, then theirs still on the approval path
- *   Reviewer     payments to review
- *   Authoriser   payments to authorise, and user changes to approve
- *   Admin        user changes waiting for a second person
- * Then recent activity and the accounts. Initiators get the payment buttons beside the greeting, where personal
- * keeps Send. Nothing sits between the person and the balance.
+ * choose to show it (the same eye as personal).
+ *
+ * What needs the person is one strip at the top of the sheet (designer, 2026-12-06): how many tasks, what they are
+ * ("4 to authorise · 2 to resolve"), each part opening the Tasks page filtered to it, and View All. It
+ * shows only when there is something to do (`lib/corporate/tasks.ts`); with nothing, the home is just the panels.
+ * Because Tasks carries the queue, the panels don't repeat it: an initiator keeps "Your Payments in Approval"
+ * (status, not work), then everyone gets recent activity and accounts. Initiators get the payment buttons beside
+ * the greeting, where personal keeps Send. Nothing sits between the person and the balance.
  */
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Eye, EyeOff } from "@/components/ui/icons";
 import { HeroStack, HeroSurface } from "@/components/hero/hero-frame";
 import { Panel, PanelEmpty, PanelHeader, PanelRow } from "@/components/corporate/home/panel";
+import { TasksStrip } from "@/components/corporate/home/tasks-strip";
+import { StateSwitcher } from "@/components/states/StateSwitcher";
 import { Button } from "@/components/ui/button";
 import { RevealingAmount, useBalanceVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { formatDate, formatMoney, toLocalEquivalent } from "@/lib/mock-data";
-import { APPROVAL_QUEUE, currentStep, queueFor } from "@/lib/corporate/approvals";
-import { companyUserFor, findCompanyUser, pendingUserChanges, userChangesToApprove, useControlsVersion } from "@/lib/corporate/controls";
+import { APPROVAL_QUEUE, currentStep } from "@/lib/corporate/approvals";
+import { companyUserFor, useControlsVersion } from "@/lib/corporate/controls";
 import { sumMoney } from "@/lib/money";
-import { canInitiate, isCorporateAdmin } from "@/lib/corporate/roles";
+import { canInitiate } from "@/lib/corporate/roles";
+import { tasksFor, type TaskKind } from "@/lib/corporate/tasks";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
 import { useSession } from "@/lib/session-store";
+
+/** Dev Mode: the home with this person's real tasks, or as it looks once everything is done. */
+const HOME_STATES = ["work", "clear"] as const;
+type HomeState = (typeof HOME_STATES)[number];
+const HOME_STATE_LABELS: Record<HomeState, string> = { work: "Things to do", clear: "All clear" };
+
+const TASKS_HREF = "/business/tasks";
 
 function greeting(hour: number): string {
   if (hour < 12) return "Good morning";
@@ -40,11 +51,30 @@ function lastFour(number: string): string {
   return `•••• ${number.replace(/\s/g, "").slice(-4)}`;
 }
 
+/** One part of the strip's count, a whole phrase per number so each translates as written. */
+function partLabel(kind: TaskKind | "review" | "authorise", n: number): string {
+  switch (kind) {
+    case "authorise":
+      return `${n} to authorise`;
+    case "review":
+      return `${n} to review`;
+    case "user-change":
+      return `${n} to approve`;
+    case "sent-back":
+      return `${n} to edit`;
+    case "failed":
+      return `${n} to resolve`;
+    default:
+      return `${n}`;
+  }
+}
+
 export default function BusinessOverviewPage() {
   const actor = useSession((s) => s.actor);
   const activeProfile = useSession((s) => s.activeProfile);
   const version = useControlsVersion();
   const [showBalance, toggleBalance] = useBalanceVisibility();
+  const [homeState, setHomeState] = useState<HomeState>("work");
 
   // Re-read when the person changes (Dev Mode switches role without leaving the page).
   const accounts = useMemo(() => (actor ? businessAccounts() : []), [actor]);
@@ -57,27 +87,36 @@ export default function BusinessOverviewPage() {
 
   const role = companyUserFor(actor)?.role ?? (actor?.role === "SOLE_PROPRIETOR" ? "Sole Proprietor" : undefined);
   const sole = actor?.role === "SOLE_PROPRIETOR";
-  const initiator = actor ? canInitiate(actor.role) : false;
-  const admin = actor ? isCorporateAdmin(actor.role) : false;
+  const initiator = canInitiate(actor);
 
-  const waiting = useMemo(() => queueFor(actor), [actor]);
-  const changes = useMemo(() => {
+  const tasks = useMemo(() => {
     void version;
-    return admin ? pendingUserChanges() : userChangesToApprove(actor);
-  }, [actor, admin, version]);
-  const mine = useMemo(
-    () => (actor?.role === "CORPORATE_INITIATOR" ? APPROVAL_QUEUE.filter((i) => i.type === "payment" && i.submittedBy === actor.name) : []),
-    [actor],
-  );
-  const sentBack = mine.filter((i) => i.status === "returned");
+    return homeState === "clear" ? [] : tasksFor(actor);
+  }, [actor, version, homeState]);
+  const count = (pred: (t: (typeof tasks)[number]) => boolean) => tasks.filter(pred).length;
+  const parts = (
+    [
+      ["authorise", count((t) => t.kind === "approval" && t.step === "authorise"), "approve"],
+      ["review", count((t) => t.kind === "approval" && t.step === "review"), "approve"],
+      ["user-change", count((t) => t.kind === "user-change"), "approve"],
+      ["sent-back", count((t) => t.kind === "sent-back"), "edit"],
+      ["failed", count((t) => t.kind === "failed"), "resolve"],
+    ] as const
+  )
+    .filter(([, n]) => n > 0)
+    .map(([kind, n, filter]) => ({ label: partLabel(kind, n), href: `${TASKS_HREF}?kind=${filter}` }));
+
+  const mine = useMemo(() => {
+    void version;
+    return actor && initiator && !sole
+      ? APPROVAL_QUEUE.filter((i) => i.type === "payment" && i.submittedBy === actor.name)
+      : [];
+  }, [actor, initiator, sole, version]);
   const inFlight = mine.filter((i) => i.status === "open");
+
   const recordHref = (reference: string) => {
     const r = records.find((t) => t.reference === reference);
     return r ? `/business/transactions/${r.id}` : "/business/transactions";
-  };
-  const changeTitle = (c: (typeof changes)[number]) => {
-    const name = c.userId ? (findCompanyUser(c.userId)?.name ?? c.after.name) : c.after.name;
-    return c.kind === "add" ? `Add ${name}` : c.kind === "reactivate" ? `Reactivate ${name}` : `Change ${name}'s access`;
   };
 
   const firstName = actor?.name.split(" ")[0] ?? "";
@@ -85,6 +124,8 @@ export default function BusinessOverviewPage() {
 
   return (
     <div className="flex flex-col gap-5 sm:gap-10">
+      <StateSwitcher section="Business home" label="Home state" states={HOME_STATES} labels={HOME_STATE_LABELS} value={homeState} onChange={setHomeState} />
+
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-2">
           <h1
@@ -136,120 +177,76 @@ export default function BusinessOverviewPage() {
           </HeroSurface>
         }
       >
-        <div className="dash-grid items-stretch gap-2 sm:gap-4">
-          {/* What's waiting, by role. A sole proprietor has no approvals, so the panel isn't there. */}
-          {actor?.role === "CORPORATE_INITIATOR" && (
-            <Panel>
-              <PanelHeader title={sentBack.length > 0 ? "Sent Back to You" : "Your Payments in Approval"} href="/business/transactions" />
-              {sentBack.length + inFlight.length === 0 ? (
-                <PanelEmpty text="Nothing of yours is waiting for approval." />
-              ) : (
-                <ul className="flex flex-col">
-                  {[...sentBack, ...inFlight].slice(0, 3).map((item) => {
-                    const returned = [...item.trail].reverse().find((e) => e.action === "returned");
-                    const step = currentStep(item);
-                    return (
+        <div className="flex flex-col gap-2 sm:gap-4">
+          {tasks.length > 0 && (
+            <TasksStrip
+              title={tasks.length === 1 ? "1 task needs you" : `${tasks.length} tasks need you`}
+              parts={parts}
+              href={`${TASKS_HREF}?kind=all`}
+            />
+          )}
+
+          <div className="dash-grid items-stretch gap-2 sm:gap-4">
+            {/* Status, not work: the initiator's own payments still on the approval path. Sent-back ones are tasks. */}
+            {initiator && !sole && (
+              <Panel>
+                <PanelHeader title="Your Payments in Approval" href="/business/transactions" />
+                {inFlight.length === 0 ? (
+                  <PanelEmpty text="Nothing of yours is waiting for approval." />
+                ) : (
+                  <ul className="flex flex-col">
+                    {inFlight.slice(0, 3).map((item) => (
                       <PanelRow
                         key={item.id}
                         href={recordHref(item.reference)}
                         title={item.counterparty}
-                        meta={
-                          returned
-                            ? `Sent back by ${returned.by}`
-                            : step?.kind === "review"
-                              ? "Waiting for a Reviewer"
-                              : "Waiting for an Authoriser"
-                        }
+                        meta={currentStep(item)?.kind === "review" ? "Waiting for a Reviewer" : "Waiting for an Authoriser"}
                         figure={formatMoney(item.amount, item.currency, true)}
                       />
-                    );
-                  })}
-                </ul>
-              )}
-            </Panel>
-          )}
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            )}
 
-          {admin && (
             <Panel>
-              <PanelHeader title="Waiting for Approval" href="/business/administration" />
-              {changes.length === 0 ? (
-                <PanelEmpty text="No user changes are waiting." />
+              <PanelHeader title="Recent Activity" href="/business/transactions" />
+              {records.length === 0 ? (
+                <PanelEmpty text="Payments in and out of your accounts show here." />
               ) : (
                 <ul className="flex flex-col">
-                  {changes.slice(0, 3).map((c) => (
-                    <PanelRow key={c.id} href="/business/administration" title={changeTitle(c)} meta={`Proposed by ${c.proposedBy}`} />
-                  ))}
-                </ul>
-              )}
-            </Panel>
-          )}
-
-          {(actor?.role === "CORPORATE_REVIEWER" || actor?.role === "CORPORATE_AUTHORISER") && (
-            <Panel>
-              <PanelHeader title={actor.role === "CORPORATE_REVIEWER" ? "To Review" : "To Authorise"} href="/business/approvals" />
-              {waiting.length + changes.length === 0 ? (
-                <PanelEmpty text="Nothing is waiting on you." />
-              ) : (
-                <ul className="flex flex-col">
-                  {waiting.slice(0, changes.length > 0 ? 2 : 3).map((item) => (
+                  {records.slice(0, 3).map((t) => (
                     <PanelRow
-                      key={item.id}
-                      href={item.type === "payment" ? `/business/approvals/payment/${item.id}` : `/business/approvals/trade/${item.id}`}
-                      title={item.counterparty}
-                      meta={`From ${item.submittedBy}${item.priority === "urgent" ? " · urgent" : ""}`}
-                      figure={formatMoney(item.amount, item.currency, true)}
-                    />
-                  ))}
-                  {changes.slice(0, 1).map((c) => (
-                    <PanelRow
-                      key={c.id}
-                      href={`/business/approvals/user-change/${c.id}`}
-                      title={changeTitle(c)}
-                      meta={`User change from ${c.proposedBy}`}
+                      key={t.id}
+                      href={`/business/transactions/${t.id}`}
+                      title={t.counterparty}
+                      meta={formatDate(t.date)}
+                      figure={formatMoney(t.amount, t.currency, true)}
                     />
                   ))}
                 </ul>
               )}
             </Panel>
-          )}
 
-          <Panel>
-            <PanelHeader title="Recent Activity" href="/business/transactions" />
-            {records.length === 0 ? (
-              <PanelEmpty text="Payments in and out of your accounts show here." />
-            ) : (
-              <ul className="flex flex-col">
-                {records.slice(0, 3).map((t) => (
-                  <PanelRow
-                    key={t.id}
-                    href={`/business/transactions/${t.id}`}
-                    title={t.counterparty}
-                    meta={formatDate(t.date)}
-                    figure={formatMoney(t.amount, t.currency, true)}
-                  />
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          <Panel>
-            <PanelHeader title="Accounts" href="/business/accounts" />
-            {accounts.length === 0 ? (
-              <PanelEmpty text="No accounts are linked to this business yet." />
-            ) : (
-              <ul className="flex flex-col">
-                {accounts.slice(0, 3).map((a) => (
-                  <PanelRow
-                    key={a.id}
-                    href={`/business/accounts/${a.id}`}
-                    title={a.name}
-                    meta={lastFour(a.number)}
-                    figure={<RevealingAmount amount={a.available} currency={a.currency} />}
-                  />
-                ))}
-              </ul>
-            )}
-          </Panel>
+            <Panel>
+              <PanelHeader title="Accounts" href="/business/accounts" />
+              {accounts.length === 0 ? (
+                <PanelEmpty text="No accounts are linked to this business yet." />
+              ) : (
+                <ul className="flex flex-col">
+                  {accounts.slice(0, 3).map((a) => (
+                    <PanelRow
+                      key={a.id}
+                      href={`/business/accounts/${a.id}`}
+                      title={a.name}
+                      meta={lastFour(a.number)}
+                      figure={<RevealingAmount amount={a.available} currency={a.currency} />}
+                    />
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          </div>
         </div>
       </HeroStack>
     </div>

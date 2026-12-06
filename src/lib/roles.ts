@@ -17,6 +17,8 @@ export type Role =
   | "CORPORATE_REVIEWER"
   | "CORPORATE_AUTHORISER"
   | "CORPORATE_ADMIN"
+  | "CORPORATE_VIEWER"
+  | "CORPORATE_SUPER_ADMIN"
   // Admin Portal shell — internal staff only
   | "TRADE_OFFICER"
   | "OPERATIONS_USER"
@@ -59,6 +61,8 @@ export const ROLE_LABEL: Record<Role, string> = {
   CORPORATE_REVIEWER: "Reviewer",
   CORPORATE_AUTHORISER: "Authoriser",
   CORPORATE_ADMIN: "Corporate Admin",
+  CORPORATE_VIEWER: "Viewer",
+  CORPORATE_SUPER_ADMIN: "Super Admin",
   TRADE_OFFICER: "Trade Officer",
   OPERATIONS_USER: "Operations User",
   RELATIONSHIP_MANAGER: "Relationship Manager",
@@ -72,6 +76,8 @@ export const SHELL_OF_ROLE: Record<Role, Shell> = {
   CORPORATE_REVIEWER: "customer",
   CORPORATE_AUTHORISER: "customer",
   CORPORATE_ADMIN: "customer",
+  CORPORATE_VIEWER: "customer",
+  CORPORATE_SUPER_ADMIN: "customer",
   TRADE_OFFICER: "admin",
   OPERATIONS_USER: "admin",
   RELATIONSHIP_MANAGER: "admin",

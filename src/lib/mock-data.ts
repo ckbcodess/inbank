@@ -2248,6 +2248,15 @@ export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(d);
 }
 
+/** Month first, no year ("Aug 11"), for lists where the year is obvious. A date from another year keeps its year. */
+export function formatShortDate(iso: string): string {
+  if (!iso || iso === "—") return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) }).format(d);
+}
+
 /** Audit (FR-21) and notifications (FR-22) need time-of-day, not just the date. */
 export function formatDateTime(iso: string): string {
   if (!iso || iso === "—") return "—";

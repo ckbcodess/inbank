@@ -6,14 +6,19 @@
  * entry then reads "sent back" and nothing was debited. Every step settles the same transaction, so the queue,
  * the receipt and the initiator's view tell one story.
  *
+ * Someone who holds both sides (a Super Admin) releases their own payment in one step with the code (RTM FR-COR-07):
+ * it still gets a queue item and a trail, so the approval history and the daily limits see it like any other.
+ *
  * Mock data, in memory: a reload returns to the seeded queue and ledger, like the rest of the prototype's store.
  */
 
 import { APPROVAL_QUEUE, currentStep, type ApprovalItem } from "./approvals";
 import { releaseBatch, returnBatch } from "./bulk";
-import { approvalPath, recordRelease } from "./controls";
+import { approvalPath, dailyRoomLeft, paymentLimitFor, recordRelease } from "./controls";
+import { can, paysWithoutApproval } from "./roles";
 import { recordTransaction, TRANSACTIONS, type Transaction } from "../mock-data";
 import { roundMoney } from "../money";
+import type { Actor } from "../roles";
 
 export interface SupplierPaymentRequest {
   fromAccountId: string;
@@ -135,7 +140,7 @@ export function approveStep(approvalId: string, by: string, comment?: string): A
   if (last) {
     item.status = "authorised";
     item.trail.push({ by, role: "Authoriser", action: "authorised", at, comment: note });
-    if (item.currency === "GHS") recordRelease(item.amount);
+    if (item.currency === "GHS") recordRelease(item.amount, item.accountId);
     if (item.batchId) releaseBatch(item.batchId);
     const txn = ledgerEntry(item);
     if (txn) txn.state = "pending";
@@ -160,5 +165,42 @@ export function sendBack(approvalId: string, by: string, comment: string): Appro
     txn.state = "returned";
     txn.failureReason = comment.trim();
   }
+  return item;
+}
+
+/**
+ * Whether this person's own payment leaves in one step (RTM FR-COR-07): they hold both initiating and authorising
+ * rights, the amount is within their limit, and today's room on the account covers it. Otherwise it goes down the
+ * usual approval path. A sole proprietor pays directly instead, outside the company limits.
+ */
+export function releasesOnSubmit(
+  actor: Pick<Actor, "id" | "role"> | null | undefined,
+  amount: number,
+  accountId: string | undefined,
+): boolean {
+  if (!actor || paysWithoutApproval(actor.role) || !can(actor, "straight-through")) return false;
+  const limit = paymentLimitFor(actor);
+  return limit !== undefined && amount <= limit && amount <= dailyRoomLeft(accountId);
+}
+
+/**
+ * Release a payment its initiator may authorise themselves: every step is theirs, the trail says so, the daily
+ * limits count it, and a batch's lines go out. Call it straight after submitting, once `releasesOnSubmit` agreed.
+ */
+export function authoriseOwn(approvalId: string, by: string): ApprovalItem | undefined {
+  const item = APPROVAL_QUEUE.find((a) => a.id === approvalId);
+  if (!item || item.status !== "open") return undefined;
+  const at = nowStamp();
+  for (const step of item.steps) {
+    step.by = by;
+    step.at = at;
+  }
+  item.current = item.steps.length - 1;
+  item.status = "authorised";
+  item.trail.push({ by, role: "Authoriser", action: "authorised", at });
+  if (item.currency === "GHS") recordRelease(item.amount, item.accountId);
+  if (item.batchId) releaseBatch(item.batchId);
+  const txn = ledgerEntry(item);
+  if (txn) txn.state = "pending";
   return item;
 }

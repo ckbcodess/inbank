@@ -66,10 +66,11 @@ Open questions live in [WORKING_LOG.md](WORKING_LOG.md), not here.
 | Corporate inputter | Business view | Initiates single and bulk payments and uploads files within an assigned limit. Cannot approve or release. Need not be on the mandate | `[CONFIRMED v2]` §17, BRL-03, FR-COR-04 |
 | Corporate reviewer | Business view | Reviews submitted transactions and batches within a limit; approves to the next level or rejects with a comment. Any number of levels. Must be named on the mandate | `[CONFIRMED v2]` FR-COR-05, BRL-03, BRL-07 |
 | Corporate authoriser | Business view, approval app | Final authorisation within a limit, from the portal or the approval app. Must be named on the mandate | `[CONFIRMED v2]` FR-COR-06, FR-COR-02, BRL-03 |
-| Corporate administrator (customer-side) | Business view | Views, and where the bank permits maintains, user configuration within the mandate | `[CONFIRMED v2]` §17; `[OPEN QUESTION]` scope to be confirmed |
+| Corporate Super Admin (customer-side) | Business view | Holds every payment role (initiate, authorise, straight-through) and sees the Company page read-only; asks the bank for user changes by letter, never makes them | `[CONFIRMED RTM]` FR-ADM-01 disabled client-side; `[DECIDED 2026-12-06]` |
 | Corporate group administrator | Business view | Oversees subsidiaries and consolidated reporting for the parent | `[CONFIRMED v2]` §17, FR-COR-13 (Should), RPT-07 |
 | System / API principal | API only | An authenticated corporate ERP that submits instructions and retrieves status. Revocable independently of users | `[CONFIRMED v2]` §17, UAR-10, SEC-07 |
-| Inputter, Reviewer, Authoriser, Admin (prototype roles) | Business view | `CORPORATE_INPUTTER`, `_REVIEWER`, `_AUTHORISER`, `_ADMIN`; Maker and Approver were renamed 2026-10-22 | `[DECIDED 2026-10-22]` follows v2; Viewer is still an open question |
+| Corporate viewer | Business view | Sees balances, statements, history and where payments are in approval, on the accounts they were given. No payment role | `[CONFIRMED RTM]` FR-COR-04, role matrix |
+| Prototype roles | Business view | `CORPORATE_VIEWER`, `_INITIATOR`, `_REVIEWER`, `_AUTHORISER`, `_SUPER_ADMIN`, plus `_ADMIN` (option C, retiring). One role per person on the company record; the role grants capabilities (`lib/corporate/roles.ts`) and screens ask for a capability, never a role name | `[DECIDED 2026-12-06]` follows the RTM |
 | Bank administrator | Admin portal | Configures companies, subsidiaries, users, roles, mandates, limits, approval workflows and host-to-host. Under maker-checker | `[CONFIRMED v2]` §17, FR-ADM-01 to FR-ADM-07, UAR-06 |
 | Branch officer | Branch / admin portal | Captures and submits corporate applications, completes verification | `[CONFIRMED v2]` §17, FR-ADM-05 |
 | Operations / support user | Admin portal | Read-only access to transactions, batches and audit for investigation. No initiation or approval | `[CONFIRMED v2]` §17 |
@@ -102,7 +103,7 @@ Open questions live in [WORKING_LOG.md](WORKING_LOG.md), not here.
     is held to their own relationship's surface.
   - The two apps are fully separate: a business relationship never rests on a personal URL, Back never
     crosses apps, and business code cannot write a personal path (lint). Business has screens for Accounts,
-    Send & Pay, Transactions, Trade, Approvals and Administration; the rest of the personal app has no
+    Send & Pay, Transactions, Trade, Tasks and Administration; the rest of the personal app has no
     business version yet. See WORKING_LOG.
 
 ## 4. Information architecture
@@ -158,20 +159,28 @@ Open questions live in [WORKING_LOG.md](WORKING_LOG.md), not here.
   (approvers only), the company's accounts, and the two payment doors (Send a Payment, Pay in Bulk)
 - Accounts (`/business/accounts`): the company's accounts with balances; details show the available balance,
   recent activity, the mandate explained in place, signatories and the bank contact; statement
-- Send & Pay (`/business/payments`): Pay a Supplier, Pay in Bulk, Standing Orders
-  - **Pay a Supplier:** a maker picks the account and supplier (the name is looked up from the account number),
+- Send & Pay (`/business/payments`): Pay a Supplier, Pay in Bulk, Standing Orders (becoming Scheduled, below)
+  - `[DECIDED 2026-12-06]` **Pay a Supplier becomes Send a Payment**, the name the Home button already uses, and widens
+    to every local rail: GCB account, GIP, ACH, NRT, Express and mobile money (FR-COR-25). One label on Home, in Send &
+    Pay and on the page. The route may stay `/business/payments/supplier` for now.
+  - **Pay a Supplier (today):** a maker picks the account and supplier (the name is looked up from the account number),
     enters the amount and an invoice reference, reviews, and confirms with a one-time code. The payment is
     **submitted for approval**: it shows in the approvers' queue and on the ledger as "awaiting approval", and
     nothing leaves the account until an approver decides. `[DECIDED 2026-10-20]` v2 keeps single transfers
     beside bulk (FR-COR-25).
-  - Standing orders (list, new, detail with pause and cancel) and bulk payments sit under the same hub.
-    `[CONFLICT v2]` v2's corporate scope has scheduling (FR-COR-31), not standing orders. Bulk is still the
-    original stub; v2 needs mixed-rail bulk (§7, §8).
+  - `[DECIDED 2026-12-06]` **Scheduling is one step in every payment, not its own area** (FR-COR-31). Each business
+    payment flow (single, bulk, statutory, PAPSS, own FX) has a **When** step: Now, On a date, or Repeat. A scheduled
+    payment goes through the full approval chain before it is held, never runs unapproved (BRL-12), and has its
+    funds checked when it runs (BRL-11). There is no separate creation form; the Scheduled list (pause, cancel)
+    replaces Standing Orders, and business copy says "Scheduled payment", as personal does. Today's business standing
+    orders (`/business/payments/standing`) are retired when the step lands.
+  - Bulk is still the original stub; v2 needs mixed-rail bulk (§7, §8).
 - Transactions (`/business/transactions`): the company's ledger; the receipt also carries the failures only a
   company has (a record that failed in a batch, a trade returned by operations)
 - Trade (`/business/trade`), if the customer is eligible `[NOT IN v2]`
-- Approvals (`/business/approvals`), for approvers: an approver's decision settles the same transaction
-- Administration (`/business/administration`), for corporate admins `[CONFLICT v2]` (setup is the bank's, BRL-05)
+- Tasks (`/business/tasks`, old `/business/approvals` links redirect) `[DECIDED 2026-12-06]`: everything waiting on the person (approvals, user changes, payments sent back, payments that didn't go through), with Approvals as a filter that reviewers and authorisers land on. The home shows one strip counting them, only when there are some. Anyone who can initiate, approve or administer has it; a Viewer doesn't. An approver's decision settles the same transaction
+- Administration (`/business/administration`), for corporate admins. To be replaced by a read-only Company page with
+  Request a Change (`[DECIDED 2026-12-06]`, §7)
 
 **Admin portal:** Overview, Transactions, Exceptions, Trade, Customers, Fee concessions, Audit log.
 `[CONFIRMED v2]` v2's bank-side capability is corporate setup (FR-ADM-01 to FR-ADM-10) and the reports in RPT-08
@@ -447,12 +456,18 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
   - Invited users activate at `/business/register/invitation` by confirming their date of birth, an OTP, password and PIN.
   - Sole proprietor payments need no approval leg (`paysWithoutApproval`) and leave after the OTP.
   - Accounts are opened on the bank's COOS portal, never here. `/register/account-holder` is personal activation only.
-- `[DECIDED 2026-10-22]` **Company user administration is option C.** The bank sets ceilings at setup (enabled accounts,
-  the highest per-person limit, the approval matrix, the daily limit). Inside them the company's administrator adds users
-  and changes access. Widening access (new user, new role, higher limit, another account, reactivation) waits for an
-  Authoriser or another administrator, who approves with a one-time code; nobody approves their own change. Narrowing
-  access and suspending apply at once. Reviewers and authorisers must be mandate signatories, and the mandate only changes
-  at the bank. Code: `lib/corporate/controls.ts`. Needs the bank to accept this as an "authorised change" (BRL-05).
+- `[DECIDED 2026-12-06]` **Companies don't administer their own users** (RTM FR-ADM-01, BRL-05; replaces option C of
+  2026-10-22). Business has a read-only **Company** page: people, roles, limits, accounts and the mandate. The Super Admin
+  asks for a change with **Request a Change**, which writes the letter to the bank (reuse `request-letter.ts`) and shows
+  the request until the bank applies it. The bank sets up and changes everything. Option C's code
+  (`lib/corporate/controls.ts`, `/business/administration`) stays only until the Company page replaces it; the bank
+  said it may loosen later, so keep the design notes.
+- `[DECIDED 2026-12-06]` **Roles and limits follow the RTM** (FR-COR-04, -07, -08, BRL-08). A Super Admin initiates,
+  reviews and authorises; their own payment, single or bulk, leaves with the one-time code when it is within their limit
+  and today's room on the account, and otherwise goes for approval like anyone's. It still gets an approval record, so
+  the history and the daily limits count it. Nobody approves a payment they submitted through the queue. A limit the bank
+  didn't set is GHS 10,000 (`DEFAULT_USER_LIMIT`). Daily limits apply per company and, where the bank set one, per
+  account; the tighter one wins. The "two to sign" mandate isn't modelled yet, so straight-through ignores it (bank question).
 - `[DECIDED 2026-10-20]` **A business payment is submitted, not sent.** A maker confirms with a one-time code;
   it lands in the approvers' queue and on the ledger as awaiting approval; an approver's decision settles it.
   Recent suppliers come from the ledger; there is no saved-suppliers list yet.
@@ -557,7 +572,9 @@ The Loans, Lifestyle, Cardless and QR scope conflicts are listed in WORKING_LOG.
 | Ransford Gyasi | `u-dual` | Inputter, Adinkra Textiles. A separate identity from the retail Ransford (`u-retail`) |
 | Justice Oduro | `u-reviewer` | Reviewer, Adinkra Textiles. Separate from the retail Justice (`u-legacy`) |
 | Esther Appiah | `u-approver` | Authoriser, Adinkra Textiles |
-| Samuel Quartey | `u-corpadmin` | Corporate admin, Adinkra Textiles. Separate from the retail Samuel (`u-clean`) |
+| Yaw Oppong | `u-superadmin` | Super Admin, Managing Director, Adinkra Textiles. Logs in as `yaw.oppong@adinkratextiles.com`, apart from the retail Yaw (`u-yaw`) |
+| Efua Ansah | `u-viewer` | Viewer, Internal Auditor, Adinkra Textiles. Sees the two cedi accounts only |
+| Samuel Quartey | `u-corpadmin` | Corporate admin (option C, retiring), Adinkra Textiles. Separate from the retail Samuel (`u-clean`) |
 | Nana Addo, Abena Owusu, Kofi Asante | `u-tradeofficer`, `u-ops`, `u-bankadmin` | Admin portal: trade officer, operations, bank admin |
 
 - Each business persona's role, limit and accounts are in `lib/corporate/controls.ts` (`COMPANY_USERS`).
@@ -598,7 +615,7 @@ The Loans, Lifestyle, Cardless and QR scope conflicts are listed in WORKING_LOG.
 - `[ASSUMPTION]` v2 assumes stable platform services at the time sprints need them: statement, name query,
   cardless, Ghana Card and passport verification, the OTP short code, and a direct G-Money interface
   (A-02 to A-06, D-01 to D-07). The corporate spend taxonomy is to be confirmed (A-11).
-- `[OPEN QUESTION]` The scope of the customer-side corporate administrator, which corporate branding elements
+- `[OPEN QUESTION]` Which corporate branding elements
   MarCommX approves (D-11), and whether existing corporate users keep their credentials (D-10, R-05).
 
 ## 11. Source documents

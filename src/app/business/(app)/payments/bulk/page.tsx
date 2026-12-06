@@ -7,7 +7,8 @@
  * whole file again. The lines that need attention can be downloaded as an error report. A file already submitted is
  * caught before it's used. When every line is right, the review states what leaves the account (amounts, fees, how
  * many by payment type) and who sees it next; the initiator confirms with a code and the batch goes down the same
- * approval path as a single payment. Model: `lib/corporate/bulk.ts`.
+ * approval path as a single payment. Someone who can also authorise (a Super Admin) releases it with the code when
+ * their limit and today's room allow (RTM FR-COR-07). Model: `lib/corporate/bulk.ts`.
  */
 
 import { useMemo, useRef, useState } from "react";
@@ -39,7 +40,8 @@ import {
   type BulkBatch,
   type BulkLine,
 } from "@/lib/corporate/bulk";
-import { approvalPath, companyUserFor, describePath } from "@/lib/corporate/controls";
+import { approvalPath, describePath, paymentLimitFor } from "@/lib/corporate/controls";
+import { authoriseOwn, releasesOnSubmit } from "@/lib/corporate/payments";
 import { canInitiate } from "@/lib/corporate/roles";
 import { formatMoney } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
@@ -58,7 +60,7 @@ function download(name: string, text: string) {
 export default function BulkPaymentPage() {
   const actor = useSession((s) => s.actor);
   const accounts = useMemo(() => (actor ? businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS") : []), [actor]);
-  const limit = companyUserFor(actor)?.limit;
+  const limit = paymentLimitFor(actor);
 
   const [step, setStep] = useState<"lines" | "review" | "submitted">("lines");
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
@@ -76,6 +78,8 @@ export default function BulkPaymentPage() {
   const needAttention = checked.filter((c) => c.errors.length > 0).length;
   const sum = totals(lines);
   const overLimit = limit !== undefined && sum.amount > limit;
+  // A Super Admin's batch leaves with the code when their limit and today's room on the account allow.
+  const ownRelease = releasesOnSubmit(actor, sum.amount, from?.id);
   const overBalance = from ? sum.debit > from.available : false;
   const blocked = !from
     ? "Choose the account to pay from."
@@ -93,7 +97,7 @@ export default function BulkPaymentPage() {
               ? "The batch and its fees are more than the account has available."
               : "";
 
-  if (actor && !canInitiate(actor.role)) {
+  if (actor && !canInitiate(actor)) {
     return (
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6">
         <PageHeader title="Pay in Bulk" backTo={{ href: "/business/overview", label: "Home" }} />
@@ -138,9 +142,13 @@ export default function BulkPaymentPage() {
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 pt-6">
         <CheckCircle2 size={24} className="text-success-text" aria-hidden="true" />
         <div className="flex flex-col gap-1">
-          <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">Submitted for approval</h1>
+          <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">
+            {submitted.status === "released" ? "Batch on its way" : "Submitted for approval"}
+          </h1>
           <p className="text-body leading-relaxed text-muted-foreground">
-            {`${submitted.lines.length} payments in ${submitted.name} go to ${describePath(approvalPath(sum.amount))}. Nothing leaves ${from?.name ?? "the account"} until it is authorised.`}
+            {submitted.status === "released"
+              ? `${submitted.lines.length} payments in ${submitted.name} have left ${from?.name ?? "the account"}. Each shows its own status on the batch.`
+              : `${submitted.lines.length} payments in ${submitted.name} go to ${describePath(approvalPath(sum.amount))}. Nothing leaves ${from?.name ?? "the account"} until it is authorised.`}
           </p>
           <p className="tabular text-caption text-muted-foreground">{`Batch ${submitted.id}`}</p>
         </div>
@@ -174,13 +182,15 @@ export default function BulkPaymentPage() {
             { label: "Fees", value: formatMoney(sum.fees, "GHS", true), tabular: true },
           ]}
           total={formatMoney(sum.debit, "GHS", true)}
-          totalLabel="Total Once Approved"
+          totalLabel={ownRelease ? "Total Debit" : "Total Once Approved"}
         />
         <p className="text-body leading-relaxed text-muted-foreground">
-          {`This goes to ${describePath(approvalPath(sum.amount))}. Either can send it back to you with a comment. Nothing is debited until it is authorised; then each payment goes out on its own and shows its own status.`}
+          {ownRelease
+            ? "You can authorise this yourself. The batch leaves when you enter the code, each payment goes out on its own and shows its own status, and the approval history records that you did both."
+            : `This goes to ${describePath(approvalPath(sum.amount))}. Either can send it back to you with a comment. Nothing is debited until it is authorised; then each payment goes out on its own and shows its own status.`}
         </p>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => setOtpOpen(true)}>Submit for Approval</Button>
+          <Button onClick={() => setOtpOpen(true)}>{ownRelease ? "Pay Batch" : "Submit for Approval"}</Button>
           <Button variant="ghost" onClick={() => setStep("lines")}>
             Edit
           </Button>
@@ -193,6 +203,7 @@ export default function BulkPaymentPage() {
             setOtpOpen(false);
             if (!actor) return;
             const batch = submitBatch({ name: batchName.trim(), accountId: from.id, lines, submittedBy: actor.name, fileName: file?.name, fileHash: file?.hash });
+            if (ownRelease && batch.approvalId) authoriseOwn(batch.approvalId, actor.name);
             setSubmitted(batch);
             setStep("submitted");
           }}

@@ -14,7 +14,7 @@ import { ActionTile } from "@/components/ui/action-tile";
 import { Button } from "@/components/ui/button";
 import { glassOf, rectRegion } from "@/components/ui/glass-icon";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { paysWithoutApproval } from "@/lib/corporate/roles";
+import { can, paysWithoutApproval } from "@/lib/corporate/roles";
 import { useSession } from "@/lib/session-store";
 
 // Built once, so the icon components stay stable between renders.
@@ -24,6 +24,8 @@ const BULK_ICON = glassOf(Users as never, "amber", { tone: "slate", region: rect
 export default function BusinessPaymentsPage() {
   const actor = useSession((s) => s.actor);
   const direct = actor ? paysWithoutApproval(actor.role) : false;
+  // A Super Admin can authorise their own payment, so it isn't "sent for approval" as a rule.
+  const ownRelease = can(actor, "straight-through");
 
   return (
     <div className="flex flex-col gap-10">
@@ -43,8 +45,8 @@ export default function BusinessPaymentsPage() {
           <ActionTile
             href="/business/payments/supplier"
             icon={SUPPLIER_ICON}
-            title="Pay a Supplier"
-            description={direct ? "One bank transfer" : "One transfer, sent for approval"}
+            title="Send a Payment"
+            description={ownRelease ? "One bank transfer" : "One transfer, sent for approval"}
             compactOnMobile
             bareIcon
           />

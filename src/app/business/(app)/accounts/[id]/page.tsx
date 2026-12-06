@@ -97,7 +97,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
   const uncleared = account.balance !== account.available;
   const holder = accountHolderName(account, activeProfile, actor);
   // Reviewers and authorisers don't start payments, so Pay and Standing Orders aren't theirs (BRL-04).
-  const initiator = actor ? canInitiate(actor.role) : false;
+  const initiator = canInitiate(actor);
 
   return (
     <div className="flex flex-col gap-10">

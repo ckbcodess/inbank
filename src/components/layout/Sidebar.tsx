@@ -166,13 +166,14 @@ export default function Sidebar({
     const Icon = ICON_MAP[item.icon] ?? Wallet;
     const active = isItemActive(item, pathname, items);
     const label = t(`nav.${item.key}`, item.label);
+    const count = item.count && item.count > 0 ? item.count : 0;
 
     // One markup for both states, so the icon never moves and the label is only clipped as the sidebar narrows
     // (the old collapsed branch was a different element, so everything popped at the first frame).
     return (
       <SimpleTooltip
         key={item.key}
-        content={label}
+        content={count ? `${label} · ${count}` : label}
         side="right"
         sideOffset={12}
         disabled={!collapsed}
@@ -181,7 +182,7 @@ export default function Sidebar({
         <Link
           href={item.path}
           onClick={onClose}
-          aria-label={collapsed ? label : undefined}
+          aria-label={collapsed ? (count ? `${label}, ${count}` : label) : undefined}
           className={`relative flex h-8 items-center gap-2 overflow-hidden rounded-lg px-2 text-body font-medium transition duration-hover ${
             indent ? "ml-2 w-[calc(100%-8px)]" : "w-full"
           } ${
@@ -199,6 +200,16 @@ export default function Sidebar({
           >
             {label}
           </span>
+          {count > 0 && (
+            <span
+              className={`tabular ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-caption font-medium transition-opacity duration-hover ${
+                active ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"
+              } ${collapsed ? "opacity-0" : "opacity-100"}`}
+              aria-label={`${count} waiting`}
+            >
+              {count}
+            </span>
+          )}
           {shell === "customer" && alertTones[item.key as keyof typeof alertTones] === "act" && <NavAlertDot label={`${label}: needs you`} />}
         </Link>
       </SimpleTooltip>

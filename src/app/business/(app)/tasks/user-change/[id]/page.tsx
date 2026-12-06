@@ -24,7 +24,7 @@ import {
   findUserChange,
   useControlsVersion,
 } from "@/lib/corporate/controls";
-import { isCorporateAdmin } from "@/lib/corporate/roles";
+import { canManageUsers } from "@/lib/corporate/roles";
 import { useSession } from "@/lib/session-store";
 
 export default function UserChangeApprovalPage({ params }: { params: Promise<{ id: string }> }) {
@@ -38,9 +38,9 @@ export default function UserChangeApprovalPage({ params }: { params: Promise<{ i
   const [otpOpen, setOtpOpen] = useState(false);
 
   const back =
-    actor && isCorporateAdmin(actor.role)
+    canManageUsers(actor)
       ? { href: "/business/administration", label: "Administration" }
-      : { href: "/business/approvals", label: "Approvals" };
+      : { href: "/business/tasks", label: "Tasks" };
 
   if (!change) return <PageHeader title="Change Not Found" backTo={back} />;
 

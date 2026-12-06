@@ -44,6 +44,7 @@ const ROUTE_LABELS: Record<string, string> = {
   transactions: "Transaction History",
   trade: "Trade Finance",
   approvals: "Approvals",
+  tasks: "Tasks",
   reports: "Reports",
   administration: "Administration",
   notifications: "Notifications",
@@ -197,11 +198,11 @@ export default function HeaderBreadcrumbs() {
   }
 
   // An approval is one page, named for what is being approved. Its "payment" or "trade" segment is not a page.
-  if (segments[0] === "business" && segments[1] === "approvals" && (segments[2] === "payment" || segments[2] === "trade") && segments.length > 3) {
+  if (segments[0] === "business" && segments[1] === "tasks" && (segments[2] === "payment" || segments[2] === "trade") && segments.length > 3) {
     return (
       <BreadcrumbView
         list={[
-          { label: "Approvals", href: "/business/approvals", isLast: false },
+          { label: "Tasks", href: "/business/tasks", isLast: false },
           {
             label: segments[2] === "payment" ? "Payment Approval" : "Trade Approval",
             href: pathname,

@@ -44,12 +44,14 @@ const PERSONAS = [
 ] as const;
 type PersonaId = (typeof PERSONAS)[number]["id"];
 
-/** Business demo users by role: the navigation differs (Approvals for reviewers and authorisers, Administration for an admin). */
+/** Business demo users by role: the navigation differs (Approvals for reviewers, authorisers and the Super Admin; Administration for an admin; no Send & Pay for a viewer). */
 const BUSINESS_USERS = [
   { id: "u-sole", label: "Sole Proprietor" },
   { id: "u-dual", label: "Initiator" },
   { id: "u-reviewer", label: "Reviewer" },
   { id: "u-approver", label: "Authoriser" },
+  { id: "u-superadmin", label: "Super Admin" },
+  { id: "u-viewer", label: "Viewer" },
   { id: "u-corpadmin", label: "Admin" },
 ] as const;
 type BusinessUserId = (typeof BUSINESS_USERS)[number]["id"];

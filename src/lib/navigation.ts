@@ -23,6 +23,8 @@ export interface NavItem {
   /** Lucide icon name, resolved in the Sidebar. */
   icon: string;
   group?: string;
+  /** How many things wait behind it (business Tasks). Shown beside the label only when above zero. */
+  count?: number;
 }
 
 /** The secondary products and services, gathered in the collapsible "More Services" dropdown. */

@@ -7,14 +7,20 @@
 
 import type { NavItem } from "../navigation";
 import type { Actor } from "../roles";
-import { canInitiate, isApprover, isCorporateAdmin } from "./roles";
+import { canInitiate, canManageUsers } from "./roles";
+import { canHaveTasks, tasksFor } from "./tasks";
 
 export function businessNav(actor: Actor): NavItem[] {
   const items: NavItem[] = [
     { key: "overview", label: "Home", path: "/business/overview", icon: "Home", group: "primary" },
+    // Tasks — everything waiting on the person, approvals included, right under Home because it is what they act on
+    // first (designer, 2026-12-06). A Viewer never has a task, so never sees it.
+    ...(canHaveTasks(actor)
+      ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: "ClipboardCheck", group: "primary", count: tasksFor(actor).length } as NavItem]
+      : []),
     { key: "accounts", label: "Accounts", path: "/business/accounts", icon: "Wallet", group: "primary" },
-    // Send & Pay — only for people who start payments. Reviewers and authorisers never initiate (BRL-04).
-    ...(canInitiate(actor.role)
+    // Send & Pay — only for people who start payments. Viewers, reviewers and authorisers never initiate (BRL-04).
+    ...(canInitiate(actor)
       ? [{ key: "payments", label: "Send & Pay", path: "/business/payments", icon: "Send", group: "move" } as NavItem]
       : []),
     { key: "transactions", label: "Transactions", path: "/business/transactions", icon: "ArrowLeftRight", group: "move" },
@@ -25,13 +31,8 @@ export function businessNav(actor: Actor): NavItem[] {
     items.push({ key: "trade", label: "Trade", path: "/business/trade", icon: "Ship", group: "move" });
   }
 
-  // Approvals — for reviewers and authorisers only (section 12.4).
-  if (isApprover(actor.role)) {
-    items.push({ key: "approvals", label: "Approvals", path: "/business/approvals", icon: "CheckCircle2", group: "control" });
-  }
-
-  // Administration — hidden unless the role is Corporate Admin (section 12.4).
-  if (isCorporateAdmin(actor.role)) {
+  // Administration — option C, for its administrator only; the read-only Company page replaces it (2026-12-06).
+  if (canManageUsers(actor)) {
     items.push({ key: "administration", label: "Administration", path: "/business/administration", icon: "Users", group: "control" });
   }
 

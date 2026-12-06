@@ -5,8 +5,8 @@
 
 import type { TradeApprovalState } from "../states";
 import type { Actor } from "../roles";
-import { canSeeAccount, companyUserFor, dailyRoomLeft } from "./controls";
-import { stepFor, type ApprovalStepKind } from "./roles";
+import { canSeeAccount, dailyRoom, paymentLimitFor, type DailyLimitScope } from "./controls";
+import { approvalStepsFor, type ApprovalStepKind } from "./roles";
 
 /* ── Approval queue ────────────────────────────────────────────────────────── */
 
@@ -225,12 +225,12 @@ export function currentStep(item: ApprovalItem): ApprovalStep | undefined {
 export type ActEligibility =
   | { ok: true }
   | { ok: false; reason: "over-limit"; limit: number }
-  | { ok: false; reason: "over-daily-limit"; room: number };
+  | { ok: false; reason: "over-daily-limit"; room: number; scope: DailyLimitScope };
 
 export function inQueueFor(actor: Actor | null | undefined, item: ApprovalItem): boolean {
   if (!actor) return false;
   const step = currentStep(item);
-  if (!step || stepFor(actor.role) !== step.kind) return false;
+  if (!step || !approvalStepsFor(actor).includes(step.kind)) return false;
   if (item.accountId && !canSeeAccount(actor, item.accountId)) return false;
   if (item.submittedBy === actor.name) return false;
   return !item.steps.some((s) => s.by === actor.name);
@@ -241,12 +241,12 @@ export function queueFor(actor: Actor | null | undefined): ApprovalItem[] {
 }
 
 export function eligibility(actor: Actor | null | undefined, item: ApprovalItem): ActEligibility {
-  const user = companyUserFor(actor);
-  const limit = user?.limit ?? Infinity;
+  const limit = paymentLimitFor(actor) ?? Infinity;
   // Trade is in USD on its own track; only GHS payments are held to the GHS limits.
   if (item.currency === "GHS" && item.amount > limit) return { ok: false, reason: "over-limit", limit };
-  if (item.currency === "GHS" && currentStep(item)?.kind === "authorise" && item.amount > dailyRoomLeft()) {
-    return { ok: false, reason: "over-daily-limit", room: dailyRoomLeft() };
+  if (item.currency === "GHS" && currentStep(item)?.kind === "authorise") {
+    const { room, scope } = dailyRoom(item.accountId);
+    if (item.amount > room) return { ok: false, reason: "over-daily-limit", room, scope };
   }
   return { ok: true };
 }

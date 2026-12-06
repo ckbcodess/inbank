@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Business dashboard: 12 directions</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* Page chrome (not a contestant) */
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--tile:#f4f4f5;--am:#FFC423;--shadow:0 30px 80px -30px rgba(0,0,0,.35)}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;--tile:#1b1b1b;--shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+  /* App tokens (NIBS web: Open Sans, semantic colours) */
+  :root{--bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f7f7f7;--th:#f0f0f0;--b:#ebebeb;--side:#fafafa;--hero:#38434c;--heroFg:#fff;--as:#fffbeb;--ab:#fde68a;--at:#b45309;--acc:#d97706;--ok:#15803d;--okbg:#f0fdf4;--c1:#38434c;--c2:#FFC423;--c3:#a3adb8;--grid:#f0f0f0;--modal:#fff}
+  [data-theme=dark]{--bg:#0a0a0a;--fg:#fafafa;--m:#a1a1a1;--t:#161616;--th:#1f1f1f;--b:#212121;--side:#0e0e0e;--hero:#141414;--heroFg:#fafafa;--as:#211c0b;--ab:#3d3210;--at:#fbbf24;--acc:#fbbf24;--ok:#4ade80;--okbg:#0b1f12;--c1:#cbd5e1;--c2:#FFC423;--c3:#52525b;--grid:#1a1a1a;--modal:#141414}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  input,textarea{font:inherit;color:inherit}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tab{font-variant-numeric:tabular-nums}
+
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .bar .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .bar .sub{font-size:12px;color:var(--mu);margin-top:2px}
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .seg.num button{min-width:36px;text-align:center;padding:8px 0}
+  .tog{height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd);display:inline-flex;align-items:center;gap:8px}
+  .tog:hover{color:var(--tx)}
+  .brief{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px}
+  .brief b{font-weight:500}
+  .brief span{color:var(--mu)}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+
+  /* Frame */
+  .frame{width:100%;max-width:1360px;height:860px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative;container-type:inline-size}
+  .frame.phone{max-width:390px;height:844px;border-radius:44px;box-shadow:var(--shadow),0 0 0 10px #0b0b0b}
+  .side{width:232px;flex:none;background:var(--side);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+  .frame.phone .side{display:none}
+  .logo{display:flex;align-items:center;gap:8px;padding:4px 8px 16px;font-weight:500}
+  .logo i{width:28px;height:28px;border-radius:8px;background:var(--am);display:block}
+  .nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 10px;border-radius:8px;color:var(--m)}
+  .nav:hover{background:var(--t);color:var(--fg)}
+  .nav.on{background:var(--t);color:var(--fg);font-weight:500}
+  .nav .ct{margin-left:auto;font-size:12px;min-width:20px;height:20px;border-radius:999px;background:var(--am);color:#111;display:flex;align-items:center;justify-content:center;padding:0 6px;font-weight:500}
+  .side .co{margin-top:auto;padding:12px 10px;border-top:1px solid var(--b);font-size:12px;color:var(--m);display:flex;flex-direction:column;gap:2px}
+  .side .co b{color:var(--fg);font-weight:500;font-size:14px}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .hdr{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 32px;border-bottom:1px solid var(--b);gap:12px}
+  .frame.phone .hdr{padding:0 12px;height:56px}
+  .srch{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:8px;background:var(--t);color:var(--m);width:320px;max-width:100%}
+  .frame.phone .srch{display:none}
+  .hdr .rt{display:flex;align-items:center;gap:8px}
+  .ib{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--m);position:relative}
+  .ib:hover{background:var(--t);color:var(--fg)}
+  .av{width:32px;height:32px;border-radius:50%;background:#e9d5b5;color:#5b4320;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500}
+  .who{display:flex;flex-direction:column;font-size:12px;color:var(--m);line-height:1.3}
+  .who b{color:var(--fg);font-weight:500;font-size:14px}
+  .frame.phone .who{display:none}
+  .content{flex:1;overflow-y:auto;padding:32px 32px 48px;scrollbar-width:thin}
+  .frame.phone .content{padding:20px 12px 96px}
+  .tabbar{display:none;position:absolute;left:0;right:0;bottom:0;height:80px;padding:8px 12px 24px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--b);justify-content:space-around}
+  .frame.phone .tabbar{display:flex}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--m);width:64px}
+  .tabbar button.on{color:var(--fg)}
+
+  /* Shared content atoms */
+  .pg{display:flex;flex-direction:column;gap:40px}
+  .h2{font-size:20px;font-weight:500;letter-spacing:-.01em}
+  .h3{font-size:16px;font-weight:500}
+  .cap{font-size:12px;color:var(--m)}
+  .md{font-weight:500}
+  .mu{color:var(--m)}
+  .disp{font-size:32px;line-height:1.15;letter-spacing:-.02em}
+  .lead{font-size:20px}
+  .sec{display:flex;flex-direction:column;gap:12px}
+  .sh{display:flex;align-items:center;justify-content:space-between;min-height:24px;gap:12px}
+  .lnk{font-size:12px;color:var(--m);display:inline-flex;align-items:center;gap:4px}
+  .lnk:hover{color:var(--fg)}
+  .ul{text-decoration:underline;text-underline-offset:3px;font-weight:500;color:var(--fg)}
+  .rows{display:flex;flex-direction:column}
+  .r{display:flex;align-items:center;gap:12px;padding:10px 8px;margin:0 -8px;border-radius:10px}
+  button.r,a.r{width:calc(100% + 16px)}
+  .r:hover{background:var(--t)}
+  .r .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .r .t > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .amt{font-variant-numeric:tabular-nums;text-align:right;flex:none;white-space:nowrap}
+  .in{color:var(--ok)}
+  .ic{width:40px;height:40px;border-radius:8px;background:var(--t);display:flex;align-items:center;justify-content:center;flex:none;color:var(--acc)}
+  .need{display:flex;align-items:center;gap:12px;padding:12px 12px;border-radius:10px;background:var(--as);box-shadow:inset 0 0 0 1px var(--ab)}
+  .need .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .need svg.i{color:var(--at)}
+  .needs{display:flex;flex-direction:column;gap:8px}
+  .btn{height:36px;padding:0 14px;border-radius:8px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font-size:14px}
+  .btn.p{background:var(--am);color:#111}
+  .btn.p:hover{filter:brightness(1.04)}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .btn.o:hover{background:var(--t)}
+  .btn.g{color:var(--m)}
+  .btn.g:hover{background:var(--t);color:var(--fg)}
+  .btn.sm{height:28px;padding:0 10px;font-size:12px}
+  .btn.md2{height:40px}
+  .btn.xl{height:44px;padding:0 18px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--t);color:var(--m);white-space:nowrap}
+  .badge.w{background:var(--as);color:var(--at)}
+  .badge.ok{background:var(--okbg);color:var(--ok)}
+  .eye{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:inherit;opacity:.8}
+  .eye:hover{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
+  .hairline{border-top:1px solid var(--b)}
+  .grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:48px;align-items:start}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  @container (max-width:760px){.grid2,.grid3{grid-template-columns:minmax(0,1fr);gap:32px}}
+  .meter{height:8px;border-radius:999px;background:var(--t);overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--c1);border-radius:999px}
+  .meter.am i{background:var(--c2)}
+  .chip{height:32px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--b);font-size:13px;color:var(--m);display:inline-flex;align-items:center;gap:6px}
+  .chip.on{background:var(--fg);color:var(--bg);box-shadow:none}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .hero{background:var(--hero);color:var(--heroFg);border-radius:10px;padding:32px}
+  .hero .cap{color:color-mix(in srgb,var(--heroFg) 66%,transparent)}
+  .empty{padding:24px;border-radius:10px;background:var(--t);color:var(--m);text-align:center}
+  .reason{font-size:12px;color:var(--m)}
+
+  /* Direction-specific */
+  .tl{position:relative;display:flex;flex-direction:column;gap:28px}
+  .tl::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:var(--b)}
+  .tlg{display:flex;flex-direction:column;gap:6px;padding-left:28px;position:relative}
+  .tlg::before{content:"";position:absolute;left:0;top:5px;width:11px;height:11px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--c3)}
+  .tlg.now::before{box-shadow:inset 0 0 0 2px var(--am);background:var(--am)}
+  .board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+  .col{background:var(--t);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:420px}
+  .col .ch{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 8px;font-weight:500}
+  .col .ch .you{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--am);color:#111}
+  .card{background:var(--bg);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 0 var(--b),0 0 0 1px var(--b)}
+  .card:hover{box-shadow:0 0 0 1px var(--c3)}
+  .split{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);height:100%;margin:-32px -32px -48px}
+  .split .ls{border-right:1px solid var(--b);overflow-y:auto;padding:20px 16px}
+  .split .dt{overflow-y:auto;padding:32px 40px}
+  @container (max-width:760px){.split{grid-template-columns:1fr;margin:0;height:auto}.split .ls{border:0;padding:0}.split .dt{padding:24px 0}}
+  .li{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:10px;width:100%}
+  .li:hover{background:var(--t)}
+  .li.on{background:var(--t);box-shadow:inset 3px 0 0 var(--am)}
+  .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @container (max-width:760px){.doors{grid-template-columns:1fr}}
+  .door{border-radius:10px;padding:20px;background:var(--t);display:flex;flex-direction:column;gap:12px;min-height:150px;width:100%}
+  .door:hover{background:var(--th)}
+  .door.hot{background:var(--as);box-shadow:inset 0 0 0 1px var(--ab)}
+  .door .n{font-size:32px;letter-spacing:-.02em;line-height:1}
+  .quick{display:flex;gap:12px;flex-wrap:wrap}
+  .qa{display:flex;align-items:center;gap:12px;height:56px;padding:0 20px 0 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--b);font-weight:500}
+  .qa:hover{background:var(--t)}
+  .qa .ic{width:36px;height:36px}
+  table.tb{width:100%;border-collapse:collapse;font-size:13px}
+  .tb th{font-weight:500;color:var(--m);text-align:left;padding:8px 10px;border-bottom:1px solid var(--b);white-space:nowrap;font-size:12px}
+  .tb td{padding:9px 10px;border-bottom:1px solid var(--b);white-space:nowrap}
+  .tb tr:hover td{background:var(--t)}
+  .tb tr.sel td{background:color-mix(in srgb,var(--am) 12%,transparent)}
+  .tb .n{text-align:right;font-variant-numeric:tabular-nums}
+  .tbw{overflow-x:auto;margin:0 -10px}
+  .kbd{font-size:11px;padding:1px 6px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--b);color:var(--m)}
+  .ask{max-width:720px;margin:24px auto 0;width:100%;display:flex;flex-direction:column;gap:24px}
+  .askin{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--b),0 8px 30px -12px rgba(0,0,0,.18);background:var(--bg)}
+  .askin input{flex:1;border:0;outline:0;background:none;font-size:16px}
+  .ppl{display:flex;gap:4px;overflow-x:auto}
+  .pp{width:84px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px;border-radius:10px;font-size:12px;text-align:center}
+  .pp:hover{background:var(--t)}
+  .pav{width:48px;height:48px;border-radius:50%;background:var(--t);display:flex;align-items:center;justify-content:center;font-weight:500;color:var(--fg)}
+  .gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+  @container (max-width:760px){.gauges{grid-template-columns:1fr}}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--b);border-left:1px solid var(--b);border-radius:10px;overflow:hidden}
+  .cal .dh{padding:8px;font-size:12px;color:var(--m);border-right:1px solid var(--b);border-bottom:1px solid var(--b)}
+  .cal .d{min-height:96px;padding:8px;border-right:1px solid var(--b);border-bottom:1px solid var(--b);display:flex;flex-direction:column;gap:4px;text-align:left;align-items:stretch}
+  .cal .d:hover{background:var(--t)}
+  .cal .d.out{color:var(--m);opacity:.5}
+  .cal .d.on{box-shadow:inset 0 0 0 2px var(--fg)}
+  .cal .d .dn{font-size:12px;font-variant-numeric:tabular-nums}
+  .cal .d.today .dn{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--am);color:#111;align-items:center;justify-content:center;font-weight:500}
+  .ev{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--t);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ev.w{background:var(--as);color:var(--at)}
+  @container (max-width:760px){.cal .d{min-height:56px;padding:4px}.ev{font-size:0;padding:0;height:6px;border-radius:999px}}
+  .prose{max-width:680px;display:flex;flex-direction:column;gap:20px;font-size:17px;line-height:1.7}
+  .prose .big{font-size:24px;line-height:1.45;letter-spacing:-.01em}
+  .prose a,.prose button.ul{font-size:inherit}
+  .prose ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+  .prose li{display:flex;gap:12px}
+  .prose li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c3);margin-top:12px;flex:none}
+  .prose li.w::before{background:var(--am)}
+  .wall{display:grid;grid-template-columns:repeat(3,minmax(260px,1fr));gap:16px;overflow-x:auto}
+  @container (max-width:760px){.wall{grid-template-columns:1fr}}
+  .acol{border-radius:10px;box-shadow:inset 0 0 0 1px var(--b);padding:20px;display:flex;flex-direction:column;gap:20px}
+
+  /* Modal and toast */
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+  .ov.on{display:flex;animation:fd .15s ease-out}
+  .mod{width:440px;max-width:100%;background:var(--modal);color:var(--fg);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);animation:pop .15s ease-out;font-family:'Open Sans',system-ui,sans-serif}
+  .mod .x{align-self:flex-end;margin:-8px -8px -16px 0}
+  .otp{display:flex;gap:8px}
+  .otp input{width:100%;height:48px;border-radius:8px;border:1px solid var(--b);background:var(--t);text-align:center;font-size:20px;font-variant-numeric:tabular-nums;outline:none}
+  .otp input:focus{border-color:var(--fg)}
+  .mod textarea{width:100%;min-height:96px;border-radius:8px;border:1px solid var(--b);background:var(--t);padding:10px 12px;outline:none;resize:vertical}
+  .mod textarea:focus{border-color:var(--fg)}
+  .err{font-size:12px;color:#b91c1c}
+  [data-theme=dark] .err{color:#f87171}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 16px;border-radius:10px;font-size:14px;z-index:70;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:90vw}
+  [data-theme=dark] .toast{background:#fafafa;color:#111}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
+  @keyframes fd{from{opacity:0}}
+  @keyframes pop{from{opacity:0;transform:scale(.97)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="top">
+    <div>
+      <h1>Business dashboard: 12 directions</h1>
+      <p class="sub">Adinkra Textiles, from the prototype's business ledger. Approve, send back and authorise work in every direction.</p>
+    </div>
+    <div class="ctrls">
+      <div class="seg" id="roles"></div>
+      <div class="seg" id="views"></div>
+      <button class="tog" data-a="theme" id="themeBtn"></button>
+    </div>
+  </div>
+  <div class="top">
+    <div class="seg num" id="dirs"></div>
+    <div class="brief" id="brief"></div>
+  </div>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+<div class="ov" id="ov"><div class="mod" id="mod"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── Icons (Lucide paths) ───────────────────────────────────────────────── */
+const P = {
+  home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  swap:'<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  ship:'<path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/>',
+  check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  tick:'<path d="M20 6 9 17l-5-5"/>',
+  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff:'<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/>',
+  chev:'<path d="m9 18 6-6-6-6"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  out:'<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  inn:'<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  layers:'<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  landmark:'<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  cmd:'<path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>'
+};
+const I = (n, s) => `<svg class="i" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${P[n]}</svg>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/* ── Data (Adinkra Textiles, the business ledger) ───────────────────────── */
+const RATE = 11.42; // 1 USD = 11.42 GHS
+const TODAY = '2026-08-12';
+const CO = {
+  adinkra: {
+    name: 'Adinkra Textiles Ltd',
+    daily: { cap: 2000000, released: 680000 },
+    accounts: [
+      { id: 'acc-001', name: 'Corporate Current Account', short: 'Current', no: '7890', cur: 'GHS', avail: 1190000, ledger: 1284530.44, cap: 1500000, released: 520000, inToday: 14500, outToday: 45 },
+      { id: 'acc-002', name: 'Payroll Account', short: 'Payroll', no: '7100', cur: 'GHS', avail: 342118.9, ledger: 342118.9, cap: 500000, released: 160000, inToday: 0, outToday: 0 },
+      { id: 'acc-003', name: 'USD Trade Account', short: 'USD Trade', no: '0430', cur: 'USD', avail: 452000, ledger: 486220.15, inToday: 0, outToday: 0 },
+    ],
+  },
+  sole: {
+    name: 'Akosua Darko Enterprises',
+    accounts: [
+      { id: 'acc-sole-1', name: 'Business Current Account', short: 'Current', no: '2231', cur: 'GHS', avail: 86420.1, ledger: 88120.1, inToday: 4200, outToday: 0 },
+      { id: 'acc-sole-2', name: 'Business Savings Account', short: 'Savings', no: '5510', cur: 'GHS', avail: 25000, ledger: 25000, inToday: 0, outToday: 0 },
+    ],
+  },
+};
+const ROLES = {
+  initiator: { who: 'Ransford Gyasi', label: 'Initiator', ini: 'RG', caps: ['initiate'], limit: 1000000, co: 'adinkra', trade: true },
+  reviewer: { who: 'Justice Oduro', label: 'Reviewer', ini: 'JO', caps: ['review'], limit: 1000000, co: 'adinkra' },
+  authoriser: { who: 'Esther Appiah', label: 'Authoriser', ini: 'EA', caps: ['authorise'], limit: 500000, co: 'adinkra', trade: true },
+  superadmin: { who: 'Yaw Oppong', label: 'Super Admin', ini: 'YO', caps: ['initiate', 'review', 'authorise', 'stp'], limit: 1000000, co: 'adinkra', trade: true },
+  viewer: { who: 'Efua Ansah', label: 'Viewer', ini: 'EA', caps: [], co: 'adinkra', accs: ['acc-001', 'acc-002'] },
+  sole: { who: 'Akosua Darko', label: 'Sole Proprietor', ini: 'AD', caps: ['initiate', 'stp'], co: 'sole' },
+};
+let Q, SCHED, FAILED, ACT;
+function seed() {
+  Q = [
+    { id: 'apr-002', kind: 'payment', to: 'Accra Fabrics Ltd', what: 'Quarterly supplier settlement', amt: 480000, cur: 'GHS', acc: 'acc-001', by: 'Ransford Gyasi', at: '11 Aug, 10:02', step: 'authorise', reviewedBy: 'Justice Oduro', note: 'Matches the signed delivery notes for July to September.', urgent: true, status: 'open' },
+    { id: 'apr-001', kind: 'payment', to: 'Volta Machinery Ltd', what: 'Equipment purchase', amt: 96000, cur: 'GHS', acc: 'acc-001', by: 'Ransford Gyasi', at: '11 Aug, 09:14', step: 'review', status: 'open' },
+    { id: 'apr-005', kind: 'payment', to: 'Kumasi Engineering Works', what: 'Spinning machine deposit', amt: 720000, cur: 'GHS', acc: 'acc-001', by: 'Ransford Gyasi', at: '11 Aug, 12:40', step: 'authorise', reviewedBy: 'Justice Oduro', status: 'open' },
+    { id: 'apr-006', kind: 'payment', to: 'Tema Chem Supplies', what: 'Dye and chemicals', amt: 18450, cur: 'GHS', acc: 'acc-002', by: 'Ransford Gyasi', at: '12 Aug, 08:55', step: 'authorise', status: 'open' },
+    { id: 'batch-0092', kind: 'batch', to: 'Supplier run, week 33', what: '24 payees · GIP, ACH and mobile money', amt: 86240, cur: 'GHS', acc: 'acc-002', by: 'Ransford Gyasi', at: '12 Aug, 09:30', step: 'review', status: 'open' },
+    { id: 'apr-003', kind: 'trade', to: 'Shenzhen Textile Group', what: 'Advance payment, cotton import Q3', amt: 21000, cur: 'USD', acc: 'acc-003', by: 'Ransford Gyasi', at: '10 Aug, 16:41', step: 'authorise', status: 'open' },
+    { id: 'apr-004', kind: 'trade', to: 'Hamburg Werke GmbH', what: 'Open account, machinery parts', amt: 74500, cur: 'USD', acc: 'acc-003', by: 'Yaw Oppong', at: '11 Aug, 08:30', step: 'authorise', status: 'open' },
+    { id: 'apr-007', kind: 'payment', to: 'Bonwire Kente Weavers', what: 'Invoice 2231', amt: 62750, cur: 'GHS', acc: 'acc-001', by: 'Ransford Gyasi', at: '10 Aug, 14:22', step: 'review', status: 'returned', returnedBy: 'Justice Oduro', note: 'The invoice says 2,500 metres, not 3,000. Please correct the amount and attach the revised invoice.' },
+  ];
+  SCHED = [
+    { id: 's1', date: '2026-08-13', label: 'Rent', to: 'Airport City Properties', amt: 45000, cur: 'GHS', acc: 'acc-001', approved: true, by: 'Ransford Gyasi' },
+    { id: 's2', date: '2026-08-13', label: 'Fleet fuel', to: 'Shell Ghana Ltd', amt: 12000, cur: 'GHS', acc: 'acc-002', approved: false, by: 'Ransford Gyasi' },
+    { id: 's3', date: '2026-08-14', label: 'SSNIT contributions, July', to: 'SSNIT', amt: 38620, cur: 'GHS', acc: 'acc-001', approved: true, by: 'Ransford Gyasi', tax: true },
+    { id: 's4', date: '2026-08-15', label: 'VAT return, July', to: 'Ghana Revenue Authority', amt: 64900, cur: 'GHS', acc: 'acc-001', approved: false, by: 'Ransford Gyasi', tax: true },
+    { id: 's5', date: '2026-08-21', label: 'Cotton freight', to: 'Maersk Ghana', amt: 18400, cur: 'USD', acc: 'acc-003', approved: true, by: 'Ransford Gyasi' },
+    { id: 's6', date: '2026-08-28', label: 'Payroll, August', to: '86 employees', amt: 412300, cur: 'GHS', acc: 'acc-002', approved: true, by: 'Ransford Gyasi' },
+    { id: 's7', date: '2026-09-01', label: 'Rent', to: 'Airport City Properties', amt: 45000, cur: 'GHS', acc: 'acc-001', approved: true, by: 'Ransford Gyasi' },
+    { id: 'ss1', date: '2026-08-15', label: 'Shop rent', to: 'Kejetia Traders Association', amt: 2500, cur: 'GHS', acc: 'acc-sole-1', approved: true, by: 'Akosua Darko', sole: true },
+    { id: 'ss2', date: '2026-08-31', label: 'Supplier, cloth', to: 'Bonwire Kente Weavers', amt: 9800, cur: 'GHS', acc: 'acc-sole-1', approved: true, by: 'Akosua Darko', sole: true },
+  ];
+  FAILED = [
+    { id: 'f1', to: 'Kwesi Amoah', what: 'Payroll, July · 1 of 3 payments', amt: 4200, cur: 'GHS', acc: 'acc-002', reason: 'The receiving bank says this account is closed. Nothing was debited.' },
+    { id: 'f2', to: 'Tema Logistics', what: 'Haulage invoice 118', amt: 15750, cur: 'GHS', acc: 'acc-001', reason: 'The receiving bank did not answer in time. Nothing was debited.' },
+  ];
+  ACT = [
+    { d: '12 Aug', to: 'MTN Mobile Money Merchant', what: 'Collections', amt: 14500, cur: 'GHS', dir: 'in', acc: 'acc-001' },
+    { d: '11 Aug', to: 'GCB Bank Charges', what: 'Account maintenance', amt: 45, cur: 'GHS', dir: 'out', acc: 'acc-001' },
+    { d: '10 Aug', to: 'Accra Fabrics Ltd', what: 'Invoice 4471', amt: 48500, cur: 'GHS', dir: 'out', acc: 'acc-001' },
+    { d: '10 Aug', to: 'Payroll, August advance', what: '5 payees', amt: 19900, cur: 'GHS', dir: 'out', acc: 'acc-002', state: 'Processing' },
+    { d: '10 Aug', to: 'Shell Ghana Ltd', what: 'Fuel', amt: 2400, cur: 'GHS', dir: 'out', acc: 'acc-002' },
+    { d: '8 Aug', to: 'Lagos Commodities Trading', what: 'PAPSS · dyes', amt: 36800, cur: 'GHS', dir: 'out', acc: 'acc-001' },
+    { d: '6 Aug', to: 'Ghana Cocoa Board', what: 'Sacking order 0921', amt: 512000, cur: 'GHS', dir: 'in', acc: 'acc-001' },
+    { d: '5 Aug', to: 'Ghana Airways', what: 'Travel', amt: 3850, cur: 'GHS', dir: 'out', acc: 'acc-001' },
+    { d: '12 Aug', to: 'Melcom Ltd', what: 'Cloth order', amt: 4200, cur: 'GHS', dir: 'in', acc: 'acc-sole-1' },
+    { d: '9 Aug', to: 'Kumasi Central Market', what: 'Stall supplies', amt: 6800, cur: 'GHS', dir: 'out', acc: 'acc-sole-1' },
+    { d: '7 Aug', to: 'ECG Ghana', what: 'Prepaid power', amt: 450, cur: 'GHS', dir: 'out', acc: 'acc-sole-1' },
+    { d: '4 Aug', to: 'Transfer to savings', what: 'Own account', amt: 5000, cur: 'GHS', dir: 'out', acc: 'acc-sole-1' },
+  ];
+}
+seed();
+
+/* ── State ──────────────────────────────────────────────────────────────── */
+const S = { dir: 1, role: 'superadmin', view: 'desktop', hide: false, modal: null, sel: null, filter: 'all', open: {}, picked: {}, day: '2026-08-13', q: '' };
+
+/* ── Money and dates ───────────────────────────────────────────────────── */
+const nf = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const m = (n, cur = 'GHS') => (S.hide ? `${cur} ••••••` : `${cur} ${nf.format(n)}`);
+const ms = (n, cur = 'GHS') => {
+  if (S.hide) return `${cur} ••••`;
+  const a = Math.abs(n);
+  if (a >= 1e6) return `${cur} ${(n / 1e6).toFixed(2)}M`;
+  if (a >= 1e4) return `${cur} ${Math.round(n / 1e3)}K`;
+  return `${cur} ${nf.format(n)}`;
+};
+const ghs = (n, cur) => (cur === 'USD' ? n * RATE : n);
+const D = (s) => new Date(s + 'T12:00:00');
+const daysFrom = (s) => Math.round((D(s) - D(TODAY)) / 864e5);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const dl = (s) => { const d = D(s), n = daysFrom(s); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${WD[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`; };
+const dshort = (s) => { const d = D(s); return `${d.getDate()} ${MON[d.getMonth()]}`; };
+
+/* ── Who is looking ────────────────────────────────────────────────────── */
+const me = () => ROLES[S.role];
+const can = (c) => me().caps.includes(c);
+const co = () => CO[me().co];
+const accs = () => co().accounts.filter((a) => !me().accs || me().accs.includes(a.id));
+const acc = (id) => Object.values(CO).flatMap((c) => c.accounts).find((a) => a.id === id);
+const seesAcc = (id) => accs().some((a) => a.id === id);
+const total = () => accs().reduce((s, a) => s + ghs(a.avail, a.cur), 0);
+const hasUsd = () => accs().some((a) => a.cur === 'USD');
+const first = () => me().who.split(' ')[0];
+const sole = () => S.role === 'sole';
+
+const openQ = () => (sole() ? [] : Q.filter((i) => i.status === 'open' && seesAcc(i.acc)));
+const toReview = () => (can('review') ? openQ().filter((i) => i.step === 'review' && i.by !== me().who) : []);
+const toAuthorise = () => (can('authorise') ? openQ().filter((i) => i.step === 'authorise' && i.by !== me().who && i.reviewedBy !== me().who) : []);
+const waiting = () => [...toAuthorise(), ...toReview()];
+const overLimit = (i) => i.cur === 'GHS' && me().limit && i.amt > me().limit;
+const room = (accId) => {
+  const c = CO.adinkra, a = acc(accId);
+  const company = c.daily.cap - c.daily.released;
+  if (!a || a.cap === undefined) return { room: company, scope: 'company' };
+  const r = a.cap - a.released;
+  return r < company ? { room: r, scope: 'account' } : { room: company, scope: 'company' };
+};
+const blocked = (i) => {
+  if (overLimit(i)) return `Above your limit of ${m(me().limit)} for one payment. It waits for someone with a higher limit, or you can send it back.`;
+  if (i.step === 'authorise' && i.cur === 'GHS') { const r = room(i.acc); if (i.amt > r.room) return `${r.scope === 'account' ? acc(i.acc).name : 'The company'} can release ${m(r.room)} more today. It can be authorised tomorrow.`; }
+  return '';
+};
+const mine = () => (can('initiate') && !sole() ? Q.filter((i) => i.by === me().who && seesAcc(i.acc)) : []);
+const sentBack = () => mine().filter((i) => i.status === 'returned');
+const inFlight = () => mine().filter((i) => i.status === 'open');
+const sched = () => SCHED.filter((s) => (sole() ? s.sole : !s.sole) && seesAcc(s.acc)).sort((a, b) => (a.date < b.date ? -1 : 1));
+const unapproved = () => (can('authorise') || can('review') ? sched().filter((s) => !s.approved && daysFrom(s.date) <= 3) : []);
+const failed = () => (can('initiate') && !sole() ? FAILED.filter((f) => seesAcc(f.acc)) : []);
+const activity = () => ACT.filter((a) => seesAcc(a.acc));
+const holder = (i) => (i.status === 'returned' ? `Sent back to ${i.by.split(' ')[0]}` : i.step === 'review' ? 'Waiting for a Reviewer' : 'Waiting for an Authoriser');
+const sumOf = (list) => list.reduce((s, i) => s + ghs(i.amt, i.cur), 0);
+
+/** Projected balance of an account on a date: available now, less approved scheduled payments up to that date. */
+const projected = (accId, date) => acc(accId).avail - SCHED.filter((s) => s.acc === accId && s.approved && s.date <= date && s.date >= TODAY).reduce((x, s) => x + s.amt, 0);
+const shortfalls = () => sched().filter((s) => s.approved && projected(s.acc, s.date) < 0).map((s) => ({ s, short: -projected(s.acc, s.date) }));
+const tradeDocs = () => (me().trade && can('initiate') ? [{ to: 'Shenzhen Textile Group', due: '20 Aug', outstanding: 140000, room: 60000 }] : []);
+
+/** "Needs you": one row per kind of thing, by what this person can do. Amber, action as an underlined link. */
+function needs() {
+  const out = [];
+  const a = toAuthorise(), r = toReview();
+  if (a.length) { const urgent = a.filter((i) => i.urgent).length; out.push({ k: 'auth', icon: 'check', title: `${a.length} ${a.length === 1 ? 'payment' : 'payments'} to authorise · ${ms(sumOf(a))}`, meta: urgent ? `Including ${urgent} urgent` : `Oldest from ${a[a.length - 1].at}`, cta: 'Authorise', go: 'dir:5' }); }
+  if (r.length) out.push({ k: 'rev', icon: 'file', title: `${r.length} to review · ${ms(sumOf(r))}`, meta: r.some((i) => i.kind === 'batch') ? 'Including a batch of 24 payments' : `From ${r[0].by}`, cta: 'Review', go: 'dir:5' });
+  sentBack().forEach((i) => out.push({ k: 'back', icon: 'undo', title: `Sent back by ${i.returnedBy}: ${i.to}`, meta: i.note, cta: 'Fix', go: 'go:the payment to edit and resubmit' }));
+  const f = failed();
+  if (f.length) out.push({ k: 'fail', icon: 'alert', title: `${f.length} payments didn't go through · ${m(sumOf(f))}`, meta: 'Nothing was debited for them', cta: 'Fix', go: 'go:the failed payments' });
+  const u = unapproved();
+  if (u.length) out.push({ k: 'sched', icon: 'clock', title: `${u.length} scheduled ${u.length === 1 ? 'payment isn’t' : 'payments aren’t'} approved yet`, meta: `They won’t run until they are. First: ${u[0].label}, ${dl(u[0].date).toLowerCase()}`, cta: 'Review', go: `sched:${u[0].id}` });
+  if (can('initiate')) shortfalls().forEach(({ s, short }) => out.push({ k: 'short', icon: 'wallet', title: `${s.label} on ${dshort(s.date)} needs ${m(s.amt)}`, meta: `${acc(s.acc).name} will be ${m(short)} short`, cta: 'Move money', go: 'go:Between Own Accounts' }));
+  tradeDocs().forEach((t) => out.push({ k: 'docs', icon: 'ship', title: `Shipping documents due for ${t.to} by ${t.due}`, meta: `USD ${nf.format(t.outstanding)} of advance payments waits on documents`, cta: 'Upload', go: 'go:the trade documents' }));
+  return out;
+}
+
+/* ── Actions ───────────────────────────────────────────────────────────── */
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); }
+function act(id) {
+  const i = Q.find((x) => x.id === id); if (!i) return;
+  if (i.step === 'review') { i.step = 'authorise'; i.reviewedBy = me().who; toast(`Passed to an Authoriser. ${i.by.split(' ')[0]} can follow it.`); render(); return; }
+  S.modal = { type: 'code', items: [i] }; render();
+}
+function release(items) {
+  items.forEach((i) => {
+    i.status = 'released';
+    if (i.cur === 'GHS') { CO.adinkra.daily.released += i.amt; const a = acc(i.acc); if (a.cap !== undefined) a.released += i.amt; }
+    ACT.unshift({ d: '12 Aug', to: i.to, what: i.what, amt: i.amt, cur: i.cur, dir: 'out', acc: i.acc, state: 'On its way' });
+  });
+  S.picked = {}; S.sel = null;
+  toast(items.length === 1 ? `Authorised. ${m(items[0].amt, items[0].cur)} to ${items[0].to} is on its way.` : `Authorised ${items.length} payments. Each is on its way.`);
+}
+
+/* ── Shared blocks ─────────────────────────────────────────────────────── */
+function eyeBtn() { return `<button class="eye" data-a="hide" aria-label="${S.hide ? 'Show' : 'Hide'} balances">${I(S.hide ? 'eyeoff' : 'eye')}</button>`; }
+function cashLine() {
+  const n = accs().length;
+  return `<div style="display:flex;flex-direction:column;gap:4px"><span class="mu">Available ${n === 1 ? 'in 1 account' : `across ${n} accounts`}</span><div style="display:flex;align-items:center;gap:4px"><span class="disp tab">${m(total())}</span>${eyeBtn()}</div>${hasUsd() ? `<span class="cap">Foreign currency counted in GHS at 1 USD = ${RATE} GHS</span>` : ''}</div>`;
+}
+function needRows(list = needs()) {
+  if (!list.length) return '';
+  return `<div class="needs">${list.map((n) => `<div class="need">${I(n.icon)}<div class="t"><span class="md">${esc(n.title)}</span><span class="cap">${esc(n.meta)}</span></div>${n.cta ? `<button class="ul" data-a="${n.go}" style="font-size:14px">${n.cta}</button>` : ''}</div>`).join('')}</div>`;
+}
+function qActions(i, size = 'sm') {
+  if (i.status !== 'open') return '';
+  const canAct = (i.step === 'review' && can('review')) || (i.step === 'authorise' && can('authorise'));
+  if (!canAct || i.by === me().who || i.reviewedBy === me().who) return '';
+  const b = blocked(i);
+  return `<div style="display:flex;gap:6px;align-items:center;flex:none"><button class="btn g ${size}" data-a="back:${i.id}">Send Back</button><button class="btn p ${size}" data-a="act:${i.id}" ${b ? 'disabled' : ''}>${i.step === 'review' ? 'Pass On' : 'Authorise'}</button></div>`;
+}
+function qRow(i, opts = {}) {
+  const b = blocked(i);
+  return `<div class="r" style="align-items:flex-start"><div class="ic">${I(i.kind === 'batch' ? 'layers' : i.kind === 'trade' ? 'ship' : 'send')}</div><div class="t"><span class="md">${esc(i.to)}${i.urgent ? ' <span class="badge w">Urgent</span>' : ''}</span><span class="cap">${esc(i.what)} · from ${esc(i.by)} · ${esc(i.at)}</span>${b && opts.reason !== false ? `<span class="reason" style="white-space:normal">${esc(b)}</span>` : ''}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="amt">${m(i.amt, i.cur)}</span>${opts.actions === false ? '' : qActions(i)}</div></div>`;
+}
+function actRows(n = 5) {
+  const list = activity().slice(0, n);
+  if (!list.length) return `<div class="empty">Payments in and out of your accounts show here.</div>`;
+  return `<div class="rows">${list.map((a) => `<button class="r" data-a="go:the receipt"><div class="ic" style="color:var(--m)">${I(a.dir === 'in' ? 'inn' : 'out')}</div><div class="t"><span>${esc(a.to)}</span><span class="cap">${esc(a.d)} · ${esc(a.what)}${a.state ? ` · ${a.state}` : ''}</span></div><span class="amt ${a.dir === 'in' ? 'in' : ''}">${a.dir === 'in' ? '+' : '−'}${m(a.amt, a.cur)}</span></button>`).join('')}</div>`;
+}
+function schedRows(days = 7) {
+  const list = sched().filter((s) => daysFrom(s.date) <= days && daysFrom(s.date) >= 0);
+  if (!list.length) return `<div class="empty">Nothing is scheduled in the next ${days} days.</div>`;
+  return `<div class="rows">${list.map((s) => { const short = s.approved && projected(s.acc, s.date) < 0; return `<button class="r" data-a="${!s.approved && (can('authorise') || can('review')) ? `sched:${s.id}` : 'go:the scheduled payment'}"><div class="ic" style="color:var(--m)">${I(s.tax ? 'landmark' : 'cal')}</div><div class="t"><span>${esc(s.label)} <span class="mu">· ${esc(s.to)}</span></span><span class="cap">${dl(s.date)} · ${acc(s.acc).short}${s.approved ? '' : ' · <span style="color:var(--at)">Not approved yet</span>'}${short ? ' · <span style="color:var(--at)">Account will be short</span>' : ''}</span></div><span class="amt">${m(s.amt, s.cur)}</span></button>`; }).join('')}</div>`;
+}
+function accRows() {
+  return `<div class="rows">${accs().map((a) => `<button class="r" data-a="go:${esc(a.name)}"><div class="t"><span>${esc(a.name)}</span><span class="cap tab">•••• ${a.no}</span></div><span class="amt">${m(a.avail, a.cur)}</span></button>`).join('')}</div>`;
+}
+function headerActions() {
+  if (can('initiate')) return `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p md2" data-a="go:Send a Payment">${I('send', 16)}Send a Payment</button>${sole() ? '' : `<button class="btn o md2" data-a="go:Pay in Bulk">${I('layers', 16)}Pay in Bulk</button>`}</div>`;
+  return `<div style="display:flex;gap:8px"><button class="btn o md2" data-a="go:Statements">${I('download', 16)}Statement</button></div>`;
+}
+function greet() { return `<div style="display:flex;flex-direction:column;gap:4px"><h2 class="h2">Good morning, ${first()}</h2><span class="cap">${esc(co().name)} · ${me().label}</span></div>`; }
+const sec = (title, body, link) => `<section class="sec"><div class="sh"><h3 class="h3">${title}</h3>${link ? `<button class="lnk" data-a="go:${link}">See all${I('chev', 14)}</button>` : ''}</div>${body}</section>`;
+function limitLine() {
+  if (!can('authorise') && !can('initiate')) return '';
+  if (sole()) return '';
+  const c = CO.adinkra.daily;
+  return `<span class="cap tab">${m(c.cap - c.released)} of the company's ${m(c.cap)} daily limit left · yours is ${m(me().limit)} a payment</span>`;
+}
+
+/* ── The 12 directions ─────────────────────────────────────────────────── */
+const DIRS = [
+  { name: 'Action Inbox', axis: 'Task first', why: 'Opens on what is waiting, grouped by kind, with the decision on the row. Balance is a line, not a hero.',
+    render() {
+      const n = needs();
+      const groups = [['Waiting for you', waiting()], ['Your payments in approval', inFlight()]].filter(([, l]) => l.length);
+      return `<div class="pg"><div class="sh" style="align-items:flex-end;flex-wrap:wrap">${greet()}${headerActions()}</div>
+        <div class="grid2"><div class="pg" style="gap:32px">
+          ${n.length ? sec('Needs you', needRows(n)) : `<div class="empty">Nothing needs you right now.</div>`}
+          ${groups.map(([t, l]) => sec(t, `<div class="rows">${l.map((i) => qRow(i, { actions: t === 'Waiting for you' })).join('')}</div>`)).join('')}
+        </div><div class="pg" style="gap:32px">
+          <section class="sec">${cashLine()}${limitLine()}</section>
+          ${sec('Coming up', schedRows(7), 'Scheduled')}
+          ${sec('Recent activity', actRows(4), 'Transactions')}
+        </div></div></div>`;
+    } },
+  { name: 'Cash Position', axis: 'Liquidity and forecast', why: 'Leads with how much there is, where it sits and where it is heading as scheduled payments run.',
+    render() {
+      const list = accs(), t = total();
+      const share = list.map((a, k) => `<i style="width:${(ghs(a.avail, a.cur) / t) * 100}%;background:var(--c${k + 1});display:block;height:100%"></i>`).join('');
+      const n = needs();
+      return `<div class="pg"><div class="sh" style="align-items:flex-end;flex-wrap:wrap">${greet()}${headerActions()}</div>
+        ${n.length ? `<div class="need">${I('check')}<div class="t"><span class="md">${n.length} ${n.length === 1 ? 'thing needs' : 'things need'} you</span><span class="cap">${esc(n.map((x) => x.title.split(' · ')[0]).slice(0, 3).join(' · '))}</span></div><button class="ul" data-a="dir:1">Open</button></div>` : ''}
+        <div class="grid2"><section class="sec" style="gap:24px">${cashLine()}
+          <div style="display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px">${share}</div>
+          <div class="tbw"><table class="tb"><thead><tr><th>Account</th><th class="n">Available</th><th class="n">Ledger</th><th class="n">Uncleared</th></tr></thead><tbody>${list.map((a, k) => `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c${k + 1});margin-right:8px"></span>${esc(a.name)}</td><td class="n">${m(a.avail, a.cur)}</td><td class="n">${m(a.ledger, a.cur)}</td><td class="n mu">${a.ledger === a.avail ? '—' : m(a.ledger - a.avail, a.cur)}</td></tr>`).join('')}</tbody></table></div>
+        </section><section class="sec"><div class="sh"><h3 class="h3">Next 21 days</h3><span class="cap">After scheduled payments</span></div>${forecastChart()}${shortfalls().length ? needRows(shortfalls().map(({ s, short }) => ({ icon: 'wallet', title: `${s.label} on ${dshort(s.date)} needs ${m(s.amt)}`, meta: `${acc(s.acc).name} will be ${m(short)} short`, cta: can('initiate') ? 'Move money' : '', go: 'go:Between Own Accounts' }))) : ''}</section></div>
+        ${sec('Coming up', schedRows(14), 'Scheduled')}</div>`;
+    } },
+  { name: 'Today', axis: 'Time', why: 'One timeline: what needs doing now, what runs later today and this week, cut-offs included.',
+    render() {
+      const now = [...needs()];
+      const groups = [
+        ['now', 'Now', now.length ? needRows(now) : `<span class="mu">Nothing is waiting on you.</span>`],
+        ['', 'Later today', `<div class="rows"><div class="r"><div class="ic" style="color:var(--m)">${I('clock')}</div><div class="t"><span>Express cut-off at 13:00</span><span class="cap">Express payments sent after it go tomorrow</span></div></div>${inFlight().map((i) => qRow(i, { actions: false })).join('')}</div>`],
+      ];
+      const week = sched().filter((s) => daysFrom(s.date) >= 1 && daysFrom(s.date) <= 7);
+      const byDay = {}; week.forEach((s) => (byDay[s.date] = byDay[s.date] || []).push(s));
+      Object.keys(byDay).forEach((d) => groups.push(['', dl(d), `<div class="rows">${byDay[d].map((s) => `<button class="r" data-a="${!s.approved && (can('authorise') || can('review')) ? `sched:${s.id}` : 'go:the scheduled payment'}"><div class="t"><span>${esc(s.label)} <span class="mu">· ${esc(s.to)}</span></span><span class="cap">${acc(s.acc).name}${s.approved ? ' · approved' : ' · <span style="color:var(--at)">not approved, won’t run yet</span>'}</span></div><span class="amt">${m(s.amt, s.cur)}</span></button>`).join('')}</div>`]));
+      const later = sched().filter((s) => daysFrom(s.date) > 7).slice(0, 3);
+      if (later.length) groups.push(['', 'Later this month', `<div class="rows">${later.map((s) => `<div class="r"><div class="t"><span>${esc(s.label)}</span><span class="cap">${dl(s.date)} · ${acc(s.acc).name}</span></div><span class="amt">${m(s.amt, s.cur)}</span></div>`).join('')}</div>`]);
+      return `<div class="pg"><div class="sh" style="align-items:flex-end;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="cap">Wednesday 12 August</span><h2 class="h2">Good morning, ${first()}</h2></div>${headerActions()}</div>
+        <div class="grid2"><div class="tl">${groups.map(([c, t, b]) => `<div class="tlg ${c}"><span class="md">${t}</span>${b}</div>`).join('')}</div>
+        <div class="pg" style="gap:32px"><section class="sec">${cashLine()}${limitLine()}</section>${sec('Accounts', accRows(), 'Accounts')}${sec('Recent activity', actRows(4), 'Transactions')}</div></div></div>`;
+    } },
+  { name: 'Pipeline', axis: 'Workflow state', why: 'Every payment on a board by where it is. The columns you can act in are marked "You".',
+    render() {
+      if (sole()) return DIRS[0].render();
+      const vis = Q.filter((i) => seesAcc(i.acc));
+      const released = ACT.filter((a) => a.state === 'On its way' && seesAcc(a.acc));
+      const cols = [
+        ['Sent back', vis.filter((i) => i.status === 'returned'), can('initiate')],
+        ['In review', vis.filter((i) => i.status === 'open' && i.step === 'review'), can('review')],
+        ['To authorise', vis.filter((i) => i.status === 'open' && i.step === 'authorise'), can('authorise')],
+        ['Scheduled', sched().filter((s) => daysFrom(s.date) <= 7), false],
+        ['On its way today', released, false],
+      ];
+      const card = (x, col) => {
+        if (col === 3) return `<button class="card" data-a="${!x.approved && (can('authorise') || can('review')) ? `sched:${x.id}` : 'go:the scheduled payment'}"><span class="md">${esc(x.label)}</span><span class="cap">${dl(x.date)} · ${acc(x.acc).short}</span><span class="tab">${m(x.amt, x.cur)}</span>${x.approved ? '' : '<span class="badge w" style="align-self:flex-start">Not approved</span>'}</button>`;
+        if (col === 4) return `<div class="card"><span class="md">${esc(x.to)}</span><span class="cap">${esc(x.what)}</span><span class="tab">${m(x.amt, x.cur)}</span></div>`;
+        const b = blocked(x);
+        return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><span class="md">${esc(x.to)}</span>${x.urgent ? '<span class="badge w">Urgent</span>' : ''}</div><span class="cap">${esc(x.what)} · ${esc(x.by)}</span><span class="tab">${m(x.amt, x.cur)}</span>${x.status === 'returned' ? `<span class="cap" style="white-space:normal">“${esc(x.note)}”</span>${x.by === me().who ? '<button class="ul" style="font-size:13px;align-self:flex-start" data-a="go:the payment to edit">Fix and resubmit</button>' : ''}` : ''}${b && col === 2 && can('authorise') ? `<span class="reason">${esc(b)}</span>` : ''}${qActions(x)}</div>`;
+      };
+      return `<div class="pg" style="gap:24px"><div class="sh" style="align-items:flex-end;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">${greet()}<div style="display:flex;align-items:center;gap:4px"><span class="lead tab">${m(total())}</span>${eyeBtn()}</div></div>${headerActions()}</div>
+        <div class="board">${cols.map(([t, l, you], k) => `<div class="col"><div class="ch"><span>${t} <span class="mu tab">${l.length}</span></span>${you && l.length ? '<span class="you">You</span>' : ''}</div>${l.map((x) => card(x, k)).join('') || '<span class="cap" style="padding:4px">Nothing here</span>'}</div>`).join('')}</div></div>`;
+    } },
+  { name: 'Split Inbox', axis: 'Act in place', why: 'Everything waiting on the left; the full payment, its trail and the decision on the right. No page changes.',
+    render() {
+      const items = [
+        ...waiting().map((i) => ({ id: i.id, type: 'q', i, f: i.kind === 'batch' ? 'batch' : i.kind === 'trade' ? 'trade' : 'pay' })),
+        ...sentBack().map((i) => ({ id: i.id, type: 'q', i, f: 'pay' })),
+        ...unapproved().map((s) => ({ id: s.id, type: 's', s, f: 'sched' })),
+        ...failed().map((f) => ({ id: f.id, type: 'f', fl: f, f: 'pay' })),
+      ];
+      const filters = [['all', 'All'], ['pay', 'Payments'], ['batch', 'Batches'], ['trade', 'Trade'], ['sched', 'Scheduled']].filter(([k]) => k === 'all' || items.some((x) => x.f === k));
+      const shown = items.filter((x) => S.filter === 'all' || x.f === S.filter);
+      if (!shown.some((x) => x.id === S.sel)) S.sel = shown[0]?.id || null;
+      const cur = shown.find((x) => x.id === S.sel);
+      const li = (x) => {
+        const t = x.type === 'q' ? x.i.to : x.type === 's' ? x.s.label : x.fl.to;
+        const meta = x.type === 'q' ? (x.i.status === 'returned' ? `Sent back by ${x.i.returnedBy}` : `${x.i.step === 'review' ? 'To review' : 'To authorise'} · ${x.i.by}`) : x.type === 's' ? `Scheduled ${dl(x.s.date).toLowerCase()} · not approved` : 'Didn’t go through';
+        const amt = x.type === 'q' ? m(x.i.amt, x.i.cur) : x.type === 's' ? m(x.s.amt, x.s.cur) : m(x.fl.amt);
+        return `<button class="li ${x.id === S.sel ? 'on' : ''}" data-a="sel:${x.id}"><div style="display:flex;justify-content:space-between;gap:8px"><span class="md" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t)}</span><span class="tab" style="flex:none">${amt}</span></div><span class="cap">${esc(meta)}</span></button>`;
+      };
+      let detail = `<div class="empty" style="margin-top:40px">Nothing is waiting on you. ${S.role === 'viewer' ? 'As a Viewer you can follow payments in Transactions.' : ''}</div>`;
+      if (cur && cur.type === 'q') {
+        const i = cur.i, a = acc(i.acc), b = blocked(i);
+        const trail = [[i.by, 'Submitted', i.at], ...(i.reviewedBy ? [[i.reviewedBy, 'Reviewed and passed on', '11 Aug, 11:20', i.note]] : []), ...(i.status === 'returned' ? [[i.returnedBy, 'Sent back', '10 Aug, 16:05', i.note]] : [])];
+        detail = `<div style="display:flex;flex-direction:column;gap:32px;max-width:560px">
+          <div style="display:flex;flex-direction:column;gap:6px"><span class="mu">To ${esc(i.to)}</span><span class="disp tab">${m(i.amt, i.cur)}</span><span class="cap">${esc(i.what)}</span></div>
+          <div class="rows">${[['From', `${a.name} •••• ${a.no}`], ['Submitted by', i.by], ['Waiting for', i.status === 'returned' ? `${i.by}, to fix it` : i.step === 'review' ? 'A Reviewer' : 'An Authoriser'], ...(i.cur === 'GHS' && me().limit ? [['Your limit for one payment', m(me().limit)]] : []), ...(i.step === 'authorise' && i.cur === 'GHS' ? [['Left to release today', m(room(i.acc).room)]] : [])].map(([k, v]) => `<div class="r" style="padding:8px"><span class="mu" style="flex:1">${k}</span><span class="tab">${esc(v)}</span></div>`).join('')}</div>
+          ${sec('Approval history', `<div class="rows">${trail.map(([w, what, at, note]) => `<div class="r" style="align-items:flex-start;padding:8px"><div class="t"><span>${esc(what)} by ${esc(w)}</span><span class="cap">${esc(at)}</span>${note ? `<span class="cap" style="white-space:normal">“${esc(note)}”</span>` : ''}</div></div>`).join('')}</div>`)}
+          ${b ? `<span class="reason">${esc(b)}</span>` : ''}
+          ${i.status === 'open' ? `<div style="display:flex;gap:8px"><button class="btn o xl" data-a="back:${i.id}">Send Back</button><button class="btn p xl" data-a="act:${i.id}" ${b ? 'disabled' : ''}>${i.step === 'review' ? 'Pass On to an Authoriser' : 'Authorise With Code'}</button></div>` : `<div><button class="btn p xl" data-a="go:the payment to edit">Edit and Resubmit</button></div>`}
+        </div>`;
+      } else if (cur && cur.type === 's') {
+        const s = cur.s;
+        detail = `<div style="display:flex;flex-direction:column;gap:32px;max-width:560px"><div style="display:flex;flex-direction:column;gap:6px"><span class="mu">${esc(s.label)} to ${esc(s.to)}</span><span class="disp tab">${m(s.amt, s.cur)}</span><span class="cap">Runs ${dl(s.date).toLowerCase()} from ${acc(s.acc).name}</span></div><p class="mu" style="line-height:1.6">It isn’t approved yet, so it won’t run on the day. Once approved, the funds are checked when it runs.</p><div><button class="btn p xl" data-a="sched:${s.id}">Approve With Code</button></div></div>`;
+      } else if (cur && cur.type === 'f') {
+        const f = cur.fl;
+        detail = `<div style="display:flex;flex-direction:column;gap:32px;max-width:560px"><div style="display:flex;flex-direction:column;gap:6px"><span class="mu">To ${esc(f.to)}</span><span class="disp tab">${m(f.amt)}</span><span class="cap">${esc(f.what)}</span></div><p class="mu" style="line-height:1.6">${esc(f.reason)}</p><div style="display:flex;gap:8px"><button class="btn p xl" data-a="go:the payment to fix">Fix the Details</button><button class="btn o xl" data-a="go:the payment to try again">Try Again</button></div></div>`;
+      }
+      return `<div class="split"><div class="ls"><div style="display:flex;flex-direction:column;gap:16px;padding:4px 4px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="h3">Waiting <span class="mu tab">${items.length}</span></span><span class="cap tab">${m(total())}</span></div><div class="chips">${filters.map(([k, t]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-a="filter:${k}">${t}</button>`).join('')}</div></div>${shown.map(li).join('') || '<span class="cap" style="padding:12px">Nothing in this filter.</span>'}</div><div class="dt">${detail}</div></div>`;
+    } },
+  { name: 'Launchpad', axis: 'Big doors and shortcuts', why: 'Three large doors with counts, and the person’s own shortcuts. Fewest decisions, biggest targets.',
+    render() {
+      const a = toAuthorise(), r = toReview();
+      const doors = [];
+      if (a.length || can('authorise')) doors.push({ n: a.length, t: 'To authorise', s: a.length ? ms(sumOf(a)) : 'Nothing waiting', hot: a.length > 0, go: 'dir:5' });
+      if (can('review')) doors.push({ n: r.length, t: 'To review', s: r.length ? ms(sumOf(r)) : 'Nothing waiting', hot: r.length > 0, go: 'dir:5' });
+      if (can('initiate') && !sole()) doors.push({ n: inFlight().length + sentBack().length, t: sentBack().length ? `In approval · ${sentBack().length} sent back` : 'In approval', s: ms(sumOf(inFlight())), hot: sentBack().length > 0, go: 'dir:4' });
+      doors.push({ n: sched().filter((s) => daysFrom(s.date) <= 7 && daysFrom(s.date) >= 0).length, t: 'Scheduled this week', s: unapproved().length ? `${unapproved().length} not approved` : 'All approved', hot: unapproved().length > 0, go: 'dir:10' });
+      if (doors.length < 3) doors.push({ n: activity().length, t: 'Movements this week', s: 'In and out', go: 'go:Transactions' });
+      const quick = can('initiate') ? [['send', 'Send a Payment'], ...(sole() ? [] : [['layers', 'Pay in Bulk'], ['landmark', 'Taxes and SSNIT']]), ['swap', 'Between Accounts'], ['download', 'Statement']] : [['download', 'Statement'], ['swap', 'Transactions'], ['file', 'Approval history']];
+      return `<div class="pg"><div class="hero" style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:8px"><span class="cap">Good morning, ${first()} · ${esc(co().name)}</span><div style="display:flex;align-items:center;gap:4px"><span class="disp tab">${m(total())}</span>${eyeBtn()}</div><span class="cap">Available across ${accs().length} accounts</span></div>${limitLine() ? `<span class="cap" style="max-width:280px">${limitLine().replace(/<[^>]+>/g, '')}</span>` : ''}</div>
+        <div class="doors">${doors.slice(0, 3).map((d) => `<button class="door ${d.hot ? 'hot' : ''}" data-a="${d.go}"><span class="n tab">${d.n}</span><div style="display:flex;flex-direction:column;gap:2px;margin-top:auto"><span class="md">${d.t}</span><span class="cap">${d.s}</span></div></button>`).join('')}</div>
+        ${sec('Shortcuts', `<div class="quick">${quick.map(([ic, t]) => `<button class="qa" data-a="go:${t}"><span class="ic">${I(ic)}</span>${t}</button>`).join('')}</div>`)}
+        <div class="grid2">${sec('Recent activity', actRows(4), 'Transactions')}${sec('Accounts', accRows(), 'Accounts')}</div></div>`;
+    } },
+  { name: 'Ledger', axis: 'Density for finance teams', why: 'A working table: accounts with today’s movement and room, then every payment in one list. Tick several, authorise with one code.',
+    render() {
+      const list = accs();
+      const rows = [
+        ...Q.filter((i) => seesAcc(i.acc) && i.status !== 'released').map((i) => ({ id: i.id, d: i.at.split(',')[0], t: i.to, w: i.what, a: acc(i.acc).short, st: i.status === 'returned' ? 'Sent back' : i.step === 'review' ? 'Awaiting review' : 'Awaiting authorisation', amt: -i.amt, cur: i.cur, pick: toAuthorise().includes(i) && !blocked(i) })),
+        ...sched().filter((s) => daysFrom(s.date) <= 14).map((s) => ({ id: s.id, d: dshort(s.date), t: s.to, w: s.label, a: acc(s.acc).short, st: s.approved ? 'Scheduled' : 'Scheduled, not approved', amt: -s.amt, cur: s.cur })),
+        ...activity().map((x, k) => ({ id: 'a' + k, d: x.d, t: x.to, w: x.what, a: acc(x.acc).short, st: x.state || 'Completed', amt: x.dir === 'in' ? x.amt : -x.amt, cur: x.cur })),
+      ];
+      const picked = Object.keys(S.picked).filter((k) => S.picked[k]);
+      const pickable = rows.filter((r) => r.pick);
+      return `<div class="pg" style="gap:32px"><div class="sh" style="flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><h2 class="h2">${esc(co().name)}</h2><span class="cap">${me().label} · ${me().who} · 12 Aug 2026, 09:41</span></div>${headerActions()}</div>
+        <div class="tbw"><table class="tb"><thead><tr><th>Account</th><th class="n">Available</th><th class="n">Ledger</th><th class="n">In today</th><th class="n">Out today</th><th class="n">Left to release today</th></tr></thead><tbody>${list.map((a) => `<tr><td>${esc(a.name)} <span class="mu tab">•••• ${a.no}</span></td><td class="n">${m(a.avail, a.cur)}</td><td class="n">${m(a.ledger, a.cur)}</td><td class="n in">${a.inToday ? '+' + m(a.inToday, a.cur) : '—'}</td><td class="n">${a.outToday ? '−' + m(a.outToday, a.cur) : '—'}</td><td class="n">${a.cap !== undefined ? m(room(a.id).room) : '<span class="mu">—</span>'}</td></tr>`).join('')}<tr><td class="md">Total in GHS</td><td class="n md">${m(total())}</td><td colspan="4"></td></tr></tbody></table></div>
+        <section class="sec"><div class="sh" style="flex-wrap:wrap"><h3 class="h3">Payments and movements</h3><div style="display:flex;gap:8px;align-items:center">${pickable.length ? `<span class="cap">${picked.length ? `${picked.length} selected` : `Tick payments to authorise them together`}</span><button class="btn p sm" data-a="authsel" ${picked.length ? '' : 'disabled'}>Authorise Selected</button>` : ''}<span class="kbd">J</span><span class="kbd">K</span><span class="cap">to move</span></div></div>
+        <div class="tbw"><table class="tb"><thead><tr><th style="width:28px"></th><th>Date</th><th>To or from</th><th>What</th><th>Account</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${rows.map((r) => `<tr class="${S.picked[r.id] ? 'sel' : ''}"><td>${r.pick ? `<input type="checkbox" data-a="pick:${r.id}" ${S.picked[r.id] ? 'checked' : ''} aria-label="Select ${esc(r.t)}">` : ''}</td><td class="tab">${esc(r.d)}</td><td>${esc(r.t)}</td><td class="mu">${esc(r.w)}</td><td class="mu">${esc(r.a)}</td><td>${/not approved|Sent back|Awaiting/.test(r.st) && (r.pick || /not approved/.test(r.st) || (r.st === 'Sent back' && can('initiate'))) ? `<span class="badge w">${r.st}</span>` : `<span class="mu">${r.st}</span>`}</td><td class="n ${r.amt > 0 ? 'in' : ''}">${r.amt > 0 ? '+' : '−'}${m(Math.abs(r.amt), r.cur)}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+    } },
+  { name: 'Command Bar', axis: 'Intent first', why: 'One field: type what you want to do or who you want to pay. Suggestions change with the role.',
+    render() {
+      const people = sole() ? ['Bonwire Kente Weavers', 'Kejetia Traders Association', 'Melcom Ltd', 'ECG Ghana'] : ['Accra Fabrics Ltd', 'Tema Chem Supplies', 'Volta Machinery Ltd', 'SSNIT', 'Ghana Revenue Authority', 'Maersk Ghana'];
+      const cmds = [
+        ...(can('initiate') ? [['send', 'Send a payment', 'go:Send a Payment'], ...(sole() ? [] : [['layers', 'Pay in bulk from a file', 'go:Pay in Bulk'], ['landmark', 'Pay taxes or SSNIT', 'go:Taxes and SSNIT']]), ['swap', 'Move money between my accounts', 'go:Between Own Accounts']] : []),
+        ...(toAuthorise().length ? [['check', `Authorise ${toAuthorise().length} waiting payments`, 'dir:5']] : []),
+        ...(toReview().length ? [['file', `Review ${toReview().length} waiting payments`, 'dir:5']] : []),
+        ...(unapproved().length ? [['clock', `Approve ${unapproved().length} scheduled payments`, `sched:${unapproved()[0].id}`]] : []),
+        ['download', 'Download a statement', 'go:Statements'],
+        ['search', 'Find a transaction', 'go:Transactions'],
+        ...accs().map((a) => ['wallet', `${a.name} balance`, `go:${a.name}`]),
+        ...(can('initiate') ? people.map((p) => ['send', `Pay ${p}`, `go:Send a Payment to ${p}`]) : []),
+      ];
+      const q = S.q.trim().toLowerCase();
+      const res = (q ? cmds.filter((c) => c[1].toLowerCase().includes(q)) : cmds.slice(0, 6)).slice(0, 7);
+      const n = needs();
+      return `<div class="pg"><div class="ask">
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><span class="cap">${esc(co().name)} · ${me().label}</span><div style="display:flex;align-items:center;gap:4px"><span class="disp tab">${m(total())}</span>${eyeBtn()}</div><span class="cap">Available across ${accs().length} accounts</span></div>
+        <label class="askin">${I('search')}<input id="ask" placeholder="${can('initiate') ? 'Pay someone, find a payment, approve…' : 'Find a payment, a statement, an account…'}" value="${esc(S.q)}" autocomplete="off" /><span class="kbd">/</span></label>
+        <div class="rows">${res.map((c, k) => `<button class="r" data-a="${c[2]}"><div class="ic" style="width:36px;height:36px">${I(c[0], 16)}</div><div class="t"><span>${esc(c[1])}</span></div>${k === 0 ? '<span class="kbd">Enter</span>' : ''}</button>`).join('') || `<div class="empty">Nothing matches “${esc(S.q)}”.</div>`}</div>
+        ${n.length ? sec('Needs you', needRows(n.slice(0, 3))) : ''}
+        ${can('initiate') ? sec('Pay again', `<div class="ppl">${people.slice(0, 6).map((p) => `<button class="pp" data-a="go:Send a Payment to ${esc(p)}"><span class="pav">${p.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span><span style="width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p)}</span></button>`).join('')}</div>`) : ''}
+      </div></div>`;
+    } },
+  { name: 'Headroom', axis: 'Limits and control', why: 'Shows what can still leave today and why something can’t. For approvers who hit limits mid-morning.',
+    render() {
+      if (sole()) return DIRS[1].render();
+      const c = CO.adinkra.daily;
+      const g = (t, used, cap, note) => `<div class="sec" style="gap:10px"><span class="mu">${t}</span><span class="lead tab">${m(cap - used)} <span class="cap">left of ${m(cap)}</span></span><div class="meter ${used / cap > 0.6 ? 'am' : ''}"><i style="width:${Math.min(100, (used / cap) * 100)}%"></i></div><span class="cap">${note}</span></div>`;
+      const gauges = [g('The company today', c.released, c.cap, `${m(c.released)} released so far`), ...accs().filter((a) => a.cap !== undefined).map((a) => g(`${a.name} today`, a.released, a.cap, `${m(a.released)} released so far`))];
+      const w = waiting();
+      const fits = w.filter((i) => !blocked(i)), not = w.filter((i) => blocked(i));
+      return `<div class="pg"><div class="sh" style="align-items:flex-end;flex-wrap:wrap">${greet()}${headerActions()}</div>
+        <div class="gauges">${gauges.join('')}</div>
+        ${me().limit ? `<div class="r hairline" style="margin:0;padding:16px 0;border-radius:0"><div class="t"><span>Your limit for one payment</span><span class="cap">Set by the bank at setup. ${can('authorise') ? 'You can authorise up to this.' : can('review') ? 'You can pass on up to this.' : 'You can prepare up to this.'}</span></div><span class="lead tab">${m(me().limit)}</span></div>` : `<div class="empty">As a Viewer you have no payment limit. You can follow every payment and limit here.</div>`}
+        <div class="grid2">${sec(`You can act on now <span class="mu tab">${fits.length}</span>`, fits.length ? `<div class="rows">${fits.map((i) => qRow(i)).join('')}</div>` : `<div class="empty">${w.length ? 'Everything waiting is held by a limit.' : 'Nothing is waiting on you.'}</div>`)}
+        ${sec(`Held by a limit <span class="mu tab">${not.length}</span>`, not.length ? `<div class="rows">${not.map((i) => qRow(i)).join('')}</div>` : '<div class="empty">Nothing is held by a limit.</div>')}</div>
+        ${sec('Coming up against today’s room', schedRows(3))}</div>`;
+    } },
+  { name: 'Calendar', axis: 'Obligations by date', why: 'A month of payroll, taxes, rent and supplier runs, with the cash each day needs. Pick a day for its detail.',
+    render() {
+      const start = D('2026-08-01'), off = (start.getDay() + 6) % 7; // Monday first
+      const cells = [];
+      for (let k = 0; k < 42; k++) { const d = new Date(start); d.setDate(1 - off + k); cells.push(d); }
+      const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const list = sched();
+      const day = list.filter((s) => s.date === S.day);
+      const due = day.reduce((x, s) => x + ghs(s.amt, s.cur), 0);
+      return `<div class="pg" style="gap:32px"><div class="sh" style="align-items:flex-end;flex-wrap:wrap">${greet()}${headerActions()}</div>
+        ${needRows(needs().slice(0, 2))}
+        <div class="grid2"><section class="sec"><div class="sh"><h3 class="h3">August 2026</h3><span class="cap">${list.filter((s) => s.date.startsWith('2026-08') && s.date >= TODAY).length} payments still to run this month</span></div>
+          <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => `<div class="dh">${w}</div>`).join('')}${cells.slice(0, 35).map((d) => { const s = iso(d); const ev = list.filter((x) => x.date === s); return `<button class="d ${d.getMonth() !== 7 ? 'out' : ''} ${s === TODAY ? 'today' : ''} ${s === S.day ? 'on' : ''}" data-a="day:${s}"><span class="dn">${d.getDate()}</span>${ev.map((x) => `<span class="ev ${x.approved && projected(x.acc, x.date) >= 0 ? '' : 'w'}">${esc(x.label)}</span>`).join('')}</button>`; }).join('')}</div></section>
+        <section class="sec" style="gap:20px"><div style="display:flex;flex-direction:column;gap:4px"><span class="mu">${dl(S.day)}</span><span class="lead tab">${day.length ? `${m(due)} due` : 'Nothing due'}</span></div>
+          ${day.length ? `<div class="rows">${day.map((s) => { const p = projected(s.acc, s.date); return `<div class="r" style="align-items:flex-start"><div class="t"><span class="md">${esc(s.label)}</span><span class="cap">${esc(s.to)} · ${acc(s.acc).name}</span><span class="cap" style="white-space:normal">${s.approved ? (p < 0 ? `<span style="color:var(--at)">The account will be ${m(-p)} short on the day.</span>` : `Approved. ${m(p)} left in the account after it.`) : '<span style="color:var(--at)">Not approved yet, so it won’t run.</span>'}</span>${!s.approved && (can('authorise') || can('review')) ? `<button class="ul" style="align-self:flex-start;margin-top:6px" data-a="sched:${s.id}">Approve</button>` : ''}${s.approved && p < 0 && can('initiate') ? `<button class="ul" style="align-self:flex-start;margin-top:6px" data-a="go:Between Own Accounts">Move money</button>` : ''}</div><span class="amt">${m(s.amt, s.cur)}</span></div>`; }).join('')}</div>` : '<span class="mu">Pick a day with payments to see them here.</span>'}
+          ${can('initiate') ? `<button class="btn o md2" style="align-self:flex-start" data-a="go:Send a Payment, scheduled for ${dl(S.day)}">${I('plus', 16)}Schedule a Payment</button>` : ''}
+          <div class="hairline" style="padding-top:20px">${cashLine()}</div></section></div></div>`;
+    } },
+  { name: 'Morning Brief', axis: 'Narrative', why: 'A short written brief built from the data, with the actions as links in the sentences. Calm, scannable, no chrome.',
+    render() {
+      const a = toAuthorise(), r = toReview(), u = unapproved(), sh = shortfalls(), sb = sentBack(), f = failed();
+      const inn = activity().filter((x) => x.dir === 'in' && x.d === '12 Aug').reduce((s, x) => s + x.amt, 0);
+      const items = [];
+      if (a.length) items.push(['w', `${a.length} ${a.length === 1 ? 'payment waits' : 'payments wait'} for your authorisation, ${m(sumOf(a))} in all${a.some((i) => i.urgent) ? ', one marked urgent' : ''}. <button class="ul" data-a="dir:5">Authorise</button>`]);
+      if (r.length) items.push(['w', `${r.length} ${r.length === 1 ? 'needs' : 'need'} your review, including the week 33 supplier run. <button class="ul" data-a="dir:5">Review</button>`]);
+      sb.forEach((i) => items.push(['w', `${esc(i.returnedBy)} sent back ${esc(i.to)}: “${esc(i.note)}” <button class="ul" data-a="go:the payment to edit">Fix it</button>`]));
+      if (f.length) items.push(['w', `${f.length} payments didn’t go through. Nothing was debited for them. <button class="ul" data-a="go:the failed payments">See why</button>`]);
+      if (u.length) items.push(['w', `${esc(u.map((s) => s.label).join(' and '))} ${u.length === 1 ? 'isn’t' : 'aren’t'} approved yet, so ${u.length === 1 ? 'it won’t' : 'they won’t'} run. <button class="ul" data-a="sched:${u[0].id}">Approve</button>`]);
+      if (sh.length && can('initiate')) sh.forEach(({ s, short }) => items.push(['w', `${esc(s.label)} on ${dshort(s.date)} needs ${m(s.amt)}. ${acc(s.acc).name} will be ${m(short)} short. <button class="ul" data-a="go:Between Own Accounts">Move money</button>`]));
+      const next = sched().filter((s) => s.approved && daysFrom(s.date) >= 0).slice(0, 2);
+      if (next.length) items.push(['', `Coming up: ${next.map((s) => `${esc(s.label)}, ${dl(s.date).toLowerCase()} (${m(s.amt, s.cur)})`).join('; ')}.`]);
+      return `<div class="pg"><div class="prose">
+        <span class="cap">Wednesday 12 August · ${esc(co().name)}</span>
+        <p class="big">Good morning, ${first()}. You have <span class="tab">${m(total())}</span> available across ${accs().length} accounts${inn ? `, and <span class="tab">${m(inn)}</span> has come in today` : ''}. ${items.filter((x) => x[0] === 'w').length ? `${items.filter((x) => x[0] === 'w').length === 1 ? 'One thing needs' : `${items.filter((x) => x[0] === 'w').length} things need`} you.` : 'Nothing needs you this morning.'}</p>
+        <ul>${items.map(([c, t]) => `<li class="${c}"><span>${t}</span></li>`).join('')}</ul>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${can('initiate') ? `<button class="btn p md2" data-a="go:Send a Payment">Send a Payment</button>` : ''}<button class="btn o md2" data-a="go:Transactions">See Transactions</button><button class="btn g md2" data-a="hide">${S.hide ? 'Show' : 'Hide'} Amounts</button></div>
+      </div></div>`;
+    } },
+  { name: 'Accounts Wall', axis: 'Per account', why: 'One column per account: balance, its trend, its own queue, schedule and room. For treasuries that think in accounts.',
+    render() {
+      const col = (a, k) => {
+        const qs = Q.filter((i) => i.acc === a.id && i.status === 'open');
+        const ss = sched().filter((s) => s.acc === a.id && daysFrom(s.date) >= 0 && daysFrom(s.date) <= 14);
+        return `<div class="acol"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="display:flex;flex-direction:column;gap:2px"><span class="md">${esc(a.name)}</span><span class="cap tab">•••• ${a.no} · ${a.cur}</span></div><button class="lnk" data-a="go:${esc(a.name)}">Open${I('chev', 14)}</button></div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span class="cap">Available</span><span class="lead tab">${m(a.avail, a.cur)}</span>${a.ledger !== a.avail ? `<span class="cap tab">${m(a.ledger - a.avail, a.cur)} still clearing</span>` : ''}</div>
+          ${spark(a, k)}
+          ${a.cap !== undefined ? `<div class="sec" style="gap:6px"><div style="display:flex;justify-content:space-between"><span class="cap">Left to release today</span><span class="cap tab">${m(room(a.id).room)}</span></div><div class="meter ${a.released / a.cap > 0.6 ? 'am' : ''}"><i style="width:${(a.released / a.cap) * 100}%"></i></div></div>` : ''}
+          <div class="sec" style="gap:4px"><span class="cap">In approval · ${qs.length}</span>${qs.length ? qs.map((i) => `<div class="r" style="padding:6px 8px"><div class="t"><span>${esc(i.to)}</span><span class="cap">${holder(i)}</span></div><span class="amt">${m(i.amt, i.cur)}</span></div>`).join('') : '<span class="cap">Nothing in approval</span>'}</div>
+          <div class="sec" style="gap:4px"><span class="cap">Next 14 days · ${ss.length}</span>${ss.length ? ss.map((s) => `<div class="r" style="padding:6px 8px"><div class="t"><span>${esc(s.label)}</span><span class="cap">${dl(s.date)}${s.approved ? '' : ' · <span style="color:var(--at)">not approved</span>'}${s.approved && projected(s.acc, s.date) < 0 ? ' · <span style="color:var(--at)">short</span>' : ''}</span></div><span class="amt">${m(s.amt, s.cur)}</span></div>`).join('') : '<span class="cap">Nothing scheduled</span>'}</div>
+          <div style="display:flex;gap:8px;margin-top:auto">${can('initiate') ? `<button class="btn o sm" data-a="go:Send a Payment from ${esc(a.name)}">Pay From Here</button>` : ''}<button class="btn g sm" data-a="go:the ${esc(a.name)} statement">Statement</button></div></div>`;
+      };
+      return `<div class="pg" style="gap:32px"><div class="sh" style="align-items:flex-end;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">${greet()}<div style="display:flex;align-items:center;gap:4px"><span class="lead tab">${m(total())}</span>${eyeBtn()}</div></div>${headerActions()}</div>
+        ${needRows(needs().slice(0, 2))}
+        <div class="wall">${accs().map(col).join('')}</div></div>`;
+    } },
+];
+
+/* ── Charts ────────────────────────────────────────────────────────────── */
+function forecastChart() {
+  const days = 21, W = 520, H = 170, pad = 6;
+  const date = (k) => { const d = D(TODAY); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const vals = [], all = [];
+  const waitingGhs = Q.filter((i) => i.status === 'open' && seesAcc(i.acc)).reduce((s, i) => s + ghs(i.amt, i.cur), 0);
+  for (let k = 0; k <= days; k++) { const d = date(k); const v = accs().reduce((s, a) => s + ghs(projected(a.id, d), a.cur), 0); vals.push(v); all.push(v - waitingGhs); }
+  const max = Math.max(...vals) * 1.05, min = Math.min(0, ...all);
+  const x = (k) => pad + (k / days) * (W - pad * 2), y = (v) => pad + (1 - (v - min) / (max - min)) * (H - pad * 2);
+  const path = (arr) => arr.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const marks = sched().filter((s) => s.approved && daysFrom(s.date) >= 0 && daysFrom(s.date) <= days).map((s) => `<circle cx="${x(daysFrom(s.date))}" cy="${y(vals[daysFrom(s.date)])}" r="3.5" fill="var(--bg)" stroke="var(--c1)" stroke-width="1.5"><title>${esc(s.label)} · ${m(s.amt, s.cur)}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H + 22}" style="width:100%;height:auto;display:block" role="img" aria-label="Projected available balance over the next 21 days">
+    ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${pad + f * (H - 2 * pad)}" y2="${pad + f * (H - 2 * pad)}" stroke="var(--grid)"/>`).join('')}
+    <path d="${path(all)}" fill="none" stroke="var(--c3)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="${path(vals)}" fill="none" stroke="var(--c1)" stroke-width="2"/>${marks}
+    <text x="0" y="${H + 18}" font-size="11" fill="var(--m)">Today</text><text x="${W}" y="${H + 18}" font-size="11" fill="var(--m)" text-anchor="end">${dshort(date(days))}</text>
+  </svg><div class="legend" style="display:flex;gap:16px;flex-wrap:wrap"><span class="cap" style="display:inline-flex;align-items:center;gap:6px"><i style="width:14px;height:2px;background:var(--c1);display:block"></i>After approved scheduled payments</span><span class="cap" style="display:inline-flex;align-items:center;gap:6px"><i style="width:14px;height:0;border-top:2px dashed var(--c3);display:block"></i>If everything in approval is also released</span></div>`;
+}
+function spark(a, k) {
+  const W = 240, H = 44;
+  const seedv = a.no.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
+  const pts = []; let v = a.avail * 0.86;
+  for (let i = 0; i < 14; i++) { v += Math.sin(seedv + i * 1.7) * a.avail * 0.035 + a.avail * 0.01; pts.push(v); }
+  pts[13] = a.avail;
+  const max = Math.max(...pts), min = Math.min(...pts);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${((i / 13) * W).toFixed(1)},${(H - 4 - ((p - min) / (max - min || 1)) * (H - 8)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px;display:block" aria-label="Available balance, last 14 days" role="img"><path d="${d}" fill="none" stroke="var(--c${(k % 3) + 1})" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="cap" style="margin-top:-12px">Last 14 days</span>`;
+}
+
+/* ── Modal ─────────────────────────────────────────────────────────────── */
+function renderModal() {
+  const ov = document.getElementById('ov'), md = document.getElementById('mod');
+  if (!S.modal) { ov.classList.remove('on'); md.innerHTML = ''; return; }
+  ov.classList.add('on');
+  const M = S.modal;
+  if (M.type === 'code') {
+    const items = M.items, one = items.length === 1 ? items[0] : null;
+    const a = one ? acc(one.acc) : null;
+    const tot = items.reduce((s, i) => s + i.amt, 0);
+    md.innerHTML = `<button class="ib x" data-a="close" aria-label="Close">${I('x')}</button>
+      <div style="display:flex;flex-direction:column;gap:4px"><h3 style="font-size:18px;font-weight:500">${M.sched ? 'Approve scheduled payment' : one ? 'Authorise payment' : `Authorise ${items.length} payments`}</h3></div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:10px;background:var(--t)"><span class="disp tab" style="font-size:28px">${m(tot, one ? one.cur : 'GHS')}</span>${one ? `<span>To ${esc(one.to)}</span><span class="cap">From ${esc(a.name)} •••• ${a.no}${M.sched ? ` · runs ${dl(M.sched.date).toLowerCase()}` : ''}</span>` : `<span class="cap">${items.map((i) => esc(i.to)).join(', ')}</span>`}</div>
+      <div style="display:flex;flex-direction:column;gap:8px"><span class="cap md" style="color:var(--fg)">One-Time Code</span><div class="otp">${[0, 1, 2, 3, 4, 5].map((k) => `<input inputmode="numeric" maxlength="1" data-otp="${k}" aria-label="Digit ${k + 1}" />`).join('')}</div><span class="cap">Sent by SMS to the phone ending 0417. Or dial the GCB shortcode to see it.</span></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn g md2" data-a="close">Cancel</button><button class="btn p md2" id="codeGo" data-a="confirm" disabled>${M.sched ? 'Approve' : 'Authorise'}</button></div>`;
+    setTimeout(() => md.querySelector('[data-otp="0"]')?.focus(), 30);
+  } else if (M.type === 'back') {
+    const i = M.item;
+    md.innerHTML = `<button class="ib x" data-a="close" aria-label="Close">${I('x')}</button>
+      <h3 style="font-size:18px;font-weight:500">Send back to ${esc(i.by.split(' ')[0])}</h3>
+      <p class="mu">${m(i.amt, i.cur)} to ${esc(i.to)}. Nothing is debited. ${esc(i.by.split(' ')[0])} sees your comment and can fix and resubmit it.</p>
+      <div style="display:flex;flex-direction:column;gap:8px"><span class="cap md" style="color:var(--fg)">Comment</span><textarea id="why" placeholder="For example, the invoice number doesn't match"></textarea><span class="err" id="whyErr"></span></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn g md2" data-a="close">Cancel</button><button class="btn o md2" data-a="sendback">Send Back</button></div>`;
+    setTimeout(() => md.querySelector('#why')?.focus(), 30);
+  }
+}
+
+/* ── Frame and render ──────────────────────────────────────────────────── */
+function navItems() {
+  const w = waiting().length;
+  return [
+    ['home', 'Home', true], ['wallet', 'Accounts'],
+    ...(can('initiate') ? [['send', 'Send & Pay']] : []),
+    ['swap', 'Transactions'],
+    ...(me().trade ? [['ship', 'Trade']] : []),
+    ...(can('review') || can('authorise') ? [['check', 'Approvals', false, w]] : []),
+    ...(sole() ? [] : [['building', 'Company']]),
+  ];
+}
+function render() {
+  const f = document.getElementById('frame');
+  const content = f.querySelector('.content');
+  const scroll = content ? content.scrollTop : 0;
+  f.className = 'frame' + (S.view === 'phone' ? ' phone' : '');
+  const nav = navItems();
+  f.innerHTML = `<aside class="side"><div class="logo"><i></i>GCB Business</div>${nav.map(([ic, t, on, ct]) => `<button class="nav ${on ? 'on' : ''}" data-a="${on ? 'noop' : `go:${t}`}">${I(ic)}${t}${ct ? `<span class="ct tab">${ct}</span>` : ''}</button>`).join('')}<div class="co"><b>${esc(co().name)}</b>${me().label}</div></aside>
+    <div class="main"><header class="hdr"><label class="srch">${I('search', 16)}<span>Search payments, people, accounts</span></label><span class="md" style="display:${S.view === 'phone' ? 'block' : 'none'}">Home</span><div class="rt"><button class="ib" data-a="go:Notifications" aria-label="Notifications">${I('bell')}</button><div class="av">${me().ini}</div><div class="who"><b>${esc(me().who)}</b>${me().label}</div></div></header>
+    <div class="content">${DIRS[S.dir - 1].render()}</div></div>
+    <nav class="tabbar">${nav.slice(0, 5).map(([ic, t, on]) => `<button class="${on ? 'on' : ''}" data-a="${on ? 'noop' : `go:${t}`}">${I(ic, 20)}${t}</button>`).join('')}</nav>`;
+  f.querySelector('.content').scrollTop = scroll;
+  const d = DIRS[S.dir - 1];
+  document.getElementById('brief').innerHTML = `<b>${S.dir}. ${d.name}</b><span>${d.axis} · ${d.why}</span>`;
+  document.getElementById('dirs').innerHTML = DIRS.map((x, k) => `<button class="${S.dir === k + 1 ? 'on' : ''}" data-a="dir:${k + 1}" title="${x.name}">${k + 1}</button>`).join('');
+  document.getElementById('roles').innerHTML = Object.entries(ROLES).map(([k, r]) => `<button class="${S.role === k ? 'on' : ''}" data-a="role:${k}">${r.label}</button>`).join('');
+  document.getElementById('views').innerHTML = [['desktop', 'Desktop'], ['phone', 'Phone']].map(([k, t]) => `<button class="${S.view === k ? 'on' : ''}" data-a="view:${k}">${t}</button>`).join('');
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.getElementById('themeBtn').innerHTML = `${I(dark ? 'sun' : 'moon', 16)}${dark ? 'Light' : 'Dark'}`;
+  renderModal();
+  const ask = document.getElementById('ask');
+  if (ask && S.focusAsk) { ask.focus(); ask.setSelectionRange(ask.value.length, ask.value.length); }
+}
+
+/* ── Events ────────────────────────────────────────────────────────────── */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const [cmd, ...rest] = el.dataset.a.split(':'); const arg = rest.join(':');
+  if (cmd === 'pick') { S.picked[arg] = el.checked; render(); return; }
+  switch (cmd) {
+    case 'dir': S.dir = +arg; S.sel = null; S.filter = 'all'; S.focusAsk = false; document.getElementById('frame').querySelector('.content')?.scrollTo(0, 0); break;
+    case 'role': S.role = arg; S.sel = null; S.filter = 'all'; S.picked = {}; break;
+    case 'view': S.view = arg; break;
+    case 'theme': document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; break;
+    case 'hide': S.hide = !S.hide; break;
+    case 'act': act(arg); return;
+    case 'back': S.modal = { type: 'back', item: Q.find((x) => x.id === arg) }; break;
+    case 'sched': { const s = SCHED.find((x) => x.id === arg); if (!can('authorise') && !can('review')) { toast('Opens the scheduled payment'); return; } S.modal = { type: 'code', items: [{ ...s, to: `${s.label} · ${s.to}` }], sched: s }; break; }
+    case 'sel': S.sel = arg; break;
+    case 'filter': S.filter = arg; S.sel = null; break;
+    case 'day': S.day = arg; break;
+    case 'authsel': { const items = Q.filter((i) => S.picked[i.id]); if (items.length) S.modal = { type: 'code', items }; break; }
+    case 'close': S.modal = null; break;
+    case 'confirm': {
+      const M = S.modal; S.modal = null;
+      if (M.sched) { M.sched.approved = true; toast(`Approved. ${M.sched.label} runs ${dl(M.sched.date).toLowerCase()}, once the funds are checked.`); }
+      else release(M.items);
+      break;
+    }
+    case 'sendback': {
+      const why = document.getElementById('why').value.trim();
+      if (!why) { document.getElementById('whyErr').textContent = `Say what ${S.modal.item.by.split(' ')[0]} should change.`; return; }
+      const i = S.modal.item; i.status = 'returned'; i.returnedBy = me().who; i.note = why; S.modal = null;
+      toast(`Sent back to ${i.by}.`); break;
+    }
+    case 'go': toast(`Opens ${arg}`); return;
+    default: return;
+  }
+  render();
+});
+document.getElementById('ov').addEventListener('click', (e) => { if (e.target.id === 'ov') { S.modal = null; render(); } });
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'ask') { S.q = e.target.value; S.focusAsk = true; render(); return; }
+  const k = e.target.dataset.otp;
+  if (k !== undefined) {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(-1);
+    if (e.target.value && +k < 5) document.querySelector(`[data-otp="${+k + 1}"]`).focus();
+    const full = [...document.querySelectorAll('[data-otp]')].every((x) => x.value);
+    document.getElementById('codeGo').disabled = !full; // never auto-submits a payment code
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && S.modal) { S.modal = null; render(); return; }
+  const t = e.target;
+  if (t.dataset && t.dataset.otp !== undefined && e.key === 'Backspace' && !t.value && +t.dataset.otp > 0) document.querySelector(`[data-otp="${+t.dataset.otp - 1}"]`).focus();
+  if (t.id === 'ask' && e.key === 'Enter') { const b = document.querySelector('.ask .rows .r'); if (b) b.click(); return; }
+  if (['INPUT', 'TEXTAREA'].includes(t.tagName)) return;
+  if (e.key === '/' && S.dir === 8) { e.preventDefault(); document.getElementById('ask')?.focus(); }
+  if (/^[1-9]$/.test(e.key) && !S.modal) { S.dir = +e.key; render(); }
+  if (e.key === '0' && !S.modal) { S.dir = 10; render(); }
+});
+render();
+</script>
+</body>
+</html>
