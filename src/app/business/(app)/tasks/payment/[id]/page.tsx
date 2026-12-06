@@ -9,16 +9,17 @@
  * Either can leave a comment; sending back needs one, because the initiator has to know what to change. The path
  * so far (who submitted it, who reviewed it, what they said) sits above the decision. A step above the person's
  * limit, or beyond what the company may still release today, can't be taken, and the screen says why.
- * Trade requests have their own screen (/tasks/trade/[id]).
+ * Once the person acts, the page shows what happened and offers the next task (`NextTask`) rather than returning to
+ * the list. Trade requests have their own screen (/tasks/trade/[id]).
  */
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowUpRight } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import ApprovalTrail from "@/components/corporate/approvals/ApprovalTrail";
+import NextTask from "@/components/corporate/approvals/NextTask";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { Button } from "@/components/ui/button";
 import { Fact } from "@/components/ui/fact";
@@ -34,13 +35,13 @@ import { useSession } from "@/lib/session-store";
 
 export default function PaymentApprovalPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const router = useRouter();
   const actor = useSession((s) => s.actor);
   const item = findApproval(id);
 
   const [comment, setComment] = useState("");
   const [commentError, setCommentError] = useState("");
   const [otpOpen, setOtpOpen] = useState(false);
+  const [acted, setActed] = useState(false);
 
   if (!item || item.type !== "payment") {
     return <PageHeader title="Approval Not Found" backTo={{ href: "/business/tasks", label: "Tasks" }} />;
@@ -58,7 +59,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
 
   function done(message: string) {
     toast.success(message);
-    router.push("/business/tasks");
+    setActed(true); // the page now shows what happened, then the next task
   }
 
   function approve() {
@@ -80,7 +81,9 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const blockedReason = !can.ok
     ? can.reason === "over-limit"
       ? `This is above your limit of ${formatMoney(can.limit, "GHS", true)} for one payment. Send it back, or it waits for someone with a higher limit.`
-      : can.scope === "account"
+      : can.reason === "short-funds"
+        ? `${can.accountName} has ${formatMoney(can.available, item.currency, true)} available, which is not enough for this payment. Move money into it, or send the payment back.`
+        : can.scope === "account"
         ? `${account?.name ?? "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
         : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
@@ -172,6 +175,8 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
               : "This payment is not waiting on you."}
         </p>
       )}
+
+      {acted && <NextTask after={item.id} />}
 
       <TransactionOtpModal
         open={otpOpen}

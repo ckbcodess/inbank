@@ -8,8 +8,9 @@
  *   sent-back     the person's own payment, returned with a comment
  *   failed        a payment that didn't go through, for people who can pay again
  *
- * The page and the home strip name them by what the person does, one word each (designer, 2026-12-06): Approve
- * (approvals and user changes), Edit (sent back) and Resolve (failed). `TaskFilter` is that grouping.
+ * The page and the home strip group them by the same status names as the payment lists (designer, 2026-12-06):
+ * Pending Review (an approval at the review step), Pending Approval (the authorise step, and user changes),
+ * Returned (sent back) and Failed. `TaskFilter` is that grouping.
  *
  * Each kind comes from what the person can do, never from a role name, so a Viewer has none and a Super Admin
  * can have all four.
@@ -25,13 +26,15 @@ export type TaskKind = "approval" | "user-change" | "sent-back" | "failed";
 
 export const TASK_KINDS: readonly TaskKind[] = ["approval", "user-change", "sent-back", "failed"] as const;
 
-/** What the person does with a task, one word: the Tasks page's filter and the strip's `?kind=`. */
-export type TaskFilter = "approve" | "edit" | "resolve";
+/** The status a task is filed under: the Tasks page's filter and the strip's `?kind=`, in the approval chain's order. */
+export type TaskFilter = "review" | "approval" | "returned" | "failed";
 
-export const TASK_FILTERS: readonly TaskFilter[] = ["approve", "edit", "resolve"] as const;
+export const TASK_FILTERS: readonly TaskFilter[] = ["review", "approval", "returned", "failed"] as const;
 
-export function filterFor(kind: TaskKind): TaskFilter {
-  return kind === "sent-back" ? "edit" : kind === "failed" ? "resolve" : "approve";
+export function filterFor(task: Pick<Task, "kind" | "step">): TaskFilter {
+  if (task.kind === "sent-back") return "returned";
+  if (task.kind === "failed") return "failed";
+  return task.kind === "approval" && task.step === "review" ? "review" : "approval";
 }
 
 export interface Task {
@@ -52,7 +55,9 @@ export interface Task {
   href: string;
   urgent: boolean;
   /** Why the person can't complete it today, when they can't. It still waits on them. */
-  held?: "over-limit" | "over-daily-limit";
+  held?: "over-limit" | "over-daily-limit" | "short-funds";
+  /** For a short account: its name, so the row can say "Not enough in Payroll". */
+  heldAccount?: string;
 }
 
 /** Who has a Tasks page at all: anyone who can start, approve or administer. A Viewer never has a task. */
@@ -110,6 +115,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
         urgent: i.priority === "urgent",
         held: e.ok ? undefined : e.reason,
+        heldAccount: !e.ok && e.reason === "short-funds" ? e.accountName : undefined,
       });
     }
   }

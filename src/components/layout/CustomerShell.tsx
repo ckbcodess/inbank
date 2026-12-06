@@ -25,7 +25,7 @@ import {
 } from "@/lib/app-splash";
 import { useSession, useSessionHydrated } from "@/lib/session-store";
 import { isBusinessProfile } from "@/lib/profile";
-import { getNavigation } from "@/lib/navigation";
+import { getNavigation, useNavigationVersion } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { FxQuickModal } from "@/components/fx/FxQuickModal";
@@ -122,6 +122,9 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     signOut();
     router.replace(loginPath);
   }, [signOut, router, loginPath]);
+
+  // Rebuild the nav when its counts move (the business Tasks count), not only when the person changes.
+  useNavigationVersion();
 
   // `ready` covers these; restated so TypeScript narrows them below.
   if (!ready || !actor || !activeProfile) {

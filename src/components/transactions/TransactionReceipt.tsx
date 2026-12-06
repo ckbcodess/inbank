@@ -23,6 +23,7 @@ import { GCBLogo } from "@/components/ui/GCBLogo";
 import {
   AlertCircle,
   Check,
+  ChevronRight,
   Clock,
   Copy,
   FileDown,
@@ -66,8 +67,11 @@ export interface TransactionReceiptProps {
   repeatHref: (t: Transaction) => string | null;
   /** States this app has beyond the common ones. */
   extraStates?: readonly TransactionState[];
-  /** How an app-specific state is shown (the common ones are drawn here). */
-  renderBand?: (state: TransactionState, txn: Transaction) => React.ReactNode;
+  /**
+   * An app's own version of the row above the receipt for a state (a business payment's approval step, a returned
+   * trade). Return undefined to use the common row, or null for none.
+   */
+  renderActionRow?: (state: TransactionState, txn: Transaction) => React.ReactNode | undefined;
   /** Quick actions only this app has, after Share, Save as PDF and Repeat (personal: Report Issue). */
   renderActions?: (txn: Transaction) => React.ReactNode;
 }
@@ -106,7 +110,15 @@ function receiptTime(t: Transaction): string {
   return `${hour12}:${String(mm).padStart(2, "0")} ${hh >= 12 ? "PM" : "AM"}`;
 }
 
-export function TransactionReceipt({ id, list, success, repeatHref, extraStates = [], renderBand, renderActions }: TransactionReceiptProps) {
+export function TransactionReceipt({
+  id,
+  list,
+  success,
+  repeatHref,
+  extraStates = [],
+  renderActionRow,
+  renderActions,
+}: TransactionReceiptProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromSuccess = searchParams.get("from") === "success";
@@ -270,6 +282,9 @@ ${masked ? '<p class="note">Amounts are hidden on this receipt.</p>' : ""}
         backTo={fromSuccess ? back : { ...back, onClick: handleBack }}
       />
 
+      {/* What the state of this transaction means, as one row above the receipt; the receipt itself is the record. */}
+      <StateRow state={state} txn={txn} repeatTo={repeatTo} renderActionRow={renderActionRow} />
+
       {/* Official GCB Digital Transaction Receipt */}
       <div className="relative mx-auto flex w-full max-w-xl flex-col gap-6 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 overflow-hidden shadow-xs">
         {/* Large faint outline eagle, centred behind the receipt and cropped by its edges */}
@@ -304,9 +319,6 @@ ${masked ? '<p class="note">Amounts are hidden on this receipt.</p>' : ""}
             </p>
           )}
         </section>
-
-        {/* State-specific Recovery Affordances (Section 13.2) */}
-        <StateBand state={state} txn={txn} repeatTo={repeatTo} renderBand={renderBand} />
 
         <section className="flex flex-col gap-2">
           {/* Grouped: the payment itself, who it went from and to, what it was for, and the money. Whitespace separates the groups. */}
@@ -397,117 +409,112 @@ ${masked ? '<p class="note">Amounts are hidden on this receipt.</p>' : ""}
 );
 }
 
-/**
- * Renders the state recovery affordance based on transaction state.
- */
-function StateBand({
+function StateRow({
   state,
   txn,
   repeatTo,
-  renderBand,
+  renderActionRow,
 }: {
   state: TransactionState;
   txn: Transaction;
   repeatTo: string | null;
-  renderBand?: (state: TransactionState, txn: Transaction) => React.ReactNode;
+  renderActionRow?: (state: TransactionState, txn: Transaction) => React.ReactNode | undefined;
 }) {
-  // An app can tell its own version of a shared state (a business payment waiting on named approvers).
-  const own = renderBand?.(state, txn);
-  if (own) return own;
+  const own = renderActionRow?.(state, txn);
+  if (own !== undefined) return own;
   switch (state) {
     case "pending":
       return (
-        <Band tone="warning" icon={<Clock size={17} aria-hidden="true" />} title="Processing">
-          <p>
-            This payment has been submitted and is being processed. Funds are expected to settle by{" "}
-            <span className="text-foreground tabular-nums numorainput">{formatDate(txn.valueDate)}, end of day</span>.
-          </p>
-        </Band>
+        <ReceiptActionRow
+          tone="neutral"
+          icon={<Clock size={18} aria-hidden="true" />}
+          title="Processing"
+          detail={`Expected to settle by ${formatDate(txn.valueDate)}, end of day.`}
+        />
       );
-
-    case "completed":
-      return null;
-
     case "failed-single":
       return (
-        <Band tone="destructive" icon={<AlertCircle size={17} aria-hidden="true" />} title="Payment failed">
-          <p>
-            {txn.failureReason ??
-              "The receiving bank rejected this payment. No funds left your account."}
-          </p>
-          <p className="mt-2 text-muted-foreground">
-            Nothing was debited. Duplicating creates a new draft with these details so you can correct and resubmit.
-          </p>
-          {repeatTo && (
-            <div className="mt-2">
-              <Button size="sm" nativeButton={false} render={<Link href={repeatTo} />}>
-                <Copy size={14} className="mr-2" />
-                Duplicate &amp; Edit
-              </Button>
-            </div>
-          )}
-        </Band>
+        <ReceiptActionRow
+          icon={<AlertCircle size={18} aria-hidden="true" />}
+          title="Payment failed. Nothing was debited."
+          detail={txn.failureReason ?? "The receiving bank rejected this payment."}
+          action={repeatTo ? { label: "Edit and pay again", href: repeatTo } : undefined}
+        />
       );
-
     case "reversed":
       return (
-        <Band tone="neutral" icon={<RotateCcw size={17} aria-hidden="true" />} title="Reversed">
-          <p>
-            This transaction completed and was later reversed with reference{" "}
-            <span className="text-foreground tabular-nums numorainput">{txn.reversalReference ?? "—"}</span>.
-          </p>
-        </Band>
+        <ReceiptActionRow
+          tone="neutral"
+          icon={<RotateCcw size={18} aria-hidden="true" />}
+          title="Reversed"
+          detail={`Completed, then reversed with reference ${txn.reversalReference ?? "—"}.`}
+        />
       );
-
     case "disputed":
       return (
-        <Band tone="warning" icon={<ShieldQuestion size={17} aria-hidden="true" />} title="Under dispute">
-          <p>
-            This transaction has been flagged as disputed and is being investigated. You&apos;ll be notified when the outcome is recorded.
-          </p>
-        </Band>
+        <ReceiptActionRow
+          tone="neutral"
+          icon={<ShieldQuestion size={18} aria-hidden="true" />}
+          title="Under dispute"
+          detail="We're looking into it and will tell you the outcome."
+        />
       );
-
     case "awaiting-approval":
       return (
-        <Band tone="neutral" icon={<Clock size={17} />} title="Waiting for approval">
-          <p>
-            This payment is in an approver&apos;s queue and hasn&apos;t been sent yet.
-          </p>
-        </Band>
+        <ReceiptActionRow
+          tone="neutral"
+          icon={<Clock size={18} aria-hidden="true" />}
+          title="Waiting for approval"
+          detail="Nothing has left the account yet."
+        />
       );
-
     default:
       return null;
   }
 }
 
-export function Band({
-  tone,
+/**
+ * The state of a transaction, as one row above the receipt (designer, 2026-12-06): what happened in a few words, the
+ * reason or detail under it, and the one action as an underlined link. Amber when the person has something to do
+ * (failed, sent back); quiet when it only informs (processing, waiting for approval, reversed, under dispute). It sits
+ * outside the receipt because the receipt is the record. Same look as the business home's Tasks strip.
+ */
+export function ReceiptActionRow({
   icon,
   title,
-  children,
+  detail,
+  action,
+  tone = "attention",
 }: {
-  tone: "warning" | "destructive" | "neutral";
+  tone?: "attention" | "neutral";
   icon: React.ReactNode;
   title: string;
-  children: React.ReactNode;
+  detail?: string;
+  action?: { label: string; href: string };
 }) {
-  const toneClasses = {
-    warning: "border-warning/30 bg-warning/5 text-warning-text",
-    destructive: "border-destructive/30 bg-destructive/5 text-destructive",
-    neutral: "border-border bg-muted/40 text-foreground",
-  }[tone];
-
   return (
-    <section className={cn("rounded-2xl border p-3 text-body", toneClasses)}>
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5 shrink-0">{icon}</span>
-        <div className="min-w-0 flex-1">
-          <p className="text-body">{title}</p>
-          <div className="mt-1 text-foreground/90">{children}</div>
-        </div>
+    <section
+      aria-label={tone === "attention" ? "Needs you" : "Status"}
+      className={cn(
+        "mx-auto flex w-full max-w-xl items-center gap-3 rounded-xl p-3 sm:p-4",
+        tone === "attention" ? "bg-warning/10" : "bg-[var(--tile)]",
+      )}
+    >
+      <span className={cn("shrink-0", tone === "attention" ? "text-warning-text" : "text-muted-foreground")}>{icon}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-body font-medium text-foreground">{title}</span>
+        {detail && <span className="text-caption text-muted-foreground">{detail}</span>}
       </div>
+      {action && (
+        <Link
+          href={action.href}
+          className="-my-2 flex shrink-0 items-center gap-1 py-2 text-body font-medium text-foreground underline underline-offset-4"
+        >
+          {action.label}
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+      )}
     </section>
   );
 }
+

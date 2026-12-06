@@ -372,7 +372,16 @@ function changed() {
   listeners.forEach((l) => l());
 }
 
-/** Re-renders the caller whenever users or user changes change. */
+/**
+ * Tell every reader that the approval queue moved (a payment submitted, passed on, authorised or sent back), so the
+ * sidebar's Tasks count, the home strip and the Tasks page settle at once. The queue lives in `payments.ts`; it
+ * shares this feed so one hook (`useControlsVersion`) covers both.
+ */
+export function queueChanged(): void {
+  changed();
+}
+
+/** Re-renders the caller whenever users, user changes or the approval queue change. */
 export function useControlsVersion(): number {
   return useSyncExternalStore(
     (l) => {

@@ -14,7 +14,7 @@
 
 import { APPROVAL_QUEUE, currentStep, type ApprovalItem } from "./approvals";
 import { releaseBatch, returnBatch } from "./bulk";
-import { approvalPath, dailyRoomLeft, paymentLimitFor, recordRelease } from "./controls";
+import { approvalPath, dailyRoomLeft, paymentLimitFor, queueChanged, recordRelease } from "./controls";
 import { can, paysWithoutApproval } from "./roles";
 import { recordTransaction, TRANSACTIONS, type Transaction } from "../mock-data";
 import { roundMoney } from "../money";
@@ -79,6 +79,7 @@ function buildSupplierTransaction(
 export function sendSupplierPayment(request: SupplierPaymentRequest): { transaction: Transaction } {
   const { transaction } = buildSupplierTransaction(request, "pending");
   recordTransaction(transaction);
+  queueChanged();
   return { transaction };
 }
 
@@ -110,6 +111,7 @@ export function submitSupplierPayment(
   };
   APPROVAL_QUEUE.unshift(approval);
 
+  queueChanged();
   return { transaction, approval };
 }
 
@@ -148,6 +150,7 @@ export function approveStep(approvalId: string, by: string, comment?: string): A
     item.current += 1;
     item.trail.push({ by, role: "Reviewer", action: "passed", at, comment: note });
   }
+  queueChanged();
   return item;
 }
 
@@ -165,6 +168,7 @@ export function sendBack(approvalId: string, by: string, comment: string): Appro
     txn.state = "returned";
     txn.failureReason = comment.trim();
   }
+  queueChanged();
   return item;
 }
 
@@ -202,5 +206,6 @@ export function authoriseOwn(approvalId: string, by: string): ApprovalItem | und
   if (item.batchId) releaseBatch(item.batchId);
   const txn = ledgerEntry(item);
   if (txn) txn.state = "pending";
+  queueChanged();
   return item;
 }

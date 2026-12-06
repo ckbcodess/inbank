@@ -5,6 +5,7 @@
 
 import type { TradeApprovalState } from "../states";
 import type { Actor } from "../roles";
+import { findBusinessAccount } from "./accounts";
 import { canSeeAccount, dailyRoom, paymentLimitFor, type DailyLimitScope } from "./controls";
 import { approvalStepsFor, type ApprovalStepKind } from "./roles";
 
@@ -220,12 +221,14 @@ export function currentStep(item: ApprovalItem): ApprovalStep | undefined {
 /**
  * Whether this person can act on the request now, and if not, why. A request reaches someone's queue only when its
  * waiting step is their role's, they can see the account, and they didn't submit it or take an earlier step
- * (BRL-04). Within that, their limit and the company's daily room decide whether they can complete it.
+ * (BRL-04). Within that, their limit, the company's daily room and the money in the account decide whether they
+ * can complete it. Only the last step releases money, so only it is held for a short account.
  */
 export type ActEligibility =
   | { ok: true }
   | { ok: false; reason: "over-limit"; limit: number }
-  | { ok: false; reason: "over-daily-limit"; room: number; scope: DailyLimitScope };
+  | { ok: false; reason: "over-daily-limit"; room: number; scope: DailyLimitScope }
+  | { ok: false; reason: "short-funds"; available: number; accountName: string };
 
 export function inQueueFor(actor: Actor | null | undefined, item: ApprovalItem): boolean {
   if (!actor) return false;
@@ -247,6 +250,10 @@ export function eligibility(actor: Actor | null | undefined, item: ApprovalItem)
   if (item.currency === "GHS" && currentStep(item)?.kind === "authorise") {
     const { room, scope } = dailyRoom(item.accountId);
     if (item.amount > room) return { ok: false, reason: "over-daily-limit", room, scope };
+  }
+  const account = item.accountId ? findBusinessAccount(item.accountId) : undefined;
+  if (account && account.currency === item.currency && currentStep(item)?.kind === "authorise" && item.amount > account.available) {
+    return { ok: false, reason: "short-funds", available: account.available, accountName: account.name };
   }
   return { ok: true };
 }

@@ -20,7 +20,6 @@
 
 import { Fact } from "@/components/ui/fact";
 import { use, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
@@ -31,8 +30,8 @@ import {
   MessageSquareWarning,
   XCircle,
 } from "@/components/ui/icons";
-import { AppLoader } from "@/components/ui/loader";
 import PageHeader from "@/components/layout/PageHeader";
+import NextTask from "@/components/corporate/approvals/NextTask";
 import { cn } from "@/lib/utils";
 import { LIST_CARD_CLASS } from "@/components/ui/list-card";
 import { Button } from "@/components/ui/button";
@@ -62,7 +61,6 @@ const STATE_LABEL: Record<TradeApprovalState, string> = {
 
 export default function TradeApprovalDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const router = useRouter();
   const item = findApproval(id);
 
   const [state, setState] = useState<TradeApprovalState>("awaiting-decision");
@@ -88,7 +86,6 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
   function submitDecision(kind: "approved" | "rejected") {
     setOutcome(kind);
     setState("decision-submitted");
-    window.setTimeout(() => router.push("/business/tasks"), 1600);
   }
 
   return (
@@ -172,10 +169,6 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
                 ? "This request is closed. A new request is required to proceed."
                 : "The request moves to bank operations for processing."}
             </p>
-            <div className="mt-2 flex items-center gap-2 text-body text-muted-foreground">
-              <AppLoader size={13} />
-              Returning you to the queue…
-            </div>
           </div>
         </div>
       )}
@@ -388,6 +381,8 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
           )}
         </div>
       )}
+
+      {isTerminal && <NextTask after={item.id} />}
 
       <RejectionDialog
         open={rejectOpen}

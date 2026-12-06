@@ -19,7 +19,7 @@ import { csvRows, splitCsvRow } from "../csv";
 import { recordTransaction, type Transaction } from "../mock-data";
 import { roundMoney, sumMoney } from "../money";
 import { APPROVAL_QUEUE, type ApprovalItem } from "./approvals";
-import { approvalPath } from "./controls";
+import { approvalPath, queueChanged } from "./controls";
 
 export type BulkRail = "gip" | "ach" | "ach-nrt";
 export const BULK_RAILS: BulkRail[] = ["gip", "ach", "ach-nrt"];
@@ -304,6 +304,7 @@ export function submitBatch(input: {
     approvalId: approval.id,
   };
   BULK_BATCHES.unshift(batch);
+  queueChanged();
   return batch;
 }
 

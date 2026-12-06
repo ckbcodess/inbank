@@ -20,7 +20,7 @@ const data: Entry[] = [
   ["Bank charges", "Frais bancaires", "Comisiones bancarias", "银行费用"],
   ["Fees", "Frais", "Comisiones", "费用"],
   ["Airtime & data", "Crédit et data", "Recargas y datos", "话费与流量"],
-  ["Beneficiary account name does not match the account number at the receiving bank (FR-32).", "Le nom du bénéficiaire ne correspond pas au numéro de compte à la banque destinataire (FR-32).", "El nombre del beneficiario no coincide con el número de cuenta en el banco receptor (FR-32).", "收款人户名与收款银行的账号不符（FR-32）。"],
+  ["The account name doesn't match the account number at the receiving bank.", "Le nom du compte ne correspond pas au numéro de compte à la banque destinataire.", "El nombre de la cuenta no coincide con el número de cuenta en el banco receptor.", "户名与收款银行的账号不符。"],
   ["Record 37 of 140 — beneficiary account closed.", "Enregistrement 37 sur 140 — compte du bénéficiaire clôturé.", "Registro 37 de 140: cuenta del beneficiario cerrada.", "第 37/140 条记录——收款人账户已关闭。"],
   ["Returned by bank operations — commercial invoice does not match the bill of lading quantity.", "Renvoyé par les opérations — la facture commerciale ne correspond pas à la quantité du connaissement.", "Devuelto por operaciones: la factura comercial no coincide con la cantidad del conocimiento de embarque.", "被银行运营退回——商业发票与提单数量不符。"],
   ["Monthly Account Maintenance Fee", "Frais mensuels de tenue de compte", "Comisión mensual de mantenimiento", "每月账户管理费"],

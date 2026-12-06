@@ -16,6 +16,12 @@ import type { Actor, Profile, Role, Shell } from "./roles";
 import { businessNav } from "./corporate/navigation";
 import { ENROLMENT_PORTAL_OPEN } from "./launch";
 
+/**
+ * Re-renders the caller when a figure in the nav can change: today, the business Tasks count, which moves the moment
+ * an approval is settled or a payment submitted. Shells call it so the sidebar never shows a stale count.
+ */
+export { useControlsVersion as useNavigationVersion } from "./corporate/controls";
+
 export interface NavItem {
   key: string;
   label: string;

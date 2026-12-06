@@ -9,7 +9,7 @@
  * choose to show it (the same eye as personal).
  *
  * What needs the person is one strip at the top of the sheet (designer, 2026-12-06): how many tasks, what they are
- * ("4 to authorise · 2 to resolve"), each part opening the Tasks page filtered to it, and View All. It
+ * ("4 pending approval · 2 failed"), each part opening the Tasks page filtered to it, and View All. It
  * shows only when there is something to do (`lib/corporate/tasks.ts`); with nothing, the home is just the panels.
  * Because Tasks carries the queue, the panels don't repeat it: an initiator keeps "Your Payments in Approval"
  * (status, not work), then everyone gets recent activity and accounts. Initiators get the payment buttons beside
@@ -30,7 +30,7 @@ import { APPROVAL_QUEUE, currentStep } from "@/lib/corporate/approvals";
 import { companyUserFor, useControlsVersion } from "@/lib/corporate/controls";
 import { sumMoney } from "@/lib/money";
 import { canInitiate } from "@/lib/corporate/roles";
-import { tasksFor, type TaskKind } from "@/lib/corporate/tasks";
+import { TASK_FILTERS, filterFor, tasksFor, type TaskFilter } from "@/lib/corporate/tasks";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
 import { useSession } from "@/lib/session-store";
 
@@ -52,20 +52,16 @@ function lastFour(number: string): string {
 }
 
 /** One part of the strip's count, a whole phrase per number so each translates as written. */
-function partLabel(kind: TaskKind | "review" | "authorise", n: number): string {
-  switch (kind) {
-    case "authorise":
-      return `${n} to authorise`;
+function partLabel(filter: TaskFilter, n: number): string {
+  switch (filter) {
     case "review":
-      return `${n} to review`;
-    case "user-change":
-      return `${n} to approve`;
-    case "sent-back":
-      return `${n} to edit`;
+      return `${n} pending review`;
+    case "approval":
+      return `${n} pending approval`;
+    case "returned":
+      return `${n} returned`;
     case "failed":
-      return `${n} to resolve`;
-    default:
-      return `${n}`;
+      return `${n} failed`;
   }
 }
 
@@ -93,18 +89,9 @@ export default function BusinessOverviewPage() {
     void version;
     return homeState === "clear" ? [] : tasksFor(actor);
   }, [actor, version, homeState]);
-  const count = (pred: (t: (typeof tasks)[number]) => boolean) => tasks.filter(pred).length;
-  const parts = (
-    [
-      ["authorise", count((t) => t.kind === "approval" && t.step === "authorise"), "approve"],
-      ["review", count((t) => t.kind === "approval" && t.step === "review"), "approve"],
-      ["user-change", count((t) => t.kind === "user-change"), "approve"],
-      ["sent-back", count((t) => t.kind === "sent-back"), "edit"],
-      ["failed", count((t) => t.kind === "failed"), "resolve"],
-    ] as const
-  )
+  const parts = TASK_FILTERS.map((f) => [f, tasks.filter((t) => filterFor(t) === f).length] as const)
     .filter(([, n]) => n > 0)
-    .map(([kind, n, filter]) => ({ label: partLabel(kind, n), href: `${TASKS_HREF}?kind=${filter}` }));
+    .map(([f, n]) => ({ label: partLabel(f, n), href: `${TASKS_HREF}?kind=${f}` }));
 
   const mine = useMemo(() => {
     void version;

@@ -22,7 +22,7 @@ export const BUSINESS_DEV_FLOWS: { label: string; hint: string; actorId: string;
   { label: "Authorise a payment", hint: "Authoriser · with a one-time code", actorId: "u-approver", href: "/business/tasks/payment/apr-002" },
   { label: "Above the authoriser's limit", hint: "Authoriser · can't authorise, says why", actorId: "u-approver", href: "/business/tasks/payment/apr-005" },
   { label: "Pay and release in one step", hint: "Super Admin · initiates and authorises with one code", actorId: "u-superadmin", href: "/business/payments/supplier" },
-  { label: "Review and authorise", hint: "Super Admin · both steps in one queue", actorId: "u-superadmin", href: "/business/tasks?kind=approve" },
+  { label: "Review and authorise", hint: "Super Admin · both steps in one queue", actorId: "u-superadmin", href: "/business/tasks" },
   { label: "All tasks", hint: "Super Admin · approvals and failed payments in one list", actorId: "u-superadmin", href: "/business/tasks?kind=all" },
   { label: "Sent back and failed", hint: "Initiator · tasks without approvals", actorId: "u-dual", href: "/business/tasks" },
   { label: "Read-only home", hint: "Viewer · cedi accounts only, no payments", actorId: "u-viewer", href: "/business/overview" },

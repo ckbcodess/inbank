@@ -8,9 +8,9 @@
  */
 
 import { use, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import PageHeader from "@/components/layout/PageHeader";
+import NextTask from "@/components/corporate/approvals/NextTask";
 import UserChangeSummary from "@/components/corporate/admin/UserChangeSummary";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { Button } from "@/components/ui/button";
@@ -30,12 +30,12 @@ import { useSession } from "@/lib/session-store";
 export default function UserChangeApprovalPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   useControlsVersion();
-  const router = useRouter();
   const actor = useSession((s) => s.actor);
   const change = findUserChange(id);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [otpOpen, setOtpOpen] = useState(false);
+  const [acted, setActed] = useState(false);
 
   const back =
     canManageUsers(actor)
@@ -50,7 +50,7 @@ export default function UserChangeApprovalPage({ params }: { params: Promise<{ i
 
   function finish(message: string) {
     toast.success(message);
-    router.push(back.href);
+    setActed(true); // the page now shows the outcome, then the next task
   }
 
   function decline() {
@@ -111,6 +111,8 @@ export default function UserChangeApprovalPage({ params }: { params: Promise<{ i
                 : "This change is not waiting on you."}
         </p>
       )}
+
+      {acted && <NextTask after={change.id} />}
 
       <TransactionOtpModal
         open={otpOpen}

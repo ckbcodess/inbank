@@ -383,7 +383,7 @@ export const CORPORATE_TRANSACTIONS: Transaction[] = [
     channel: "Internet Banking",
     paymentMethod: "gip",
     failureReason:
-      "Beneficiary account name does not match the account number at the receiving bank (FR-32).",
+      "The account name doesn't match the account number at the receiving bank.",
     category: "Suppliers",
     profileKind: "CORPORATE",
   },

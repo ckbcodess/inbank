@@ -12,9 +12,10 @@
  *
  * The look (designer, 2026-12-06): a title, then one row of filters: the kinds as a segmented control with how many
  * of each (only kinds the person has today, shown when there are two or more), and Account and the order as dropdowns
- * on the right. Then one line per task: an icon, what to do as a sentence, who or why after it, the amount and the
- * date; on hover "View" takes the date's place. The filters are one word for what the person does: Approve (payments, trades and user
- * changes), Edit (sent back) and Resolve (didn't go through). Reviewers and authorisers land on Approve. The home's strip
+ * on the right, with Group by (Status, Account, Urgency, None; only groupings that make two sections or more) beside
+ * the order. Groups are sections that fold, each headed by a filled row with its name and count (designer, 2026-12-06). Then one line per task: an icon, what to do as a sentence, who or why after it, the amount and the
+ * date; on hover "View" takes the date's place. The filters use the payment lists' status names: Pending Review, Pending Approval (the
+ * authorise step and user changes), Returned and Failed. An approver with one step lands on it. The home's strip
  * links here with `?kind=` for each part of its count.
  */
 
@@ -22,7 +23,16 @@ import { Skeleton } from "skullet/react";
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowUpDown, ChevronRight, FileText, Send, Undo2, UserCog } from "@/components/ui/icons";
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  ChevronRight,
+  FileText,
+  Layers,
+  Send,
+  Undo2,
+  UserCog,
+} from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -53,27 +63,66 @@ const LIST_STATES: readonly ListState[] = [
 ] as const;
 
 const FILTER_LABEL: Record<TaskFilter, string> = {
-  approve: "Approve",
-  edit: "Edit",
-  resolve: "Resolve",
+  review: "Pending Review",
+  approval: "Pending Approval",
+  returned: "Returned",
+  failed: "Failed",
 };
 
-/** Links written before the one-word filters (`?kind=approval`) still open the right one. */
+/** Links written before these status names (`?kind=edit`, `?kind=sent-back`) still open the right filter. */
 const LEGACY_KIND: Partial<Record<string, TaskFilter>> = {
-  approval: "approve",
-  "user-change": "approve",
-  "sent-back": "edit",
-  failed: "resolve",
-  fix: "edit",
-  retry: "resolve",
+  "user-change": "approval",
+  "sent-back": "returned",
+  edit: "returned",
+  fix: "returned",
+  resolve: "failed",
+  retry: "failed",
 };
 
-type Order = "urgent" | "oldest" | "newest";
+type Order = "urgent" | "newest" | "oldest";
 const ORDER_LABEL: Record<Order, string> = {
   urgent: "Most urgent first",
-  oldest: "Oldest first",
-  newest: "Newest first",
+  newest: "Received: Newest first",
+  oldest: "Received: Oldest first",
 };
+
+/** How the list can be split into folding sections. None is a single list, the default. */
+type Grouping = "none" | "status" | "account" | "urgency";
+const GROUPING_LABEL: Record<Grouping, string> = {
+  status: "Status",
+  account: "Account",
+  urgency: "Urgency",
+  none: "None",
+};
+
+interface TaskGroup {
+  key: string;
+  label: string;
+  tasks: Task[];
+}
+
+/**
+ * Split tasks into sections, in a fixed order: statuses in the approval chain's order, accounts as the company lists
+ * them (user changes, which belong to no account, last), urgent before the rest. Empty sections never appear.
+ */
+function groupTasks(list: Task[], by: Grouping, accounts: { id: string; name: string }[]): TaskGroup[] {
+  if (by === "status") {
+    return TASK_FILTERS.map((f) => ({ key: f, label: FILTER_LABEL[f], tasks: list.filter((t) => filterFor(t) === f) }));
+  }
+  if (by === "account") {
+    return [
+      ...accounts.map((a) => ({ key: a.id, label: a.name, tasks: list.filter((t) => t.accountId === a.id) })),
+      { key: "none", label: "People and Access", tasks: list.filter((t) => !t.accountId) },
+    ];
+  }
+  if (by === "urgency") {
+    return [
+      { key: "urgent", label: "Urgent", tasks: list.filter((t) => t.urgent) },
+      { key: "other", label: "Not Urgent", tasks: list.filter((t) => !t.urgent) },
+    ];
+  }
+  return [{ key: "all", label: "", tasks: list }];
+}
 
 function TaskIcon({ task }: { task: Task }) {
   const props = {
@@ -103,37 +152,57 @@ function Tasks() {
     return tasksFor(actor);
   }, [actor, version]);
   // The kinds the person has right now, in the page's fixed order. Only these get a segment, so none reads 0.
-  const present = useMemo(() => TASK_FILTERS.filter((f) => tasks.some((t) => filterFor(t.kind) === f)), [tasks]);
+  const present = useMemo(() => TASK_FILTERS.filter((f) => tasks.some((t) => filterFor(t) === f)), [tasks]);
   const accounts = useMemo(() => {
     const ids = new Set(tasks.map((t) => t.accountId).filter(Boolean));
     return actor ? businessAccounts().filter((a) => ids.has(a.id)) : [];
   }, [actor, tasks]);
 
   const requested = useSearchParams().get("kind");
+  // An approver lands on their own step when they have only one (a Reviewer on Pending Review); with both, All.
+  const approvalSteps = present.filter((f) => f === "review" || f === "approval");
+  const approverDefault = isApprover(actor) && approvalSteps.length === 1 ? approvalSteps[0] : undefined;
   const asked: string | null = requested ? (LEGACY_KIND[requested] ?? requested) : null;
   const initialKind: "all" | TaskFilter =
     asked && (asked === "all" || present.includes(asked as TaskFilter))
       ? (asked as "all" | TaskFilter)
-      : isApprover(actor) && tasks.some((t) => t.kind === "approval")
-        ? "approve"
-        : "all";
+      : (approverDefault ?? "all");
 
   const [state, setState] = useState<ListState>("populated");
   const [kindChoice, setKind] = useState<"all" | TaskFilter | null>(null);
   const [account, setAccount] = useState("all");
   const [order, setOrder] = useState<Order>("urgent");
+  const [groupChoice, setGrouping] = useState<Grouping>("none");
+  const [folded, setFolded] = useState<Set<string>>(new Set());
   // A kind settled away while chosen (its last task approved) falls back to All rather than an empty segment.
   const chosen = kindChoice ?? initialKind;
   const kind = chosen === "all" || present.includes(chosen as TaskFilter) ? chosen : "all";
 
   const results = useMemo(() => {
     const list = tasks.filter(
-      (t) => (kind === "all" || filterFor(t.kind) === kind) && (account === "all" || t.accountId === account),
+      (t) => (kind === "all" || filterFor(t) === kind) && (account === "all" || t.accountId === account),
     );
     if (order === "oldest") return [...list].sort((a, b) => a.at.localeCompare(b.at));
     if (order === "newest") return [...list].sort((a, b) => b.at.localeCompare(a.at));
     return list; // tasksFor's own order: urgent, then what you can finish now, then the oldest
   }, [tasks, kind, account, order]);
+
+  // Offer a grouping only when it would make two sections or more of what's on screen; a choice that no longer
+  // would (the filter narrowed it to one) falls back to a plain list.
+  const groupings = (["status", "account", "urgency"] as const).filter(
+    (g) => groupTasks(results, g, accounts).filter((x) => x.tasks.length > 0).length > 1,
+  );
+  const grouping: Grouping = groupChoice !== "none" && groupings.includes(groupChoice) ? groupChoice : "none";
+  const groups = groupTasks(results, grouping, accounts).filter((g) => g.tasks.length > 0);
+
+  function toggleFold(key: string) {
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   const filtersActive = kind !== "all" || account !== "all";
   const effective: ListState =
@@ -170,7 +239,7 @@ function Tasks() {
                   ...present.map((f) => ({
                     value: f,
                     label: FILTER_LABEL[f],
-                    count: tasks.filter((t) => filterFor(t.kind) === f).length,
+                    count: tasks.filter((t) => filterFor(t) === f).length,
                   })),
                 ]}
               />
@@ -194,6 +263,23 @@ function Tasks() {
                     {accounts.map((a) => (
                       <SelectItem key={a.id} value={a.id} label={a.name}>
                         {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {groupings.length > 0 && (
+                <Select value={grouping} onValueChange={(v) => v && setGrouping(v as Grouping)}>
+                  <SelectTrigger size="md" aria-label="Group by" className="w-auto">
+                    <span className="flex items-center gap-2">
+                      <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
+                      {grouping === "none" ? "Group by" : GROUPING_LABEL[grouping]}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {[...groupings, "none" as const].map((g) => (
+                      <SelectItem key={g} value={g} label={GROUPING_LABEL[g]}>
+                        {GROUPING_LABEL[g]}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -231,7 +317,7 @@ function Tasks() {
           <TrueEmptyState
             illustration="caught-up"
             title="Nothing needs you"
-            description="Payments and changes to approve, edit or resolve show here."
+            description="Payments and changes waiting on you show here: to review, to approve, returned to you or failed."
           />
         )}
 
@@ -246,55 +332,100 @@ function Tasks() {
           effective === "partial-load" ||
           (effective === "loading" && rows.length > 0)) && (
           <Skeleton loading={effective === "loading"}>
-            <ul className="flex flex-col">
-              {rows.map((task) => (
-                <li key={`${task.kind}-${task.id}`}>
-                  <Link
-                    href={task.href}
-                    className="group -mx-4 flex items-center gap-4 rounded-xl px-4 py-4 transition-colors duration-hover hover:bg-item-hover"
-                  >
-                    <TaskIcon task={task} />
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-body sm:flex-row sm:items-center sm:gap-2">
-                      <span className="min-w-0 truncate text-foreground">{task.sentence}</span>
-                      {task.urgent && (
-                        <Badge variant="warning" className="w-fit">
-                          Urgent
-                        </Badge>
-                      )}
-                      {task.held && (
-                        <Badge variant="warning" className="w-fit">
-                          {task.held === "over-limit" ? "Above your limit" : "Over today's limit"}
-                        </Badge>
-                      )}
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-10">
-                      {task.amount !== undefined && (
-                        <span className="tabular text-body text-foreground">
-                          {formatMoney(task.amount, task.currency, true)}
-                        </span>
-                      )}
-                      {/* View takes the date's place on hover or keyboard focus, in the same slot, so nothing shifts. */}
-                      <span className="grid justify-items-end sm:min-w-16">
-                        <span className="tabular col-start-1 row-start-1 whitespace-nowrap text-caption text-muted-foreground transition-opacity duration-hover sm:text-body sm:group-hover:opacity-0 sm:group-focus-visible:opacity-0">
-                          {formatShortDate(task.at.slice(0, 10))}
-                        </span>
-                        <span
+            {grouping === "none" || effective === "partial-load" ? (
+              <ul className="flex flex-col">
+                {rows.map((task) => (
+                  <TaskRow key={`${task.kind}-${task.id}`} task={task} />
+                ))}
+              </ul>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {groups.map((g) => {
+                  const open = !folded.has(g.key);
+                  return (
+                    <section key={g.key} className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => toggleFold(g.key)}
+                        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[var(--tile)] px-4 text-left text-body font-medium text-foreground transition-colors duration-hover hover:bg-[var(--tile-hover)]"
+                      >
+                        {g.label}
+                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
+                        <ChevronRight
+                          size={16}
                           aria-hidden="true"
-                          className="col-start-1 row-start-1 hidden items-center gap-1 text-body font-medium text-foreground opacity-0 transition-opacity duration-hover group-hover:opacity-100 group-focus-visible:opacity-100 sm:flex"
-                        >
-                          View
-                          <ChevronRight size={16} />
-                        </span>
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                          className={`text-muted-foreground transition-transform duration-hover ${open ? "rotate-90" : ""}`}
+                        />
+                      </button>
+                      {open && (
+                        <ul className="flex flex-col">
+                          {g.tasks.map((task) => (
+                            <TaskRow key={`${task.kind}-${task.id}`} task={task} grouped />
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
             {effective === "partial-load" && <PartialLoadFooter />}
           </Skeleton>
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * One task: what to do, any badge, the amount, and the date that "View" replaces on hover. In a plain list its hover
+ * reaches past the text into the page margin; inside a group it stays within the group's filled header, edge to edge.
+ */
+function TaskRow({ task, grouped = false }: { task: Task; grouped?: boolean }) {
+  return (
+    <li>
+      <Link
+        href={task.href}
+        className={`group flex items-center gap-4 rounded-xl px-4 py-4 transition-colors duration-hover hover:bg-item-hover ${grouped ? "" : "-mx-4"}`}
+      >
+        <TaskIcon task={task} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-body sm:flex-row sm:items-center sm:gap-2">
+          <span className="min-w-0 truncate text-foreground">{task.sentence}</span>
+          {task.urgent && (
+            <Badge variant="warning" className="w-fit">
+              Urgent
+            </Badge>
+          )}
+          {task.held && (
+            <Badge variant="warning" className="w-fit">
+              {task.held === "over-limit"
+                ? "Above your limit"
+                : task.held === "short-funds"
+                  ? `Not enough in ${task.heldAccount}`
+                  : "Over today's limit"}
+            </Badge>
+          )}
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-10">
+          {task.amount !== undefined && (
+            <span className="tabular text-body text-foreground">{formatMoney(task.amount, task.currency, true)}</span>
+          )}
+          {/* View takes the date's place on hover or keyboard focus, in the same slot, so nothing shifts. */}
+          <span className="grid justify-items-end sm:min-w-16">
+            <span className="tabular col-start-1 row-start-1 whitespace-nowrap text-caption text-muted-foreground transition-opacity duration-hover sm:text-body sm:group-hover:opacity-0 sm:group-focus-visible:opacity-0">
+              {formatShortDate(task.at.slice(0, 10))}
+            </span>
+            <span
+              aria-hidden="true"
+              className="col-start-1 row-start-1 hidden items-center gap-1 text-body font-medium text-foreground opacity-0 transition-opacity duration-hover group-hover:opacity-100 group-focus-visible:opacity-100 sm:flex"
+            >
+              View
+              <ChevronRight size={16} />
+            </span>
+          </span>
+        </span>
+      </Link>
+    </li>
   );
 }
