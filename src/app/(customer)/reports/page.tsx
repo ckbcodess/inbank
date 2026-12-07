@@ -9,7 +9,7 @@
  *   - drill-down        → rows link to Transaction Details
  *   - export            → CSV download of exactly what is on screen
  *
- * The administrator's "user activity" report is business banking's (a company has users to account for), so it is
+ * A "user activity" report is business banking's (a company has users to account for), so it is
  * not here; see WORKING_LOG.
  *
  * State model: 13.1 for the results table (a report that returns nothing after

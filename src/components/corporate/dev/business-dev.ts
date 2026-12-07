@@ -10,7 +10,7 @@ import { COMPANY_USERS, limitOf, roleHasLimit } from "@/lib/corporate/controls";
 import { ACTORS, formatMoney } from "@/lib/mock-data";
 
 /** The business demo users, in the order a payment travels. */
-export const BUSINESS_DEV_USERS = ["u-dual", "u-approver", "u-superadmin", "u-viewer", "u-corpadmin", "u-sole"] as const;
+export const BUSINESS_DEV_USERS = ["u-dual", "u-approver", "u-superadmin", "u-viewer", "u-sole"] as const;
 
 export const BUSINESS_DEV_FLOWS: { label: string; hint: string; actorId: string; href: string }[] = [
   { label: "Send a payment", hint: "Initiator · within their limit", actorId: "u-dual", href: "/business/payments/supplier" },
@@ -33,12 +33,6 @@ export const BUSINESS_DEV_FLOWS: { label: string; hint: string; actorId: string;
   { label: "His own payment returned", hint: "Super Admin · a Returned task of his own", actorId: "u-superadmin", href: "/business/tasks?kind=returned" },
   { label: "Returned and failed", hint: "Initiator · tasks without approvals", actorId: "u-dual", href: "/business/tasks" },
   { label: "Read-only home", hint: "Viewer · cedi accounts only, no payments", actorId: "u-viewer", href: "/business/overview" },
-  { label: "Approve a user change", hint: "Authoriser · the second person", actorId: "u-approver", href: "/business/tasks/user-change/uc-001" },
-  { label: "Reactivate a user", hint: "Authoriser · bring back a suspended Initiator", actorId: "u-approver", href: "/business/tasks/user-change/uc-002" },
-  { label: "Widen someone's access", hint: "Authoriser · the Viewer gets the dollar account", actorId: "u-approver", href: "/business/tasks/user-change/uc-003" },
-  { label: "Users and changes waiting", hint: "Admin", actorId: "u-corpadmin", href: "/business/administration" },
-  { label: "Add a user", hint: "Admin · signatory or someone else", actorId: "u-corpadmin", href: "/business/administration/new" },
-  { label: "Change someone's access", hint: "Admin · narrowing applies now, widening waits", actorId: "u-corpadmin", href: "/business/administration/cu-ransford" },
 ];
 
 export function businessDevUserLine(actorId: string): { title: string; subtitle: string } {

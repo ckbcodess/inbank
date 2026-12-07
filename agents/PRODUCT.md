@@ -70,7 +70,7 @@ Open questions live in [WORKING_LOG.md](WORKING_LOG.md), not here.
 | Corporate group administrator | Business view | Oversees subsidiaries and consolidated reporting for the parent | `[CONFIRMED v2]` §17, FR-COR-13 (Should), RPT-07 |
 | System / API principal | API only | An authenticated corporate ERP that submits instructions and retrieves status. Revocable independently of users | `[CONFIRMED v2]` §17, UAR-10, SEC-07 |
 | Corporate viewer | Business view | Sees balances, statements, history and where payments are in approval, on the accounts they were given. No payment role | `[CONFIRMED RTM]` FR-COR-04, role matrix |
-| Prototype roles | Business view | `CORPORATE_VIEWER`, `_INITIATOR`, `_AUTHORISER`, `_SUPER_ADMIN`, plus `_ADMIN` (option C, retiring). One role per person on the company record; the role grants capabilities (`lib/corporate/roles.ts`) and screens ask for a capability, never a role name | `[DECIDED 2026-12-06]` follows the RTM; Reviewer removed 2026-12-07 |
+| Prototype roles | Business view | `CORPORATE_VIEWER`, `_INITIATOR`, `_AUTHORISER`, `_SUPER_ADMIN`. There is no company administrator: GCB staff set up and change users (removed 2026-12-07). One role per person on the company record; the role grants capabilities (`lib/corporate/roles.ts`) and screens ask for a capability, never a role name | `[DECIDED 2026-12-06]` follows the RTM; Reviewer removed 2026-12-07 |
 | Bank administrator | Admin portal | Configures companies, subsidiaries, users, roles, mandates, limits, approval workflows and host-to-host. Under maker-checker | `[CONFIRMED v2]` §17, FR-ADM-01 to FR-ADM-07, UAR-06 |
 | Branch officer | Branch / admin portal | Captures and submits corporate applications, completes verification | `[CONFIRMED v2]` §17, FR-ADM-05 |
 | Operations / support user | Admin portal | Read-only access to transactions, batches and audit for investigation. No initiation or approval | `[CONFIRMED v2]` §17 |
@@ -178,9 +178,9 @@ Open questions live in [WORKING_LOG.md](WORKING_LOG.md), not here.
 - Transactions (`/business/transactions`): the company's ledger; the receipt also carries the failures only a
   company has (a record that failed in a batch, a trade returned by operations)
 - Trade (`/business/trade`), if the customer is eligible `[NOT IN v2]`
-- Tasks (`/business/tasks`, old `/business/approvals` links redirect) `[DECIDED 2026-12-06]`: everything waiting on the person (approvals, user changes, payments sent back, payments that didn't go through), with Approvals as a filter that reviewers and authorisers land on. The home shows one strip counting them, only when there are some. Anyone who can initiate, approve or administer has it; a Viewer doesn't. An approver's decision settles the same transaction
-- Administration (`/business/administration`), for corporate admins. To be replaced by a read-only Company page with
-  Request a Change (`[DECIDED 2026-12-06]`, §7)
+- Tasks (`/business/tasks`, old `/business/approvals` links redirect) `[DECIDED 2026-12-06]`: everything waiting on the person (approvals, payments sent back, payments that didn't go through), with Approvals as a filter that reviewers and authorisers land on. The home shows one strip counting them, only when there are some. Anyone who can initiate or approve has it; a Viewer doesn't. An approver's decision settles the same transaction
+- No Administration. Old `/business/administration` links redirect home. A read-only Company page with Request a Change
+  is planned, not built (`[DECIDED 2026-12-06]`, §7)
 
 **Admin portal:** Overview, Transactions, Exceptions, Trade, Customers, Fee concessions, Audit log.
 `[CONFIRMED v2]` v2's bank-side capability is corporate setup (FR-ADM-01 to FR-ADM-10) and the reports in RPT-08
@@ -459,9 +459,9 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
 - `[DECIDED 2026-12-06]` **Companies don't administer their own users** (RTM FR-ADM-01, BRL-05; replaces option C of
   2026-10-22). Business has a read-only **Company** page: people, roles, limits, accounts and the mandate. The Super Admin
   asks for a change with **Request a Change**, which writes the letter to the bank (reuse `request-letter.ts`) and shows
-  the request until the bank applies it. The bank sets up and changes everything. Option C's code
-  (`lib/corporate/controls.ts`, `/business/administration`) stays only until the Company page replaces it; the bank
-  said it may loosen later, so keep the design notes.
+  the request until the bank applies it. The bank sets up and changes everything. Option C's
+  Administration, Administrator role and user-change approvals were removed on 2026-12-07 (designer: user setup is
+  GCB staff's, on the admin side). The bank said it may loosen later; git history has option C.
 - `[DECIDED 2026-12-06]` **Roles and limits follow the RTM** (FR-COR-04, -07, -08, BRL-08). A Super Admin initiates,
   reviews and authorises; their own payment, single or bulk, leaves with the one-time code when it is within their limit
   and today's room on the account, and otherwise goes for approval like anyone's. It still gets an approval record, so
@@ -573,7 +573,6 @@ The Loans, Lifestyle, Cardless and QR scope conflicts are listed in WORKING_LOG.
 | Esther Appiah | `u-approver` | Authoriser, Adinkra Textiles |
 | Yaw Oppong | `u-superadmin` | Super Admin, Managing Director, Adinkra Textiles. Logs in as `yaw.oppong@adinkratextiles.com`, apart from the retail Yaw (`u-yaw`) |
 | Efua Ansah | `u-viewer` | Viewer, Internal Auditor, Adinkra Textiles. Sees the two cedi accounts only |
-| Samuel Quartey | `u-corpadmin` | Corporate admin (option C, retiring), Adinkra Textiles. Separate from the retail Samuel (`u-clean`) |
 | Nana Addo, Abena Owusu, Kofi Asante | `u-tradeofficer`, `u-ops`, `u-bankadmin` | Admin portal: trade officer, operations, bank admin |
 
 - Each business persona's role, limit and accounts are in `lib/corporate/controls.ts` (`COMPANY_USERS`).

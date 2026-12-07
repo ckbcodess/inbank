@@ -175,7 +175,7 @@ export default function SupplierPaymentFlow() {
     setStep("submitted");
   }
 
-  // Viewers, authorisers and administrators don't start payments (BRL-04); the nav doesn't offer this page.
+  // Viewers and authorisers don't start payments (BRL-04); the nav doesn't offer this page.
   if (actor && !canInitiate(actor)) {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
@@ -361,8 +361,8 @@ export default function SupplierPaymentFlow() {
                     <InsufficientFundsAlert />
                   ) : overLimit && limit !== undefined ? (
                     <span>
-                      Your limit for one payment is <span className="tabular">{formatMoney(limit, "GHS", true)}</span>. The bank sets
-                      limits; your administrator can ask for a change.
+                      Your limit for one payment is <span className="tabular">{formatMoney(limit, "GHS", true)}</span>. Your bank sets
+                      limits and can change them.
                     </span>
                   ) : undefined
                 }

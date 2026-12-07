@@ -79,16 +79,6 @@ export const CORPORATE_ACTORS: Actor[] = [
     tradeEligible: false,
   },
   {
-    id: "u-corpadmin",
-    name: "Samuel Quartey",
-    email: "samuel.quartey@example.com",
-    phone: "0541300413",
-    role: "CORPORATE_ADMIN",
-    shell: "customer",
-    profiles: [CORPORATE_PROFILE],
-    tradeEligible: true,
-  },
-  {
     id: "u-sole",
     name: "Akosua Darko",
     email: "akosua.darko@example.com",

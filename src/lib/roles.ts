@@ -15,7 +15,6 @@ export type Role =
   | "SOLE_PROPRIETOR"
   | "CORPORATE_INITIATOR"
   | "CORPORATE_AUTHORISER"
-  | "CORPORATE_ADMIN"
   | "CORPORATE_VIEWER"
   | "CORPORATE_SUPER_ADMIN"
   // Admin Portal shell — internal staff only
@@ -58,7 +57,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   SOLE_PROPRIETOR: "Sole Proprietor",
   CORPORATE_INITIATOR: "Initiator",
   CORPORATE_AUTHORISER: "Authoriser",
-  CORPORATE_ADMIN: "Corporate Admin",
   CORPORATE_VIEWER: "Viewer",
   CORPORATE_SUPER_ADMIN: "Super Admin",
   TRADE_OFFICER: "Trade Officer",
@@ -72,7 +70,6 @@ export const SHELL_OF_ROLE: Record<Role, Shell> = {
   SOLE_PROPRIETOR: "customer",
   CORPORATE_INITIATOR: "customer",
   CORPORATE_AUTHORISER: "customer",
-  CORPORATE_ADMIN: "customer",
   CORPORATE_VIEWER: "customer",
   CORPORATE_SUPER_ADMIN: "customer",
   TRADE_OFFICER: "admin",
@@ -83,8 +80,4 @@ export const SHELL_OF_ROLE: Record<Role, Shell> = {
 
 export function isInternalStaff(role: Role): boolean {
   return SHELL_OF_ROLE[role] === "admin";
-}
-
-export function isCorporateAdmin(role: Role): boolean {
-  return role === "CORPORATE_ADMIN";
 }

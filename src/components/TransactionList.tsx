@@ -121,6 +121,44 @@ function getPaymentMethodDisplay(t: Transaction): string {
   return t.channel || "Bank Transfer";
 }
 
+/**
+ * Search by amount: "250", "GHS 1,200" or "1200.5". A whole number matches that
+ * many cedis (250 finds 250.00 and 250.75); a decimal matches as typed so far.
+ */
+function matchesAmount(amount: number, q: string): boolean {
+  const typed = q.replace(/ghs|₵|,|\s/g, "");
+  if (!/^\d+(\.\d{0,2})?$/.test(typed)) return false;
+  const value = Math.abs(amount);
+  if (!typed.includes(".")) return Math.trunc(value) === Number(typed);
+  return value.toFixed(2).startsWith(typed);
+}
+
+/** Search by date: "5 aug", "august 5", "05/08/2026", "2026-08-05". */
+function matchesDate(dateStr: string, q: string): boolean {
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return false;
+  const typed = q.trim().replace(/\s+/g, " ");
+  if (!/\d/.test(typed)) return false;
+  const day = d.getDate();
+  const dd = String(day).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  const short = d.toLocaleDateString("en-GB", { month: "short" }).toLowerCase();
+  const long = d.toLocaleDateString("en-GB", { month: "long" }).toLowerCase();
+  const forms = [
+    dateStr.slice(0, 10),
+    `${day} ${short} ${yyyy}`,
+    `${day} ${long} ${yyyy}`,
+    `${short} ${day}, ${yyyy}`,
+    `${long} ${day}, ${yyyy}`,
+    `${short} ${day} ${yyyy}`,
+    `${long} ${day} ${yyyy}`,
+    `${dd}/${mm}/${yyyy}`,
+    `${day}/${Number(mm)}/${yyyy}`,
+  ];
+  return forms.some((f) => f.startsWith(typed));
+}
+
 function formatTableDate(dateStr: string): string {
   try {
     const d = new Date(dateStr);
@@ -329,7 +367,9 @@ export default function TransactionList({
           accountStr.includes(q) ||
           methodStr.includes(q) ||
           (t.category && t.category.toLowerCase().includes(q)) ||
-          (t.paymentMethod && t.paymentMethod.toLowerCase().includes(q));
+          (t.paymentMethod && t.paymentMethod.toLowerCase().includes(q)) ||
+          matchesAmount(t.amount, q) ||
+          matchesDate(t.date, q);
         if (!match) return false;
       }
 
@@ -673,7 +713,7 @@ export default function TransactionList({
       {/* Full-width search with the Filters button beside it. The applied-filter row brings its own gap. */}
       <div className="flex flex-col">
         <div className="flex w-full items-center gap-2">
-          <SearchField value={query} onChange={setQuery} placeholder="Search reference or recipient" />
+          <SearchField value={query} onChange={setQuery} placeholder="Search reference, recipient, amount or date" />
           <FilterPanel
             groups={filterGroups}
             onClear={clearFilterGroups}

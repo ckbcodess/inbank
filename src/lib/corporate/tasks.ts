@@ -4,26 +4,24 @@
  * lists them. Approvals are one kind among them.
  *
  *   approval      a payment or trade request waiting for this person to authorise it
- *   user-change   a change to someone's access, waiting for this person's approval (option C, retiring)
  *   sent-back     the person's own payment, returned with a comment
  *   failed        a payment that didn't go through, for people who can pay again
  *
  * The page and the home strip group them by the same status names as the payment lists (designer, 2026-12-06):
- * Pending Approval (approvals and user changes), Returned (sent back) and Failed. `TaskFilter` is that grouping.
+ * Pending Approval (approvals), Returned (sent back) and Failed. `TaskFilter` is that grouping.
  *
  * Each kind comes from what the person can do, never from a role name, so a Viewer has none and a Super Admin
- * can have all four.
+ * can have all three.
  */
 
 import type { Actor } from "../roles";
 import { APPROVAL_QUEUE, currentStep, eligibility, queueFor } from "./approvals";
 import { businessTransactions } from "./accounts";
-import { canManageUsers, canInitiate, isApprover, type ApprovalStepKind } from "./roles";
-import { USER_CHANGES, findCompanyUser, pendingUserChanges, userChangesToApprove, type UserChange } from "./controls";
+import { canInitiate, isApprover, type ApprovalStepKind } from "./roles";
 
-export type TaskKind = "approval" | "user-change" | "sent-back" | "failed";
+export type TaskKind = "approval" | "sent-back" | "failed";
 
-export const TASK_KINDS: readonly TaskKind[] = ["approval", "user-change", "sent-back", "failed"] as const;
+export const TASK_KINDS: readonly TaskKind[] = ["approval", "sent-back", "failed"] as const;
 
 /** The status a task is filed under: the Tasks page's filter and the strip's `?kind=`, in the approval chain's order. */
 export type TaskFilter = "approval" | "returned" | "failed";
@@ -59,9 +57,9 @@ export interface Task {
   heldAccount?: string;
 }
 
-/** Who has a Tasks page at all: anyone who can start, approve or administer. A Viewer never has a task. */
+/** Who has a Tasks page at all: anyone who can start or approve. A Viewer never has a task. */
 export function canHaveTasks(actor: Actor | null | undefined): boolean {
-  return canInitiate(actor) || isApprover(actor) || canManageUsers(actor);
+  return canInitiate(actor) || isApprover(actor);
 }
 
 /** The kinds this person can ever have, for the page's filter. */
@@ -69,19 +67,9 @@ export function taskKindsFor(actor: Actor | null | undefined): TaskKind[] {
   const sole = actor?.role === "SOLE_PROPRIETOR";
   return TASK_KINDS.filter((k) => {
     if (k === "approval") return isApprover(actor);
-    if (k === "user-change") return isApprover(actor) || canManageUsers(actor);
     if (k === "sent-back") return canInitiate(actor) && !sole;
     return canInitiate(actor);
   });
-}
-
-function changeSentence(c: UserChange): string {
-  const name = c.userId ? (findCompanyUser(c.userId)?.name ?? c.after.name) : c.after.name;
-  return c.kind === "add"
-    ? `Approve adding ${name} as a user`
-    : c.kind === "reactivate"
-      ? `Approve reactivating ${name}`
-      : `Approve a change to ${name}'s access`;
 }
 
 /**
@@ -113,20 +101,6 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         urgent: i.priority === "urgent",
         held: e.ok ? undefined : e.reason,
         heldAccount: !e.ok && e.reason === "short-funds" ? e.accountName : undefined,
-      });
-    }
-  }
-
-  if (kinds.has("user-change")) {
-    const admin = canManageUsers(actor);
-    for (const c of admin ? pendingUserChanges() : userChangesToApprove(actor)) {
-      tasks.push({
-        id: c.id,
-        kind: "user-change",
-        sentence: changeSentence(c),
-        at: c.proposedAt,
-        href: admin ? "/business/administration" : `/business/tasks/user-change/${c.id}`,
-        urgent: false,
       });
     }
   }
@@ -175,13 +149,13 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
 /* ── Done: what the person decided ──────────────────────────────────────────── */
 
 /** What became of a task the person decided: the Done side's filter and grouping. */
-export type DoneOutcome = "authorised" | "returned" | "approved" | "declined";
+export type DoneOutcome = "authorised" | "returned";
 
-export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned", "approved", "declined"] as const;
+export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned"] as const;
 
 export interface DoneTask {
   id: string;
-  kind: "approval" | "user-change";
+  kind: "approval";
   approvalType?: "payment" | "trade";
   outcome: DoneOutcome;
   /** What it was, without the verb: "Payment to Accra Fabrics Ltd". */
@@ -201,8 +175,7 @@ export const DONE_DAYS = 30;
 
 /**
  * Everything this person decided, newest first (designer, 2026-12-07, the Waiting and Done sides of Tasks). An
- * approval counts when the person authorised it or returned it; a user change when
- * they approved or declined it. The line says where it went after them, read from the trail, so it stays honest as
+ * approval counts when the person authorised it or returned it. The line says where it went after them, read from the trail, so it stays honest as
  * others act. The window runs back from the newest decision rather than the clock, because the seeded history is
  * dated earlier than today; with a live backend it runs from today.
  */
@@ -227,21 +200,6 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
       amount: i.amount,
       currency: i.currency,
       href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
-    });
-  }
-
-  for (const c of USER_CHANGES) {
-    if (c.decidedBy !== actor.name || c.status === "pending" || !c.decidedAt) continue;
-    const name = c.userId ? (findCompanyUser(c.userId)?.name ?? c.after.name) : c.after.name;
-    done.push({
-      id: c.id,
-      kind: "user-change",
-      outcome: c.status === "approved" ? "approved" : "declined",
-      subject:
-        c.kind === "add" ? `Adding ${name} as a user` : c.kind === "reactivate" ? `Reactivating ${name}` : `A change to ${name}'s access`,
-      line: c.status === "approved" ? "Approved" : "Declined",
-      at: c.decidedAt,
-      href: `/business/tasks/user-change/${c.id}`,
     });
   }
 

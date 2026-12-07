@@ -8,7 +8,8 @@
  *   Initiator    prepares payments within their limit; never approves (need not be on the mandate)
  *   Authoriser   approves a payment, which releases it, or sends it back with a comment (on the mandate)
  *   Super Admin  all of the above; holding both sides, their own payment leaves in one step with the code
- *   Administrator  option C's user administration, retiring with it (decision 2026-12-06); no payment role
+ *
+ * The company doesn't manage its own users: GCB staff set people, roles, limits and accounts up (designer, 2026-12-07).
  *
  * A sole proprietor has no company record: they initiate, and the code is the authorisation.
  *
@@ -22,14 +23,13 @@ import { companyUserFor, type CompanyRole } from "./controls";
 /** The approval step a person can take. */
 export type ApprovalStepKind = "authorise";
 
-export type Capability = "initiate" | "authorise" | "straight-through" | "manage-users";
+export type Capability = "initiate" | "authorise" | "straight-through";
 
 const ROLE_CAPABILITIES: Record<CompanyRole, readonly Capability[]> = {
   Viewer: [],
   Initiator: ["initiate"],
   Authoriser: ["authorise"],
   "Super Admin": ["initiate", "authorise", "straight-through"],
-  Administrator: ["manage-users"],
 };
 
 /** The company role a session role stands for, for a business user with no company record. */
@@ -38,7 +38,6 @@ const SESSION_ROLE: Partial<Record<Role, CompanyRole>> = {
   CORPORATE_INITIATOR: "Initiator",
   CORPORATE_AUTHORISER: "Authoriser",
   CORPORATE_SUPER_ADMIN: "Super Admin",
-  CORPORATE_ADMIN: "Administrator",
 };
 
 const SOLE_PROPRIETOR: readonly Capability[] = ["initiate", "straight-through"];
@@ -76,11 +75,6 @@ export function approvalStepsFor(actor: Pick<Actor, "id" | "role"> | null | unde
 /** Approvals nav and the home queue are for people who authorise. */
 export function isApprover(actor: Pick<Actor, "id" | "role"> | null | undefined): boolean {
   return approvalStepsFor(actor).length > 0;
-}
-
-/** Option C's Administration, until the read-only Company page replaces it. */
-export function canManageUsers(actor: Pick<Actor, "id" | "role"> | null | undefined): boolean {
-  return can(actor, "manage-users");
 }
 
 /**

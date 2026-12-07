@@ -7,7 +7,7 @@
 
 import type { NavItem } from "../navigation";
 import type { Actor } from "../roles";
-import { canInitiate, canManageUsers } from "./roles";
+import { canInitiate } from "./roles";
 import { canHaveTasks, tasksFor } from "./tasks";
 
 export function businessNav(actor: Actor): NavItem[] {
@@ -29,11 +29,6 @@ export function businessNav(actor: Actor): NavItem[] {
   // Trade — hidden when the actor is not trade-eligible (section 12.4).
   if (actor.tradeEligible) {
     items.push({ key: "trade", label: "Trade", path: "/business/trade", icon: "Ship", group: "move" });
-  }
-
-  // Administration — option C, for its administrator only; the read-only Company page replaces it (2026-12-06).
-  if (canManageUsers(actor)) {
-    items.push({ key: "administration", label: "Administration", path: "/business/administration", icon: "Users", group: "control" });
   }
 
   return items;

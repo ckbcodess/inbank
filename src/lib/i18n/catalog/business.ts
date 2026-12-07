@@ -1,6 +1,6 @@
 import type { Entry } from "./types";
 
-/** Business view — approvals, trade finance, administration (user access). */
+/** Business view — approvals and trade finance. */
 const business: Entry[] = [
   ["Profile Details", "Détails du profil", "Datos del perfil", "资料详情"],
   ["Roles & Service Access", "Rôles et accès aux services", "Roles y acceso a servicios", "角色与服务权限"],
@@ -16,12 +16,10 @@ const business: Entry[] = [
   ["User Access Wizard", "Assistant d’accès utilisateur", "Asistente de acceso de usuarios", "用户权限向导"],
   ["Unavailable", "Indisponible", "No disponible", "不可用"],
   ["Open", "Ouvrir", "Abrir", "打开"],
-  ["Back to Administration", "Retour à l’administration", "Volver a Administración", "返回管理"],
   ["Maker", "Initiateur", "Iniciador", "经办人"],
   ["Payments, Trade", "Paiements, commerce", "Pagos, comercio", "付款、贸易"],
   ["Approver", "Approbateur", "Aprobador", "审批人"],
   ["Payments, Trade, Approvals", "Paiements, commerce, approbations", "Pagos, comercio, aprobaciones", "付款、贸易、审批"],
-  ["Corporate Admin", "Administrateur entreprise", "Administrador empresarial", "企业管理员"],
   ["Full access", "Accès complet", "Acceso completo", "完全权限"],
   ["Viewer", "Lecteur", "Consulta", "查看者"],
   ["View only", "Lecture seule", "Solo consulta", "仅查看"],
@@ -328,13 +326,12 @@ const business: Entry[] = [
   ["until it is authorised. You can follow it in Transactions.", "avant son autorisation. Vous pouvez le suivre dans Transactions.", "hasta que se autorice. Puede seguirlo en Transacciones.", "不会扣款。您可在“交易”中跟踪。"],
   ["This goes to {0}. Either can return it to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.", "Ce paiement est transmis à {0}. Chacun peut vous le renvoyer avec un commentaire. Rien n’est envoyé ni débité avant son autorisation.", "Esto pasa a {0}. Cualquiera puede devolvérselo con un comentario. No se envía ni se debita nada hasta que se autorice.", "此付款将交给{0}。任何一方都可附备注退回给您。授权前不会发送或扣款。"],
   ["Your limit for one payment is", "Votre plafond par paiement est de", "Su límite por pago es de", "您的单笔付款限额为"],
-  [". The bank sets limits; your administrator can ask for a change.", ". La banque fixe les plafonds ; votre administrateur peut demander une modification.", ". El banco fija los límites; su administrador puede solicitar un cambio.", "。限额由银行设定；您的管理员可申请调整。"],
+  [". Your bank sets limits and can change them.", ". Votre banque fixe les plafonds et peut les modifier.", ". Su banco fija los límites y puede cambiarlos.", "。限额由您的银行设定，并可由银行调整。"],
   ["Most they can prepare in one payment", "Montant maximal qu’il ou elle peut préparer par paiement", "Máximo que puede preparar por pago", "单笔付款可准备的最高金额"],
   ["Most they can release in one payment", "Montant maximal qu’il ou elle peut libérer par paiement", "Máximo que puede liberar por pago", "单笔付款可放款的最高金额"],
   ["No payment limit: administrators do not take part in payments", "Aucun plafond : les administrateurs ne participent pas aux paiements", "Sin límite de pago: los administradores no participan en los pagos", "无付款限额：管理员不参与付款"],
   ["Gives the final approval that sends a payment.", "Donne l’approbation finale qui envoie le paiement.", "Da la aprobación final que envía el pago.", "给予最终批准并发出付款。"],
   ["Looks after the company's users.", "Gère les utilisateurs de l’entreprise.", "Administra los usuarios de la empresa.", "管理公司的用户。"],
-  ["Administrator", "Administrateur", "Administrador", "管理员"],
   ["an Authoriser", "un autorisateur", "un autorizador", "授权人"],
   ["Saved. It applies to {0} now.", "Enregistré. Cela s’applique à {0} dès maintenant.", "Guardado. Se aplica a {0} ahora.", "已保存，现已对 {0} 生效。"],
   ["Sent for approval. It applies once it is approved.", "Envoyé pour approbation. Cela s’appliquera une fois approuvé.", "Enviado para aprobación. Se aplicará cuando se apruebe.", "已提交审批，批准后生效。"],
@@ -398,7 +395,6 @@ const business: Entry[] = [
   ["Sent Back to You", "Renvoyés vers vous", "Devueltos a usted", "退回给您的付款"],
   ["1 user change needs a second person", "1 modification d’utilisateur attend une deuxième personne", "1 cambio de usuario necesita una segunda persona", "1 项用户变更需要第二人批准"],
   ["{0} user changes need a second person", "{0} modifications d’utilisateurs attendent une deuxième personne", "{0} cambios de usuarios necesitan una segunda persona", "{0} 项用户变更需要第二人批准"],
-  ["Open Administration", "Ouvrir l’administration", "Abrir administración", "打开管理"],
   ["Everything in and out of this account", "Tous les mouvements de ce compte", "Todo lo que entra y sale de esta cuenta", "此账户的所有收支"],
   ["Standing Orders", "Ordres permanents", "Órdenes permanentes", "定期付款"],
   ["Your Bank Contact", "Votre contact à la banque", "Su contacto en el banco", "您的银行联系人"],
@@ -779,6 +775,7 @@ const business: Entry[] = [
   ["Please upload the signed letter as a PDF or Word document.", "Veuillez importer la lettre signée au format PDF ou Word.", "Suba la carta firmada en formato PDF o Word.", "请以 PDF 或 Word 格式上传签署的信函。"],
   ["Upload a List", "Importer une liste", "Subir una lista", "上传名单"],
   ["Trade Payments", "Paiements commerciaux", "Pagos comerciales", "贸易付款"],
+  ["Statutory Payments", "Paiements statutaires", "Pagos obligatorios", "法定缴款"],
   ["Your request has been saved, and the link to upload the signed letter has been sent to {0}. If you go back now, you will need to start again to change your answers.", "Votre demande a été enregistrée et le lien pour importer la lettre signée a été envoyé à {0}. Si vous revenez en arrière maintenant, vous devrez recommencer pour modifier vos réponses.", "Su solicitud se ha guardado y el enlace para subir la carta firmada se ha enviado a {0}. Si vuelve ahora, tendrá que empezar de nuevo para cambiar sus respuestas.", "您的申请已保存，上传签署信函的链接已发送至 {0}。如果现在返回，您需要重新开始才能修改答案。"],
   ["Please enter a complete mobile number.", "Veuillez saisir un numéro de mobile complet.", "Introduzca un número de móvil completo.", "请输入完整的手机号码。"],
   ["Once approved, each user will receive login details by email.", "Une fois la demande approuvée, chaque utilisateur recevra ses identifiants par e-mail.", "Una vez aprobada, cada usuario recibirá sus datos de acceso por correo electrónico.", "批准后，每位用户将通过电子邮件收到登录信息。"],

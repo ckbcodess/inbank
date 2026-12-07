@@ -102,7 +102,7 @@ export function roleLabel(roles: readonly CorporateAppRole[]): string {
 }
 
 /** What a person may do, beyond seeing accounts. The bank's form also lists term deposits and trade inquiries. */
-export type CorporateService = "transfers" | "bulk" | "trade";
+export type CorporateService = "transfers" | "bulk" | "trade" | "statutory";
 
 /**
  * The services a user can be given, named and coded as the bank's form does (FT, TI, BU), in the form's order, so the
@@ -114,6 +114,7 @@ export const CORPORATE_SERVICES: readonly { id: CorporateService; code: string; 
   { id: "transfers", code: "FT", label: "Funds Transfer" },
   { id: "trade", code: "TI", label: "Trade Payments" },
   { id: "bulk", code: "BU", label: "Bulk Uploads" },
+  { id: "statutory", code: "SP", label: "Statutory Payments" },
 ];
 
 /** A user's services as the letter's codes, in the form's order: "FT, TI, BU". */

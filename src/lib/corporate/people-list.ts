@@ -84,6 +84,7 @@ const SERVICE_WORDS: Record<CorporateService, string[]> = {
   transfers: ["transfer", "transfers", "funds transfer", "ft"],
   bulk: ["bulk", "bulk uploads", "salary", "bu"],
   trade: ["trade", "trade payments", "trade inquiries", "trade enquiries", "ti"],
+  statutory: ["statutory", "statutory payments", "ssnit", "gra", "tax", "sp"],
 };
 
 const YES = /^(yes|y|true|1|x|✓|✔)$/i;

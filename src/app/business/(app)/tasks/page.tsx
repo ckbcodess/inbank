@@ -7,7 +7,6 @@
  *
  *   payment approval  -> /tasks/payment/[id]      (13.4)
  *   trade approval    -> /tasks/trade/[id]        (13.5)
- *   user change       -> /tasks/user-change/[id]
  *   returned, failed  -> the transaction's receipt, where it is edited and sent again
  *
  * The look (designer, 2026-12-06):
@@ -36,7 +35,6 @@ import {
   Layers,
   Send,
   Undo2,
-  UserCog,
 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -72,8 +70,6 @@ import { useSession } from "@/lib/session-store";
 const OUTCOME_LABEL: Record<DoneOutcome, string> = {
   authorised: "Authorised",
   returned: "Returned",
-  approved: "Approved",
-  declined: "Declined",
 };
 
 type View = "waiting" | "done";
@@ -166,7 +162,6 @@ function TaskIcon({ task }: { task: Task }) {
     className: "shrink-0 text-muted-foreground",
   } as const;
   if (task.kind === "approval") return task.approvalType === "trade" ? <FileText {...props} /> : <Send {...props} />;
-  if (task.kind === "user-change") return <UserCog {...props} />;
   if (task.kind === "sent-back") return <Undo2 {...props} />;
   return <AlertTriangle {...props} />;
 }
@@ -629,9 +624,7 @@ function DoneRow({ task, grouped = false }: { task: DoneTask; grouped?: boolean 
         href={task.href}
         className={`group flex items-center gap-4 rounded-xl px-4 py-4 transition-colors duration-hover hover:bg-item-hover ${grouped ? "" : "-mx-4"}`}
       >
-        {task.kind === "user-change" ? (
-          <UserCog {...props} />
-        ) : task.outcome === "returned" ? (
+        {task.outcome === "returned" ? (
           <Undo2 {...props} />
         ) : task.approvalType === "trade" ? (
           <FileText {...props} />

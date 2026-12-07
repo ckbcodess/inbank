@@ -172,6 +172,7 @@ const accounts: Entry[] = [
   ["Export Transactions", "Exporter les transactions", "Exportar transacciones", "导出交易"],
   ["Export", "Exporter", "Exportar", "导出"],
   ["Search reference or recipient", "Rechercher référence ou bénéficiaire", "Buscar referencia o destinatario", "搜索参考号或收款人"],
+  ["Search reference, recipient, amount or date", "Rechercher référence, bénéficiaire, montant ou date", "Buscar referencia, destinatario, importe o fecha", "搜索参考号、收款人、金额或日期"],
   ["Clear account filter", "Effacer le filtre de compte", "Quitar filtro de cuenta", "清除账户筛选"],
   ["Custom Range", "Période personnalisée", "Rango personalizado", "自定义范围"],
   ["No transactions match your search filters. Reset filters to view all transactions.", "Aucune transaction ne correspond à vos filtres. Réinitialisez-les pour tout afficher.", "Ninguna transacción coincide con tus filtros. Restablécelos para ver todas.", "没有符合筛选条件的交易。重置筛选即可查看全部交易。"],
