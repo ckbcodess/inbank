@@ -538,8 +538,9 @@ export default function CreateGroupFlow({
                   <Select
                     value={customCategory}
                     onValueChange={(v) => {
-                      if (!v) return;
+                      if (!v || v === customCategory) return;
                       setCustomCategory(v as "gcb" | "other_bank" | "wallet");
+                      setCustomDest("");
                       clearCustomErrors();
                     }}
                   >
@@ -559,8 +560,9 @@ export default function CreateGroupFlow({
                     <Select
                       value={customBank}
                       onValueChange={(v) => {
-                        if (!v) return;
+                        if (!v || v === customBank) return;
                         setCustomBank(v);
+                        setCustomDest("");
                         clearCustomErrors();
                       }}
                     >

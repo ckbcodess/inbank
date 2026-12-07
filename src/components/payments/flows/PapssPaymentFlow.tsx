@@ -228,11 +228,12 @@ export function PapssPaymentFlow({
                 value={currentCountry}
                 onValueChange={(val) => {
                   const found = PAPSS_COUNTRIES.find((c) => c.name === val);
-                  if (found) {
+                  if (found && found.name !== currentCountry) {
                     onChange("wCountry", found.name);
                     onChange("wCurrency", found.currency);
                     const newBanks = PAPSS_BANKS_BY_COUNTRY[found.name] || [];
                     onChange("wBank", newBanks[0] || "");
+                    onChange("wIban", "");
                     onChange("wBenName", "");
                   }
                 }}
@@ -252,8 +253,10 @@ export function PapssPaymentFlow({
               <BankSelect
                 value={state.wBank}
                 onChange={(val) => {
+                  if (val === state.wBank) return;
                   onChange("wBank", val);
-                  if (state.wBenName) onChange("wBenName", "");
+                  onChange("wIban", "");
+                  onChange("wBenName", "");
                 }}
                 options={availableBanks}
                 placeholder="Select receiving bank"

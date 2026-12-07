@@ -130,7 +130,17 @@ export function OtherBankFlow({
           />
         ) : (
           <div className="flex flex-col gap-2">
-            <BankSelect value={state.bank || ""} onChange={(val) => onChange("bank", val)} options={OTHER_BANKS} />
+            <BankSelect
+              value={state.bank || ""}
+              onChange={(val) => {
+                if (val === state.bank) return;
+                onChange("bank", val);
+                // The number belongs to the bank it was typed for.
+                onChange("benAcct", "");
+                onChange("benName", "");
+              }}
+              options={OTHER_BANKS}
+            />
 
             <LookupInput
               value={state.benAcct}
