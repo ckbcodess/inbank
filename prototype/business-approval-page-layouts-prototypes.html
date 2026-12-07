@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Approval page: 4 layouts</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--tile:#f4f4f5;--am:#FFC423}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;--tile:#1b1b1b}
+  :root{--bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f7f7f7;--th:#efefef;--b:#ebebeb;--field:#f4f4f5;--hover:rgba(0,0,0,.04);--as:#fffbeb;--ab:#fde68a;--at:#b45309;--side:#fafafa}
+  [data-theme=dark]{--bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1a1a1a;--th:#262626;--b:#262626;--field:#1c1c1c;--hover:rgba(255,255,255,.05);--as:#211c0b;--ab:#3d3210;--at:#fbbf24;--side:#0e0e0e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,textarea{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3,dl,dd{margin:0;font-weight:inherit}
+  svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  svg.s{width:13px;height:13px}
+  .tab{font-variant-numeric:tabular-nums}
+
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .bar .sub{font-size:12px;color:var(--mu);margin-top:2px}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .tog{height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd)}
+  .brief{font-size:13px;display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+  .brief b{font-weight:500}.brief span{color:var(--mu)}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+
+  .frame{width:100%;max-width:1180px;min-height:760px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative}
+  .frame.phone{max-width:390px;min-height:820px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--m);font-weight:500}
+  .nav.on{background:var(--am);color:#111}
+  .main{flex:1;min-width:0;padding:40px 48px 96px;display:flex;justify-content:center;position:relative}
+  .frame.phone .main{padding:20px 12px 120px}
+  .col{width:100%;max-width:640px;display:flex;flex-direction:column;gap:40px}
+  .wide .col{max-width:960px}
+  .frame.phone .col{gap:32px}
+
+  .back{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:13px;align-self:flex-start}
+  .back:hover{color:var(--fg)}
+  .h2{font-size:22px;font-weight:500;letter-spacing:-.01em}
+  .frame.phone .h2{font-size:18px}
+  .h4{font-size:16px;font-weight:500;min-height:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .amt{font-size:32px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+  .bl{font-size:20px;font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column}
+  .g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}.g5{gap:20px}.g6{gap:24px}
+  .ul{text-decoration:underline;text-underline-offset:4px}
+  .lnk{color:var(--m);display:inline-flex;align-items:center;gap:4px;align-self:flex-start}
+  .lnk:hover{color:var(--fg)}
+
+  /* label-value rows */
+  .rows{display:flex;flex-direction:column}
+  .rw{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:12px 0}
+  .rw+.rw{border-top:1px solid var(--b)}
+  .rw dt{color:var(--m);flex:none}
+  .rw dd{text-align:right;min-width:0}
+  .rw.att dd,.rw.att dt{color:var(--at)}
+
+  /* decision */
+  textarea{width:100%;min-height:76px;resize:vertical;border:0;outline:0;border-radius:10px;background:var(--field);padding:10px 12px;line-height:1.5}
+  .tile textarea{background:var(--bg)}
+  textarea:focus{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 35%,transparent)}
+  .flabel{font-size:12px;font-weight:500}
+  .flabel span{color:var(--m);font-weight:400}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .btn{height:44px;padding:0 18px;border-radius:8px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  .btn.sm{height:36px;padding:0 14px}
+  .btn.p{background:var(--am);color:#111}
+  .btn.p:hover{background:#ffd966}
+  .btn.p[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .btn.o:hover{background:var(--hover)}
+  .btn.full{flex:1}
+  .err{font-size:12px;color:var(--at)}
+  .tile{border-radius:10px;background:var(--t);padding:16px}
+  .frame.phone .tile{padding:12px}
+
+  /* pipeline glyphs */
+  .dot{width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex:none}
+  .dot.done{background:var(--th);color:var(--fg)}
+  .dot.cur{background:var(--am);color:#111}
+  .dot.wait{box-shadow:inset 0 0 0 1px var(--b);color:var(--m);background:var(--bg)}
+  .dot.wait::after{content:"";width:5px;height:5px;border-radius:999px;background:currentColor;opacity:.6}
+  .av{width:28px;height:28px;border-radius:999px;background:var(--th);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex:none}
+  .av.am{background:var(--am);color:#111}
+  .av.dash{background:none;box-shadow:inset 0 0 0 1px dashed var(--b);border:1px dashed var(--m);color:var(--m)}
+
+  /* vertical pipeline */
+  .vp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .vp li{display:flex;gap:12px}
+  .vp .g{display:flex;flex-direction:column;align-items:center}
+  .vp .ln{width:1px;flex:1;background:var(--b);min-height:8px}
+  .vp .ln.ok{background:color-mix(in srgb,var(--fg) 40%,transparent)}
+  .vp .bd{display:flex;flex-direction:column;gap:4px;padding-bottom:20px;flex:1;min-width:0}
+  .vp li:last-child .bd{padding-bottom:0}
+  .vp .tt{min-height:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .vp .wait .tt{color:var(--m)}
+  .q{line-height:1.6}
+
+  /* horizontal pipeline */
+  .hp{display:flex;align-items:flex-start}
+  .hp .n{flex:1;display:flex;flex-direction:column;gap:6px;position:relative;min-width:0;padding-right:8px}
+  .hp .n::after{content:"";position:absolute;top:12px;left:28px;right:4px;height:1px;background:var(--b)}
+  .hp .n.ok::after{background:color-mix(in srgb,var(--fg) 40%,transparent)}
+  .hp .n:last-child::after{display:none}
+  .hp .n .lb{font-weight:500}
+  .hp .n.wait .lb{color:var(--m);font-weight:400}
+  .hp .n .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* split */
+  .split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;align-items:start}
+  .frame.phone .split{grid-template-columns:1fr;gap:32px}
+  .rightcol{position:sticky;top:24px;display:flex;flex-direction:column;gap:20px}
+
+  /* sticky action bar */
+  .dock{position:absolute;left:220px;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--b);padding:12px 48px;display:flex;justify-content:center;z-index:5}
+  .frame.phone .dock{left:0;padding:12px 12px 28px}
+  .dock .in{width:100%;max-width:640px;display:flex;gap:12px;align-items:center}
+  .dock .note{flex:1;min-width:0;font-size:12px;color:var(--m)}
+  .frame.phone .dock .note{display:none}
+  .sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:8}
+  .sheet .pn{width:100%;max-width:520px;background:var(--bg);border-radius:16px 16px 0 0;padding:20px;display:flex;flex-direction:column;gap:16px;margin-bottom:0}
+  .frame:not(.phone) .sheet{align-items:center}
+  .frame:not(.phone) .sheet .pn{border-radius:12px}
+
+  /* status row (needs you) */
+  .need{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:10px;background:var(--as)}
+  .need .tx{flex:1;min-width:0;color:var(--at)}
+
+  /* next task */
+  .nt{display:flex;align-items:center;gap:16px;padding:16px;margin:0 -16px;border-radius:10px}
+  .nt:hover{background:var(--hover)}
+  .frame.phone .nt{margin:0 -12px;padding:12px}
+  .disc{display:inline-flex;align-items:center;gap:6px;color:var(--m);align-self:flex-start}
+  .disc:hover{color:var(--fg)}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 16px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:70}
+  [data-theme=dark] .toast{background:#fafafa;color:#111}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <div><h1>Approval page: 4 layouts</h1><p class="sub">Same payment as your screenshot. Switch who is looking: your turn, after you acted, or someone else's turn. The buttons work.</p></div>
+    <div class="row" style="gap:8px"><div class="seg" id="views"></div><button class="tog" data-a="theme" id="themeBtn"></button></div>
+  </div>
+  <div class="row"><div class="seg" id="vars"></div><div class="seg" id="states"></div></div>
+  <div class="brief" id="brief"></div>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const P={
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  left:'<path d="m15 18-6-6 6-6"/>',
+  right:'<path d="m9 18 6-6-6-6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  up:'<path d="m18 15-6-6-6 6"/>',
+  ext:'<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  tasks:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  pay:'<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
+  list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
+
+/* The payment from the screenshot. Dates follow the app's short form: month first, no year. */
+const PAY={ref:'GCB-PAY-20412',to:'Volta Machinery Ltd',amount:'GHS 96,000.00',from:'Corporate Current',last4:'7890',desc:'Equipment purchase',submittedBy:'Ransford Gyasi',submitted:'Aug 11, 09:14',limit:'GHS 1,000,000.00',available:'GHS 412,380.00'};
+const REVIEW={by:'Justice Oduro',at:'Today, 16:46',comment:'Quote matches the signed PO. Delivery to the Tema plant.'};
+const STATES={
+  mine:{label:'Your turn',who:'You are the Authoriser'},
+  acted:{label:'After you acted',who:'You just passed it on as Reviewer'},
+  theirs:{label:'Not your turn',who:'You can see it, an Authoriser acts'},
+};
+const S={v:0,state:'mine',view:'desktop',theme:'light',comment:'',err:'',more:false,sheet:false,said:true};
+
+/* steps for the pipeline per state */
+function steps(){
+  const sub={st:'done',t:'Submitted',who:'Ransford Gyasi',at:PAY.submitted,i:'RG'};
+  if(S.state==='acted') return [sub,{st:'done',t:'Reviewed',who:'You',at:'Just now',i:'JO',comment:S.comment||''},{st:'wait',t:'Authorise',who:'An Authoriser',i:''}];
+  return [sub,{st:'done',t:'Reviewed',who:REVIEW.by,at:REVIEW.at,i:'JO',comment:REVIEW.comment},{st:S.state==='mine'?'cur':'wait',t:'Authorise',who:S.state==='mine'?'You':'An Authoriser',i:S.state==='mine'?'YB':''}];
+}
+const glyph=x=>`<span class="dot ${x.st}">${x.st==='done'?ic('check','i s'):x.st==='cur'?'<span class="tab" style="font-size:11px;font-weight:500">3</span>':''}</span>`;
+
+function back(){return `<button class="back">${ic('left','i s')} Tasks</button>`}
+function commentField(onTile){
+  return `<div class="stack g2"><label class="flabel">Comment <span>(Optional)</span></label><textarea data-a="cm" placeholder="Needed if you return it. Ransford and later approvers see it.">${S.comment}</textarea>${S.err?`<span class="err">${S.err}</span>`:''}</div>`;
+}
+function buttons(full){return `<div class="btns"><button class="btn p ${full?'full':''}" data-a="go">Authorise Payment</button><button class="btn o ${full?'full':''}" data-a="ret">Return to Ransford</button></div>`}
+function nextTask(){
+  return `<section class="stack g3"><div class="h4">Next Task</div>
+    <button class="nt" data-a="next"><span style="flex:1;min-width:0">Review a payment to Bonwire Kente Weavers</span><span class="tab">GHS 48,250.00</span>${ic('right')}</button>
+    <button class="lnk ul">Back to Tasks</button></section>`;
+}
+function outcomeLine(){return S.state==='acted'?'You passed it on. It is waiting for an Authoriser.':'Waiting for an Authoriser. Nothing has left the account.'}
+
+/* ---------------- 1. Focus ---------------- */
+/* Amount leads, one quiet line says what it is, the path is a 3-step line, and the decision is the only block. Details fold. */
+function v1(){
+  const st=steps();
+  const hp=st.map(x=>`<div class="n ${x.st==='done'?'ok':''} ${x.st==='wait'?'wait':''}">${glyph(x)}<span class="lb">${x.t}</span><span class="cap tab">${x.who}${x.at?' · '+x.at:''}</span></div>`).join('');
+  const said=st.find(x=>x.comment&&x.who!=='You');
+  const details=`<button class="disc" data-a="more">${S.more?'Hide details':'Details'} ${ic(S.more?'up':'down','i s')}</button>
+   ${S.more?`<dl class="rows"><div class="rw"><dt>Reference</dt><dd class="tab">${PAY.ref}</dd></div><div class="rw"><dt>Submitted</dt><dd class="tab">${PAY.submitted}</dd></div><div class="rw"><dt>Your limit for one payment</dt><dd class="tab">${PAY.limit}</dd></div><div class="rw"><dt>Payment record</dt><dd><button class="lnk ul">Open ${ic('ext','i s')}</button></dd></div></dl>`:''}`;
+  let action='';
+  if(S.state==='mine') action=`<section class="stack g5">${commentField()}${buttons(false)}</section>`;
+  else action=`<p class="mu">${outcomeLine()}</p>`;
+  return `<div class="stack g3">${back()}<h2 class="h2">${S.state==='mine'?'Authorise Payment':'Payment'}</h2></div>
+   <section class="stack g2"><span class="amt">${PAY.amount}</span><span class="mu">To ${PAY.to} · from ${PAY.from} •••• ${PAY.last4} · ${PAY.desc}</span></section>
+   <section class="stack g4"><div class="hp">${hp}</div>${said?`<p class="q"><span class="mu">${said.who.split(' ')[0]}:</span> “${said.comment}”</p>`:''}</section>
+   ${action}
+   ${S.state==='acted'?nextTask():''}
+   <section class="stack g3">${details}</section>`;
+}
+
+/* ---------------- 2. Two columns ---------------- */
+/* Left: what the payment is, as label-value rows. Right: the path, with your step holding the decision. Phone stacks. */
+function v2(){
+  const st=steps();
+  const vp=st.map((x,i)=>{
+    const ln=i<st.length-1?`<span class="ln ${x.st==='done'?'ok':''}"></span>`:'';
+    if(x.st==='cur') return `<li><div class="g">${glyph(x)}${ln}</div><div class="bd"><div class="tile stack g4"><div class="stack g1"><span class="md">Your step: authorise</span><span class="cap">Nothing leaves the account until you do.</span></div>${commentField()}<div class="stack g2"><button class="btn p" data-a="go">Authorise Payment</button><button class="btn o" data-a="ret">Return to Ransford</button></div></div></div></li>`;
+    return `<li class="${x.st}"><div class="g">${glyph(x)}${ln}</div><div class="bd"><div class="tt"><span>${x.t==='Submitted'?'Submitted by':x.t==='Reviewed'?'Reviewed by':'Waiting for'} ${x.who}</span></div>${x.at?`<span class="cap tab">${x.at}</span>`:''}${x.comment?`<p class="q">“${x.comment}”</p>`:''}</div></li>`;
+  }).join('');
+  return `<div class="stack g3">${back()}<h2 class="h2">${S.state==='mine'?'Authorise Payment':'Payment'}</h2></div>
+   <div class="split">
+     <div class="stack" style="gap:40px">
+       <section class="stack g2"><span class="mu">To ${PAY.to}</span><span class="amt">${PAY.amount}</span></section>
+       <dl class="rows">
+         <div class="rw"><dt>From</dt><dd class="tab">${PAY.from} •••• ${PAY.last4}</dd></div>
+         <div class="rw"><dt>For</dt><dd>${PAY.desc}</dd></div>
+         <div class="rw"><dt>Reference</dt><dd class="tab"><button class="lnk ul" style="color:var(--fg)">${PAY.ref}</button></dd></div>
+         <div class="rw"><dt>Available in the account</dt><dd class="tab">${PAY.available}</dd></div>
+       </dl>
+       ${S.state==='acted'?nextTask():''}
+     </div>
+     <aside class="rightcol"><div class="h4">Approval Path</div><ol class="vp">${vp}</ol>${S.state!=='mine'?`<p class="cap">${outcomeLine()}</p>`:''}</aside>
+   </div>`;
+}
+
+/* ---------------- 3. Read, then act ---------------- */
+/* The page is all reading: one sentence and the path with faces. The decision lives in a bar pinned to the bottom; Return opens a sheet that asks for the reason. */
+function v3(){
+  const st=steps();
+  const vp=st.map((x,i)=>{
+    const ln=i<st.length-1?`<span class="ln ${x.st==='done'?'ok':''}"></span>`:'';
+    const face=x.i?`<span class="av ${x.st==='cur'?'am':''}">${x.i}</span>`:`<span class="av dash">?</span>`;
+    return `<li class="${x.st}"><div class="g">${face}${ln}</div><div class="bd" style="padding-bottom:24px"><div class="tt" style="min-height:28px"><span class="${x.st==='wait'?'':'md'}">${x.who}</span><span class="cap">${x.t==='Submitted'?'submitted':x.t==='Reviewed'?'reviewed':x.st==='cur'?'authorise':'authorises next'}</span>${x.at?`<span class="cap tab" style="margin-left:auto">${x.at}</span>`:''}</div>${x.comment?`<p class="q">“${x.comment}”</p>`:''}</div></li>`;
+  }).join('');
+  const dock=S.state==='mine'?`<div class="dock"><div class="in"><span class="note tab">Nothing leaves ${PAY.from} until you authorise · your limit ${PAY.limit}</span><button class="btn o" data-a="sheet">Return</button><button class="btn p" data-a="go">Authorise ${PAY.amount}</button></div></div>`:'';
+  const sheet=S.sheet?`<div class="sheet" data-a="close"><div class="pn" data-stop="1"><div class="stack g1"><span class="h4" style="min-height:0">Return to Ransford</span><span class="cap">Say what to change. Ransford and later approvers see it.</span></div>${commentField()}<div class="btns"><button class="btn p full" data-a="ret">Return Payment</button><button class="btn o" data-a="close">Cancel</button></div></div></div>`:'';
+  return `<div class="stack g3">${back()}</div>
+   <section class="stack g3"><span class="amt">${PAY.amount}</span><p style="font-size:16px;line-height:1.5">to <span class="md">${PAY.to}</span> from ${PAY.from} <span class="tab mu">•••• ${PAY.last4}</span></p><span class="cap">${PAY.desc} · ${PAY.ref}</span></section>
+   <section class="stack g3"><div class="h4">Approval Path</div><ol class="vp">${vp}</ol></section>
+   ${S.state==='acted'?nextTask():S.state==='theirs'?`<p class="mu">${outcomeLine()}</p>`:''}
+   ${dock}${sheet}`;
+}
+
+/* ---------------- 4. Rows ---------------- */
+/* The house pattern at its plainest: title, amount, then rows. The row that needs you is first among the rows, amber, with its action. The path is rows too, one per person. */
+function v4(){
+  const st=steps();
+  const needRow=S.state==='mine'?`<div class="need"><span class="tx">Needs your authorisation</span><button class="ul md" style="color:var(--at)" data-a="open">${S.said?'Decide':'Decide'}</button></div>`:'';
+  const pathRows=st.map(x=>`<div class="rw"><dt>${x.t==='Authorise'?'Authoriser':x.t==='Reviewed'?'Reviewer':'Submitted by'}</dt><dd><span class="${x.st==='wait'?'mu':''}">${x.st==='cur'?'You':x.who}</span>${x.at?`<span class="cap tab" style="margin-left:8px">${x.at}</span>`:''}</dd></div>`).join('');
+  const said=st.find(x=>x.comment&&x.who!=='You');
+  const decide=S.state==='mine'&&S.said?`<section class="stack g5" id="decide">${commentField()}${buttons(false)}</section>`:'';
+  return `<div class="stack g3">${back()}<h2 class="h2">${S.state==='mine'?'Authorise Payment':'Payment'}</h2></div>
+   <section class="stack g2"><span class="mu">To ${PAY.to}</span><span class="amt">${PAY.amount}</span></section>
+   <section class="stack g3">${needRow}
+     <dl class="rows">
+       <div class="rw"><dt>From</dt><dd class="tab">${PAY.from} •••• ${PAY.last4}</dd></div>
+       <div class="rw"><dt>For</dt><dd>${PAY.desc}</dd></div>
+       ${pathRows}
+     </dl>
+     ${said?`<div class="stack g1" style="padding-top:4px"><span class="cap">${said.who} said</span><p class="q">“${said.comment}”</p></div>`:''}
+   </section>
+   ${decide}
+   ${S.state==='acted'?nextTask():S.state==='theirs'?`<p class="mu">${outcomeLine()}</p>`:''}`;
+}
+
+const V=[
+ {n:'Focus',f:v1,d:'Amount first, one line for what it is, the path as three steps across, and the decision as the only block. Reference, limit and record fold under Details.'},
+ {n:'Two columns',f:v2,wide:true,d:'Left is the payment as rows; right is the path, and your step holds the decision (the pipeline you chose). Stacks on a phone.'},
+ {n:'Read, then act',f:v3,d:'The page is only reading: amount, one sentence, the path with faces. Authorise sits in a bar pinned to the bottom; Return opens a sheet that asks why.'},
+ {n:'Rows',f:v4,d:'The house pattern at its plainest. The row that needs you goes first, in amber, with its action. The path is rows too, one per person.'},
+];
+
+function render(){
+  document.documentElement.dataset.theme=S.theme;
+  document.getElementById('themeBtn').textContent=S.theme==='dark'?'Light':'Dark';
+  document.getElementById('vars').innerHTML=V.map((x,i)=>`<button class="${S.v===i?'on':''}" data-a="v" data-i="${i}">${i+1}. ${x.n}</button>`).join('');
+  document.getElementById('states').innerHTML=Object.entries(STATES).map(([k,s])=>`<button class="${S.state===k?'on':''}" data-a="st" data-k="${k}">${s.label}</button>`).join('');
+  document.getElementById('views').innerHTML=['desktop','phone'].map(k=>`<button class="${S.view===k?'on':''}" data-a="view" data-k="${k}">${k==='desktop'?'Desktop':'Phone'}</button>`).join('');
+  const d=V[S.v];
+  document.getElementById('brief').innerHTML=`<b>${S.v+1}. ${d.n}</b><span>${d.d}</span><span>· ${STATES[S.state].who}</span>`;
+  const f=document.getElementById('frame');
+  f.className='frame'+(S.view==='phone'?' phone':'')+(d.wide?' wide':'');
+  const nav=[['home','Home'],['tasks','Tasks'],['pay','Payments'],['list','Transactions']].map(([i,l])=>`<div class="nav ${l==='Tasks'?'on':''}">${ic(i)}${l}</div>`).join('');
+  f.innerHTML=`<aside class="side">${nav}</aside><main class="main"><div class="col">${d.f()}</div></main>`;
+}
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-stop]')&&!e.target.closest('[data-a]'))return;
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='theme'){S.theme=S.theme==='dark'?'light':'dark';render()}
+  else if(a==='v'){S.v=+b.dataset.i;S.sheet=false;render()}
+  else if(a==='st'){S.state=b.dataset.k;S.comment='';S.err='';S.sheet=false;render()}
+  else if(a==='view'){S.view=b.dataset.k;render()}
+  else if(a==='more'){S.more=!S.more;render()}
+  else if(a==='sheet'){S.sheet=true;S.err='';render();document.querySelector('textarea')?.focus()}
+  else if(a==='close'){if(e.target.closest('[data-stop]')&&b.classList.contains('sheet'))return;S.sheet=false;render()}
+  else if(a==='open'){document.getElementById('decide')?.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('textarea')?.focus()}
+  else if(a==='go'){toast('Payment authorised. It is on its way.');S.state='acted';S.sheet=false;render()}
+  else if(a==='ret'){if(!S.comment.trim()){S.err='Say what Ransford should change.';render();document.querySelector('textarea')?.focus();return}toast('Returned to Ransford Gyasi.');S.state='theirs';S.comment='';S.sheet=false;render()}
+  else if(a==='next'){toast('Opens the next task.')}
+});
+document.addEventListener('input',e=>{if(e.target.dataset.a==='cm'){S.comment=e.target.value;if(S.err){S.err='';e.target.parentElement.querySelector('.err')?.remove()}}});
+render();
+</script>
+</body>
+</html>

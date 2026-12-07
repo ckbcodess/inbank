@@ -1,5 +1,14 @@
 import { LoansHome } from "@/components/loans/LoansHome";
+import LoadingReveal from "@/components/states/LoadingReveal";
+
+function LoadingScreen() {
+  return <LoansHome loading />;
+}
 
 export default function Loading() {
-  return <LoansHome loading />;
+  return (
+    <LoadingReveal>
+      <LoadingScreen />
+    </LoadingReveal>
+  );
 }

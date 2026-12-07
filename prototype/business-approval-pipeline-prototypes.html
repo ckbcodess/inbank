@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Approval as a pipeline: 8 directions</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--tile:#f4f4f5;--am:#FFC423}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;--tile:#1b1b1b}
+  :root{--bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f7f7f7;--th:#f0f0f0;--b:#ebebeb;--field:#f4f4f5;--hover:rgba(0,0,0,.04);--as:#fffbeb;--ab:#fde68a;--at:#b45309;--menu:#fff;--side:#fafafa}
+  [data-theme=dark]{--bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1c1c1c;--th:#262626;--b:#262626;--field:#1c1c1c;--hover:rgba(255,255,255,.05);--as:#211c0b;--ab:#3d3210;--at:#fbbf24;--menu:#1c1c1c;--side:#0e0e0e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,input,textarea{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  svg.s{width:13px;height:13px}
+  .tab{font-variant-numeric:tabular-nums}
+
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .bar .sub{font-size:12px;color:var(--mu);margin-top:2px}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .seg.num button{min-width:36px;text-align:center;padding:8px 0}
+  .tog{height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd)}
+  .brief{font-size:13px;display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+  .brief b{font-weight:500}.brief span{color:var(--mu)}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+
+  .frame{width:100%;max-width:1180px;min-height:720px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.5),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex}
+  .frame.phone{max-width:390px;min-height:800px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--m);font-weight:500}
+  .nav.on{background:var(--am);color:#111}
+  .main{flex:1;min-width:0;padding:40px 48px 64px;display:flex;justify-content:center}
+  .frame.phone .main{padding:24px 12px 48px}
+  .col{width:100%;max-width:680px;display:flex;flex-direction:column;gap:40px}
+  .wide .col{max-width:880px}
+  .frame.phone .col{gap:32px}
+  .back{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:13px}
+  .h2{font-size:22px;font-weight:500;letter-spacing:-.01em}
+  .frame.phone .h2{font-size:18px}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .h4{font-size:16px;font-weight:500;min-height:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sec{display:flex;flex-direction:column;gap:12px}
+  .amt{font-size:32px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px}
+  .frame.phone .facts{grid-template-columns:1fr}
+  .fact{display:flex;flex-direction:column;gap:4px}
+  .quote{line-height:1.6}
+
+  /* decision */
+  .field{display:flex;flex-direction:column;gap:8px}
+  .field label{font-size:12px;font-weight:500}
+  .field label span{color:var(--m);font-weight:400}
+  textarea{width:100%;min-height:84px;resize:vertical;border:0;outline:0;border-radius:10px;background:var(--field);padding:10px 12px;line-height:1.5}
+  textarea:focus{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 35%,transparent)}
+  .btns{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{height:36px;padding:0 14px;border-radius:8px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn.p{background:var(--am);color:#111}
+  .btn.p:hover{background:#ffd966}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .btn.o:hover{background:var(--hover)}
+  .err{font-size:12px;color:var(--at)}
+  .arow{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:10px;background:var(--t)}
+  .arow.att{background:var(--as)}
+  .arow .ti{font-weight:500}
+  .ul{text-decoration:underline;text-underline-offset:4px;font-weight:500}
+
+  /* node glyphs shared */
+  .dot{width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex:none;position:relative;z-index:1}
+  .dot.done{background:var(--th);color:var(--fg)}
+  .dot.cur{background:var(--am);color:#111}
+  .dot.ret{background:var(--as);color:var(--at);box-shadow:inset 0 0 0 1px var(--ab)}
+  .dot.fail{background:var(--as);color:var(--at);box-shadow:inset 0 0 0 1px var(--ab)}
+  .dot.up{box-shadow:inset 0 0 0 1px var(--b);color:var(--m);background:var(--bg)}
+  .dot.up::after{content:"";width:5px;height:5px;border-radius:999px;background:currentColor;opacity:.6}
+  .dot.cur.pulse::before{content:"";position:absolute;inset:-4px;border-radius:999px;box-shadow:0 0 0 2px var(--am);opacity:.35;animation:pl 1.6s ease-out infinite}
+  @keyframes pl{0%{transform:scale(.85);opacity:.5}100%{transform:scale(1.25);opacity:0}}
+
+  /* D1 stepper */
+  .stp{display:grid;grid-template-columns:repeat(5,1fr);position:relative}
+  .stp .n{display:flex;flex-direction:column;gap:8px;align-items:flex-start;position:relative;min-width:0;padding-right:8px}
+  .stp .n::before{content:"";position:absolute;top:12px;left:24px;right:0;height:2px;background:var(--b)}
+  .stp .n.ok::before{background:var(--fg);opacity:.7}
+  .stp .n:last-child::before{display:none}
+  .stp .lb{font-weight:500}
+  .stp .n.up .lb{color:var(--m);font-weight:400}
+  .stp .meta{font-size:12px;color:var(--m);line-height:1.4}
+  .frame.phone .stp .meta{display:none}
+  .frame.phone .stp .lb{font-size:12px}
+  .frame.phone .stp .n:not(.focus) .lb{color:var(--m);font-weight:400}
+
+  /* D2 segment bar */
+  .segbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .segbar i{height:6px;border-radius:999px;background:var(--th);display:block}
+  .segbar i.ok{background:var(--fg);opacity:.75}
+  .segbar i.cur{background:var(--am)}
+  .segbar i.att{background:var(--at)}
+  .seglb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:12px;color:var(--m)}
+  .seglb .on{color:var(--fg);font-weight:500}
+  .frame.phone .seglb span:not(.on){visibility:hidden}
+  .disc{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:13px}
+  .disc:hover{color:var(--fg)}
+
+  /* vertical trail (D2 history, D5, D7) */
+  .vt{display:flex;flex-direction:column}
+  .vt li{display:flex;gap:12px;list-style:none}
+  .vt ol{margin:0;padding:0}
+  .vt .g{display:flex;flex-direction:column;align-items:center}
+  .vt .ln{width:2px;flex:1;background:var(--b);min-height:12px}
+  .vt .ln.ok{background:var(--fg);opacity:.5}
+  .vt .bd{display:flex;flex-direction:column;gap:4px;padding-bottom:20px;min-width:0;flex:1}
+  .vt li:last-child .bd{padding-bottom:0}
+  .vt .tt{min-height:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .vt .up .tt{color:var(--m)}
+  .dur{font-size:12px;color:var(--m);padding:2px 0 14px;display:flex;align-items:center;gap:6px}
+
+  /* D3 lanes */
+  .lanes{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:4px;overflow-x:auto;scrollbar-width:none}
+  .lane{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:10px;background:var(--t);min-height:132px}
+  .lane.cur{background:var(--as);box-shadow:inset 0 2px 0 var(--am)}
+  .lane.att{background:var(--as);box-shadow:inset 0 2px 0 var(--at)}
+  .lane .lh{font-size:12px;color:var(--m);display:flex;justify-content:space-between}
+  .lane.cur .lh,.lane.att .lh{color:var(--at)}
+  .who{display:flex;align-items:center;gap:8px;min-width:0}
+  .who .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .av{width:28px;height:28px;border-radius:999px;background:var(--th);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex:none}
+  .av.am{background:var(--am);color:#111}
+  .av.dash{background:none;box-shadow:inset 0 0 0 1px var(--b);color:var(--m)}
+  .stack{display:flex}
+  .stack .av{margin-left:-8px;box-shadow:0 0 0 2px var(--t)}
+  .stack .av:first-child{margin-left:0}
+  .lane.cur .stack .av{box-shadow:0 0 0 2px var(--as)}
+
+  /* D4 sentence chips */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 6px}
+  .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:999px;background:var(--t);white-space:nowrap}
+  .pill.cur{background:var(--am);color:#111;font-weight:500}
+  .pill.att{background:var(--as);color:var(--at);box-shadow:inset 0 0 0 1px var(--ab)}
+  .pill.up{background:none;box-shadow:inset 0 0 0 1px var(--b);color:var(--m)}
+  .arr{color:var(--m)}
+  .said{display:flex;flex-direction:column;gap:16px}
+  .said .q{display:flex;gap:12px}
+  .said .q .bd{display:flex;flex-direction:column;gap:4px}
+
+  /* D5 step as form */
+  .sf li .bd.open{padding:16px;border-radius:10px;background:var(--t);gap:16px;margin-bottom:20px}
+  .frame.phone .sf li .bd.open{padding:12px}
+  .sf .done-row{cursor:pointer}
+
+  /* D6 people rail */
+  .ppl{display:flex;align-items:flex-start;overflow-x:auto;scrollbar-width:none;padding:4px 0}
+  .pp{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;flex:1;min-width:96px;position:relative}
+  .pp::after{content:"";position:absolute;top:20px;left:calc(50% + 26px);right:calc(-50% + 26px);height:2px;background:var(--b)}
+  .pp.ok::after{background:var(--fg);opacity:.5}
+  .pp:last-child::after{display:none}
+  .pp .av{width:40px;height:40px;font-size:13px}
+  .pp .av.ring{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--am)}
+  .pp .av.att{background:var(--as);color:var(--at);box-shadow:inset 0 0 0 1px var(--ab)}
+  .pp .stack .av{width:32px;height:32px;margin-left:-10px;box-shadow:0 0 0 2px var(--bg)}
+  .pp .stack{height:40px;align-items:center}
+  .pp .nm{font-weight:500;font-size:13px}
+  .pp.up .nm{color:var(--m);font-weight:400}
+  .pp .rl{font-size:12px;color:var(--m)}
+  .bub{position:relative;padding:12px 16px;border-radius:10px;background:var(--t);line-height:1.6}
+
+  /* D8 split */
+  .split{display:grid;grid-template-columns:220px 1fr;gap:32px}
+  .frame.phone .split{grid-template-columns:1fr;gap:20px}
+  .rail{display:flex;flex-direction:column;gap:2px;position:relative}
+  .frame.phone .rail{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:4px}
+  .rb{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;border-radius:10px;color:var(--m)}
+  .rb:hover{background:var(--hover);color:var(--fg)}
+  .rb.on{background:var(--t);color:var(--fg);font-weight:500}
+  .rb.ok{color:var(--fg)}
+  .frame.phone .rb{flex:none;height:40px}
+  .pane{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fafafa;color:#111;padding:12px 16px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:70}
+  [data-theme=light] .toast{background:#111;color:#fff}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <div><h1>Approval as a pipeline: 8 directions</h1><p class="sub">One payment, Kofi → Reviewer → Authoriser → bank → lands. Switch the state to see each stage; the buttons move it along.</p></div>
+    <div class="row" style="gap:8px"><div class="seg" id="views"></div><button class="tog" data-a="theme" id="themeBtn"></button></div>
+  </div>
+  <div class="row"><div class="seg num" id="vars"></div><div class="seg" id="states"></div></div>
+  <div class="brief" id="brief"></div>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const P = {
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  alert:'<path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  bank:'<path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/>',
+  left:'<path d="m15 18-6-6 6-6"/>',
+  right:'<path d="m9 18 6-6-6-6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  tasks:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  pay:'<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
+  list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
+
+/* ---------- the payment and its states ---------- */
+const PAY={ref:'GCB-PAY-20418',to:'Bonwire Kente Weavers',amount:'GHS 48,250.00',from:'Operating (•••• 4410)',desc:'Invoice 2231 — Bonwire Kente Weavers',submitted:'Aug 11, 09:12'};
+const PEOPLE={kofi:{n:'Kofi Mensah',i:'KM',r:'Initiator'},ama:{n:'Ama Owusu',i:'AO',r:'Reviewer'},esi:{n:'Esi Darko',i:'ED',r:'Reviewer'},yaw:{n:'Yaw Boateng',i:'YB',r:'Authoriser'},abena:{n:'Abena Asare',i:'AA',r:'Authoriser'},kwame:{n:'Kwame Ofori',i:'KO',r:'Authoriser'}};
+const STAGES=['Submitted','Review','Approval','Sent','Completed'];
+const STATES={
+  review:{label:'Pending Review',viewer:'ama',you:1},
+  approval:{label:'Pending Approval',viewer:'yaw',you:2},
+  returned:{label:'Returned',viewer:'kofi'},
+  processing:{label:'Processing',viewer:'kofi'},
+  completed:{label:'Completed',viewer:'kofi'},
+  failed:{label:'Failed',viewer:'kofi'},
+};
+/* each stage: st = ok | cur | att | up ; who ; at ; line (what happened / what waits) ; comment ; pool (who can act) */
+function stages(s){
+  const sub={st:'ok',who:'kofi',at:'Aug 11, 09:12',line:'Kofi submitted it',short:'Kofi submitted'};
+  const revOk={st:'ok',who:'ama',at:'Aug 11, 10:02',line:'Ama reviewed it and passed it on',short:'Ama reviewed',comment:'Matches the signed delivery notes for July to September.'};
+  const appOk={st:'ok',who:'yaw',at:'Aug 11, 11:40',line:'Yaw authorised it',short:'Yaw authorised'};
+  const sentOk={st:'ok',at:'Aug 11, 11:41',line:'Sent to the receiving bank',short:'Sent'};
+  const up=(line,short,pool)=>({st:'up',line,short,pool});
+  const R={
+    review:[sub,{st:'cur',pool:['ama','esi'],line:'Waiting for a Reviewer',short:'You review',wait:'2 h 10 min'},up('Then an Authoriser','Authoriser',['yaw','abena','kwame']),up('Then the bank sends it','Bank sends'),up('Then it lands','Lands')],
+    approval:[sub,revOk,{st:'cur',pool:['yaw','abena','kwame'],line:'Waiting for an Authoriser',short:'You authorise',wait:'1 h 38 min',note:'Nothing leaves the account until this step.'},up('Then the bank sends it','Bank sends'),up('Then it lands','Lands')],
+    returned:[sub,{st:'att',who:'ama',at:'Aug 11, 10:02',line:'Ama returned it to you',short:'Returned by Ama',comment:'The invoice number on the attachment is 2213, not 2231. Please check and resubmit.'},up('Then an Authoriser','Authoriser',['yaw','abena','kwame']),up('Then the bank sends it','Bank sends'),up('Then it lands','Lands')],
+    processing:[sub,revOk,appOk,{st:'cur',at:'Aug 11, 11:41',line:'With the receiving bank',short:'Processing',wait:'Expected by Aug 12, end of day'},up('Then it lands','Lands')],
+    completed:[sub,revOk,appOk,sentOk,{st:'ok',at:'Aug 12, 08:15',line:'Landed with Bonwire Kente Weavers',short:'Landed'}],
+    failed:[sub,revOk,appOk,{st:'att',at:'Aug 11, 11:44',line:'The receiving bank rejected it',short:'Failed',comment:"The account name doesn't match the account number at the receiving bank. Nothing was debited."},up('Did not land','Lands')],
+  };
+  return R[s];
+}
+const cls=st=>({ok:'done',cur:'cur',att:'ret',up:'up'})[st];
+function glyph(x,stateKey,i){
+  const c=cls(x.st);
+  const inner=x.st==='ok'?ic('check','i s'):x.st==='att'?(stateKey==='failed'?ic('alert','i s'):ic('undo','i s')):x.st==='cur'?(stateKey==='processing'?ic('send','i s'):`<span class="tab" style="font-size:11px;font-weight:500">${i+1}</span>`):'';
+  return `<span class="dot ${c} ${x.st==='cur'?'pulse':''}">${inner}</span>`;
+}
+const nm=k=>PEOPLE[k]?PEOPLE[k].n:'';
+const first=k=>nm(k).split(' ')[0];
+function poolText(pool,viewer){
+  if(!pool) return '';
+  const others=pool.filter(p=>p!==viewer).map(first);
+  if(pool.includes(viewer)) return others.length?`You, or ${others.join(' or ')}`:'You';
+  return 'Any of '+pool.map(first).join(', ');
+}
+function avatar(k,extra=''){const p=PEOPLE[k];return `<span class="av ${extra}" title="${p.n}">${p.i}</span>`}
+
+/* ---------- shared page parts ---------- */
+const S={v:1,state:'approval',view:'desktop',theme:'dark',comment:'',err:'',sel:null,hist:false,open:{}};
+function title(){return S.state==='review'?'Review Payment':S.state==='approval'?'Authorise Payment':'Payment'}
+function header(){
+  return `<div style="display:flex;flex-direction:column;gap:12px"><button class="back">${ic('left','i s')} Tasks</button>
+  <div style="display:flex;flex-direction:column;gap:4px"><h2 class="h2">${title()}</h2><p class="cap tab">${PAY.ref} · submitted by Kofi Mensah</p></div></div>`;
+}
+function amount(){return `<section style="display:flex;flex-direction:column;gap:8px"><span class="mu">To ${PAY.to}</span><span class="amt">${PAY.amount}</span></section>`}
+function facts(){return `<dl class="facts" style="margin:0">${[['From',PAY.from],['Description',PAY.desc],['Submitted',PAY.submitted],['Your Limit for One Payment','GHS 100,000.00']].map(([l,v])=>`<div class="fact"><dt class="cap">${l}</dt><dd class="tab" style="margin:0">${v}</dd></div>`).join('')}</dl>`}
+const mine=()=>S.state==='review'||S.state==='approval';
+function decision(){
+  if(!mine()) return outcome();
+  const auth=S.state==='approval';
+  return `<section class="sec" style="gap:20px">
+    <div class="field"><label>Comment <span>(Optional)</span></label><textarea data-a="cm" placeholder="Needed if you return it. Kofi and later approvers see it.">${S.comment}</textarea>${S.err?`<span class="err">${S.err}</span>`:''}</div>
+    <div class="btns"><button class="btn p" data-a="approve">${auth?'Authorise Payment':'Pass to Authoriser'}</button><button class="btn o" data-a="return">Return to Kofi</button></div>
+  </section>`;
+}
+function outcome(){
+  const s=S.state;
+  if(s==='returned') return `<div class="arow att">${ic('undo')}<div style="display:flex;flex-direction:column;gap:4px;flex:1"><span class="ti">Returned by Ama</span><span class="quote">“The invoice number on the attachment is 2213, not 2231. Please check and resubmit.”</span><button class="ul" data-a="resubmit" style="align-self:flex-start;margin-top:4px">Edit and resubmit</button></div></div>`;
+  if(s==='failed') return `<div class="arow att">${ic('alert')}<div style="display:flex;flex-direction:column;gap:4px;flex:1"><span class="ti">Failed. Nothing was debited.</span><span class="mu">The account name doesn't match the account number at the receiving bank.</span><button class="ul" data-a="resubmit" style="align-self:flex-start;margin-top:4px">Edit and pay again</button></div></div>`;
+  if(s==='processing') return `<div class="arow">${ic('clock')}<div style="display:flex;flex-direction:column;gap:4px"><span class="ti">Processing</span><span class="mu">Expected to settle by Aug 12, end of day.</span></div></div>`;
+  return '';
+}
+
+/* ---------- the 8 directions ---------- */
+const V=[
+{n:'Stepper',d:'Five stages across the top of the page, like a parcel tracker. Who and when sit under each; the open step is amber.',pos:'Above the amount',
+ r(st){
+  const cur=st.findIndex(x=>x.st==='cur'||x.st==='att');
+  const nodes=st.map((x,i)=>`<div class="n ${x.st==='ok'?'ok':''} ${x.st==='up'?'up':''} ${i===cur?'focus':''}">${glyph(x,S.state,i)}<span class="lb">${STAGES[i]}</span><span class="meta">${x.who?nm(x.who):x.pool?poolText(x.pool,STATES[S.state].viewer):''}${x.at?`<br><span class="tab">${x.at}</span>`:x.wait?`<br><span class="tab">${x.st==='cur'&&x.pool?'Waiting '+x.wait:x.wait}</span>`:''}</span></div>`).join('');
+  const c=st[cur];
+  const now=c?`<p class="mu">${c.line}${c.pool?' · '+poolText(c.pool,STATES[S.state].viewer)+' can act':''}${c.note?'. '+c.note:''}</p>`:'';
+  const last=[...st].reverse().find(x=>x.comment);
+  return header()+`<section class="sec"><div class="stp">${nodes}</div>${now}${last&&S.state!=='returned'&&S.state!=='failed'?`<p class="quote">“${last.comment}” <span class="mu">— ${first(last.who)}</span></p>`:''}</section>`+amount()+facts()+decision();
+ }},
+{n:'Progress bar',d:'One thin segmented bar and a sentence: "Step 3 of 5". The full history folds away under it.',pos:'Above the amount',
+ r(st){
+  const cur=st.findIndex(x=>x.st==='cur'||x.st==='att');const ci=cur<0?4:cur;
+  const bar=st.map(x=>`<i class="${x.st==='ok'?'ok':x.st==='cur'?'cur':x.st==='att'?'att':''}"></i>`).join('');
+  const lb=st.map((x,i)=>`<span class="${i===ci?'on':''}">${STAGES[i]}</span>`).join('');
+  const c=st[ci];
+  const head=S.state==='completed'?'Completed':`Step ${ci+1} of 5 · ${STATES[S.state].label}`;
+  const side=c&&c.wait?`<span class="cap tab">${c.pool?'Waiting '+c.wait:c.wait}</span>`:'';
+  return header()+`<section class="sec"><div class="h4"><span>${head}</span>${side}</div><div class="segbar">${bar}</div><div class="seglb">${lb}</div>
+   <button class="disc" data-a="hist">${S.hist?'Hide':'Show'} the history ${ic(S.hist?'down':'right','i s')}</button>${S.hist?trail(st,false):''}</section>`+amount()+facts()+decision();
+ }},
+{n:'Lanes',d:'A small board: one column per stage, the payment sits in the column it is in. The open column holds who can act.',pos:'Under the facts',wide:true,
+ r(st){
+  const lanes=st.map((x,i)=>{
+    const body=x.who?`<div class="who">${avatar(x.who)}<div style="display:flex;flex-direction:column;min-width:0"><span class="nm">${nm(x.who)}</span><span class="cap tab">${x.at}</span></div></div>`
+      :x.pool?`<div style="display:flex;flex-direction:column;gap:8px"><div class="stack">${x.pool.map(p=>avatar(p,p===STATES[S.state].viewer?'am':'')).join('')}</div><span class="cap">${poolText(x.pool,STATES[S.state].viewer)}</span>${x.wait?`<span class="cap tab">Waiting ${x.wait}</span>`:''}</div>`
+      :x.at?`<div style="display:flex;flex-direction:column;gap:2px"><span>${x.short}</span><span class="cap tab">${x.wait||x.at}</span></div>`:`<span class="cap">—</span>`;
+    const tag=x.st==='ok'?ic('check','i s'):x.st==='cur'?'Now':x.st==='att'?(S.state==='failed'?'Failed':'Returned'):'';
+    return `<div class="lane ${x.st==='cur'?'cur':x.st==='att'?'att':''}"><div class="lh"><span>${STAGES[i]}</span><span>${tag}</span></div>${body}</div>`;
+  }).join('');
+  const cm=st.filter(x=>x.comment).map(x=>`<p class="quote">“${x.comment}” <span class="mu">— ${x.who?first(x.who):'Receiving bank'}</span></p>`).join('');
+  return header()+amount()+facts()+`<section class="sec"><div class="h4">Approval Path</div><div class="lanes">${lanes}</div>${cm}</section>`+decision();
+ }},
+{n:'Sentence chips',d:'The path reads as one line of pills: Kofi submitted → Ama reviewed → You authorise → Bank sends. Comments follow as quotes.',pos:'Replaces Approval Path',
+ r(st){
+  const v=STATES[S.state].viewer;
+  const pills=st.map((x,i)=>{
+    const c=x.st==='ok'?'':x.st==='cur'?'cur':x.st==='att'?'att':'up';
+    const g=x.st==='ok'?ic('check','i s'):x.st==='att'?ic(S.state==='failed'?'alert':'undo','i s'):x.st==='cur'?ic(S.state==='processing'?'send':'arrow','i s'):'';
+    let t=x.short;if(x.st==='cur'&&x.pool&&!x.pool.includes(v))t=x.line.replace('Waiting for','Waiting for');
+    return (i?`<span class="arr">${ic('right','i s')}</span>`:'')+`<span class="pill ${c}">${g}${t}</span>`;
+  }).join('');
+  const said=st.filter(x=>x.comment).map(x=>`<div class="q">${x.who?avatar(x.who):`<span class="av">${ic('bank','i s')}</span>`}<div class="bd"><span class="cap tab">${x.who?nm(x.who)+' · '+x.at:'Receiving bank · '+x.at}</span><span class="quote">${x.comment}</span></div></div>`).join('');
+  const c=st.find(x=>x.st==='cur');
+  return header()+amount()+facts()+`<section class="sec"><div class="h4">Approval Path</div><div class="flow">${pills}</div>${c&&c.note?`<p class="cap">${c.note}</p>`:''}${said?`<div class="said">${said}</div>`:''}</section>`+decision();
+ }},
+{n:'Step is the form',d:'A vertical pipeline where your step opens in place and holds the decision. Done steps are one line each; tap to read what was said.',pos:'Replaces Approval Path and the decision',
+ r(st){
+  const v=STATES[S.state].viewer;
+  const items=st.map((x,i)=>{
+    const ln=i<st.length-1?`<span class="ln ${x.st==='ok'?'ok':''}"></span>`:'';
+    const isMine=x.st==='cur'&&x.pool&&x.pool.includes(v);
+    if(isMine){
+      const auth=S.state==='approval';
+      return `<li><div class="g">${glyph(x,S.state,i)}${ln}</div><div class="bd open">
+        <div style="display:flex;flex-direction:column;gap:4px"><span class="md">${auth?'Your step: authorise':'Your step: review'}</span><span class="cap">${auth?'Nothing leaves the account until you authorise. Abena or Kwame could also act.':'Esi could also act. An Authoriser decides after you.'}</span></div>
+        <div class="field"><label>Comment <span>(Optional)</span></label><textarea data-a="cm" placeholder="Needed if you return it. Kofi and later approvers see it.">${S.comment}</textarea>${S.err?`<span class="err">${S.err}</span>`:''}</div>
+        <div class="btns"><button class="btn p" data-a="approve">${auth?'Authorise Payment':'Pass to Authoriser'}</button><button class="btn o" data-a="return">Return to Kofi</button></div></div></li>`;
+    }
+    const open=S.open[i]!==undefined?S.open[i]:x.st==='att';
+    const can=!!x.comment;
+    return `<li class="${x.st==='up'?'up':''}"><div class="g">${glyph(x,S.state,i)}${ln}</div><div class="bd">
+      <button class="tt ${can?'done-row':''}" ${can?`data-a="tog" data-i="${i}"`:''} style="cursor:${can?'pointer':'default'}"><span>${x.line}</span>${x.at?`<span class="cap tab">${x.at}</span>`:''}${x.wait&&!x.at?`<span class="cap tab">${x.wait}</span>`:''}${can?ic(open?'down':'right','i s'):''}</button>
+      ${x.pool&&x.st==='up'?`<span class="cap">${poolText(x.pool,v)}</span>`:''}
+      ${can&&open?`<p class="quote">“${x.comment}”</p>`:''}
+      ${x.st==='att'?`<button class="ul" data-a="resubmit" style="align-self:flex-start">${S.state==='failed'?'Edit and pay again':'Edit and resubmit'}</button>`:''}
+    </div></li>`;
+  }).join('');
+  return header()+amount()+facts()+`<section class="sec"><div class="h4">Approval Path</div><ol class="vt sf" style="margin:0;padding:0">${items}</ol></section>`;
+ }},
+{n:'People rail',d:'The path is the people. Faces on a line; the open stage shows everyone who can act, with you ringed.',pos:'Above the amount',
+ r(st){
+  const v=STATES[S.state].viewer;
+  const nodes=st.map((x,i)=>{
+    let face;
+    if(x.who) face=avatar(x.who,x.st==='att'?'att':'');
+    else if(x.pool) face=`<div class="stack">${x.pool.map(p=>avatar(p,(p===v?'am ring':'')+(x.st==='up'?' dash':''))).join('')}</div>`;
+    else face=`<span class="av ${x.st==='up'?'dash':x.st==='att'?'att':x.st==='cur'?'am':''}">${ic(i===3?'send':'bank','i s')}</span>`;
+    const name=x.who?first(x.who):x.pool?(x.pool.includes(v)&&x.st==='cur'?'You':STAGES[i]==='Review'?'Reviewers':'Authorisers'):STAGES[i]==='Sent'?'GCB':'Bonwire';
+    const sub=x.st==='cur'?(x.pool?'Now':'In progress'):x.st==='att'?(S.state==='failed'?'Rejected':'Returned'):x.at?x.at.split(', ')[1]:STAGES[i];
+    return `<div class="pp ${x.st==='ok'?'ok':''} ${x.st==='up'?'up':''}">${face}<span class="nm">${name}</span><span class="rl tab">${sub}</span></div>`;
+  }).join('');
+  const last=[...st].reverse().find(x=>x.comment);
+  const bub=last?`<div class="bub"><span class="cap">${last.who?nm(last.who):'Receiving bank'} said</span><br>${last.comment}</div>`:'';
+  const c=st.find(x=>x.st==='cur');
+  return header()+`<section class="sec"><div class="ppl">${nodes}</div>${bub}${c&&c.note?`<p class="cap">${c.note}</p>`:''}</section>`+amount()+facts()+decision();
+ }},
+{n:'With time',d:'A vertical pipeline whose connectors carry how long each hand-off took, and the open step counts how long it has waited.',pos:'Replaces Approval Path',
+ r(st){
+  const v=STATES[S.state].viewer;
+  const gaps=['50 min','1 h 38 min','1 min','20 h 31 min'];
+  const items=st.map((x,i)=>{
+    const nxt=st[i+1];
+    const gap=nxt&&nxt.st==='ok'?`<div class="dur">${ic('clock','i s')}<span class="tab">${gaps[i]}</span></div>`:nxt&&(nxt.st==='cur'||nxt.st==='att')&&nxt.wait?`<div class="dur" style="color:var(--at)">${ic('clock','i s')}<span class="tab">${nxt.pool?'Waiting '+nxt.wait:nxt.wait}</span></div>`:'';
+    const ln=i<st.length-1?`<span class="ln ${x.st==='ok'?'ok':''}"></span>`:'';
+    return `<li class="${x.st==='up'?'up':''}"><div class="g">${glyph(x,S.state,i)}${ln}</div><div class="bd" style="padding-bottom:${i<st.length-1?0:0}px"><div class="tt"><span>${x.line}</span>${x.at?`<span class="cap tab">${x.at}</span>`:''}</div>
+      ${x.pool?`<span class="cap">${poolText(x.pool,v)}</span>`:''}${x.comment?`<p class="quote">“${x.comment}”</p>`:''}${x.note?`<span class="cap">${x.note}</span>`:''}${gap||(i<st.length-1?'<div style="height:16px"></div>':'')}</div></li>`;
+  }).join('');
+  return header()+amount()+facts()+`<section class="sec"><div class="h4"><span>Approval Path</span><span class="cap tab">${S.state==='completed'?'23 h from submitted to landed':'Submitted '+PAY.submitted}</span></div><ol class="vt" style="margin:0;padding:0">${items}</ol></section>`+decision();
+ }},
+{n:'Rail and detail',d:'Stages as a left rail; pick one to see exactly what happened there. Opens on the stage that needs attention.',pos:'Replaces Approval Path',wide:true,
+ r(st){
+  const v=STATES[S.state].viewer;
+  const def=Math.max(0,st.findIndex(x=>x.st==='cur'||x.st==='att'));const sel=S.sel===null?(S.state==='completed'?4:def):S.sel;
+  const rail=st.map((x,i)=>`<button class="rb ${i===sel?'on':''} ${x.st==='ok'?'ok':''}" data-a="sel" data-i="${i}">${glyph(x,S.state,i)}<span>${STAGES[i]}</span></button>`).join('');
+  const x=st[sel];
+  let pane=`<div style="display:flex;flex-direction:column;gap:4px"><span class="h4" style="min-height:0">${x.line}</span>${x.at?`<span class="cap tab">${x.at}</span>`:''}</div>`;
+  if(x.who) pane+=`<div class="who">${avatar(x.who)}<div style="display:flex;flex-direction:column"><span>${nm(x.who)}</span><span class="cap">${PEOPLE[x.who].r}</span></div></div>`;
+  if(x.pool) pane+=`<div style="display:flex;flex-direction:column;gap:8px">${x.pool.map(p=>`<div class="who">${avatar(p,p===v?'am':'')}<span>${p===v?'You':nm(p)}</span><span class="cap">${PEOPLE[p].r}</span></div>`).join('')}</div>`;
+  if(x.comment) pane+=`<p class="quote">“${x.comment}”</p>`;
+  if(x.wait) pane+=`<span class="cap tab">${x.pool?'Waiting '+x.wait:x.wait}</span>`;
+  if(x.note) pane+=`<span class="cap">${x.note}</span>`;
+  if(x.st==='up'&&!x.pool) pane+=`<span class="cap">Not reached yet.</span>`;
+  const isMine=x.st==='cur'&&x.pool&&x.pool.includes(v);
+  if(isMine) pane+=decision();
+  else if(x.st==='att') pane+=`<button class="ul" data-a="resubmit" style="align-self:flex-start">${S.state==='failed'?'Edit and pay again':'Edit and resubmit'}</button>`;
+  return header()+amount()+facts()+`<section class="sec"><div class="h4">Approval Path</div><div class="split"><div class="rail">${rail}</div><div class="pane">${pane}</div></div></section>`;
+ }},
+];
+V.forEach(x=>x.own=['Step is the form','Rail and detail'].includes(x.n));
+
+function trail(st,withDecision){
+  const v=STATES[S.state].viewer;
+  return `<ol class="vt" style="margin:0;padding:0">${st.map((x,i)=>`<li class="${x.st==='up'?'up':''}"><div class="g">${glyph(x,S.state,i)}${i<st.length-1?`<span class="ln ${x.st==='ok'?'ok':''}"></span>`:''}</div><div class="bd"><div class="tt"><span>${x.line}</span>${x.at?`<span class="cap tab">${x.at}</span>`:''}</div>${x.pool?`<span class="cap">${poolText(x.pool,v)}</span>`:''}${x.comment?`<p class="quote">“${x.comment}”</p>`:''}</div></li>`).join('')}</ol>`;
+}
+
+/* ---------- shell ---------- */
+function render(){
+  document.documentElement.dataset.theme=S.theme;
+  document.getElementById('themeBtn').textContent=S.theme==='dark'?'Light':'Dark';
+  document.getElementById('vars').innerHTML=V.map((x,i)=>`<button class="${S.v===i+1?'on':''}" data-a="v" data-i="${i+1}" title="${x.n}">${i+1}</button>`).join('');
+  document.getElementById('states').innerHTML=Object.entries(STATES).map(([k,s])=>`<button class="${S.state===k?'on':''}" data-a="st" data-k="${k}">${s.label}</button>`).join('');
+  document.getElementById('views').innerHTML=['desktop','phone'].map(k=>`<button class="${S.view===k?'on':''}" data-a="view" data-k="${k}">${k==='desktop'?'Desktop':'Phone'}</button>`).join('');
+  const d=V[S.v-1];
+  document.getElementById('brief').innerHTML=`<b>${S.v}. ${d.n}</b><span>${d.d}</span><span>· Sits: ${d.pos}</span><span>· Viewing as ${nm(STATES[S.state].viewer)} (${PEOPLE[STATES[S.state].viewer].r})</span>`;
+  const f=document.getElementById('frame');
+  f.className='frame'+(S.view==='phone'?' phone':'')+(d.wide?' wide':'');
+  const nav=[['home','Home'],['tasks','Tasks'],['pay','Payments'],['list','Transactions']].map(([i,l])=>`<div class="nav ${l==='Tasks'?'on':''}">${ic(i)}${l}</div>`).join('');
+  f.innerHTML=`<aside class="side">${nav}</aside><main class="main"><div class="col">${d.r(stages(S.state))}</div></main>`;
+}
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+function go(state){S.state=state;S.comment='';S.err='';S.sel=null;S.open={};render()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='theme'){S.theme=S.theme==='dark'?'light':'dark';render()}
+  else if(a==='v'){S.v=+b.dataset.i;S.sel=null;S.open={};render()}
+  else if(a==='st'){go(b.dataset.k)}
+  else if(a==='view'){S.view=b.dataset.k;render()}
+  else if(a==='hist'){S.hist=!S.hist;render()}
+  else if(a==='sel'){S.sel=+b.dataset.i;render()}
+  else if(a==='tog'){const i=+b.dataset.i;const st=stages(S.state)[i];const cur=S.open[i]!==undefined?S.open[i]:st.st==='att';S.open[i]=!cur;render()}
+  else if(a==='approve'){if(S.state==='review'){toast('Passed to an Authoriser.');go('approval')}else{toast('Payment authorised. It is on its way.');go('processing')}}
+  else if(a==='return'){if(!S.comment.trim()){S.err='Say what Kofi should change.';render();const t=document.querySelector('textarea');t&&t.focus();return}toast('Returned to Kofi Mensah.');go('returned')}
+  else if(a==='resubmit'){toast('Resubmitted as version 2.');go('review')}
+});
+document.addEventListener('input',e=>{if(e.target.dataset.a==='cm'){S.comment=e.target.value;if(S.err){S.err='';const er=e.target.parentElement.querySelector('.err');er&&er.remove()}}});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const n=+e.key;if(n>=1&&n<=V.length){S.v=n;S.sel=null;render()}});
+render();
+</script>
+</body>
+</html>

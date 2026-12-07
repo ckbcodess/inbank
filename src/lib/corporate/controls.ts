@@ -7,7 +7,7 @@
  * administrator looks after users. Anything that widens access (a new user, a new role, a higher limit, another
  * account, reactivating someone) waits for a second person, an Authoriser or another administrator, who approves it
  * with a one-time code; nobody approves their own change. Anything that narrows access applies at once, because
- * stopping is never harder than starting. Reviewers and authorisers must be on the mandate (BRL-03), and the mandate
+ * stopping is never harder than starting. Authorisers must be on the mandate (BRL-03), and the mandate
  * itself only changes at the bank.
  *
  * One table per company so every screen reads the same facts: the payment form checks the initiator's limit, the
@@ -24,17 +24,17 @@ import { roundMoney, sumMoney } from "../money";
 import type { Actor } from "../roles";
 import type { ApprovalStepKind } from "./roles";
 
-/** The RTM's roles (FR-COR-04). What each may do is in `roles.ts`. Administrator is option C's, retiring with it. */
-export type CompanyRole = "Viewer" | "Initiator" | "Reviewer" | "Authoriser" | "Super Admin" | "Administrator";
+/** The bank's roles (FR-COR-04, no Reviewer). What each may do is in `roles.ts`. Administrator is option C's, retiring with it. */
+export type CompanyRole = "Viewer" | "Initiator" | "Authoriser" | "Super Admin" | "Administrator";
 
 /** Payment roles carry a limit; Viewers and Administrators don't take part in payments. */
 export function roleHasLimit(role: CompanyRole): boolean {
-  return role === "Initiator" || role === "Reviewer" || role === "Authoriser" || role === "Super Admin";
+  return role === "Initiator" || role === "Authoriser" || role === "Super Admin";
 }
 
-/** Reviewers and authorisers must be named on the mandate, and so must a Super Admin, who is both (BRL-03). */
+/** Authorisers must be named on the mandate, and so must a Super Admin, who is one (BRL-03). */
 export function roleNeedsMandate(role: CompanyRole): boolean {
-  return role === "Reviewer" || role === "Authoriser" || role === "Super Admin";
+  return role === "Authoriser" || role === "Super Admin";
 }
 
 
@@ -46,11 +46,11 @@ export interface CompanyUser {
   email: string;
   designation: string;
   role: CompanyRole;
-  /** Named on the account mandate. Reviewers and authorisers must be (BRL-03). */
+  /** Named on the account mandate. Authorisers must be (BRL-03). */
   onMandate: boolean;
   /**
-   * The most this person may act on in one payment, in GHS: initiate (Initiator), pass on (Reviewer) or release
-   * (Authoriser, Super Admin). Left out when the bank set none: `limitOf` then gives the default, GHS 10,000
+   * The most this person may act on in one payment, in GHS: initiate (Initiator) or release (Authoriser,
+   * Super Admin). Left out when the bank set none: `limitOf` then gives the default, GHS 10,000
    * (RTM FR-COR-08, `DEFAULT_USER_LIMIT`, the same one the enrolment form uses). Viewers and
    * Administrators hold no payment limit.
    */
@@ -63,7 +63,6 @@ export interface CompanyUser {
 /** What the limit means for each role, in the words the screens use. */
 export const LIMIT_MEANING: Record<CompanyRole, string> = {
   Initiator: "Most they can prepare in one payment",
-  Reviewer: "Most they can pass on in one payment",
   Authoriser: "Most they can release in one payment",
   "Super Admin": "Most they can prepare or release in one payment",
   Viewer: "No payment limit: viewers only see balances and history",
@@ -71,10 +70,9 @@ export const LIMIT_MEANING: Record<CompanyRole, string> = {
 };
 
 export const ROLE_LINE: Record<CompanyRole, string> = {
-  Initiator: "Prepares payments. Someone else reviews and authorises them.",
-  Reviewer: "Checks payments and passes them on, or sends them back with a comment.",
+  Initiator: "Prepares payments. Someone else authorises them.",
   Authoriser: "Gives the final approval that sends a payment.",
-  "Super Admin": "Prepares, reviews and authorises payments. Their own payment leaves with the one-time code.",
+  "Super Admin": "Prepares and authorises payments. Their own payment leaves with the one-time code.",
   Viewer: "Sees balances, statements and history.",
   Administrator: "Looks after the company's users.",
 };
@@ -91,18 +89,6 @@ export const COMPANY_USERS: CompanyUser[] = [
     onMandate: true,
     limit: 1_000_000,
     accountIds: ["acc-001", "acc-002"],
-    status: "Active",
-  },
-  {
-    id: "cu-justice",
-    actorId: "u-reviewer",
-    name: "Justice Oduro",
-    email: "justice.oduro@adinkratextiles.com",
-    designation: "Financial Controller",
-    role: "Reviewer",
-    onMandate: true,
-    limit: 1_000_000,
-    accountIds: ["acc-001", "acc-002", "acc-003"],
     status: "Active",
   },
   {
@@ -165,15 +151,6 @@ export const COMPANY_USERS: CompanyUser[] = [
   },
 ];
 
-/**
- * The approval matrix (FR-ADM-04), by amount. Every company payment is authorised; above the review threshold it
- * is reviewed first. The bank sets the thresholds per company; these are placeholders.
- */
-export const APPROVAL_MATRIX = {
-  /** Payments above this go to a Reviewer before an Authoriser. */
-  reviewAbove: 50_000,
-};
-
 /** The most the company can release in one day across all its accounts (BRL-08). A placeholder. */
 export const COMPANY_DAILY_LIMIT = 2_000_000;
 
@@ -224,15 +201,17 @@ export function paymentLimitFor(actor: Pick<Actor, "id"> | null | undefined): nu
   return user && roleHasLimit(user.role) ? limitOf(user) : undefined;
 }
 
-/** The steps a payment of this amount passes, in order. */
-export function approvalPath(amount: number): ApprovalStepKind[] {
-  return amount > APPROVAL_MATRIX.reviewAbove ? ["review", "authorise"] : ["authorise"];
+/**
+ * The steps a payment passes, in order: one Authoriser, whatever the amount (designer, 2026-12-07; no Reviewer).
+ * If the bank wants more than one Authoriser above an amount ("two to sign"), it goes here.
+ */
+export function approvalPath(): ApprovalStepKind[] {
+  return ["authorise"];
 }
 
-/** "a Reviewer, then an Authoriser" */
+/** "an Authoriser" */
 export function describePath(steps: ApprovalStepKind[]): string {
-  const words = steps.map((s) => (s === "review" ? "a Reviewer" : "an Authoriser"));
-  return words.join(", then ");
+  return steps.map(() => "an Authoriser").join(", then ");
 }
 
 /**
@@ -358,6 +337,28 @@ export const USER_CHANGES: UserChange[] = [
     },
     proposedBy: "Samuel Quartey",
     proposedAt: "2026-10-21 15:40",
+    status: "pending",
+  },
+  // Bringing a suspended Initiator back, as she was
+  {
+    id: "uc-002",
+    kind: "reactivate",
+    userId: "cu-adjoa",
+    before: { name: "Adjoa Frimpong", email: "adjoa.frimpong@adinkratextiles.com", designation: "Accounts Officer", role: "Initiator", onMandate: false, limit: 50_000, accountIds: ["acc-002"] },
+    after: { name: "Adjoa Frimpong", email: "adjoa.frimpong@adinkratextiles.com", designation: "Accounts Officer", role: "Initiator", onMandate: false, limit: 50_000, accountIds: ["acc-002"] },
+    proposedBy: "Samuel Quartey",
+    proposedAt: "2026-10-22 09:10",
+    status: "pending",
+  },
+  // Giving the Viewer the dollar account too: it widens access, so it waits for a second person
+  {
+    id: "uc-003",
+    kind: "update",
+    userId: "cu-efua",
+    before: { name: "Efua Ansah", email: "efua.ansah@adinkratextiles.com", designation: "Internal Auditor", role: "Viewer", onMandate: false, limit: 0, accountIds: ["acc-001", "acc-002"] },
+    after: { name: "Efua Ansah", email: "efua.ansah@adinkratextiles.com", designation: "Internal Auditor", role: "Viewer", onMandate: false, limit: 0, accountIds: ["acc-001", "acc-002", "acc-003"] },
+    proposedBy: "Samuel Quartey",
+    proposedAt: "2026-10-22 11:45",
     status: "pending",
   },
 ];

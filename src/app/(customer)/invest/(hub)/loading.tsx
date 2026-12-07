@@ -1,5 +1,14 @@
 import { InvestHome } from "@/components/invest/InvestHome";
+import LoadingReveal from "@/components/states/LoadingReveal";
+
+function LoadingScreen() {
+  return <InvestHome loading />;
+}
 
 export default function Loading() {
-  return <InvestHome loading />;
+  return (
+    <LoadingReveal>
+      <LoadingScreen />
+    </LoadingReveal>
+  );
 }

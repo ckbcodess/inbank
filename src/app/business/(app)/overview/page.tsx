@@ -27,7 +27,7 @@ import { StateSwitcher } from "@/components/states/StateSwitcher";
 import { Button } from "@/components/ui/button";
 import { RevealingAmount, useBalanceVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { formatDate, formatMoney, toLocalEquivalent } from "@/lib/mock-data";
-import { APPROVAL_QUEUE, currentStep } from "@/lib/corporate/approvals";
+import { APPROVAL_QUEUE } from "@/lib/corporate/approvals";
 import { companyUserFor, useControlsVersion } from "@/lib/corporate/controls";
 import { sumMoney } from "@/lib/money";
 import { canInitiate } from "@/lib/corporate/roles";
@@ -55,8 +55,6 @@ function lastFour(number: string): string {
 /** One part of the strip's count, a whole phrase per number so each translates as written. */
 function partLabel(filter: TaskFilter, n: number): string {
   switch (filter) {
-    case "review":
-      return `${n} pending review`;
     case "approval":
       return `${n} pending approval`;
     case "returned":
@@ -65,6 +63,13 @@ function partLabel(filter: TaskFilter, n: number): string {
       return `${n} failed`;
   }
 }
+
+/** The single-task strip's status, in the shared vocabulary. The sentence already says what to do, so the link is View, as on Tasks. */
+const STATUS_OF: Record<TaskFilter, string> = {
+  approval: "Pending Approval",
+  returned: "Returned",
+  failed: "Failed",
+};
 
 export default function BusinessOverviewPage() {
   const actor = useSession((s) => s.actor);
@@ -94,6 +99,9 @@ export default function BusinessOverviewPage() {
     .filter(([, n]) => n > 0)
     .map(([f, n]) => ({ label: partLabel(f, n), href: `${TASKS_HREF}?kind=${f}` }));
 
+  // One task: the strip is that task and opens it, a tap saved (designer, 2026-12-06).
+  const only = tasks.length === 1 ? tasks[0] : undefined;
+
   const mine = useMemo(() => {
     void version;
     return actor && initiator && !sole
@@ -116,12 +124,25 @@ export default function BusinessOverviewPage() {
 
       {/* The person's own work comes first, above the greeting and balance (designer override, 2026-12-06). It only
           exists when there is something to do, so a clear day leaves the balance first as usual. */}
-      {tasks.length > 0 && (
+      {only ? (
         <TasksStrip
-          title={tasks.length === 1 ? "1 task needs you" : `${tasks.length} tasks need you`}
-          parts={parts}
-          href={`${TASKS_HREF}?kind=all`}
+          title={only.sentence}
+          detail={
+            <span className="tabular">
+              {only.amount !== undefined && (
+                <>
+                  <RevealingAmount amount={only.amount} currency={only.currency} />
+                  {" · "}
+                </>
+              )}
+              {STATUS_OF[filterFor(only)]}
+            </span>
+          }
+          href={only.href}
+          action="View"
         />
+      ) : (
+        tasks.length > 1 && <TasksStrip title={`${tasks.length} tasks need you`} parts={parts} href={`${TASKS_HREF}?kind=all`} />
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -190,7 +211,7 @@ export default function BusinessOverviewPage() {
                         key={item.id}
                         href={recordHref(item.reference)}
                         title={item.counterparty}
-                        meta={currentStep(item)?.kind === "review" ? "Pending Review" : "Pending Approval"}
+                        meta="Pending Approval"
                         figure={formatMoney(item.amount, item.currency, true)}
                       />
                     ))}

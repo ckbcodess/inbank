@@ -1,5 +1,14 @@
 import { ScheduledListSkeleton } from "@/components/states/PageSkeletons";
+import LoadingReveal from "@/components/states/LoadingReveal";
+
+function LoadingScreen() {
+  return <ScheduledListSkeleton />;
+}
 
 export default function Loading() {
-  return <ScheduledListSkeleton />;
+  return (
+    <LoadingReveal>
+      <LoadingScreen />
+    </LoadingReveal>
+  );
 }

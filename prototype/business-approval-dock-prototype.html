@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Approval dock: queue, comment, fix, consequence</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+        --bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f6f6f6;--b:#ebebeb;--field:#f4f4f5;--at:#b45309;--side:#fafafa;--glass:rgba(255,255,255,.72);--menu:#fff}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+        --bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1a1a1a;--b:#262626;--field:#1c1c1c;--at:#fbbf24;--side:#0e0e0e;--glass:rgba(18,18,18,.72);--menu:#1c1c1c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,textarea{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer}
+  p,h1,h2,h3,dl,dd{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .bar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:var(--field);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .brief{font-size:13px;color:var(--mu);line-height:1.6;max-width:1000px}
+  .brief b{color:var(--tx);font-weight:500}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+
+  .frame{width:100%;max-width:1180px;height:700px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative}
+  .frame.phone{max-width:390px;height:780px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--m);font-weight:500}
+  .nav.on{background:var(--am);color:#111}
+  .card{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+  .scroll{flex:1;overflow-y:auto}
+  .main{padding:40px 40px 160px;max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+  .frame.phone .main{padding:20px 12px 220px;gap:32px}
+
+  .back{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:13px}
+  .h2{font-size:22px;font-weight:500;letter-spacing:-.01em}
+  .frame.phone .h2{font-size:18px}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .amt{font-size:32px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column}
+  .g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}.g8{gap:32px}
+  .ul{text-decoration:underline;text-underline-offset:4px}
+  .tile{background:var(--t);border-radius:10px;padding:32px}
+  .frame.phone .tile{padding:12px}
+  .rows{display:flex;flex-direction:column;gap:12px}
+  .rw{display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+  .rw dt{color:var(--m);flex:none}
+  .rw dd{text-align:right;min-width:0}
+  .rw.att dt,.rw.att dd{color:var(--at)}
+  .path{display:flex}
+  .st{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .st .ln{display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--fg);flex:none}
+  .dot.now{background:var(--am);box-shadow:0 0 0 4px color-mix(in srgb,var(--am) 30%,transparent)}
+  .dot.todo{background:transparent;box-shadow:inset 0 0 0 1.5px var(--m)}
+  .line{flex:1;height:1px;background:var(--b)}
+  .frame.phone .path{flex-direction:column;gap:14px}
+  .frame.phone .path .line{display:none}
+
+  .btn{height:44px;border-radius:8px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:500;white-space:nowrap}
+  .btn.p{background:var(--am);color:#111}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .ib{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;color:var(--m)}
+  .ib:hover:not(:disabled){background:var(--field);color:var(--fg)}
+  .ib:disabled{opacity:.35;cursor:not-allowed}
+  .ib.on{color:var(--fg);background:var(--field)}
+  .badge{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--am)}
+
+  /* dock */
+  .dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--glass);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border-top:1px solid color-mix(in srgb,var(--b) 60%,transparent)}
+  .dk{max-width:960px;margin:0 auto;padding:16px 40px 20px;display:flex;flex-direction:column;gap:12px}
+  .frame.phone .dk{padding:12px 12px 28px;gap:10px}
+  .dkrow{display:flex;align-items:center;gap:16px}
+  .q{display:flex;align-items:center;gap:2px;flex:none}
+  .q .n{font-size:12px;color:var(--m);padding:0 4px;min-width:48px;text-align:center}
+  .sep{width:1px;height:28px;background:var(--b);flex:none}
+  .lead{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .lead .a{font-weight:500}
+  .lead .c{font-size:12px;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lead .c.att{color:var(--at)}
+  .acts{display:flex;gap:8px;align-items:center}
+  .frame.phone .dkrow.top{gap:8px}
+  .frame.phone .acts{width:100%}
+  .frame.phone .acts .btn{flex:1;padding:0 12px}
+  .why{font-size:12px;color:var(--m);line-height:1.5}
+
+  /* comment drawer, rises from the dock */
+  .cm{display:none;flex-direction:column;gap:8px}
+  .cm.on{display:flex}
+  .cm textarea{width:100%;min-height:64px;resize:none;border:0;outline:0;border-radius:10px;background:var(--field);padding:10px 12px;line-height:1.5}
+  .cm textarea.err{box-shadow:inset 0 0 0 1px var(--at)}
+  .cm .lbl{font-size:12px;font-weight:500;display:flex;justify-content:space-between}
+  .err-t{font-size:12px;color:var(--at)}
+
+  .sheet{position:absolute;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:30}
+  .frame.phone .sheet{align-items:flex-end}
+  .sheet.on{display:flex}
+  .sheet .in{background:var(--bg);width:100%;max-width:440px;border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:16px}
+  .frame.phone .sheet .in{border-radius:10px 10px 0 0}
+  .otp{display:flex;gap:8px}.otp span{flex:1;height:48px;border-radius:8px;background:var(--field)}
+
+  .toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:var(--menu);box-shadow:0 10px 30px -10px rgba(0,0,0,.3),0 0 0 1px var(--b);border-radius:10px;padding:10px 14px;font-size:13px;z-index:40;display:none;align-items:center;gap:12px}
+  .toast.on{display:flex}
+  .empty{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding-top:40px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Approval dock: queue, comment, fix, consequence</h1>
+    <div class="row" style="gap:8px">
+      <div class="seg" id="dev"><button data-v="desk" class="on">Laptop</button><button data-v="phone">Phone</button></div>
+      <div class="seg" id="step"><button data-v="authorise" class="on">Authorise step</button><button data-v="review">Review step</button></div>
+      <div class="seg"><button id="th">Theme</button><button id="reset">Reset queue</button></div>
+    </div>
+  </div>
+  <p class="brief"><b>1 · Queue:</b> “2 of 5” with previous and next; after you act, the next task opens in place and the skipped one stays in Tasks. <b>2 · Comment:</b> the speech button opens a field above the actions; Return opens it too and needs it. <b>3 · Fix:</b> payment 3 is short of funds, so the forward button becomes “Move Money” and comes back here.</p>
+</div>
+<div class="stage"><div class="frame" id="frame">
+  <div class="side">${0}</div>
+</div></div>
+
+<script>
+const QUEUE0 = [
+  {amount:"GHS 12,400.00", payee:"Accra Office Supplies", acct:"GCB · •••• 2210", for:"Stationery, Q4", ref:"PAY-20377", by:"Ama Owusu · Dec 5, 15:10", from:"Corporate Current · •••• 0193", avail:"GHS 212,400.00", short:false, next:"Kwame Asante", note:""},
+  {amount:"GHS 48,250.00", payee:"Kofi Mensah Supplies Ltd", acct:"Ecobank · •••• 4471", for:"Invoice INV-2291, packaging stock", ref:"PAY-20381", by:"Ama Owusu · Dec 6, 10:42", from:"Corporate Current · •••• 0193", avail:"GHS 212,400.00", short:false, next:"Kwame Asante", note:"“Second half of the November order.” Ama Owusu · Dec 6, 10:42"},
+  {amount:"GHS 96,000.00", payee:"Tema Port Logistics", acct:"Stanbic · •••• 8820", for:"Clearing fees, container MSKU-44", ref:"PAY-20384", by:"Yaw Darko · Dec 6, 13:05", from:"Payroll Account · •••• 5512", avail:"GHS 31,900.00", short:true, next:"Kwame Asante", note:""},
+  {amount:"GHS 3,150.00", payee:"ECG Prepaid", acct:"Bill payment", for:"Office electricity, December", ref:"PAY-20390", by:"Efua Boateng · Dec 7, 08:30", from:"Corporate Current · •••• 0193", avail:"GHS 212,400.00", short:false, next:"Kwame Asante", note:""},
+  {amount:"GHS 7,800.00", payee:"Kumasi Print House", acct:"Fidelity · •••• 1932", for:"Brochures, trade fair", ref:"PAY-20393", by:"Ama Owusu · Dec 7, 09:12", from:"Corporate Current · •••• 0193", avail:"GHS 212,400.00", short:false, next:"Kwame Asante", note:""},
+];
+let queue, idx, dev="desk", step="authorise", cmOpen=false, cmRequired=false, comment="", toastT;
+function reset(){ queue = QUEUE0.map(x=>({...x})); idx=1; cmOpen=false; cmRequired=false; comment=""; }
+reset();
+const $=(s)=>document.querySelector(s);
+const ic = {
+  l:'<path d="m15 18-6-6 6-6"/>', r:'<path d="m9 18 6-6-6-6"/>',
+  msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  mv:'<path d="M7 17 17 7"/><path d="M7 7h10v10"/>'
+};
+const svg=(k)=>`<svg class="i" viewBox="0 0 24 24">${ic[k]}</svg>`;
+const first=(s)=>s.split(" ")[0];
+
+function page(p){
+  if(!p) return `<div class="empty"><h2 class="h2">You're all caught up</h2><p class="mu">No payments are waiting for you. Skipped ones would still be in Tasks.</p><button class="ul">Back to Tasks</button></div>`;
+  const auth = step==="authorise";
+  return `
+  <div class="stack g4"><span class="back">${svg("l")}Tasks</span><h2 class="h2">${auth?"Authorise Payment":"Review Payment"}</h2></div>
+  <div class="path">${[["Submitted",p.by.split(" · ")[0]+" · "+p.by.split(" · ")[1].split(",")[0],""],["Reviewed",auth?"Yaw Darko · Dec 6":"You",auth?"":"now"],["Authorise",auth?"You":p.next,auth?"now":"todo"],["Released","","todo"]].map(([t,s,k],i,a)=>`
+    <div class="st"><div class="ln"><span class="dot ${k}"></span>${i<a.length-1?'<span class="line"></span>':""}</div><span class="${k==="now"?"md":""}">${t}</span><span class="cap tab">${s}</span></div>`).join("")}</div>
+  <section class="tile stack g8">
+    <div class="stack g2"><span class="mu">Amount</span><span class="amt">${p.amount}</span></div>
+    <div class="stack g3"><span class="cap">Recipient</span><dl class="rows"><div class="rw"><dt>Name</dt><dd>${p.payee}</dd></div><div class="rw"><dt>Account</dt><dd class="tab">${p.acct}</dd></div></dl></div>
+    <div class="stack g3"><span class="cap">Payment</span><dl class="rows"><div class="rw"><dt>For</dt><dd>${p.for}</dd></div><div class="rw"><dt>Reference</dt><dd class="ul tab">${p.ref}</dd></div><div class="rw"><dt>Submitted</dt><dd class="tab">${p.by}</dd></div></dl></div>
+    ${p.note?`<div class="stack g3"><span class="cap">Notes</span><p>${p.note}</p></div>`:""}
+    <div class="stack g3"><span class="cap">From</span><dl class="rows"><div class="rw"><dt>Account</dt><dd class="tab">${p.from}</dd></div><div class="rw ${p.short?"att":""}"><dt>Available</dt><dd class="tab">${p.avail}${p.short?" · not enough":""}</dd></div></dl></div>
+  </section>`;
+}
+
+function dock(p){
+  if(!p) return "";
+  const auth = step==="authorise", phone = dev==="phone";
+  const blocked = auth && p.short;
+  const conseq = blocked ? `Not enough in ${p.from.split(" · ")[0]}. Move money in, or return it.`
+    : auth ? "Releases now · arrives today" : `Goes to ${p.next} to authorise`;
+  const fwd = blocked
+    ? `<button class="btn p" onclick="act('move')">${svg("mv")}Move Money</button>`
+    : `<button class="btn p" onclick="act('go')">${auth?"Authorise":"Pass On"}</button>`;
+  const ret = `<button class="btn o" onclick="act('return')">Return${phone?"":" to "+first(p.by)}</button>`;
+  const q = `<div class="q"><button class="ib" ${idx===0?"disabled":""} onclick="move(-1)" aria-label="Previous task">${svg("l")}</button><span class="n tab">${idx+1} of ${queue.length}</span><button class="ib" ${idx===queue.length-1?"disabled":""} onclick="move(1)" aria-label="Next task">${svg("r")}</button></div>`;
+  const cmb = `<button class="ib ${cmOpen?"on":""}" style="position:relative" onclick="toggleCm()" aria-label="Comment">${svg("msg")}${comment.trim()&&!cmOpen?'<span class="badge"></span>':""}</button>`;
+  const lead = `<div class="lead"><span class="a tab">${p.amount} <span class="mu" style="font-weight:400">to ${p.payee}</span></span>${blocked?`<span class="c att">${conseq}</span>`:""}</div>`;
+  const cm = `<div class="cm ${cmOpen?"on":""}"><span class="lbl"><span>${cmRequired?`What Should ${first(p.by)} Change?`:"Comment (Optional)"}</span><span class="cap" style="font-weight:400">${cmRequired?"":first(p.by)+" and later approvers see it"}</span></span>
+    <textarea id="cmt" class="${cmRequired&&window.cmErr?"err":""}" placeholder="${cmRequired?"For example, the invoice number is wrong":"Add a note"}" oninput="comment=this.value;window.cmErr=false;this.classList.remove('err');document.getElementById('cerr')&&document.getElementById('cerr').remove()">${comment}</textarea>
+    ${cmRequired&&window.cmErr?`<span class="err-t" id="cerr">Say what ${first(p.by)} should change.</span>`:""}
+    ${cmRequired?`<div class="acts" style="justify-content:flex-end"><button class="btn o" onclick="cmRequired=false;cmOpen=false;render()">Cancel</button><button class="btn p" onclick="sendBack()">Return Payment</button></div>`:""}</div>`;
+  if (phone) return `<div class="dock"><div class="dk">${cm}
+    <div class="dkrow top">${lead}${cmb}</div>
+    ${cmRequired?"":`<div class="acts">${ret}${fwd}</div>`}
+    <div class="dkrow" style="justify-content:center">${q}</div></div></div>`;
+  return `<div class="dock"><div class="dk">${cm}
+    <div class="dkrow">${q}<span class="sep"></span>${lead}${cmb}${cmRequired?"":`<div class="acts">${ret}${fwd}</div>`}</div></div></div>`;
+}
+
+function render(){
+  const f=$("#frame"); f.className="frame"+(dev==="phone"?" phone":"");
+  const p=queue[idx];
+  f.innerHTML = `<div class="side">${["Overview","Accounts","Payments","Tasks","People","Settings"].map(n=>`<span class="nav ${n==="Tasks"?"on":""}">${n}${n==="Tasks"?` <span class="tab" style="margin-left:auto;font-weight:400">${queue.length}</span>`:""}</span>`).join("")}</div>
+  <div class="card"><div class="scroll"><div class="main">${page(p)}</div></div>${dock(p)}
+    <div class="toast" id="toast"></div>
+    <div class="sheet" id="sheet" onclick="if(event.target===this)this.classList.remove('on')"></div></div>`;
+  if (cmOpen) setTimeout(()=>{const t=$("#cmt"); t&&t.focus();},0);
+}
+function move(d){ idx=Math.max(0,Math.min(queue.length-1,idx+d)); cmOpen=false; cmRequired=false; comment=""; render(); }
+function toggleCm(){ cmOpen=!cmOpen; cmRequired=false; render(); }
+function toast(msg, undo){
+  const t=$("#toast"); t.innerHTML=`<span>${msg}</span>${undo?'<button class="ul md" onclick="undoLast()">Undo</button>':""}`; t.classList.add("on");
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),3500);
+}
+let last=null;
+function finish(msg){
+  last={item:queue[idx], at:idx};
+  queue.splice(idx,1); if(idx>=queue.length) idx=Math.max(0,queue.length-1);
+  cmOpen=false; cmRequired=false; comment=""; render(); toast(msg+(queue.length?" Next task opened.":""), false);
+}
+function undoLast(){}
+function act(k){
+  const p=queue[idx];
+  if(k==="return"){ cmOpen=true; cmRequired=true; window.cmErr=false; render(); return; }
+  if(k==="move"){
+    const s=$("#sheet"); s.innerHTML=`<div class="in"><span class="md" style="font-size:18px">Move Money</span>
+      <p class="mu">Into ${p.from}. Pays ${p.payee} once it lands.</p>
+      <div class="stack g2"><span class="cap md" style="color:var(--fg)">From</span><div style="height:44px;border-radius:8px;background:var(--field);display:flex;align-items:center;padding:0 12px">Corporate Current · •••• 0193 · GHS 212,400.00</div></div>
+      <div class="stack g2"><span class="cap md" style="color:var(--fg)">Amount</span><div class="tab" style="height:44px;border-radius:8px;background:var(--field);display:flex;align-items:center;padding:0 12px">GHS 64,100.00</div><span class="cap">The shortfall, filled in for you.</span></div>
+      <button class="btn p" onclick="moved()">Move and Come Back</button></div>`; s.classList.add("on"); return; }
+  if(step==="review"){ finish(`Passed to ${p.next}.`); return; }
+  const s=$("#sheet"); s.innerHTML=`<div class="in"><span class="md" style="font-size:18px">Authorise With Your Code</span>
+    <p class="mu tab">${p.amount} to ${p.payee}, from ${p.from}</p><div class="otp">${"<span></span>".repeat(6)}</div>
+    <button class="btn p" onclick="finish('Payment authorised. It is on its way.')">Authorise</button></div>`; s.classList.add("on");
+}
+function moved(){ const p=queue[idx]; p.short=false; p.avail="GHS 96,000.00"; render(); toast("GHS 64,100.00 moved into "+p.from.split(" · ")[0]+". You can authorise now."); }
+function sendBack(){ if(!comment.trim()){ window.cmErr=true; render(); return; } finish(`Returned to ${queue[idx].by.split(" · ")[0]}.`); }
+
+const segs=(id,fn)=>$(id).onclick=e=>{const v=e.target.dataset.v;if(!v)return;[...$(id).children].forEach(b=>b.classList.toggle("on",b.dataset.v===v));fn(v);render();};
+segs("#dev",v=>dev=v); segs("#step",v=>step=v);
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";};
+$("#reset").onclick=()=>{reset();render();};
+render();
+</script>
+</body>
+</html>

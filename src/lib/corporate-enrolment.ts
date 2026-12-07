@@ -56,16 +56,15 @@ export function findCorporateEnrolmentScenario(id: string): CorporateEnrolmentSc
 /**
  * The roles a person can hold. The request form offers Initiator and Authorizer as the bank's own words (designer,
  * 2026-12-01), ticked as checkboxes so one person can hold both. "Authoriser" is the earlier spelling (see WORKING_LOG)
- * and acts the same; saved requests may still carry it. Reviewer is v2's middle step (BRL-03). Viewer is on the form
- * but not in v2, an open question in WORKING_LOG.
+ * and acts the same; saved requests may still carry it. There is no Reviewer: the form has none (designer,
+ * 2026-12-07), and saved requests drop it on load.
  */
-export type CorporateAppRole = "Initiator" | "Reviewer" | "Authoriser" | "Authorizer" | "Viewer";
+export type CorporateAppRole = "Initiator" | "Authoriser" | "Authorizer" | "Viewer";
 
-export const CORPORATE_ROLES: readonly CorporateAppRole[] = ["Initiator", "Reviewer", "Authoriser", "Authorizer", "Viewer"];
+export const CORPORATE_ROLES: readonly CorporateAppRole[] = ["Initiator", "Authoriser", "Authorizer", "Viewer"];
 
 export const CORPORATE_ROLE_LINE: Record<CorporateAppRole, string> = {
   Initiator: "Prepares payments for others to approve.",
-  Reviewer: "Checks payments, then passes them on or sends them back.",
   Authoriser: "Gives the final approval that sends a payment.",
   Authorizer: "Gives the final approval that sends a payment.",
   Viewer: "Sees balances, statements and history.",
@@ -211,7 +210,7 @@ export interface CorporateUserDraft {
   dateOfBirth?: string;
   dateAppointed?: string;
   /** Whether they sign for the business, as the applicant says. Staff confirm it against the mandate. Only
-   *  signatories can review or authorise (BRL-03). */
+   *  signatories can authorise (BRL-03). */
   isFromMandate?: boolean;
   /** The most they may prepare, pass on or release in one payment, in GHS. 0 for viewers. */
   limit: number;

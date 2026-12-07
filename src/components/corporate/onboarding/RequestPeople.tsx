@@ -57,7 +57,7 @@ import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { formatMoney } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
-/** The form's roles, each with its one line. Reviewer isn't on the form. One person can tick Initiator and Authorizer both (designer, 2026-12-01). */
+/** The form's roles, each with its one line. One person can tick Initiator and Authorizer both (designer, 2026-12-01). */
 const REQUEST_ROLES: { role: CorporateAppRole; line: string }[] = [
   {
     role: "Initiator",

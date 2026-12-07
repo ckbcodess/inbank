@@ -14,10 +14,9 @@ import type { TransactionState } from "@/lib/states";
 type Variant = "default" | "secondary" | "destructive" | "success" | "warning" | "outline";
 
 /**
- * One name per state, everywhere (designer, 2026-12-06): Pending Review, Pending Approval, Processing, Completed,
+ * One name per state, everywhere (designer, 2026-12-06): Pending Approval, Processing, Completed,
  * Returned, Failed, Reversed, Disputed. "Pending" alone is never used, so it can't be mistaken for an approval step.
- * A business payment waiting at the review step reads Pending Review; the app passes that in as `label`, since only
- * it knows the step.
+ * A screen can pass a more exact name in as `label` where only it knows the state.
  */
 const TRANSACTION_STATUS: Record<TransactionState, { label: string; variant: Variant }> = {
   pending: { label: "Processing", variant: "warning" },

@@ -75,13 +75,16 @@ export const useSession = create<SessionState>()(
     {
       name: "nibs-session",
       // v1 renamed the corporate roles to BRD v2's (Maker → Initiator, Approver → Authoriser). A session saved
-      // before that keeps working instead of landing on an unknown role.
-      version: 1,
+      // before that keeps working instead of landing on an unknown role. v2 removed the Reviewer (2026-12-07): a
+      // session saved as the Reviewer is logged out.
+      version: 2,
       migrate: (persisted) => {
         const state = persisted as Partial<SessionState> | undefined;
         const renamed: Record<string, Role> = { CORPORATE_MAKER: "CORPORATE_INITIATOR", CORPORATE_APPROVER: "CORPORATE_AUTHORISER" };
         const role = state?.actor?.role as string | undefined;
-        if (state?.actor && role && renamed[role]) state.actor = { ...state.actor, role: renamed[role] };
+        if (state?.actor && role === "CORPORATE_REVIEWER") {
+          Object.assign(state, { actor: null, activeProfile: null, mfaVerified: false, previousSignIn: null });
+        } else if (state?.actor && role && renamed[role]) state.actor = { ...state.actor, role: renamed[role] };
         return state as SessionState;
       },
     },

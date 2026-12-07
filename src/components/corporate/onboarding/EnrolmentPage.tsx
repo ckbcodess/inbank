@@ -503,7 +503,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     details: {
       title: "Your Details",
       nav: "Your details",
-      description: "Anyone at the business may submit this request. Updates will be sent to you.",
+      description: "Anyone authorised to submit this request on behalf of the organisation may complete this section. Updates will be sent to you.",
     },
     business: {
       title: "Company Details",

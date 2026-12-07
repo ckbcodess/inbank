@@ -11,9 +11,12 @@
  *   returned, failed  -> the transaction's receipt, where it is edited and sent again
  *
  * The look (designer, 2026-12-06):
- *   - A title, then one row of controls. On the left, the statuses as a segmented control with a count each
- *     (Pending Review, Pending Approval, Returned, Failed; only those the person has, from two up). On the right,
- *     Group by (Status, Account, Urgency, None; only groupings that split the person's tasks) and the order.
+ *   - A title, then one row of controls (designer, 2026-12-07): Incomplete and Completed as tabs with a
+ *     count each, then Status as a dropdown (Pending Approval, Returned, Failed on Waiting; Authorised,
+ *     Passed On, Returned, Approved, Declined on Done), and on the right Group by and the order. Options list only
+ *     what the side holds. Status is left out when everything shares one status, since it would filter nothing.
+ *   - Done keeps what the person decided for the last 30 days (`doneFor`), each row saying where it went after them.
+ *     Opening one shows the request as decided. Older decisions are in Transaction History.
  *   - No Account filter: Group by Account does that job, and two controls for one job made the row wrap.
  *   - Groups fold, each headed by a filled row with its name and count.
  *   - One line per task: an icon, what to do as a sentence, any badge, the amount and the date; on hover "View"
@@ -52,8 +55,39 @@ import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { useControlsVersion } from "@/lib/corporate/controls";
 import { isApprover } from "@/lib/corporate/roles";
-import { TASK_FILTERS, filterFor, tasksFor, type Task, type TaskFilter } from "@/lib/corporate/tasks";
+import {
+  DONE_DAYS,
+  DONE_OUTCOMES,
+  TASK_FILTERS,
+  doneFor,
+  filterFor,
+  tasksFor,
+  type DoneOutcome,
+  type DoneTask,
+  type Task,
+  type TaskFilter,
+} from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
+
+const OUTCOME_LABEL: Record<DoneOutcome, string> = {
+  authorised: "Authorised",
+  returned: "Returned",
+  approved: "Approved",
+  declined: "Declined",
+};
+
+type View = "waiting" | "done";
+type DoneOrder = "newest" | "oldest";
+const DONE_ORDER_LABEL: Record<DoneOrder, string> = {
+  newest: "Completed: Newest first",
+  oldest: "Completed: Oldest first",
+};
+type DoneGrouping = "none" | "outcome" | "account";
+const DONE_GROUPING_LABEL: Record<DoneGrouping, string> = {
+  outcome: "Status",
+  account: "Origin",
+  none: "None",
+};
 
 const LIST_STATES: readonly ListState[] = [
   "loading",
@@ -65,7 +99,6 @@ const LIST_STATES: readonly ListState[] = [
 ] as const;
 
 const FILTER_LABEL: Record<TaskFilter, string> = {
-  review: "Pending Review",
   approval: "Pending Approval",
   returned: "Returned",
   failed: "Failed",
@@ -92,7 +125,7 @@ const ORDER_LABEL: Record<Order, string> = {
 type Grouping = "none" | "status" | "account" | "urgency";
 const GROUPING_LABEL: Record<Grouping, string> = {
   status: "Status",
-  account: "Account",
+  account: "Origin",
   urgency: "Urgency",
   none: "None",
 };
@@ -160,10 +193,18 @@ function Tasks() {
     return actor ? businessAccounts().filter((a) => ids.has(a.id)) : [];
   }, [actor, tasks]);
 
-  const requested = useSearchParams().get("kind");
-  // An approver lands on their own step when they have only one (a Reviewer on Pending Review); with both, All.
-  const approvalSteps = present.filter((f) => f === "review" || f === "approval");
-  const approverDefault = isApprover(actor) && approvalSteps.length === 1 ? approvalSteps[0] : undefined;
+  const done = useMemo(() => {
+    void version;
+    return doneFor(actor);
+  }, [actor, version]);
+
+  const params = useSearchParams();
+  const requested = params.get("kind");
+  const [viewChoice, setView] = useState<View | null>(null);
+  // `?view=done` opens the Done side, as the approval page's "Back to Tasks" does after the last task.
+  const view: View = viewChoice ?? (params.get("view") === "done" ? "done" : "waiting");
+  // An approver lands on Pending Approval when they have one.
+  const approverDefault: TaskFilter | undefined = isApprover(actor) && present.includes("approval") ? "approval" : undefined;
   const asked: string | null = requested ? (LEGACY_KIND[requested] ?? requested) : null;
   const initialKind: "all" | TaskFilter =
     asked && (asked === "all" || present.includes(asked as TaskFilter))
@@ -214,6 +255,32 @@ function Tasks() {
         : state;
   const rows = effective === "partial-load" ? tasks : results;
 
+  // Done: the outcome dropdown, its order and its grouping, kept apart from Waiting's so switching tabs keeps both.
+  const [outcomeChoice, setOutcome] = useState<"all" | DoneOutcome>("all");
+  const [doneOrder, setDoneOrder] = useState<DoneOrder>("newest");
+  const [doneGroupChoice, setDoneGrouping] = useState<DoneGrouping>("none");
+  const outcomes = DONE_OUTCOMES.filter((o) => done.some((d) => d.outcome === o));
+  const outcome = outcomeChoice === "all" || outcomes.includes(outcomeChoice) ? outcomeChoice : "all";
+  const doneResults = useMemo(() => {
+    const list = done.filter((d) => outcome === "all" || d.outcome === outcome);
+    return doneOrder === "oldest" ? [...list].reverse() : list;
+  }, [done, outcome, doneOrder]);
+  const doneAccounts = useMemo(() => {
+    const ids = new Set(done.map((d) => d.accountId).filter(Boolean));
+    return actor ? businessAccounts().filter((a) => ids.has(a.id)) : [];
+  }, [actor, done]);
+  const doneGroupings = (["outcome", "account"] as const).filter(
+    (g) => groupDone(done, g, doneAccounts).filter((x) => x.tasks.length > 0).length > 1,
+  );
+  const doneGrouping: DoneGrouping =
+    doneGroupChoice !== "none" && doneGroupings.includes(doneGroupChoice) ? doneGroupChoice : "none";
+  const doneGroups = groupDone(doneResults, doneGrouping, doneAccounts).filter((g) => g.tasks.length > 0);
+
+  // Status shows only when it can split the list: two statuses or more. Someone whose tasks share one status (an
+  // Authoriser with only Pending Approval) has nothing to filter, so the control isn't there (designer, 2026-12-07).
+  const statusOptions: ("all" | TaskFilter)[] = ["all", ...present];
+  const outcomeOptions: ("all" | DoneOutcome)[] = ["all", ...outcomes];
+
   function resetFilters() {
     setKind("all");
     setState("populated");
@@ -225,44 +292,76 @@ function Tasks() {
       <StateSwitcher section="13.1" states={LIST_STATES} value={state} onChange={setState} labels={LIST_STATE_LABEL} />
 
       <section className="flex flex-col gap-4">
-        {/* Each control shows only when it can change what you see: kinds from two up, Group by when it can split
-            the tasks, the order from two tasks up. One task gets no controls at all (designer, 2026-12-06). */}
-        {tasks.length > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* If the row runs out of width, the right-hand group wraps to a new line that starts at the left. */}
-            {present.length > 1 && (
-              <SegmentedControl
-                aria-label="Kind"
-                value={kind}
-                onChange={setKind}
-                options={[
-                  { value: "all", label: "All", count: tasks.length },
-                  ...present.map((f) => ({
-                    value: f,
-                    label: FILTER_LABEL[f],
-                    count: tasks.filter((t) => filterFor(t) === f).length,
-                  })),
-                ]}
-              />
+        {/* One row, always the same four controls on both sides (designer, 2026-12-07): the tabs, Status, Group by and
+            the order. Their options follow what the side holds, but no control appears or disappears. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* If the row runs out of width, the right-hand group wraps to a new line that starts at the left. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl
+              aria-label="Tasks"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "waiting", label: "Incomplete", count: tasks.length },
+                { value: "done", label: "Completed", count: done.length },
+              ]}
+            />
+            {view === "waiting" && present.length > 1 && (
+              <Select value={kind} onValueChange={(v) => v && setKind(v as "all" | TaskFilter)}>
+                <SelectTrigger size="md" aria-label="Status" className="w-auto">
+                  {kind === "all" ? "Status" : FILTER_LABEL[kind]}
+                </SelectTrigger>
+                <SelectContent>
+                  {statusOptions.map((f) => (
+                    <SelectItem key={f} value={f} label={f === "all" ? "All" : FILTER_LABEL[f]}>
+                      <span className="flex w-full items-center justify-between gap-6">
+                        {f === "all" ? "All" : FILTER_LABEL[f]}
+                        <span className="tabular text-muted-foreground">
+                          {f === "all" ? tasks.length : tasks.filter((t) => filterFor(t) === f).length}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
-            <div className={`flex flex-wrap items-center gap-2 ${present.length > 1 ? "" : "ml-auto"}`}>
-              {groupings.length > 0 && (
-                <Select value={grouping} onValueChange={(v) => v && setGrouping(v as Grouping)}>
-                  <SelectTrigger size="md" aria-label="Group by" className="w-auto">
-                    <span className="flex items-center gap-2">
-                      <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
-                      {grouping === "none" ? "Group by" : GROUPING_LABEL[grouping]}
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent align="end">
-                    {[...groupings, "none" as const].map((g) => (
-                      <SelectItem key={g} value={g} label={GROUPING_LABEL[g]}>
-                        {GROUPING_LABEL[g]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+            {view === "done" && outcomes.length > 1 && (
+              <Select value={outcome} onValueChange={(v) => v && setOutcome(v as "all" | DoneOutcome)}>
+                <SelectTrigger size="md" aria-label="Status" className="w-auto">
+                  {outcome === "all" ? "Status" : OUTCOME_LABEL[outcome]}
+                </SelectTrigger>
+                <SelectContent>
+                  {outcomeOptions.map((o) => (
+                    <SelectItem key={o} value={o} label={o === "all" ? "All" : OUTCOME_LABEL[o]}>
+                      <span className="flex w-full items-center justify-between gap-6">
+                        {o === "all" ? "All" : OUTCOME_LABEL[o]}
+                        <span className="tabular text-muted-foreground">
+                          {o === "all" ? done.length : done.filter((d) => d.outcome === o).length}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+          {view === "waiting" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={grouping} onValueChange={(v) => v && setGrouping(v as Grouping)}>
+                <SelectTrigger size="md" aria-label="Group by" className="w-auto">
+                  <span className="flex items-center gap-2">
+                    <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
+                    {grouping === "none" ? "Group by" : GROUPING_LABEL[grouping]}
+                  </span>
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {[...groupings, "none" as const].map((g) => (
+                    <SelectItem key={g} value={g} label={GROUPING_LABEL[g]}>
+                      {GROUPING_LABEL[g]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Select value={order} onValueChange={(v) => v && setOrder(v as Order)}>
                 <SelectTrigger size="md" aria-label="Order" className="w-auto">
                   <span className="flex items-center gap-2">
@@ -279,9 +378,102 @@ function Tasks() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          )}
+          {view === "done" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={doneGrouping} onValueChange={(v) => v && setDoneGrouping(v as DoneGrouping)}>
+                <SelectTrigger size="md" aria-label="Group by" className="w-auto">
+                  <span className="flex items-center gap-2">
+                    <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
+                    {doneGrouping === "none" ? "Group by" : DONE_GROUPING_LABEL[doneGrouping]}
+                  </span>
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {[...doneGroupings, "none" as const].map((g) => (
+                    <SelectItem key={g} value={g} label={DONE_GROUPING_LABEL[g]}>
+                      {DONE_GROUPING_LABEL[g]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={doneOrder} onValueChange={(v) => v && setDoneOrder(v as DoneOrder)}>
+                <SelectTrigger size="md" aria-label="Order" className="w-auto">
+                  <span className="flex items-center gap-2">
+                    <ArrowUpDown size={15} aria-hidden="true" className="text-muted-foreground" />
+                    <SelectValue />
+                  </span>
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {(Object.keys(DONE_ORDER_LABEL) as DoneOrder[]).map((o) => (
+                    <SelectItem key={o} value={o} label={DONE_ORDER_LABEL[o]}>
+                      {DONE_ORDER_LABEL[o]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+
+        {view === "done" && (
+          <>
+            {done.length === 0 && (
+              <TrueEmptyState
+                illustration="caught-up"
+                title="Nothing decided yet"
+                description={`Payments and changes you pass on, authorise, return or approve show here for ${DONE_DAYS} days.`}
+              />
+            )}
+            {done.length > 0 && doneGrouping === "none" ? (
+              <ul className="flex flex-col divide-y divide-border">
+                {doneResults.map((d) => (
+                  <DoneRow key={`${d.kind}-${d.id}`} task={d} />
+                ))}
+              </ul>
+            ) : done.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                {doneGroups.map((g) => {
+                  const open = !folded.has(`done-${g.key}`);
+                  return (
+                    <section key={g.key} className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => toggleFold(`done-${g.key}`)}
+                        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[var(--tile)] px-4 text-left text-body font-medium text-foreground transition-colors duration-hover hover:bg-[var(--tile-hover)]"
+                      >
+                        {g.label}
+                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
+                        <ChevronRight
+                          size={16}
+                          aria-hidden="true"
+                          className={`text-muted-foreground transition-transform duration-hover ${open ? "rotate-90" : ""}`}
+                        />
+                      </button>
+                      {open && (
+                        <ul className="flex flex-col divide-y divide-border">
+                          {g.tasks.map((d) => (
+                            <DoneRow key={`${d.kind}-${d.id}`} task={d} grouped />
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : null}
+            <p className="text-caption text-muted-foreground">
+              Completed keeps the last {DONE_DAYS} days. Older decisions are in{" "}
+              <Link href="/business/transactions" className="underline underline-offset-4 transition-colors duration-hover hover:text-foreground">
+                Transaction History
+              </Link>
+              .
+            </p>
+          </>
         )}
 
+        {view === "waiting" && (
+          <>
         {effective === "loading" && !(rows.length > 0) && <ListSkeleton rows={4} />}
 
         {effective === "error" && (
@@ -295,7 +487,7 @@ function Tasks() {
           <TrueEmptyState
             illustration="caught-up"
             title="Nothing needs you"
-            description="Payments and changes waiting on you show here: to review, to approve, returned to you or failed."
+            description="Payments and changes waiting on you show here: to approve, returned to you or failed."
           />
         )}
 
@@ -311,7 +503,7 @@ function Tasks() {
           (effective === "loading" && rows.length > 0)) && (
           <Skeleton loading={effective === "loading"}>
             {grouping === "none" || effective === "partial-load" ? (
-              <ul className="flex flex-col">
+              <ul className="flex flex-col divide-y divide-border">
                 {rows.map((task) => (
                   <TaskRow key={`${task.kind}-${task.id}`} task={task} />
                 ))}
@@ -337,7 +529,7 @@ function Tasks() {
                         />
                       </button>
                       {open && (
-                        <ul className="flex flex-col">
+                        <ul className="flex flex-col divide-y divide-border">
                           {g.tasks.map((task) => (
                             <TaskRow key={`${task.kind}-${task.id}`} task={task} grouped />
                           ))}
@@ -350,6 +542,8 @@ function Tasks() {
             )}
             {effective === "partial-load" && <PartialLoadFooter />}
           </Skeleton>
+        )}
+          </>
         )}
       </section>
     </div>
@@ -401,6 +595,59 @@ function TaskRow({ task, grouped = false }: { task: Task; grouped?: boolean }) {
               View
               <ChevronRight size={16} />
             </span>
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** Done split into folding sections: by what happened, or by the account it left (user changes, no account, last). */
+function groupDone(
+  list: DoneTask[],
+  by: DoneGrouping,
+  accounts: { id: string; name: string }[],
+): { key: string; label: string; tasks: DoneTask[] }[] {
+  if (by === "outcome") {
+    return DONE_OUTCOMES.map((o) => ({ key: o, label: OUTCOME_LABEL[o], tasks: list.filter((d) => d.outcome === o) }));
+  }
+  if (by === "account") {
+    return [
+      ...accounts.map((a) => ({ key: a.id, label: a.name, tasks: list.filter((d) => d.accountId === a.id) })),
+      { key: "none", label: "People and Access", tasks: list.filter((d) => !d.accountId) },
+    ];
+  }
+  return [{ key: "all", label: "", tasks: list }];
+}
+
+/** One decided task: what it was, and on a second line what happened, then the amount and when it was decided. */
+function DoneRow({ task, grouped = false }: { task: DoneTask; grouped?: boolean }) {
+  const props = { size: 16, "aria-hidden": true, className: "shrink-0 text-muted-foreground" } as const;
+  return (
+    <li>
+      <Link
+        href={task.href}
+        className={`group flex items-center gap-4 rounded-xl px-4 py-4 transition-colors duration-hover hover:bg-item-hover ${grouped ? "" : "-mx-4"}`}
+      >
+        {task.kind === "user-change" ? (
+          <UserCog {...props} />
+        ) : task.outcome === "returned" ? (
+          <Undo2 {...props} />
+        ) : task.approvalType === "trade" ? (
+          <FileText {...props} />
+        ) : (
+          <Send {...props} />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="min-w-0 truncate text-body text-foreground">{task.subject}</span>
+          <span className="min-w-0 truncate text-caption text-muted-foreground">{task.line}</span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-10">
+          {task.amount !== undefined && (
+            <span className="tabular text-body text-foreground">{formatMoney(task.amount, task.currency, true)}</span>
+          )}
+          <span className="tabular whitespace-nowrap text-caption text-muted-foreground sm:min-w-16 sm:text-right sm:text-body">
+            {formatShortDate(task.at.slice(0, 10))}
           </span>
         </span>
       </Link>

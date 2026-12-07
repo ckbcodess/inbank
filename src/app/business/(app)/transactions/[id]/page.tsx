@@ -27,15 +27,12 @@ function renderBusinessActionRow(state: TransactionState, txn: Transaction) {
     const approval = findApprovalByReference(txn.reference);
     const step = approval ? currentStep(approval) : undefined;
     if (!approval || !step) return undefined;
-    const passed = [...approval.trail].reverse().find((e) => e.action === "passed");
     return (
       <ReceiptActionRow
         tone="neutral"
         icon={<Clock size={18} aria-hidden="true" />}
-        title={step.kind === "review" ? "Pending Review" : "Pending Approval"}
-        detail={
-          passed ? `Reviewed by ${passed.by}. Nothing has left the account yet.` : "Nothing has left the account yet."
-        }
+        title="Pending Approval"
+        detail="Nothing has left the account yet."
       />
     );
   }

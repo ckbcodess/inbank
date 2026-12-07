@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tasks left: 10 variations</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+        --bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f6f6f6;--b:#e5e5e5;--field:#f4f4f5;--side:#fafafa;--glass:rgba(255,255,255,.75);--menu:#fff}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+        --bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1a1a1a;--b:#2a2a2a;--field:#1c1c1c;--side:#0e0e0e;--glass:rgba(18,18,18,.75);--menu:#1c1c1c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  p,h1,h2,dl,dd{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:var(--field);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 11px;border-radius:8px;font-size:13px;color:var(--mu);min-height:34px}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .brief{font-size:13px;color:var(--mu);line-height:1.6;max-width:1000px}
+  .brief b{color:var(--tx);font-weight:500}
+  .stage{display:flex;justify-content:center;padding:28px 24px 80px}
+
+  .frame{width:100%;max-width:1240px;height:680px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative}
+  .frame.phone{max-width:390px;height:780px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:8px;color:var(--m)}
+  .nav.on{background:var(--am);color:#111}
+  .nav .n{margin-left:auto;width:20px;height:20px;border-radius:50%;background:#3a2a00;color:var(--am);font-size:11px;display:grid;place-items:center}
+  .card{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;border-left:1px solid var(--b)}
+  .crumb{height:52px;flex:none;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:8px;padding:0 24px;color:var(--m)}
+  .crumb b{color:var(--fg);font-weight:400}
+  .scroll{flex:1;overflow-y:auto;min-height:0}
+  .main{padding:40px 40px 160px;max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+  .frame.phone .main{padding:20px 12px 200px;gap:28px}
+  .title{display:flex;align-items:center;gap:12px}
+  .h2{font-size:22px;font-weight:500}
+  .frame.phone .h2{font-size:18px}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .amt{font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column}
+  .g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g6{gap:24px}
+  .tile{background:var(--t);border-radius:10px;padding:32px}
+  .frame.phone .tile{padding:12px}
+  .rows{display:flex;flex-direction:column;gap:12px}
+  .rw{display:flex;justify-content:space-between;gap:24px}
+  .rw dt{color:var(--m)}
+  .path{display:flex}
+  .st{flex:1;display:flex;flex-direction:column;gap:6px}
+  .st .ln{display:flex;align-items:center;gap:8px}
+  .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--m);flex:none}
+  .dot.ok{background:var(--am);box-shadow:none}
+  .line{flex:1;height:1px;background:var(--b)}
+  .frame.phone .path{flex-direction:column;gap:14px}.frame.phone .line{display:none}
+
+  .dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--glass);backdrop-filter:blur(24px) saturate(1.5);border-top:1px solid var(--b)}
+  .dk{max-width:960px;margin:0 auto;padding:20px 40px 24px;display:flex;flex-direction:column;gap:10px}
+  .frame.phone .dk{padding:12px 12px 28px}
+  .dkrow{display:flex;align-items:center;gap:8px}
+  .frame.phone .dkrow{flex-wrap:wrap}
+  .ab{width:44px;height:44px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--b);display:grid;place-items:center;color:var(--m);position:relative;flex:none}
+  .ab:hover:not(:disabled){color:var(--fg)}
+  .ab:disabled{opacity:.4;cursor:not-allowed}
+  .btn{height:44px;border-radius:8px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:16px;white-space:nowrap;flex-direction:column;line-height:1.1}
+  .btn.p{background:var(--am);color:#111}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .acts{display:flex;gap:8px;margin-left:auto}
+  .frame.phone .acts{width:100%;margin-left:0}
+  .frame.phone .acts .btn{flex:1;padding:0 10px;font-size:15px}
+  .sp{flex:1}
+  .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:11px;display:grid;place-items:center;padding:0 5px}
+  .dots{display:flex;gap:4px;align-items:center}
+  .dots i{width:6px;height:6px;border-radius:999px;background:var(--b);display:block}
+  .dots i.d{background:var(--m)}
+  .dots i.c{width:16px;background:var(--am)}
+  .progress{position:absolute;top:-1px;left:0;height:2px;background:var(--am);transition:width .4s}
+  .tip{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);background:var(--menu);box-shadow:0 10px 30px -10px rgba(0,0,0,.3),0 0 0 1px var(--b);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;display:none;flex-direction:column;gap:2px;text-align:left}
+  .ab:hover .tip{display:flex}
+  .ring{position:relative;width:44px;height:44px;flex:none}
+  .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px}
+  .pill{font-size:12px;color:var(--m);padding:3px 10px;border-radius:999px;background:var(--field)}
+  .toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:var(--menu);box-shadow:0 10px 30px -10px rgba(0,0,0,.3),0 0 0 1px var(--b);border-radius:10px;padding:10px 14px;font-size:13px;z-index:40;display:none;white-space:nowrap}
+  .toast.on{display:block}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Showing how many tasks are left · 10 variations</h1>
+    <div class="row" style="gap:8px">
+      <div class="seg" id="vars"></div>
+      <div class="seg" id="dev"><button data-v="desk" class="on">Laptop</button><button data-v="phone">Phone</button></div>
+      <div class="seg"><button id="th">Theme</button><button id="reset">Reset</button></div>
+    </div>
+  </div>
+  <p class="brief" id="brief"></p>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+const T0=[
+ {payee:"Accra Office Supplies",amount:"GHS 12,400.00"},
+ {payee:"Volta Machinery Ltd",amount:"GHS 96,000.00"},
+ {payee:"Tema Port Logistics",amount:"GHS 31,500.00"},
+ {payee:"ECG Prepaid",amount:"GHS 3,150.00"},
+ {payee:"Kumasi Print House",amount:"GHS 7,800.00"},
+];
+let T,i,doneN,v="1",dev="desk";
+function reset(){T=T0.map(x=>({...x}));i=1;doneN=0;} reset();
+const $=s=>document.querySelector(s);
+const ic={l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>'};
+const svg=k=>`<svg class="i" viewBox="0 0 24 24">${ic[k]}</svg>`;
+const phone=()=>dev==="phone";
+const left=()=>T.length;          // tasks still waiting, this one included
+const after=()=>T.length-1;       // waiting after this one
+const total=()=>T.length+doneN;
+function move(d){const n=i+d;if(n>=0&&n<T.length){i=n;render();}}
+function act(){ if(!T.length) return; T.splice(i,1); doneN++; if(i>=T.length) i=Math.max(0,T.length-1); render(); toast(T.length?`Passed to Authoriser. ${T.length} left.`:"Passed to Authoriser. All tasks done."); }
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200);}
+const arrow=(d,extra="")=>`<button class="ab" ${(d<0?i<=0:i>=T.length-1)?"disabled":""} onclick="move(${d})" aria-label="${d<0?"Previous":"Next"} task">${svg(d<0?"l":"r")}${extra}</button>`;
+const acts=(fwd="Pass to Authoriser")=>`<div class="acts"><button class="btn o">Return${phone()?"":" to Ransford"}</button><button class="btn p" onclick="act()">${fwd}</button></div>`;
+
+const V={
+ "1":{n:"Count between arrows",b:"<b>“2 of 5” sits between the arrows</b> as a quiet caption. The most familiar pattern (mail, photo viewers). Says both where you are and how many in all.",
+  dock:()=>`<div class="dkrow">${arrow(-1)}<span class="cap tab" style="min-width:52px;text-align:center">${i+1} of ${left()}</span>${arrow(1)}${acts()}</div>`},
+ "2":{n:"“3 more” after arrows",b:"<b>Only what's left after this one:</b> “3 more”. Position is dropped; the number answers the real question, “how much is still waiting on me?”. Becomes “Last one” at the end.",
+  dock:()=>`<div class="dkrow">${arrow(-1)}${arrow(1)}<span class="cap tab" style="margin-left:8px">${after()?after()+" more":"Last one"}</span>${acts()}</div>`},
+ "3":{n:"Badge on next",b:"<b>A small count on the next arrow</b>, like an unread badge: the tasks waiting beyond this one. No extra text in the dock; the badge disappears on the last task.",
+  dock:()=>`<div class="dkrow">${arrow(-1)}${arrow(1,after()?`<span class="badge tab">${after()}</span>`:"")}${acts()}</div>`},
+ "4":{n:"Progress dots",b:"<b>A dot per task under the dock</b>; done ones solid, the current one a short amber bar. Counts without numbers; works up to about 8 tasks, then needs a “+4” cap.",
+  dock:()=>`<div class="dkrow">${arrow(-1)}<div class="dots" style="margin:0 8px">${Array.from({length:Math.min(total(),8)},(_,k)=>`<i class="${k<doneN?"d":k===doneN+i?"c":""}"></i>`).join("")}</div>${arrow(1)}${acts()}</div>`},
+ "5":{n:"Hairline progress",b:"<b>The dock's top hairline fills amber</b> as you get through the session. Nearly invisible, purely ambient; pairs with the toast after each decision (“3 left”). Needs no space at all.",
+  dock:()=>`<span class="progress" style="width:${total()?doneN/total()*100:0}%"></span><div class="dkrow">${arrow(-1)}${arrow(1)}${acts()}</div>`},
+ "6":{n:"Beside the title",b:"<b>A pill next to the page title</b>: “3 more waiting”. The dock stays bare; the count is the first thing read, and it's also where the person decides whether to keep going.",
+  title:()=>`<span class="pill tab">${after()?after()+" more waiting":"Last task"}</span>`, dock:()=>`<div class="dkrow">${arrow(-1)}${arrow(1)}${acts()}</div>`},
+ "7":{n:"In the breadcrumb",b:"<b>The header breadcrumb carries it</b>: “Tasks · 5 › Payment Approval”. Uses chrome that's already there, matching the sidebar's Tasks badge. Quiet, but easy to miss.",
+  crumb:()=>`Tasks <span class="tab mu">· ${left()}</span>`, dock:()=>`<div class="dkrow">${arrow(-1)}${arrow(1)}${acts()}</div>`},
+ "8":{n:"Hover preview",b:"<b>Hovering the next arrow previews it</b>: “Next: Tema Port Logistics · GHS 31,500 · 2 more after”. Nothing shown until wanted; laptop only, so the phone needs one of the others.",
+  dock:()=>{const n=T[i+1];return `<div class="dkrow">${arrow(-1)}${arrow(1,n?`<span class="tip"><span>Next: ${n.payee}</span><span class="cap tab">${n.amount}${T.length-i-2>0?" · "+(T.length-i-2)+" more after":""}</span></span>`:"")}<span class="cap" style="margin-left:8px">${phone()?"":"Hover the arrow"}</span>${acts()}</div>`}},
+ "9":{n:"On the forward button",b:"<b>The forward button says what follows</b>: “Pass to Authoriser” over a small “then 3 more”. The count sits where the decision is made, tying “act” to “keep going”.",
+  dock:()=>`<div class="dkrow">${arrow(-1)}${arrow(1)}${acts(`<span>Pass to Authoriser</span>${after()?`<span class="tab" style="font-size:11px;opacity:.7">then ${after()} more</span>`:""}`)}</div>`},
+ "10":{n:"Ring counter",b:"<b>A small ring fills as tasks are done</b>, with the number left in the middle, beside the arrows. One compact object for both progress and count; the most decorative of the ten.",
+  dock:()=>{const c=2*Math.PI*19,p=total()?doneN/total():0;return `<div class="dkrow">${arrow(-1)}<div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="var(--b)" stroke-width="2.5"/><circle cx="22" cy="22" r="19" fill="none" stroke="var(--am)" stroke-width="2.5" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" stroke-linecap="round"/></svg><span class="tab">${left()}</span></div>${arrow(1)}${acts()}</div>`}},
+};
+
+function render(){
+  $("#vars").innerHTML=Object.keys(V).map(k=>`<button data-k="${k}" class="${k===v?"on":""}" title="${V[k].n}">${k}</button>`).join("");
+  $("#brief").innerHTML=`<b>${v} · ${V[v].n}.</b> `+V[v].b;
+  const f=$("#frame");f.className="frame"+(phone()?" phone":"");
+  const t=T[i];
+  const body=t?`
+    <div class="title"><span class="mu">${svg("l")}</span><h2 class="h2">Review Payment</h2>${V[v].title?V[v].title():""}</div>
+    <div class="path">${[["Submitted","Ransford Gyasi · Aug 11, 09:14","ok"],["Review","Your step",""],["Authoriser","Next",""]].map(([a,b,k],j,arr)=>`<div class="st" style="${j===arr.length-1?"flex:none":""}"><div class="ln"><span class="dot ${k}"></span>${j<arr.length-1?'<span class="line"></span>':""}</div><span>${a}</span><span class="cap">${b}</span></div>`).join("")}</div>
+    <section class="tile stack g6"><div class="stack g2"><span class="mu">Amount</span><span class="amt">${t.amount}</span></div>
+      <div class="stack g3"><span class="cap">Recipient</span><dl class="rows"><div class="rw"><dt>Name</dt><dd>${t.payee}</dd></div><div class="rw"><dt>Account</dt><dd class="tab">Ecobank Ghana · •••• 4420</dd></div></dl></div>
+      <div class="stack g3"><span class="cap">Payment</span><dl class="rows"><div class="rw"><dt>Reference</dt><dd class="tab">NIB-2026-884260</dd></div><div class="rw"><dt>Submitted</dt><dd>Ransford Gyasi · Aug 11, 09:14</dd></div></dl></div>
+      <div class="stack g3"><span class="cap">From</span><dl class="rows"><div class="rw"><dt>Account</dt><dd>Corporate Current · •••• 0193</dd></div></dl></div></section>`
+    :`<div class="stack g3" style="align-items:center;padding-top:80px"><span>All tasks have been completed</span><button class="mu" style="text-decoration:underline" onclick="reset();render()">Back to Tasks</button></div>`;
+  f.innerHTML=`<div class="side"><div style="height:40px;display:flex;align-items:center;padding:0 10px;margin-bottom:16px" class="md">Internet Banking</div>
+    <span class="nav">Home</span><span class="nav on">Tasks<span class="n tab">${left()}</span></span><span class="nav">Accounts</span><span class="nav" style="margin-top:12px">Transaction History</span></div>
+    <div class="card"><div class="crumb">${V[v].crumb?V[v].crumb():"Tasks"} <span>›</span> <b>Payment Approval</b></div>
+      <div class="scroll"><div class="main">${body}</div></div>
+      ${t?`<div class="dock"><div class="dk">${V[v].dock()}</div></div>`:""}
+      <div class="toast" id="toast"></div></div>`;
+}
+$("#vars").onclick=e=>{const k=e.target.dataset.k;if(k){v=k;render();}};
+$("#dev").onclick=e=>{const d=e.target.dataset.v;if(!d)return;dev=d;[...$("#dev").children].forEach(b=>b.classList.toggle("on",b.dataset.v===d));render();};
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";};
+$("#reset").onclick=()=>{reset();render();};
+render();
+</script>
+</body>
+</html>

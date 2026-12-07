@@ -96,7 +96,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
   const dormant = account.status === "Dormant";
   const uncleared = account.balance !== account.available;
   const holder = accountHolderName(account, activeProfile, actor);
-  // Reviewers and authorisers don't start payments, so Pay and Standing Orders aren't theirs (BRL-04).
+  // Authorisers don't start payments, so Pay and Standing Orders aren't theirs (BRL-04).
   const initiator = canInitiate(actor);
 
   return (

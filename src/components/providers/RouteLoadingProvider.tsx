@@ -38,12 +38,15 @@ export function RouteLoadingProvider({ children }: { children?: React.ReactNode 
   const [visible, setVisible] = useState(false);
   const safetyTimerRef = useRef<NodeJS.Timeout | null>(null);
   const fadeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const waitTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const clearTimers = useCallback(() => {
     if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
     if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
     safetyTimerRef.current = null;
     fadeTimerRef.current = null;
+    waitTimerRef.current = null;
   }, []);
 
   // The streak has no progress to report, so finishing just stops the loop and fades it out.
@@ -57,8 +60,11 @@ export function RouteLoadingProvider({ children }: { children?: React.ReactNode 
 
   const start = useCallback(() => {
     clearTimers();
-    setVisible(true);
-    setLoading(true);
+    // The bar only appears once the load has taken DURATION.loadingWait, so a quick page change shows nothing.
+    waitTimerRef.current = setTimeout(() => {
+      setVisible(true);
+      setLoading(true);
+    }, DURATION.loadingWait * 1000);
 
     // Safety timeout in case navigation is cancelled or identical route
     safetyTimerRef.current = setTimeout(finish, 6000);

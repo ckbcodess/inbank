@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Approval: action above the fold</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+        --bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f6f6f6;--b:#ebebeb;--field:#f4f4f5;--at:#b45309;--as:#fffbeb;--side:#fafafa}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+        --bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1a1a1a;--b:#262626;--field:#1c1c1c;--at:#fbbf24;--as:#211c0b;--side:#0e0e0e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,textarea{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3,dl,dd{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .bar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:var(--field);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .brief{font-size:13px;color:var(--mu);max-width:900px;line-height:1.5}
+  .brief b{color:var(--tx);font-weight:500}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+
+  /* The frame is a laptop viewport (1280×720 minus browser chrome) or a phone; the dashed line is the fold. */
+  .frame{width:100%;max-width:1180px;height:680px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative}
+  .frame.phone{max-width:390px;height:760px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--m);font-weight:500}
+  .nav.on{background:var(--am);color:#111}
+  .scroll{flex:1;min-width:0;overflow-y:auto;position:relative}
+  .main{padding:40px 48px 120px;display:flex;justify-content:center}
+  .frame.phone .main{padding:20px 12px 140px}
+  .col{width:100%;max-width:960px;display:flex;flex-direction:column;gap:40px}
+  .col.narrow{max-width:640px}
+  .frame.phone .col{gap:32px}
+  .fold{position:absolute;left:0;right:0;bottom:0;height:0;border-top:2px dashed #ef4444;z-index:5;pointer-events:none}
+  .fold span{position:absolute;right:8px;top:-22px;font-size:11px;color:#ef4444;background:var(--bg);padding:0 4px}
+
+  .back{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:13px}
+  .h2{font-size:22px;font-weight:500;letter-spacing:-.01em}
+  .frame.phone .h2{font-size:18px}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .amt{font-size:32px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column}
+  .g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}.g5{gap:20px}.g6{gap:24px}.g8{gap:32px}
+  .ul{text-decoration:underline;text-underline-offset:4px}
+  .tile{background:var(--t);border-radius:10px;padding:32px}
+  .frame.phone .tile{padding:12px}
+  .rows{display:flex;flex-direction:column;gap:12px}
+  .rw{display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+  .rw dt{color:var(--m);flex:none}
+  .rw dd{text-align:right;min-width:0}
+  .rw.att dt,.rw.att dd{color:var(--at)}
+
+  .btn{height:40px;border-radius:8px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;font-weight:500;white-space:nowrap}
+  .btn.p{background:var(--am);color:#111}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .btn.xl{height:44px}
+  .btn.w{width:100%}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  textarea{width:100%;min-height:76px;resize:vertical;border:0;outline:0;border-radius:10px;background:var(--field);padding:10px 12px;line-height:1.5}
+  .tile textarea{background:var(--bg)}
+  .flabel{font-size:12px;font-weight:500}
+  .why{font-size:12px;color:var(--m);line-height:1.5}
+
+  /* approval path */
+  .path{display:flex;gap:0;align-items:flex-start}
+  .st{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .st .ln{display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--fg);flex:none}
+  .dot.now{background:var(--am);box-shadow:0 0 0 4px color-mix(in srgb,var(--am) 30%,transparent)}
+  .dot.todo{background:transparent;box-shadow:inset 0 0 0 1.5px var(--m)}
+  .bar2{flex:1;height:1px;background:var(--b)}
+  .frame.phone .path{flex-direction:column;gap:16px}
+  .frame.phone .path .bar2{display:none}
+  .pathmini{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--m)}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start}
+  .frame.phone .grid{grid-template-columns:1fr}
+  .sticky{position:sticky;top:24px}
+
+  /* bottom dock */
+  .dock{position:sticky;bottom:0;z-index:4;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--b);padding:12px 48px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+  .frame.phone .dock{padding:12px;flex-direction:column;align-items:stretch;gap:8px}
+  .dock .acts{display:flex;gap:8px}
+  .frame.phone .dock .acts{flex-direction:column-reverse}
+  .sheet{position:absolute;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet.on{display:flex}
+  .sheet .in{background:var(--bg);width:100%;max-width:480px;border-radius:10px 10px 0 0;padding:20px;display:flex;flex-direction:column;gap:16px}
+
+  .instr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-radius:10px;background:var(--as);color:var(--at)}
+  .frame.phone .instr{flex-direction:column;align-items:stretch}
+  .more{display:inline-flex;align-items:center;gap:4px;color:var(--m)}
+  .more:hover{color:var(--fg)}
+  .hidden{display:none}
+  .check{display:flex;gap:12px;align-items:flex-start;padding:12px 0}
+  .check+.check{border-top:1px solid var(--b)}
+  .box{width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--m);flex:none;margin-top:2px;display:grid;place-items:center}
+  .check.ok .box{background:var(--fg);box-shadow:none;color:var(--bg)}
+  .num{width:24px;height:24px;border-radius:50%;background:var(--field);display:grid;place-items:center;font-size:12px;flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Payment approval: keep the action above the fold · 5 directions</h1>
+    <div class="row" style="gap:8px">
+      <div class="seg" id="dirs"></div>
+      <div class="seg" id="dev"><button data-d="desk" class="on">Laptop</button><button data-d="phone">Phone</button></div>
+      <div class="seg" id="st"><button data-s="ok" class="on">Can act</button><button data-s="short">Short funds</button></div>
+      <div class="seg"><button id="th">Theme</button></div>
+    </div>
+  </div>
+  <p class="brief" id="brief"></p>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+const P = {amount:"GHS 48,250.00", payee:"Kofi Mensah Supplies Ltd", payeeAcct:"Ecobank · •••• 4471", for:"Invoice INV-2291, packaging stock", ref:"PAY-20381", by:"Ama Owusu · Dec 6, 10:42", from:"Corporate Current · •••• 0193", avail:"GHS 212,400.00", availShort:"GHS 31,900.00", note:"“Second half of the November order.” Ama Owusu · Dec 6, 10:42"};
+let dir="A", dev="desk", st="ok";
+const DIRS = {
+  A:{name:"A · Decision first", brief:"<b>The decision sits directly under the title</b>, beside the amount and payee: the two facts you need to decide. The full payment, notes and path follow below as evidence. Nothing to find: the first screen is the question and its answer."},
+  B:{name:"B · Docked action bar", brief:"<b>Keeps today's layout, adds a dock pinned to the bottom of the viewport</b> with the amount and both actions. It is visible at every scroll position. The comment moves into the sheet that opens with the action, so the dock stays one line."},
+  C:{name:"C · Rail from the top", brief:"<b>The decision rail starts level with the title</b> and stays sticky. The approval path shrinks into one line inside the rail (where it is, who's next), so it no longer pushes everything down. On a phone the rail becomes the dock from B."},
+  D:{name:"D · Summary, details on request", brief:"<b>One sentence says what you're approving</b> (amount, payee, from which account), then the actions. Recipient, reference, notes and path fold into “Payment details”. Follows the constitution's summary-first rule; the risk is approvers skipping the check."},
+  E:{name:"E · Instruction row + checks", brief:"<b>An amber row at the top names what is needed from you and carries the action</b> (PATTERNS §5: what needs you is a row, first). Below, the payment reads as three short checks (recipient, amount, account). The final button sits right after the checks, so reading leads into acting."},
+};
+
+const $ = (s)=>document.querySelector(s);
+function seg(){ $("#dirs").innerHTML = Object.keys(DIRS).map(k=>`<button data-k="${k}" class="${k===dir?"on":""}">${k}</button>`).join(""); }
+const short = ()=> st==="short";
+const back = `<span class="back"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Tasks</span>`;
+const why = ()=> short()? `<p class="why">Corporate Current has ${P.availShort} available, which is not enough for this payment. Move money into it, or return the payment.</p>`:"";
+const primary = (cls="")=> `<button class="btn p ${cls}" ${short()?"disabled":""} onclick="openSheet()">Authorise Payment</button>`;
+const ret = (cls="")=> `<button class="btn o ${cls}">Return to Ama</button>`;
+const availRow = ()=> `<div class="rw ${short()?"att":""}"><dt>Available</dt><dd class="tab">${short()?P.availShort+" · not enough":P.avail}</dd></div>`;
+
+function path(){ return `<div class="path">
+  ${[["Submitted","Ama Owusu · Dec 6","done"],["Reviewed","Yaw Darko · Dec 6","done"],["Authorise","You","now"],["Released","",""]].map(([t,s,k],i,a)=>`
+  <div class="st"><div class="ln"><span class="dot ${k==="now"?"now":k?"":"todo"}"></span>${i<a.length-1?'<span class="bar2"></span>':""}</div>
+  <span class="${k==="now"?"md":""}">${t}</span><span class="cap tab">${s}</span></div>`).join("")}</div>`; }
+const pathMini = `<div class="pathmini"><span class="dot" style="width:8px;height:8px"></span>Submitted<span>→</span><span class="dot" style="width:8px;height:8px"></span>Reviewed<span>→</span><span class="dot now" style="width:8px;height:8px"></span><span style="color:var(--fg)" class="md">You</span><span>→</span>Released</div>`;
+
+function details(withAmount=true){ return `
+  ${withAmount?`<div class="stack g2"><span class="mu">Amount</span><span class="amt">${P.amount}</span></div>`:""}
+  <div class="stack g3"><span class="cap">Recipient</span><dl class="rows"><div class="rw"><dt>Name</dt><dd>${P.payee}</dd></div><div class="rw"><dt>Account</dt><dd class="tab">${P.payeeAcct}</dd></div></dl></div>
+  <div class="stack g3"><span class="cap">Payment</span><dl class="rows"><div class="rw"><dt>For</dt><dd>${P.for}</dd></div><div class="rw"><dt>Reference</dt><dd class="ul tab">${P.ref}</dd></div><div class="rw"><dt>Submitted</dt><dd class="tab">${P.by}</dd></div></dl></div>
+  <div class="stack g3"><span class="cap">Notes</span><p>${P.note}</p></div>
+  <div class="stack g3"><span class="cap">From</span><dl class="rows"><div class="rw"><dt>Account</dt><dd class="tab">${P.from}</dd></div>${availRow()}</dl></div>`; }
+
+const comment = `<div class="stack g2"><span class="flabel">Comment (Optional)</span><textarea placeholder="Ama and later approvers see it."></textarea></div>`;
+
+function A(){ return `<div class="col">
+  <div class="stack g4">${back}<h2 class="h2">Authorise Payment</h2></div>
+  <section class="tile stack g6">
+    <div class="stack g2"><span class="mu">You're sending</span><span class="amt">${P.amount}</span><span class="mu">to ${P.payee}</span></div>
+    ${comment}
+    <div class="stack g2"><div style="display:flex;gap:8px;${dev==="phone"?"flex-direction:column":""}">${primary(dev==="phone"?"w xl":"")}${ret(dev==="phone"?"w xl":"")}</div>${why()}</div>
+  </section>
+  <section class="stack g3"><h3 class="md">Approval Path</h3>${path()}</section>
+  <section class="stack g8">${details(false)}</section>
+</div>`; }
+
+function B(){ return `<div class="col">
+  <div class="stack g4">${back}<h2 class="h2">Authorise Payment</h2></div>
+  ${path()}
+  <section class="tile stack g8">${details()}</section>
+</div>`; }
+function dockB(){ return `<div class="dock">
+  <div class="stack g1"><span class="tab md">${P.amount}</span><span class="cap">to ${P.payee}${short()?" · not enough in Corporate Current":""}</span></div>
+  <div class="acts">${ret(dev==="phone"?"w":"")}${primary(dev==="phone"?"w":"")}</div></div>`; }
+
+function C(){
+  const rail = `<aside class="tile stack g5 ${dev==="phone"?"":"sticky"}" style="padding:24px">
+    <div class="stack g2"><span class="cap">Where it is</span>${pathMini}</div>
+    <div class="stack g1"><span class="mu">Amount</span><span class="amt">${P.amount}</span></div>
+    ${comment}
+    <div class="stack g2">${primary("w")}${ret("w")}${why()}</div></aside>`;
+  if (dev==="phone") return `<div class="col"><div class="stack g4">${back}<h2 class="h2">Authorise Payment</h2>${pathMini}</div><section class="tile stack g8">${details()}</section></div>`;
+  return `<div class="col"><div class="grid">
+    <div class="stack g8"><div class="stack g4">${back}<h2 class="h2">Authorise Payment</h2></div><section class="tile stack g8">${details()}</section></div>
+    ${rail}</div></div>`; }
+
+let open=false;
+function D(){ return `<div class="col narrow">
+  <div class="stack g4">${back}<h2 class="h2">Authorise Payment</h2></div>
+  <section class="stack g6">
+    <div class="stack g2"><span class="amt">${P.amount}</span><p class="mu" style="line-height:1.6">to <span style="color:var(--fg)">${P.payee}</span> (${P.payeeAcct}), from <span style="color:var(--fg)">${P.from}</span>, for ${P.for.toLowerCase()}.</p>${short()?`<p style="color:var(--at)">Corporate Current has ${P.availShort}, not enough for this payment.</p>`:""}</div>
+    ${pathMini}
+    <div class="stack g2"><div style="display:flex;gap:8px;${dev==="phone"?"flex-direction:column":""}">${primary(dev==="phone"?"w xl":"")}${ret(dev==="phone"?"w xl":"")}</div>${short()?'<p class="why">Move money into it, or return the payment.</p>':""}</div>
+    <button class="more" onclick="open=!open;render()">${open?"Hide":"Show"} payment details <svg class="i" viewBox="0 0 24 24"><path d="${open?"m18 15-6-6-6 6":"m6 9 6 6 6-6"}"/></svg></button>
+    <div class="stack g8 ${open?"":"hidden"}">${path()}${details(false)}</div>
+  </section></div>`; }
+
+function E(){
+  const checks = [
+    ["Recipient", `${P.payee}<br><span class="cap tab">${P.payeeAcct}</span>`, true],
+    ["Amount and purpose", `<span class="tab">${P.amount}</span><br><span class="cap">${P.for}</span>`, true],
+    ["Paid from", `${P.from}<br><span class="cap tab" style="${short()?"color:var(--at)":""}">${short()?P.availShort+" available · not enough":P.avail+" available"}</span>`, !short()],
+  ];
+  return `<div class="col narrow">
+  <div class="stack g4">${back}<h2 class="h2">Authorise Payment</h2></div>
+  <div class="instr"><div class="stack g1"><span class="md">${short()?"Not enough in Corporate Current to authorise":"Waiting for your authorisation"}</span><span style="font-size:12px">${short()?"Move money in, or return it to Ama":"Yaw Darko reviewed it on Dec 6"}</span></div>
+    <button class="ul md" onclick="document.getElementById('decide').scrollIntoView({behavior:'smooth'})">${short()?"Return to Ama":"Authorise now"}</button></div>
+  <section class="stack g3"><h3 class="md">Check Before You Authorise</h3>
+    <div>${checks.map(([t,v,ok],i)=>`<div class="check"><span class="num tab">${i+1}</span><div class="stack g1" style="flex:1"><span class="cap">${t}</span><span>${v}</span></div></div>`).join("")}</div></section>
+  <section class="stack g4" id="decide">${comment}<div class="stack g2"><div style="display:flex;gap:8px;${dev==="phone"?"flex-direction:column":""}">${primary(dev==="phone"?"w xl":"")}${ret(dev==="phone"?"w xl":"")}</div>${why()}</div></section>
+  <section class="stack g3"><h3 class="md">Approval Path</h3>${path()}</section>
+  <section class="stack g3"><span class="cap">Reference</span><span class="ul tab">${P.ref}</span><span class="cap">Note</span><p>${P.note}</p></section>
+</div>`; }
+
+function openSheet(){ $("#sh").classList.add("on"); }
+function render(){
+  seg(); $("#brief").innerHTML = DIRS[dir].brief;
+  const f=$("#frame"); f.className="frame"+(dev==="phone"?" phone":"");
+  const body = {A,B,C,D,E}[dir]();
+  const dock = (dir==="B" || (dir==="C" && dev==="phone")) ? dockB() : "";
+  f.innerHTML = `<div class="side">${["Overview","Accounts","Payments","Tasks","People","Settings"].map(n=>`<span class="nav ${n==="Tasks"?"on":""}">${n}</span>`).join("")}</div>
+    <div class="scroll"><div class="main">${body}</div>${dock}</div>
+    <div class="fold"><span>fold</span></div>
+    <div class="sheet" id="sh" onclick="if(event.target===this)this.classList.remove('on')"><div class="in">
+      <span class="md" style="font-size:18px">Authorise With Your Code</span>
+      <p class="mu">${P.amount} to ${P.payee}, from ${P.from}</p>
+      ${dir==="B"||dir==="C"&&dev==="phone"?comment:""}
+      <div style="display:flex;gap:8px">${[1,2,3,4,5,6].map(()=>'<span style="flex:1;height:44px;border-radius:8px;background:var(--field)"></span>').join("")}</div>
+      <button class="btn p xl w" onclick="document.getElementById('sh').classList.remove('on')">Authorise</button></div></div>`;
+}
+$("#dirs").onclick=e=>{const k=e.target.dataset.k;if(k){dir=k;open=false;render();}};
+$("#dev").onclick=e=>{const d=e.target.dataset.d;if(d){dev=d;[...$("#dev").children].forEach(b=>b.classList.toggle("on",b.dataset.d===d));render();}};
+$("#st").onclick=e=>{const s=e.target.dataset.s;if(s){st=s;[...$("#st").children].forEach(b=>b.classList.toggle("on",b.dataset.s===s));render();}};
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";};
+render();
+</script>
+</body>
+</html>

@@ -1,91 +1,143 @@
 /**
- * Where a payment is on its approval path: who submitted it, who reviewed or authorised it and what they said,
- * and the steps still to come. The approver reads it before deciding; the initiator reads it on the receipt, so
+ * Where a payment is on its approval path, drawn as a list of steps: who submitted it, who authorised or returned
+ * it, and the steps still to come. The approver reads it before deciding; the initiator reads it on the receipt, so
  * neither has to ask "who has it now?".
+ *
+ * Each taken step is two short lines, what was done, then who did it and when, so nothing wraps in a narrow column.
+ * A comment sits under its step one ink step down, so it reads as what was said rather than another step. The
+ * person's own step is the form (designer, 2026-12-06): pass `decision` and it opens under that step. Steps to come
+ * are a dashed circle; yours is ringed in amber. No connecting line (designer cleanup).
  */
 
-import { Check, Undo2, Circle } from "@/components/ui/icons";
+import type { ReactNode } from "react";
+import { Check, Undo2 } from "@/components/ui/icons";
 import type { ApprovalEvent, ApprovalItem } from "@/lib/corporate/approvals";
+import { formatShortDate } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
-const ACTION_LINE: Record<ApprovalEvent["action"], string> = {
+const ACTION: Record<ApprovalEvent["action"], string> = {
   submitted: "Submitted",
-  passed: "Reviewed and passed on",
   authorised: "Authorised",
   returned: "Returned",
 };
 
-export default function ApprovalTrail({ item }: { item: ApprovalItem }) {
-  const waiting = item.status === "open" ? item.steps.slice(item.current) : [];
+/** "2026-08-11 09:14" as "Aug 11, 09:14", or "Today, 16:46": month first, no year, as on Tasks. */
+function when(at: string): string {
+  const [day, time] = at.split(" ");
+  if (!day || !time) return at;
+  const today = new Date().toISOString().slice(0, 10);
+  return `${day === today ? "Today" : formatShortDate(day)}, ${time}`;
+}
 
-  return (
-    <ol className="flex flex-col">
-      {item.trail.map((event, i) => (
-        <TrailRow
-          key={`${event.action}-${i}`}
-          icon={event.action === "returned" ? "returned" : "done"}
-          title={`${ACTION_LINE[event.action]} by ${event.by}`}
-          meta={`${event.role} · ${event.at}`}
-          comment={event.comment}
-          last={i === item.trail.length - 1 && waiting.length === 0}
-        />
-      ))}
-      {waiting.map((step, i) => (
-        <TrailRow
-          key={`waiting-${i}`}
-          icon="waiting"
-          title={
-            i === 0
-              ? step.kind === "review"
-                ? "Waiting for a Reviewer"
-                : "Waiting for an Authoriser"
-              : step.kind === "review"
-                ? "Then a Reviewer"
-                : "Then an Authoriser"
-          }
-          meta={step.kind === "authorise" ? "Nothing leaves the account until this step" : undefined}
-          last={i === waiting.length - 1}
-        />
+type Icon = "done" | "returned" | "waiting" | "mine";
+
+interface StepModel {
+  key: string;
+  icon: Icon;
+  label: string;
+  /** Who and when, or where the step stands ("Your step", "Waiting", "Next"). */
+  line: string;
+  comment?: string;
+}
+
+/** The path as steps, taken then to come. `mine` marks the first waiting step as the person's own. */
+function stepsOf(item: ApprovalItem, mine: boolean): StepModel[] {
+  const taken: StepModel[] = item.trail.map((event, i) => ({
+    key: `${event.action}-${i}`,
+    icon: event.action === "returned" ? "returned" : "done",
+    label: ACTION[event.action],
+    line: `${event.by} · ${when(event.at)}`,
+    comment: event.comment,
+  }));
+  const waiting = item.status === "open" ? item.steps.slice(item.current) : [];
+  const toCome: StepModel[] = waiting.map((step, i) => {
+    if (i === 0 && mine) return { key: "mine", icon: "mine", label: "Authorise", line: "Your step" };
+    return { key: `waiting-${i}`, icon: "waiting", label: "Authoriser", line: i === 0 ? "Waiting" : "Next" };
+  });
+  return [...taken, ...toCome];
+}
+
+/**
+ * `layout="row"` draws the path across the page as steps side by side (designer, 2026-12-06, "path on top"), spanning
+ * the full width with a hairline joining them. It leaves comments out, on a phone too: the page shows them with the
+ * payment. Below `sm` there is no room across, so it falls back to
+ * the column. `mine` rings the person's own step without holding the form.
+ */
+export default function ApprovalTrail({
+  item,
+  decision,
+  mine = false,
+  layout = "column",
+}: {
+  item: ApprovalItem;
+  decision?: ReactNode;
+  mine?: boolean;
+  layout?: "column" | "row";
+}) {
+  const steps = stepsOf(item, mine || Boolean(decision));
+
+  const column = (
+    <ol className={cn("flex flex-col", layout === "row" && "sm:hidden")}>
+      {steps.map((s) => (
+        <Step key={s.key} icon={s.icon}>
+          <span className={cn("text-body", s.icon === "waiting" ? "text-muted-foreground" : "text-foreground")}>{s.label}</span>
+          <span className="tabular truncate text-caption text-muted-foreground">{s.line}</span>
+          {s.comment && layout === "column" && <p className="pt-1 text-body leading-relaxed text-muted-foreground">“{s.comment}”</p>}
+          {s.icon === "mine" && decision && <div className="flex flex-col gap-4 pt-4">{decision}</div>}
+        </Step>
       ))}
     </ol>
   );
+
+  if (layout === "column") return column;
+
+  return (
+    <>
+      {column}
+      {/* Every step but the last stretches, so the last one ends on the page's right edge and the path spans it. */}
+      <ol className="hidden sm:flex">
+        {steps.map((s, i) => (
+          <li key={s.key} className={cn("flex flex-col gap-2", i < steps.length - 1 ? "min-w-0 flex-1" : "shrink-0")}>
+            <div className="flex items-center gap-3">
+              <Dot icon={s.icon} />
+              {i < steps.length - 1 && <span className="mr-3 h-px flex-1 bg-border" aria-hidden="true" />}
+            </div>
+            <div className="flex min-w-0 flex-col gap-0.5 pr-4">
+              <span className={cn("text-body", s.icon === "waiting" ? "text-muted-foreground" : "text-foreground")}>{s.label}</span>
+              <span className="tabular truncate text-caption text-muted-foreground">{s.line}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
 }
 
-function TrailRow({
-  icon,
-  title,
-  meta,
-  comment,
-  last,
-}: {
-  icon: "done" | "returned" | "waiting";
-  title: string;
-  meta?: string;
-  comment?: string;
-  last: boolean;
-}) {
+function Dot({ icon }: { icon: Icon }) {
   return (
-    <li className="flex gap-3">
-      <div className="flex flex-col items-center">
-        <span
-          className={cn(
-            "flex size-6 shrink-0 items-center justify-center rounded-full",
-            icon === "done" && "bg-muted text-foreground",
-            icon === "returned" && "bg-warning/15 text-warning-text",
-            icon === "waiting" && "border border-dashed border-border text-muted-foreground",
-          )}
-        >
-          {icon === "done" && <Check size={13} aria-hidden="true" />}
-          {icon === "returned" && <Undo2 size={13} aria-hidden="true" />}
-          {icon === "waiting" && <Circle size={6} aria-hidden="true" />}
-        </span>
-        {!last && <span className="w-px flex-1 bg-border" aria-hidden="true" />}
-      </div>
-      <div className={cn("flex min-w-0 flex-col gap-1", !last && "pb-4")}>
-        <span className={cn("text-body", icon === "waiting" ? "text-muted-foreground" : "text-foreground")}>{title}</span>
-        {meta && <span className="tabular text-caption text-muted-foreground">{meta}</span>}
-        {comment && <p className="text-body leading-relaxed text-foreground">“{comment}”</p>}
-      </div>
+    <span
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-full",
+        icon === "done" && "bg-primary text-primary-foreground",
+        icon === "returned" && "bg-warning/15 text-warning-text",
+        icon === "waiting" && "border border-dashed border-muted-foreground/60",
+        icon === "mine" && "border-2 border-primary",
+      )}
+    >
+      {/* A tick's corner sits left of its box's centre, so the eye reads it as off to the left: nudge it 1px right. */}
+      {icon === "done" && <Check size={10} strokeWidth={2.5} aria-hidden="true" className="translate-x-px" />}
+      {icon === "returned" && <Undo2 size={10} strokeWidth={2.5} aria-hidden="true" />}
+    </span>
+  );
+}
+
+function Step({ icon, children }: { icon: Icon; children: ReactNode }) {
+  return (
+    <li className="flex gap-3 pb-5 last:pb-0">
+      <span className="mt-0.5 flex">
+        <Dot icon={icon} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
     </li>
   );
 }

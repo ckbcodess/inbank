@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { FormPageSkeleton, StepListSkeleton } from "@/components/states/PageSkeletons";
+import LoadingReveal from "@/components/states/LoadingReveal";
 
 // useSearchParams suspends. Without its own boundary, that suspension bubbles up to the /payments loading
 // boundary and shows the hub skeleton instead of this route's skeleton.
@@ -13,10 +14,18 @@ function SendSkeleton() {
   return isBankChoice ? <StepListSkeleton /> : <FormPageSkeleton />;
 }
 
-export default function Loading() {
+function LoadingScreen() {
   return (
     <Suspense fallback={<FormPageSkeleton />}>
       <SendSkeleton />
     </Suspense>
+  );
+}
+
+export default function Loading() {
+  return (
+    <LoadingReveal>
+      <LoadingScreen />
+    </LoadingReveal>
   );
 }

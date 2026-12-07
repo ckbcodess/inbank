@@ -1,6 +1,7 @@
 import { Bone } from "@/components/states/PageSkeletons";
+import LoadingReveal from "@/components/states/LoadingReveal";
 
-export default function RequestCardLoading() {
+function RequestCardLoadingScreen() {
   return (
     <div role="status" aria-busy="true" className="mx-auto flex w-full max-w-[540px] flex-col gap-5">
       <span className="sr-only">Loading</span>
@@ -13,5 +14,13 @@ export default function RequestCardLoading() {
         ))}
       </div>
     </div>
+  );
+}
+
+export default function RequestCardLoading() {
+  return (
+    <LoadingReveal>
+      <RequestCardLoadingScreen />
+    </LoadingReveal>
   );
 }

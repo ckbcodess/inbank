@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tasks: Waiting and Done</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+        --bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f6f6f6;--b:#e5e5e5;--field:#f4f4f5;--side:#fafafa;--menu:#fff;--ok:#15803d;--oks:#ecfdf3;--at:#b45309;--hov:rgba(0,0,0,.04);--glass:rgba(255,255,255,.75);--grp:#f4f4f5}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+        --bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1a1a1a;--b:#2a2a2a;--field:#1c1c1c;--side:#0e0e0e;--menu:#1c1c1c;--ok:#4ade80;--oks:#0f2418;--at:#fbbf24;--hov:rgba(255,255,255,.05);--glass:rgba(18,18,18,.75);--grp:#1c1c1c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,dl,dd{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:var(--field);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 11px;border-radius:8px;font-size:13px;color:var(--mu);min-height:34px}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .brief{font-size:13px;color:var(--mu);line-height:1.6;max-width:1050px}
+  .brief b{color:var(--tx);font-weight:500}
+  .stage{display:flex;justify-content:center;padding:28px 24px 80px}
+
+  .frame{width:100%;max-width:1240px;height:720px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative}
+  .frame.phone{max-width:390px;height:790px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:8px;color:var(--m)}
+  .nav.on{background:var(--am);color:#111}
+  .nav .n{margin-left:auto;width:20px;height:20px;border-radius:50%;background:#3a2a00;color:var(--am);font-size:11px;display:grid;place-items:center}
+  .card{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;border-left:1px solid var(--b)}
+  .crumb{height:52px;flex:none;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:8px;padding:0 24px;color:var(--m)}
+  .crumb b{color:var(--fg);font-weight:400}
+  .scroll{flex:1;overflow-y:auto;min-height:0}
+  .main{padding:40px 40px 120px;max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+  .frame.phone .main{padding:20px 12px 140px;gap:20px}
+  .h2{font-size:22px;font-weight:500}
+  .frame.phone .h2{font-size:18px}
+  .h4{font-size:16px;font-weight:500}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .stack{display:flex;flex-direction:column}
+  .g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g6{gap:24px}
+
+  .ctl{height:40px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--b);padding:0 12px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;position:relative}
+  .ctl:hover{background:var(--hov)}
+  .ctl .cv{color:var(--m)}
+  .seg2{display:inline-flex;gap:2px;background:var(--field);border-radius:10px;padding:4px;height:40px}
+  .seg2 button{padding:0 12px;border-radius:8px;color:var(--m);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .seg2 button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .seg2 .c{font-size:12px;color:var(--m)}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .frame.phone .controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  .menu{position:absolute;top:46px;left:0;z-index:30;background:var(--menu);border-radius:10px;box-shadow:0 20px 50px -20px rgba(0,0,0,.35),0 0 0 1px var(--b);padding:6px;min-width:220px}
+  .menu.r{left:auto;right:0}
+  .mi{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:6px}
+  .mi:hover{background:var(--hov)}
+  .mi .ck{margin-left:auto;color:var(--m)}
+  .mi .c{margin-left:auto;font-size:12px;color:var(--m)}
+
+  .li{display:flex;align-items:center;gap:12px;padding:14px 12px;margin:0 -12px;border-radius:10px;cursor:pointer}
+  .li:hover{background:var(--hov)}
+  .li .ic{color:var(--m)}
+  .li .s{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .li .s span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .li .amt{flex:none}
+  .li .dt{width:56px;text-align:right;flex:none}
+  .frame.phone .li .dt{display:none}
+  .att{color:var(--at)}
+  .okt{color:var(--ok)}
+  .grp{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:8px -12px 4px;border-radius:8px;background:var(--grp);cursor:pointer}
+  .empty{padding:48px 0;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+
+  /* decided view */
+  .tile{background:var(--t);border-radius:10px;padding:32px}
+  .frame.phone .tile{padding:12px}
+  .rows{display:flex;flex-direction:column;gap:12px}
+  .rw{display:flex;justify-content:space-between;gap:24px}
+  .rw dt{color:var(--m)}
+  .amtD{font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+  .path{display:flex}
+  .st{flex:1;display:flex;flex-direction:column;gap:6px}
+  .st .ln{display:flex;align-items:center;gap:8px}
+  .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--m);flex:none;display:grid;place-items:center}
+  .dot.ok{background:var(--am);box-shadow:none;color:#111}
+  .line{flex:1;height:1px;background:var(--b)}
+  .frame.phone .path{flex-direction:column;gap:14px}.frame.phone .line{display:none}
+  .dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--glass);backdrop-filter:blur(24px) saturate(1.5);border-top:1px solid var(--b)}
+  .dk{max-width:960px;margin:0 auto;padding:20px 40px 24px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+  .frame.phone .dk{padding:12px 12px 28px;flex-direction:column;align-items:stretch}
+  .btn{height:44px;border-radius:8px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-size:15px}
+  .btn.p{background:var(--am);color:#111}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .ul{text-decoration:underline;text-underline-offset:4px}
+  .toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:var(--menu);box-shadow:0 10px 30px -10px rgba(0,0,0,.3),0 0 0 1px var(--b);border-radius:10px;padding:10px 14px;font-size:13px;z-index:40;white-space:nowrap;display:none}
+  .toast.on{display:block}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Tasks with Waiting and Done</h1>
+    <div class="row" style="gap:8px">
+      <div class="seg" id="scopeStyle"><button data-v="select" class="on">Scope as dropdown</button><button data-v="tabs">Scope as tabs</button></div>
+      <div class="seg" id="dev"><button data-v="desk" class="on">Laptop</button><button data-v="phone">Phone</button></div>
+      <div class="seg"><button id="th">Theme</button><button id="reset">Reset</button></div>
+    </div>
+  </div>
+  <p class="brief"><b>One page, two sides.</b> The first control picks Waiting (what needs you) or Done (what you decided, last 30 days), each with a count. The status segments follow the side: pending statuses on Waiting, outcomes on Done. Done rows say what happened; opening one shows the payment as decided, with Undo only where it can still be taken back (passed on, next approver hasn't acted). Try deciding a waiting payment: it moves to the top of Done. <b>Compare</b> the scope as a dropdown (like the reference) or as tabs.</p>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+const W0=[
+ {id:"w1",kind:"approval",status:"review",sentence:"Review a payment to Volta Machinery Ltd",payee:"Volta Machinery Ltd",amount:"GHS 96,000.00",when:"Dec 7",urgent:true,origin:"Corporate Current"},
+ {id:"w2",kind:"approval",status:"approval",sentence:"Authorise a payment to Tema Port Logistics",payee:"Tema Port Logistics",amount:"GHS 31,500.00",when:"Dec 7",urgent:false,origin:"Payroll Account",held:"Not enough in Payroll Account"},
+ {id:"w3",kind:"approval",status:"approval",sentence:"Authorise a payment to Kumasi Print House",payee:"Kumasi Print House",amount:"GHS 7,800.00",when:"Dec 6",urgent:false,origin:"Corporate Current"},
+ {id:"w4",kind:"user",status:"approval",sentence:"Approve adding Kojo Antwi as a user",payee:"",amount:"",when:"Dec 6",urgent:false,origin:"People and Access"},
+ {id:"w5",kind:"returned",status:"returned",sentence:"Fix and resend a payment to Accra Fabrics Ltd",payee:"Accra Fabrics Ltd",amount:"GHS 4,200.00",when:"Dec 5",urgent:false,origin:"Corporate Current",note:"Returned by Kwame: wrong invoice number"},
+];
+const D0=[
+ {id:"d1",outcome:"passed",line:"Passed to Kwame Asante",sentence:"Payment to Kofi Mensah Supplies Ltd",payee:"Kofi Mensah Supplies Ltd",amount:"GHS 48,250.00",when:"Today",undo:true,origin:"Corporate Current"},
+ {id:"d2",outcome:"authorised",line:"Authorised · on its way",sentence:"Payment to ECG Prepaid",payee:"ECG Prepaid",amount:"GHS 3,150.00",when:"Today",origin:"Corporate Current"},
+ {id:"d3",outcome:"returned",line:"Returned to Yaw Darko",sentence:"Payment to Tema Logistics Hub",payee:"Tema Logistics Hub",amount:"GHS 12,000.00",when:"Dec 6",origin:"Payroll Account"},
+ {id:"d4",outcome:"authorised",line:"Authorised · paid Dec 5",sentence:"Payment to Accra Office Supplies",payee:"Accra Office Supplies",amount:"GHS 12,400.00",when:"Dec 5",origin:"Corporate Current"},
+ {id:"d5",outcome:"approved",line:"Approved · Efua Boateng can now log in",sentence:"Adding Efua Boateng as a user",payee:"",amount:"",when:"Dec 3",origin:"People and Access"},
+ {id:"d6",outcome:"passed",line:"Passed on · authorised by Kwame Dec 2",sentence:"Payment to Golden Beans Ltd",payee:"Golden Beans Ltd",amount:"GHS 22,700.00",when:"Dec 2",origin:"Corporate Current"},
+];
+let W,D,scope,seg,group,order,open,menu,dev="desk",style="select";
+function reset(){W=W0.map(x=>({...x}));D=D0.map(x=>({...x}));scope="waiting";seg="all";group="none";order="urgent";open=null;menu=null;}
+reset();
+const $=s=>document.querySelector(s);
+const P={send:'<path d="m22 2-7 20-4-9-9-4z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/>',ck:'<path d="M20 6 9 17l-5-5"/>',d:'<path d="m6 9 6 6 6-6"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',layers:'<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',sort:'<path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/>',done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
+const svg=(k,s="")=>`<svg class="i" viewBox="0 0 24 24" ${s}>${P[k]}</svg>`;
+const phone=()=>dev==="phone";
+const SEGS={waiting:[["all","All"],["review","Pending Review"],["approval","Pending Approval"],["returned","Returned"]],done:[["all","All"],["authorised","Authorised"],["passed","Passed On"],["returned","Returned"],["approved","Approved"]]};
+const ORD={waiting:[["urgent","Most urgent first"],["newest","Received: Newest first"],["oldest","Received: Oldest first"]],done:[["newest","Decided: Newest first"],["oldest","Decided: Oldest first"]]};
+const GRP=[["none","None"],["status","Status"],["origin","Origin"]];
+const list=()=>scope==="waiting"?W:D;
+const key=x=>scope==="waiting"?x.status:x.outcome;
+const toggle=m=>{menu=menu===m?null:m;render();};
+function setScope(s){scope=s;seg="all";order=s==="waiting"?"urgent":"newest";menu=null;render();}
+
+function scopeCtl(){
+  const lab={waiting:"Waiting",done:"Done"};
+  if(style==="tabs") return `<div class="seg2">${["waiting","done"].map(s=>`<button class="${scope===s?"on":""}" onclick="setScope('${s}')">${lab[s]}<span class="c tab">${(s==="waiting"?W:D).length}</span></button>`).join("")}</div>`;
+  return `<button class="ctl" onclick="toggle('scope')">${lab[scope]} <span class="cv tab">${list().length}</span>${svg("d")}
+    ${menu==="scope"?`<div class="menu">${["waiting","done"].map(s=>`<span class="mi" onclick="event.stopPropagation();setScope('${s}')">${lab[s]}<span class="c tab">${(s==="waiting"?W:D).length}</span>${scope===s?`<span class="ck">${svg("ck")}</span>`:""}</span>`).join("")}<span class="cap" style="display:block;padding:6px 10px">Done keeps 30 days</span></div>`:""}</button>`;
+}
+function statusCtl(){
+  const present=SEGS[scope].filter(([k])=>k==="all"||list().some(x=>key(x)===k));
+  const name=present.find(([k])=>k===seg)?.[1]||"All";
+  return `<button class="ctl" onclick="toggle('status')">${seg==="all"?(scope==="waiting"?"Status":"Outcome"):name}${svg("d")}
+    ${menu==="status"?`<div class="menu">${present.map(([k,l])=>`<span class="mi" onclick="event.stopPropagation();seg='${k}';menu=null;render()">${l}<span class="c tab">${k==="all"?list().length:list().filter(x=>key(x)===k).length}</span>${seg===k?`<span class="ck">${svg("ck")}</span>`:""}</span>`).join("")}</div>`:""}</button>`;
+}
+function rightCtls(){
+  const o=ORD[scope].find(([k])=>k===order)[1];
+  return `<button class="ctl" onclick="toggle('group')">${svg("layers")}${group==="none"?"Group by":"Group: "+GRP.find(([k])=>k===group)[1]}${svg("d")}
+    ${menu==="group"?`<div class="menu r">${GRP.map(([k,l])=>`<span class="mi" onclick="event.stopPropagation();group='${k}';menu=null;render()">${l==="Status"&&scope==="done"?"Outcome":l}${group===k?`<span class="ck">${svg("ck")}</span>`:""}</span>`).join("")}</div>`:""}</button>
+   <button class="ctl" onclick="toggle('order')">${svg("sort")}${o}${svg("d")}
+    ${menu==="order"?`<div class="menu r">${ORD[scope].map(([k,l])=>`<span class="mi" onclick="event.stopPropagation();order='${k}';menu=null;render()">${l}${order===k?`<span class="ck">${svg("ck")}</span>`:""}</span>`).join("")}</div>`:""}</button>`;
+}
+function rowW(x){ return `<div class="li" onclick="open='${x.id}';render()"><span class="ic">${svg(x.kind==="user"?"user":x.kind==="returned"?"undo":"send")}</span>
+  <div class="s"><span>${x.sentence}</span>${x.held?`<span class="cap att">${x.held}</span>`:x.note?`<span class="cap">${x.note}</span>`:x.urgent?`<span class="cap att">Urgent</span>`:""}</div>
+  ${x.amount?`<span class="amt tab">${x.amount}</span>`:""}<span class="dt cap tab">${x.when}</span></div>`; }
+function rowD(x){ return `<div class="li" onclick="open='${x.id}';render()"><span class="ic ${x.outcome==="authorised"||x.outcome==="approved"?"okt":""}">${svg(x.outcome==="returned"?"undo":x.outcome==="passed"?"send":"done")}</span>
+  <div class="s"><span>${x.sentence}</span><span class="cap">${x.line}${x.undo?' · <span class="ul">can be undone</span>':""}</span></div>
+  ${x.amount?`<span class="amt tab">${x.amount}</span>`:""}<span class="dt cap tab">${x.when}</span></div>`; }
+function listView(){
+  let l=list().filter(x=>seg==="all"||key(x)===seg);
+  if(order==="oldest") l=l.slice().reverse();
+  if(order==="urgent") l=l.slice().sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||(a.held?1:0)-(b.held?1:0));
+  const row=scope==="waiting"?rowW:rowD;
+  let body;
+  if(!l.length) body=`<div class="empty">${scope==="waiting"?`<span class="h4">Nothing is waiting for you</span><span class="mu">New tasks appear here and on Home.</span><button class="ul mu" onclick="setScope('done')">See what you've done</button>`:`<span class="h4">Nothing decided in the last 30 days</span>`}</div>`;
+  else if(group==="none") body=l.map(row).join("");
+  else { const by=group==="status"?(x=>(SEGS[scope].find(([k])=>k===key(x))||[0,""])[1]):(x=>x.origin);
+    const gs=[...new Set(l.map(by))]; body=gs.map(g=>`<div class="grp"><span class="md">${g}</span><span class="cap tab">${l.filter(x=>by(x)===g).length}</span></div>${l.filter(x=>by(x)===g).map(row).join("")}`).join(""); }
+  return `<div class="scroll" onclick="if(menu&&!event.target.closest('.ctl')){menu=null;render()}"><div class="main">
+    <h2 class="h2">Tasks</h2>
+    <div class="row" style="flex-wrap:${phone()?"nowrap":"wrap"}"><div class="controls">${scopeCtl()}${statusCtl()}${phone()?rightCtls():""}</div>${phone()?"":`<div class="controls">${rightCtls()}</div>`}</div>
+    <div class="stack">${body}</div></div></div>`;
+}
+function detail(){
+  const w=W.find(x=>x.id===open), d=D.find(x=>x.id===open), x=w||d;
+  const back=`<button class="row mu" style="gap:4px;flex-wrap:nowrap" onclick="open=null;render()">${svg("l")}</button>`;
+  const steps=d?[["Submitted","Ama Owusu · Dec 6","ok"],["Reviewed",d.outcome==="returned"?"You returned it":"You · "+d.when,d.outcome==="returned"?"":"ok"],["Authorise",d.outcome==="authorised"?"Done":d.outcome==="passed"&&!d.undo?"Kwame Asante · done":"Kwame Asante · waiting",d.outcome==="authorised"||(d.outcome==="passed"&&!d.undo)?"ok":""]]:[["Submitted","Ama Owusu · Dec 6","ok"],["Review","Your step",""],["Authorise","Next",""]];
+  const page=`<div class="row" style="justify-content:flex-start;gap:12px;flex-wrap:nowrap">${back}<h2 class="h2">${w?(w.kind==="user"?"Approve User Change":"Review Payment"):"Payment"}</h2></div>
+    <div class="path">${steps.map(([a,b,k],j,arr)=>`<div class="st" style="${j===arr.length-1?"flex:none":""}"><div class="ln"><span class="dot ${k}">${k?svg("ck",'style="width:10px;height:10px"'):""}</span>${j<arr.length-1?'<span class="line"></span>':""}</div><span>${a}</span><span class="cap">${b}</span></div>`).join("")}</div>
+    <section class="tile stack g6">${x.amount?`<div class="stack g2"><span class="mu">Amount</span><span class="amtD">${x.amount}</span></div>`:""}<div class="stack g3"><span class="cap">Recipient</span><dl class="rows"><div class="rw"><dt>Name</dt><dd>${x.payee||"Kojo Antwi"}</dd></div><div class="rw"><dt>From</dt><dd>${x.origin}</dd></div></dl></div></section>`;
+  const dk=w?`<div class="dock"><div class="dk"><span></span><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn o">Return</button><button class="btn p" ${w.held?'disabled style="opacity:.45"':""} onclick="decide('${w.id}')">${w.kind==="user"?"Approve":w.status==="review"?"Pass to Authoriser":"Authorise"}</button></div></div></div>`
+    :`<div class="dock"><div class="dk"><div class="stack g1"><span class="md">${d.line}</span><span class="cap">You decided this ${d.when==="Today"?"today":"on "+d.when}.${d.undo?" Kwame hasn't acted yet.":""}</span></div>${d.undo?`<button class="btn o" onclick="undo('${d.id}')">Undo</button>`:""}</div></div>`;
+  return `<div class="scroll"><div class="main" style="gap:40px">${page}</div></div>${dk}`;
+}
+function decide(id){ const i=W.findIndex(x=>x.id===id), w=W[i]; W.splice(i,1);
+  const outcome=w.kind==="user"?"approved":w.status==="review"?"passed":"authorised";
+  D.unshift({id:"n"+id,outcome,line:outcome==="passed"?"Passed to Kwame Asante":outcome==="approved"?"Approved":"Authorised · on its way",sentence:w.sentence.replace(/^(Review|Authorise) a /,"").replace(/^p/,"P").replace("Approve adding","Adding"),payee:w.payee,amount:w.amount,when:"Today",undo:outcome==="passed",origin:w.origin});
+  open=null; scope=W.length?"waiting":"done"; seg="all"; render(); toast(W.length?"Done. It's in Done.":"That was the last task. Here's what you decided."); }
+function undo(id){ const i=D.findIndex(x=>x.id===id), d=D[i]; D.splice(i,1);
+  W.unshift({id:"u"+id,kind:"approval",status:"review",sentence:"Review a "+d.sentence.charAt(0).toLowerCase()+d.sentence.slice(1),payee:d.payee,amount:d.amount,when:"Today",origin:d.origin});
+  open=null; setScope("waiting"); toast("Taken back. It's waiting for you again."); }
+let tt;function toast(m){setTimeout(()=>{const t=$("#toast");if(!t)return;t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2400);},0);}
+function render(){
+  const f=$("#frame");f.className="frame"+(phone()?" phone":"");
+  f.innerHTML=`<div class="side"><div style="height:40px;display:flex;align-items:center;padding:0 10px;margin-bottom:16px" class="md">Internet Banking</div>
+    <span class="nav">Home</span><span class="nav on">Tasks${W.length?`<span class="n tab">${W.length}</span>`:""}</span><span class="nav">Accounts</span><span class="nav" style="margin-top:12px">Transaction History</span></div>
+    <div class="card"><div class="crumb">${open?`Tasks <span>›</span> <b>${D.some(x=>x.id===open)?"Done":"Payment Approval"}</b>`:"<b>Tasks</b>"}</div>${open?detail():listView()}<div class="toast" id="toast"></div></div>`;
+}
+const segs=(id,fn)=>$(id).onclick=e=>{const v=e.target.dataset.v;if(!v)return;[...$(id).children].forEach(b=>b.classList.toggle("on",b.dataset.v===v));fn(v);render();};
+segs("#dev",v=>dev=v); segs("#scopeStyle",v=>{style=v;menu=null;});
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";};
+$("#reset").onclick=()=>{reset();render();};
+render();
+</script>
+</body>
+</html>

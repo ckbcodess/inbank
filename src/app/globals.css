@@ -62,6 +62,8 @@
   --dur-modal: 150ms;
   --dur-toast: 150ms;
   --dur-sweep: 1600ms;
+  /* How long a load may take before anything says it's loading: a skeleton, the top bar (DURATION.loadingWait). */
+  --dur-loading-wait: 300ms;
 }
 @utility duration-fast { transition-duration: var(--dur-fast); }
 @utility duration-base { transition-duration: var(--dur-base); }
@@ -516,7 +518,7 @@
   --mc-overlap: #ff5f00;
   /* The ring drawn around a button or link reached with the keyboard. Follows --ring until set. */
   /* Chips: the grey rail of a segmented filter, the chip that is selected, and the text on each. */
-  --chip: var(--gray-150);
+  --chip: var(--gray-100);
   --chip-selected: var(--white);
   --chip-selected-foreground: var(--gray-950);
   --chip-foreground: var(--gray-600);
@@ -791,7 +793,7 @@
   --mc-red: #eb001b;
   --mc-orange: #f79e1b;
   --mc-overlap: #ff5f00;
-  --chip: var(--gray-850);
+  --chip: var(--gray-875);
   --chip-selected: var(--gray-750);
   --chip-selected-foreground: var(--gray-50);
   --chip-foreground: var(--gray-600);
@@ -1818,8 +1820,20 @@ input[type="number"] {
 
 
 
-/* Loading skeletons are drawn by skullet (`<Skeleton loading>`): its shimmer, its 150ms hold and its reduced-motion
-   handling. The `--skullet-*` tokens above set the colours. */
+/* Loading skeletons are drawn by skullet (`<Skeleton loading>`): its shimmer and its reduced-motion handling. The
+   `--skullet-*` tokens above set the colours.
+
+   Nothing says "loading" until a load has taken --dur-loading-wait (designer, 2026-12-07). A quick load goes straight
+   from the old screen to the new one; only a slow one shows its skeleton, and then it fades in rather than snapping.
+   Route loading screens get this from `LoadingReveal` (every loading.tsx), skullet from the provider's `hold`, the
+   top bar from RouteLoadingProvider. The wait is not motion, so it stays under reduced motion. */
+.loading-wait {
+  animation: loading-wait var(--dur-entrance) var(--ease-settle) var(--dur-loading-wait) both;
+}
+@keyframes loading-wait {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 
 /* Right after a modal or dropdown closes, focus goes back to the control that opened it. Keep its ring off until the person
    moves with the keyboard again (see lib/focus-ring.ts). The ring vars are set on the control, or on its children

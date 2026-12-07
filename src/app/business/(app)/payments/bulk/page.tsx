@@ -101,7 +101,7 @@ export default function BulkPaymentPage() {
     return (
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6">
         <PageHeader title="Pay in Bulk" backTo={{ href: "/business/overview", label: "Home" }} />
-        <p className="text-body text-muted-foreground">Payments are prepared by initiators. You review or authorise them in Approvals.</p>
+        <p className="text-body text-muted-foreground">Payments are prepared by initiators. You authorise them in Tasks.</p>
       </div>
     );
   }
@@ -148,7 +148,7 @@ export default function BulkPaymentPage() {
           <p className="text-body leading-relaxed text-muted-foreground">
             {submitted.status === "released"
               ? `${submitted.lines.length} payments in ${submitted.name} have left ${from?.name ?? "the account"}. Each shows its own status on the batch.`
-              : `${submitted.lines.length} payments in ${submitted.name} go to ${describePath(approvalPath(sum.amount))}. Nothing leaves ${from?.name ?? "the account"} until it is authorised.`}
+              : `${submitted.lines.length} payments in ${submitted.name} go to ${describePath(approvalPath())}. Nothing leaves ${from?.name ?? "the account"} until it is authorised.`}
           </p>
           <p className="tabular text-caption text-muted-foreground">{`Batch ${submitted.id}`}</p>
         </div>
@@ -187,7 +187,7 @@ export default function BulkPaymentPage() {
         <p className="text-body leading-relaxed text-muted-foreground">
           {ownRelease
             ? "You can authorise this yourself. The batch leaves when you enter the code, each payment goes out on its own and shows its own status, and the approval history records that you did both."
-            : `This goes to ${describePath(approvalPath(sum.amount))}. Either can return it to you with a comment. Nothing is debited until it is authorised; then each payment goes out on its own and shows its own status.`}
+            : `This goes to ${describePath(approvalPath())}. The Authoriser can return it to you with a comment. Nothing is debited until it is authorised; then each payment goes out on its own and shows its own status.`}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => setOtpOpen(true)}>{ownRelease ? "Pay Batch" : "Submit for Approval"}</Button>

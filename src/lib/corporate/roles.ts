@@ -1,33 +1,34 @@
 /**
- * What each business user may do (RTM FR-COR-04, FR-COR-07; BRD v2 §17, BRL-03, BRL-04). A person has one role on
+ * What each business user may do (RTM FR-COR-04, FR-COR-07; the bank's corporate form, BRL-03, BRL-04). A person has one role on
  * the company's record (`controls.ts`), and the role grants a set of capabilities. Screens ask for a capability
  * ("can this person initiate?"), never for a role name, so a role that combines others (the Super Admin) needs no
  * special cases.
  *
  *   Viewer       sees balances, statements, history and where payments are in approval
  *   Initiator    prepares payments within their limit; never approves (need not be on the mandate)
- *   Reviewer     checks a payment and passes it on, or sends it back with a comment (on the mandate)
- *   Authoriser   gives the final approval that releases it, with a one-time code (on the mandate)
+ *   Authoriser   approves a payment, which releases it, or sends it back with a comment (on the mandate)
  *   Super Admin  all of the above; holding both sides, their own payment leaves in one step with the code
  *   Administrator  option C's user administration, retiring with it (decision 2026-12-06); no payment role
  *
  * A sole proprietor has no company record: they initiate, and the code is the authorisation.
+ *
+ * There is no Reviewer (designer, 2026-12-07): the bank's form offers only Initiator, Authoriser and Viewer, so a
+ * payment goes straight from the Initiator to an Authoriser. BRD v2's review levels are overridden here.
  */
 
 import type { Actor, Role } from "../roles";
 import { companyUserFor, type CompanyRole } from "./controls";
 
 /** The approval step a person can take. */
-export type ApprovalStepKind = "review" | "authorise";
+export type ApprovalStepKind = "authorise";
 
-export type Capability = "initiate" | "review" | "authorise" | "straight-through" | "manage-users";
+export type Capability = "initiate" | "authorise" | "straight-through" | "manage-users";
 
 const ROLE_CAPABILITIES: Record<CompanyRole, readonly Capability[]> = {
   Viewer: [],
   Initiator: ["initiate"],
-  Reviewer: ["review"],
   Authoriser: ["authorise"],
-  "Super Admin": ["initiate", "review", "authorise", "straight-through"],
+  "Super Admin": ["initiate", "authorise", "straight-through"],
   Administrator: ["manage-users"],
 };
 
@@ -35,7 +36,6 @@ const ROLE_CAPABILITIES: Record<CompanyRole, readonly Capability[]> = {
 const SESSION_ROLE: Partial<Record<Role, CompanyRole>> = {
   CORPORATE_VIEWER: "Viewer",
   CORPORATE_INITIATOR: "Initiator",
-  CORPORATE_REVIEWER: "Reviewer",
   CORPORATE_AUTHORISER: "Authoriser",
   CORPORATE_SUPER_ADMIN: "Super Admin",
   CORPORATE_ADMIN: "Administrator",
@@ -69,12 +69,11 @@ export function canInitiate(actor: Pick<Actor, "id" | "role"> | null | undefined
 /** The approval steps this person can take, in the order a payment meets them. */
 export function approvalStepsFor(actor: Pick<Actor, "id" | "role"> | null | undefined): ApprovalStepKind[] {
   const steps: ApprovalStepKind[] = [];
-  if (can(actor, "review")) steps.push("review");
   if (can(actor, "authorise")) steps.push("authorise");
   return steps;
 }
 
-/** Approvals nav and the home queue are for people who review or authorise. */
+/** Approvals nav and the home queue are for people who authorise. */
 export function isApprover(actor: Pick<Actor, "id" | "role"> | null | undefined): boolean {
   return approvalStepsFor(actor).length > 0;
 }

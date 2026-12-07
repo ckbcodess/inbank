@@ -180,7 +180,7 @@ interface TransactionListProps {
   emptyTitle?: string;
   /** Start filtered to one account (e.g. "View All Transactions" from Account Details). */
   initialAccountId?: string;
-  /** A more exact status name than the state alone gives (business: Pending Review at the review step). */
+  /** A more exact status name than the state alone gives (business: Pending Approval). */
   statusLabel?: (t: Transaction) => string | undefined;
 }
 

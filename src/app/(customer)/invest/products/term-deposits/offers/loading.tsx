@@ -1,5 +1,14 @@
 import { InvestProductsSkeleton } from "@/components/states/PageSkeletons";
+import LoadingReveal from "@/components/states/LoadingReveal";
+
+function LoadingScreen() {
+  return <InvestProductsSkeleton groups={1} rows={3} />;
+}
 
 export default function Loading() {
-  return <InvestProductsSkeleton groups={1} rows={3} />;
+  return (
+    <LoadingReveal>
+      <LoadingScreen />
+    </LoadingReveal>
+  );
 }

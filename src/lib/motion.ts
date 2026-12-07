@@ -40,6 +40,8 @@ export const DURATION = {
   sweep: 1.6,
   /** One lap of the route-loading streak across the top edge. JS only, so it has no CSS twin. */
   streak: 2,
+  /** How long a load may take before anything says it's loading (CSS --dur-loading-wait). */
+  loadingWait: 0.3,
 } as const;
 
 /** Cubic-bezier curves, for Framer Motion's `transition.ease`. */

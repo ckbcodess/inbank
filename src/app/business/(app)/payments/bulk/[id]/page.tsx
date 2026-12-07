@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { ListCard } from "@/components/ui/list-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { findBusinessAccount } from "@/lib/corporate/accounts";
-import { currentStep, findApproval } from "@/lib/corporate/approvals";
+import { findApproval } from "@/lib/corporate/approvals";
 import { findBatch, railFor, totals, type LineStatus } from "@/lib/corporate/bulk";
 import { formatMoney } from "@/lib/mock-data";
 
@@ -42,9 +42,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
 
   const headline =
     batch.status === "awaiting-approval"
-      ? approval && currentStep(approval)?.kind === "review"
-        ? "Pending Review. Nothing has left the account."
-        : "Pending Approval. Nothing has left the account."
+      ? "Pending Approval. Nothing has left the account."
       : batch.status === "returned"
         ? "Returned to the initiator. Nothing left the account."
         : [`${paid} paid`, processing ? `${processing} processing` : "", failed.length ? `${failed.length} failed` : ""].filter(Boolean).join(" · ");

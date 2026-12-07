@@ -9,6 +9,7 @@
  */
 
 import {
+  CORPORATE_ROLES,
   lookupCorporateAccount,
   reviewerFor,
   type BusinessKind,
@@ -503,14 +504,17 @@ function isBrowser(): boolean {
 
 let inMemoryStore: EnrolmentApplication[] = [...INITIAL_ENROLMENTS];
 
-/** Saved requests from before the role checkboxes kept one `role` per person; each becomes a list of roles. */
+/**
+ * Saved requests from before the role checkboxes kept one `role` per person; each becomes a list of roles. A role
+ * that no longer exists (Reviewer, removed 2026-12-07) is dropped.
+ */
 function withRoleLists(app: EnrolmentApplication): EnrolmentApplication {
   return {
     ...app,
     users: app.users.map((u) => {
-      if (Array.isArray(u.roles)) return u;
       const legacy = (u as unknown as { role?: CorporateAppRole | null }).role;
-      return { ...u, roles: legacy ? [legacy] : [] };
+      const roles: CorporateAppRole[] = Array.isArray(u.roles) ? u.roles : legacy ? [legacy] : [];
+      return { ...u, roles: roles.filter((r) => CORPORATE_ROLES.includes(r)) };
     }),
   };
 }

@@ -15,6 +15,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { Check, ChevronLeft } from "@/components/ui/icons";
 import AuthHeader from "@/components/auth/AuthHeader";
+import ActionDock from "@/components/ui/action-dock";
 import { Button } from "@/components/ui/button";
 import { DURATION, EASE, SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -194,19 +195,19 @@ export default function EnrolmentDesktopShell({
               </div>
             </div>
           </div>
-          <div className="enter-rise shrink-0 border-t border-border px-12 py-5" style={enterAt(3)}>
-            <div className="mx-auto flex max-w-[600px] items-center justify-between gap-4">
-              {onPrevious ? (
+          <ActionDock
+            className="enter-rise px-12"
+            style={enterAt(3)}
+            start={
+              onPrevious && (
                 // Outline, the same height as the step's button beside it (designer, 2026-11-26).
                 <Button variant="outline" size="xl" onClick={onPrevious} className="min-w-40">
                   Previous
                 </Button>
-              ) : (
-                <span />
-              )}
-              {action}
-            </div>
-          </div>
+              )
+            }
+            end={action}
+          />
         </main>
       </div>
     </div>

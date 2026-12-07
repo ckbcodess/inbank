@@ -72,7 +72,7 @@ export interface TransactionReceiptProps {
    * trade). Return undefined to use the common row, or null for none.
    */
   renderActionRow?: (state: TransactionState, txn: Transaction) => React.ReactNode | undefined;
-  /** A more exact status name than the state alone gives (business: Pending Review at the review step). */
+  /** A more exact status name than the state alone gives (business: Pending Approval). */
   statusLabel?: (t: Transaction) => string | undefined;
   /** Quick actions only this app has, after Share, Save as PDF and Repeat (personal: Report Issue). */
   renderActions?: (txn: Transaction) => React.ReactNode;

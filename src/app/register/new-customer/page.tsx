@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { parseOnboardingStep, type OnboardingStep } from "@/lib/onboarding-steps";
 import {
-  Check,
   User,
 } from "@/components/ui/icons";
 import { AppLoader } from "@/components/ui/loader";
@@ -14,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VerifiedMark } from "@/components/ui/verified-mark";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { displayGhanaMobile, isCompleteGhanaMobile } from "@/lib/phone";
 import { hasConsecutiveDigits, hasRepeatingDigits, maskMobile } from "@/lib/auth-shared";
@@ -421,14 +421,13 @@ function SignupContent() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <span className="block truncate text-body font-medium text-foreground">Ransford Gyasi</span>
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className="block truncate text-body font-medium text-foreground">Ransford Gyasi</span>
+                    <VerifiedMark label="Verified" />
+                  </span>
                   <span className="tabular text-caption text-muted-foreground">{ghanaCard}</span>
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pill-success px-2 py-0.5 text-caption font-medium text-pill-success-text">
-                <Check size={12} />
-                Verified
-              </span>
             </div>
             <div className="space-y-2">
               <Label htmlFor="reviewTitle">Title</Label>

@@ -12,9 +12,9 @@ import { approvalStepsFor, type ApprovalStepKind } from "./roles";
 /* ── Approval queue ────────────────────────────────────────────────────────── */
 
 /**
- * A request moves through its steps in order (BRL-09): review, if the amount needs it, then authorise. Each step
- * is taken by someone in that role, within their limit, who didn't submit it (BRL-04). Anyone along the way can
- * send it back to the initiator with a comment (BRL-10). Only the last step releases the money.
+ * A request moves through its steps in order (BRL-09). Today that is one step: an Authoriser, within their limit,
+ * who didn't submit it (BRL-04), releases it or sends it back to the initiator with a comment (BRL-10). There is no
+ * review step (designer, 2026-12-07). Only the last step releases the money.
  */
 export interface ApprovalStep {
   kind: ApprovalStepKind;
@@ -26,8 +26,8 @@ export interface ApprovalStep {
 
 export interface ApprovalEvent {
   by: string;
-  role: "Initiator" | "Reviewer" | "Authoriser";
-  action: "submitted" | "passed" | "authorised" | "returned";
+  role: "Initiator" | "Authoriser";
+  action: "submitted" | "authorised" | "returned";
   at: string;
   comment?: string;
 }
@@ -54,26 +54,18 @@ export interface ApprovalItem {
   trail: ApprovalEvent[];
 }
 
-function seed(
-  item: Omit<ApprovalItem, "steps" | "current" | "status" | "trail">,
-  steps: ApprovalStepKind[],
-  done: Omit<ApprovalStep, "kind">[] = [],
-): ApprovalItem {
-  const trail: ApprovalEvent[] = [{ by: item.submittedBy, role: "Initiator", action: "submitted", at: item.submittedAt }];
-  for (const d of done) {
-    trail.push({ by: d.by ?? "", role: "Reviewer", action: "passed", at: d.at ?? "", comment: d.comment });
-  }
+function seed(item: Omit<ApprovalItem, "steps" | "current" | "status" | "trail">, steps: ApprovalStepKind[]): ApprovalItem {
   return {
     ...item,
-    steps: steps.map((kind, i) => ({ ...done[i], kind })),
-    current: done.length,
+    steps: steps.map((kind) => ({ kind })),
+    current: 0,
     status: "open",
-    trail,
+    trail: [{ by: item.submittedBy, role: "Initiator", action: "submitted", at: item.submittedAt }],
   };
 }
 
 export const APPROVAL_QUEUE: ApprovalItem[] = [
-  // Above the review threshold, waiting for a Reviewer
+  // Waiting for an Authoriser
   seed(
     {
       id: "apr-001",
@@ -88,9 +80,9 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
       submittedAt: "2026-08-11 09:14",
       priority: "standard",
     },
-    ["review", "authorise"],
+    ["authorise"],
   ),
-  // Reviewed, waiting for an Authoriser
+  // Urgent, waiting for an Authoriser
   seed(
     {
       id: "apr-002",
@@ -105,10 +97,9 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
       submittedAt: "2026-08-11 10:02",
       priority: "urgent",
     },
-    ["review", "authorise"],
-    [{ by: "Justice Oduro", at: "2026-08-11 11:20", comment: "Matches the signed delivery notes for July to September." }],
+    ["authorise"],
   ),
-  // Reviewed, but above the Authoriser's limit
+  // Above the Authoriser's limit
   seed(
     {
       id: "apr-005",
@@ -123,10 +114,9 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
       submittedAt: "2026-08-11 12:40",
       priority: "standard",
     },
-    ["review", "authorise"],
-    [{ by: "Justice Oduro", at: "2026-08-11 14:05" }],
+    ["authorise"],
   ),
-  // Under the review threshold: straight to an Authoriser
+  // A smaller one on the Payroll Account
   seed(
     {
       id: "apr-006",
@@ -178,7 +168,7 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
   ),
 ];
 
-// Sent back by the Reviewer: the initiator sees the comment on the receipt and can edit and resubmit
+// Sent back by the Authoriser: the initiator sees the comment on the receipt and can edit and resubmit
 const SENT_BACK = seed(
   {
     id: "apr-007",
@@ -193,17 +183,249 @@ const SENT_BACK = seed(
     submittedAt: "2026-08-10 14:22",
     priority: "standard",
   },
-  ["review", "authorise"],
+  ["authorise"],
 );
 SENT_BACK.status = "returned";
 SENT_BACK.trail.push({
-  by: "Justice Oduro",
-  role: "Reviewer",
+  by: "Esther Appiah",
+  role: "Authoriser",
   action: "returned",
   at: "2026-08-10 16:05",
   comment: "The invoice says 2,500 metres, not 3,000. Please correct the amount and attach the revised invoice.",
 });
 APPROVAL_QUEUE.push(SENT_BACK);
+
+/**
+ * A request with a history, built from what happened after it was submitted, so the queue, the trail and each
+ * step agree. A return goes back to the initiator; a later "submitted" is the corrected version starting the
+ * path again.
+ */
+type Happened = Omit<ApprovalEvent, "role"> & { role?: ApprovalEvent["role"] };
+
+function history(
+  item: Omit<ApprovalItem, "steps" | "current" | "status" | "trail">,
+  kinds: ApprovalStepKind[],
+  events: Happened[],
+): ApprovalItem {
+  const result: ApprovalItem = {
+    ...item,
+    steps: kinds.map((kind) => ({ kind })),
+    current: 0,
+    status: "open",
+    trail: [{ by: item.submittedBy, role: "Initiator", action: "submitted", at: item.submittedAt }],
+  };
+  for (const e of events) {
+    const step = result.steps[result.current];
+    if (e.action === "submitted") {
+      result.steps = kinds.map((kind) => ({ kind }));
+      result.current = 0;
+      result.status = "open";
+      result.trail.push({ ...e, role: "Initiator" });
+    } else if (e.action === "returned") {
+      result.status = "returned";
+      result.trail.push({ ...e, role: e.role ?? "Authoriser" });
+    } else {
+      Object.assign(step, { by: e.by, at: e.at, comment: e.comment });
+      const last = result.current === kinds.length - 1;
+      result.trail.push({ ...e, role: e.role ?? "Authoriser" });
+      if (last) result.status = "authorised";
+      else result.current += 1;
+    }
+  }
+  return result;
+}
+
+/*
+ * More requests, so every role has something in each state (designer, 2026-12-06):
+ *
+ *   Authoriser (Esther)     urgent, short of funds, the Super Admin's own (only she can take it), a resubmission
+ *   Super Admin (Yaw)       authorises others' payments; his own is waiting, and one came back to him
+ *   Initiator (Ransford)    payments at every step, two returned with comments, one Processing, one Completed
+ *   Viewer (Efua)           every status on the cedi accounts' history
+ */
+APPROVAL_QUEUE.push(
+  // Urgent, waiting for an Authoriser
+  history(
+    {
+      id: "apr-008",
+      reference: "NIB-2026-884322",
+      type: "payment",
+      description: "Fleet haulage, August — Kente Transport",
+      counterparty: "Kente Transport Services",
+      currency: "GHS",
+      amount: 74_200,
+      accountId: "acc-001",
+      submittedBy: "Ransford Gyasi",
+      submittedAt: "2026-08-12 09:30",
+      priority: "urgent",
+    },
+    ["authorise"],
+    [],
+  ),
+  // The Super Admin's own payment: only Esther can take it
+  history(
+    {
+      id: "apr-010",
+      reference: "NIB-2026-884327",
+      type: "payment",
+      description: "Generator servicing — Powerline Ghana",
+      counterparty: "Powerline Ghana Ltd",
+      currency: "GHS",
+      amount: 155_000,
+      accountId: "acc-001",
+      submittedBy: "Yaw Oppong",
+      submittedAt: "2026-08-12 10:15",
+      priority: "standard",
+    },
+    ["authorise"],
+    [],
+  ),
+  // The Payroll Account is short: it waits until money is moved in
+  history(
+    {
+      id: "apr-011",
+      reference: "NIB-2026-884334",
+      type: "payment",
+      description: "Cotton yarn — Northern Ginneries",
+      counterparty: "Northern Ginneries Ltd",
+      currency: "GHS",
+      amount: 380_000,
+      accountId: "acc-002",
+      submittedBy: "Ransford Gyasi",
+      submittedAt: "2026-08-12 11:05",
+      priority: "standard",
+    },
+    ["authorise"],
+    [],
+  ),
+  // Waiting for an Authoriser: Esther or the Super Admin
+  history(
+    {
+      id: "apr-012",
+      reference: "NIB-2026-884340",
+      type: "payment",
+      description: "Warehouse rent, Q4 — Spintex Properties",
+      counterparty: "Spintex Properties Ltd",
+      currency: "GHS",
+      amount: 220_000,
+      accountId: "acc-001",
+      submittedBy: "Ransford Gyasi",
+      submittedAt: "2026-08-12 13:20",
+      priority: "standard",
+    },
+    ["authorise"],
+    [],
+  ),
+  // Returned by the Authoriser, corrected and resubmitted: waiting for an Authoriser again
+  history(
+    {
+      id: "apr-013",
+      reference: "NIB-2026-884198",
+      type: "payment",
+      description: "Invoice 0815 — Ashanti Packaging",
+      counterparty: "Ashanti Packaging Co.",
+      currency: "GHS",
+      amount: 58_300,
+      accountId: "acc-001",
+      submittedBy: "Ransford Gyasi",
+      submittedAt: "2026-08-08 15:10",
+      priority: "standard",
+    },
+    ["authorise"],
+    [
+      { by: "Esther Appiah", action: "returned", at: "2026-08-09 09:20", comment: "The invoice is addressed to our Tema site. Please attach the one for Kumasi." },
+      { by: "Ransford Gyasi", action: "submitted", at: "2026-08-11 15:30", comment: "Kumasi invoice attached." },
+    ],
+  ),
+  // Returned by the Authoriser: back with the initiator
+  history(
+    {
+      id: "apr-014",
+      reference: "NIB-2026-884207",
+      type: "payment",
+      description: "Reactive dyes — Tema Chem Supplies",
+      counterparty: "Tema Chem Supplies",
+      currency: "GHS",
+      amount: 135_000,
+      accountId: "acc-001",
+      submittedBy: "Ransford Gyasi",
+      submittedAt: "2026-08-09 09:40",
+      priority: "standard",
+    },
+    ["authorise"],
+    [
+      {
+        by: "Esther Appiah",
+        action: "returned",
+        at: "2026-08-10 10:05",
+        comment: "Please split this across the two purchase orders, PO-118 and PO-121, so each matches its invoice.",
+      },
+    ],
+  ),
+  // Authorised and paid: Completed on the receipt
+  history(
+    {
+      id: "apr-015",
+      reference: "NIB-2026-884156",
+      type: "payment",
+      description: "Fabric printing — Kumasi Print House",
+      counterparty: "Kumasi Print House",
+      currency: "GHS",
+      amount: 88_000,
+      accountId: "acc-001",
+      submittedBy: "Ransford Gyasi",
+      submittedAt: "2026-08-07 10:25",
+      priority: "standard",
+    },
+    ["authorise"],
+    [
+      { by: "Esther Appiah", action: "authorised", at: "2026-08-07 14:10", comment: "Quantities match the delivery note." },
+    ],
+  ),
+  // Authorised by the Super Admin, still settling: Processing
+  history(
+    {
+      id: "apr-016",
+      reference: "NIB-2026-884311",
+      type: "payment",
+      description: "Canteen supplies — Makola Wholesale",
+      counterparty: "Makola Wholesale",
+      currency: "GHS",
+      amount: 12_400,
+      accountId: "acc-002",
+      submittedBy: "Ransford Gyasi",
+      submittedAt: "2026-08-11 16:50",
+      priority: "standard",
+    },
+    ["authorise"],
+    [{ by: "Yaw Oppong", action: "authorised", at: "2026-08-12 09:05" }],
+  ),
+  // The Super Admin's own payment, returned by the Authoriser: a Returned task for him
+  history(
+    {
+      id: "apr-017",
+      reference: "NIB-2026-884229",
+      type: "payment",
+      description: "Loom spare parts — Takoradi Machine Works",
+      counterparty: "Takoradi Machine Works",
+      currency: "GHS",
+      amount: 41_800,
+      accountId: "acc-001",
+      submittedBy: "Yaw Oppong",
+      submittedAt: "2026-08-10 11:35",
+      priority: "standard",
+    },
+    ["authorise"],
+    [
+      {
+        by: "Esther Appiah",
+        action: "returned",
+        at: "2026-08-10 15:20",
+        comment: "The supplier changed banks last month. Please confirm the new account number with them before resubmitting.",
+      },
+    ],
+  ),
+);
 
 export function findApproval(id: string): ApprovalItem | undefined {
   return APPROVAL_QUEUE.find((a) => a.id === id);
@@ -213,17 +435,16 @@ export function findApprovalByReference(reference: string): ApprovalItem | undef
   return APPROVAL_QUEUE.find((a) => a.reference === reference);
 }
 
-/** The step waiting now, or undefined once the request is settled. */
 /**
- * The status name of a payment waiting on approval, by its step: Pending Review or Pending Approval. The same words
- * as the Tasks filters, the badges and the receipt. Undefined for anything not waiting on an approver.
+ * The status name of a payment waiting on approval: Pending Approval. The same words as the Tasks filters, the
+ * badges and the receipt. Undefined for anything not waiting on an approver.
  */
 export function approvalStatusLabel(reference: string): string | undefined {
   const item = findApprovalByReference(reference);
-  if (!item || item.status !== "open") return undefined;
-  return currentStep(item)?.kind === "review" ? "Pending Review" : "Pending Approval";
+  return item?.status === "open" ? "Pending Approval" : undefined;
 }
 
+/** The step waiting now, or undefined once the request is settled. */
 export function currentStep(item: ApprovalItem): ApprovalStep | undefined {
   return item.status === "open" ? item.steps[item.current] : undefined;
 }

@@ -64,13 +64,13 @@ Open questions live in [WORKING_LOG.md](WORKING_LOG.md), not here.
 | Migrating customer | Personal view | Moving from the old internet banking with their payees, standing orders and PIN | `[CONFIRMED v1]` FR-26; `[DECIDED]` the flow |
 | Sole proprietor | Business view | The business's only user: initiates and pays, no approval leg | `[CONFIRMED v2]` §5.1 self-onboarding; `[DECIDED 2026-10-20]` no approvals |
 | Corporate inputter | Business view | Initiates single and bulk payments and uploads files within an assigned limit. Cannot approve or release. Need not be on the mandate | `[CONFIRMED v2]` §17, BRL-03, FR-COR-04 |
-| Corporate reviewer | Business view | Reviews submitted transactions and batches within a limit; approves to the next level or rejects with a comment. Any number of levels. Must be named on the mandate | `[CONFIRMED v2]` FR-COR-05, BRL-03, BRL-07 |
+| Corporate reviewer | Business view | Reviews submitted transactions and batches within a limit; approves to the next level or rejects with a comment. Any number of levels. Must be named on the mandate. **Not built:** the bank's form has no Reviewer, so the prototype has Initiator, Authoriser and Viewer only, and a payment goes straight to an Authoriser | `[CONFIRMED v2]` FR-COR-05, BRL-03, BRL-07; `[DECIDED 2026-12-07]` removed (override, bank to confirm) |
 | Corporate authoriser | Business view, approval app | Final authorisation within a limit, from the portal or the approval app. Must be named on the mandate | `[CONFIRMED v2]` FR-COR-06, FR-COR-02, BRL-03 |
 | Corporate Super Admin (customer-side) | Business view | Holds every payment role (initiate, authorise, straight-through) and sees the Company page read-only; asks the bank for user changes by letter, never makes them | `[CONFIRMED RTM]` FR-ADM-01 disabled client-side; `[DECIDED 2026-12-06]` |
 | Corporate group administrator | Business view | Oversees subsidiaries and consolidated reporting for the parent | `[CONFIRMED v2]` §17, FR-COR-13 (Should), RPT-07 |
 | System / API principal | API only | An authenticated corporate ERP that submits instructions and retrieves status. Revocable independently of users | `[CONFIRMED v2]` §17, UAR-10, SEC-07 |
 | Corporate viewer | Business view | Sees balances, statements, history and where payments are in approval, on the accounts they were given. No payment role | `[CONFIRMED RTM]` FR-COR-04, role matrix |
-| Prototype roles | Business view | `CORPORATE_VIEWER`, `_INITIATOR`, `_REVIEWER`, `_AUTHORISER`, `_SUPER_ADMIN`, plus `_ADMIN` (option C, retiring). One role per person on the company record; the role grants capabilities (`lib/corporate/roles.ts`) and screens ask for a capability, never a role name | `[DECIDED 2026-12-06]` follows the RTM |
+| Prototype roles | Business view | `CORPORATE_VIEWER`, `_INITIATOR`, `_AUTHORISER`, `_SUPER_ADMIN`, plus `_ADMIN` (option C, retiring). One role per person on the company record; the role grants capabilities (`lib/corporate/roles.ts`) and screens ask for a capability, never a role name | `[DECIDED 2026-12-06]` follows the RTM; Reviewer removed 2026-12-07 |
 | Bank administrator | Admin portal | Configures companies, subsidiaries, users, roles, mandates, limits, approval workflows and host-to-host. Under maker-checker | `[CONFIRMED v2]` §17, FR-ADM-01 to FR-ADM-07, UAR-06 |
 | Branch officer | Branch / admin portal | Captures and submits corporate applications, completes verification | `[CONFIRMED v2]` §17, FR-ADM-05 |
 | Operations / support user | Admin portal | Read-only access to transactions, batches and audit for investigation. No initiation or approval | `[CONFIRMED v2]` §17 |
@@ -210,7 +210,7 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
 | **PAPSS** | The Pan-African Payment and Settlement System. v2: only for supported markets and currencies, after compliance screening (BRL-26). |
 | **Needs attention** | A dashboard band that only appears when real items need action: failed payments, expiring or blocked cards, dormant accounts, bills due. |
 | **Mandate** | The customer's approved account mandate held by the bank. Corporate rights trace to it: reviewers and authorisers must be named on it, inputters need not (BR-10, BRL-03, BRL-05). |
-| **Inputter, reviewer, authoriser** | The v2 corporate roles: initiate, review through any number of levels, finally authorise. Segregation of duties: nobody both initiates and finally authorises the same transaction (BRL-04, UAR-03). Replaces maker, checker and approver. |
+| **Inputter, reviewer, authoriser** | The v2 corporate roles: initiate, review through any number of levels, finally authorise. The prototype follows the bank's form instead: Initiator, Authoriser, Viewer, with no review step (2026-12-07). Segregation of duties: nobody both initiates and finally authorises the same transaction (BRL-04, UAR-03). Replaces maker, checker and approver. |
 | **Approval matrix** | The configured approval rules by mandate, transaction type, amount or account (FR-ADM-04). |
 | **Batch / Batch ID** | A bulk file, or an ERP submission treated as one. It has a unique batch ID, per-line payment type and per-line status (§14, FR-COR-39). |
 | **Host-to-host (H2H)** | Direct system-to-system API integration between a corporate ERP and the bank, in XML or JSON. API only, no VPN or file drop, never released straight through (BRL-32 to BRL-34). |
@@ -570,7 +570,6 @@ The Loans, Lifestyle, Cardless and QR scope conflicts are listed in WORKING_LOG.
 | Justice Oduro | `u-legacy` | Migrating from the old internet banking |
 | Akosua Darko | `u-sole` | Sole proprietor, Akosua Darko Enterprises |
 | Ransford Gyasi | `u-dual` | Inputter, Adinkra Textiles. A separate identity from the retail Ransford (`u-retail`) |
-| Justice Oduro | `u-reviewer` | Reviewer, Adinkra Textiles. Separate from the retail Justice (`u-legacy`) |
 | Esther Appiah | `u-approver` | Authoriser, Adinkra Textiles |
 | Yaw Oppong | `u-superadmin` | Super Admin, Managing Director, Adinkra Textiles. Logs in as `yaw.oppong@adinkratextiles.com`, apart from the retail Yaw (`u-yaw`) |
 | Efua Ansah | `u-viewer` | Viewer, Internal Auditor, Adinkra Textiles. Sees the two cedi accounts only |

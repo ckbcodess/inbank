@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Approval page: the payment card, 3 variations</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--tile:#f4f4f5;--am:#FFC423}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;--tile:#1b1b1b}
+  :root{--bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f7f7f7;--th:#e9e9e9;--b:#ebebeb;--field:#efefef;--hover:rgba(0,0,0,.04);--at:#b45309;--as:#fff7e0;--side:#fafafa;--bar:#d4d4d4}
+  [data-theme=dark]{--bg:#0e0e0e;--fg:#fafafa;--m:#a1a1a1;--t:#171717;--th:#262626;--b:#262626;--field:#1f1f1f;--hover:rgba(255,255,255,.05);--at:#fbbf24;--as:#221b08;--side:#0a0a0a;--bar:#3a3a3a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,textarea{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3,dl,dd{margin:0;font-weight:inherit}
+  svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  svg.s{width:14px;height:14px}
+  svg.x{width:10px;height:10px;stroke-width:2.5}
+  .tab{font-variant-numeric:tabular-nums}
+
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .bar .sub{font-size:12px;color:var(--mu);margin-top:2px}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .tog{height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd)}
+  .brief{font-size:13px;display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+  .brief b{font-weight:500}.brief span{color:var(--mu)}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+
+  .frame{width:100%;max-width:1240px;min-height:760px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex}
+  .frame.phone{max-width:390px;min-height:820px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:8px;color:var(--m);font-weight:500}
+  .nav.on{background:var(--am);color:#111}
+  .main{flex:1;min-width:0;padding:40px 48px 96px;display:flex;justify-content:center}
+  .frame.phone .main{padding:20px 12px 96px}
+  .col{width:100%;max-width:960px;display:flex;flex-direction:column;gap:40px}
+
+  .back{display:inline-flex;align-items:center;gap:8px}
+  .h2{font-size:22px;font-weight:500;letter-spacing:-.01em}
+  .frame.phone .h2{font-size:18px}
+  .h4{font-size:16px;font-weight:500;min-height:24px}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .amt{font-size:32px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column}
+  .g05{gap:2px}.g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}.g5{gap:20px}.g6{gap:24px}.g8{gap:32px}
+  .ul{text-decoration:underline;text-underline-offset:4px}
+  .att{color:var(--at)}
+
+  .split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;align-items:start}
+  .frame.phone .split{grid-template-columns:1fr;gap:32px}
+  .card{border-radius:10px;background:var(--t);padding:32px;display:flex;flex-direction:column;gap:32px;min-height:340px}
+  .frame.phone .card{padding:20px;gap:24px;min-height:0}
+
+  /* rows */
+  .rows{display:flex;flex-direction:column;gap:20px}
+  .rw{display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+  .rw dt{color:var(--m);flex:none}
+  .rw dd{text-align:right;min-width:0}
+  .rw .sub2{display:block;font-size:12px;color:var(--m);margin-top:2px}
+  .hair{height:1px;background:var(--b)}
+
+  /* payee mark */
+  .mark{width:40px;height:40px;border-radius:999px;background:var(--th);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;flex:none}
+
+  /* group label inside a card */
+  .grp{display:flex;flex-direction:column;gap:12px}
+  .grp>.gl{font-size:12px;color:var(--m)}
+
+  /* history bars */
+  .hist{display:flex;align-items:flex-end;gap:6px;height:56px}
+  .hist .b{flex:1;border-radius:3px;background:var(--bar);min-width:0;position:relative}
+  .hist .b.now{background:var(--fg)}
+  .hist .b.now.warn{background:var(--at)}
+  .hl{display:flex;justify-content:space-between;font-size:12px;color:var(--m)}
+
+  /* check list */
+  .chk{display:flex;flex-direction:column}
+  .ck{display:flex;gap:12px;padding:14px 0}
+  .ck+.ck{border-top:1px solid var(--b)}
+  .ck:first-child{padding-top:0}
+  .ck:last-child{padding-bottom:0}
+  .ck .dt{width:16px;height:16px;border-radius:999px;flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center}
+  .ck .dt.ok{background:var(--th);color:var(--fg)}
+  .ck .dt.no{background:var(--at);color:#111}
+  .ck .dt.no::after{content:"";width:2px;height:7px;border-radius:2px;background:currentColor}
+  .ck .bd{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+  .ck.no .t{color:var(--at)}
+  .disc{display:inline-flex;align-items:center;gap:6px;color:var(--m);align-self:flex-start}
+  .disc:hover{color:var(--fg)}
+
+  /* pipeline (as built) */
+  .vp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .vp li{display:flex;gap:12px;padding-bottom:20px}
+  .vp li:last-child{padding-bottom:0}
+  .vp .d{width:16px;height:16px;border-radius:999px;flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center}
+  .vp .d.done{background:var(--am);color:#111}
+  .vp .d.mine{box-shadow:inset 0 0 0 2px var(--am)}
+  .vp .d.wait{border:1px dashed color-mix(in srgb,var(--m) 60%,transparent)}
+  .vp .bd{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+  .q{color:var(--m);line-height:1.6;padding-top:4px}
+  textarea{width:100%;min-height:84px;resize:none;border:0;outline:0;border-radius:10px;background:var(--field);padding:10px 12px;line-height:1.5}
+  .flabel{font-size:12px;font-weight:500}
+  .flabel span{color:var(--m);font-weight:400;font-style:italic}
+  .btn{height:40px;padding:0 16px;border-radius:8px;font-weight:500;display:flex;align-items:center;justify-content:center;width:100%}
+  .btn.p{background:var(--am);color:#111}
+  .btn.p[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .btn.o:hover{background:var(--hover)}
+  .lnk{text-decoration:underline;text-underline-offset:4px}
+  .lnk:hover{color:var(--m)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <div><h1>Approval page: the payment card</h1><p class="sub">Three ways to show the payment so an approver can decide without leaving the page. The approval path on the right is as built. Switch the payment to see each one handle a problem.</p></div>
+    <div class="row" style="gap:8px"><div class="seg" id="views"></div><button class="tog" data-a="theme" id="themeBtn"></button></div>
+  </div>
+  <div class="row"><div class="seg" id="vars"></div><div class="seg" id="pays"></div></div>
+  <div class="brief" id="brief"></div>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+<script>
+const P={
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  left:'<path d="m15 18-6-6 6-6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  up:'<path d="m18 15-6-6-6 6"/>',
+  tasks:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  wallet:'<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
+  list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  arrow:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
+const fmt=n=>'GHS '+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* Three seeded payments from lib/corporate/approvals.ts. History, method and fee are what the ledger and the rail
+   table could give; the "usual" range is from past payments to the same payee. */
+const PAYS={
+  kente:{label:'Regular payment',step:'review',to:'Kente Transport Services',ini:'KT',amount:74200,bank:'Fidelity Bank Ghana',acct:'1441002387650',
+    from:'Corporate Current Account',last4:'7890',available:1190000,desc:'Fleet haulage, August',ref:'NIB-2026-884322',
+    method:'GIP',arrives:'In seconds',fee:5,submittedBy:'Ransford Gyasi',submitted:'Aug 12, 09:30',urgent:true,
+    limit:1000000,dailyLeft:1500000,
+    history:[71500,69800,73250,70400,75100,72900],months:['Feb','Mar','Apr','May','Jun','Jul'],newAccount:false,
+    trail:[{t:'Submitted',who:'Ransford Gyasi',at:'Aug 12, 09:30'}],mine:'Review'},
+  short:{label:'Account is short',step:'authorise',to:'Northern Ginneries Ltd',ini:'NG',amount:380000,bank:'GCB Bank',acct:'3310228741005',
+    from:'Payroll Account',last4:'4471',available:342118.9,desc:'Cotton yarn',ref:'NIB-2026-884334',
+    method:'RTGS',arrives:'Today, by 4 pm',fee:10,submittedBy:'Ransford Gyasi',submitted:'Aug 12, 11:05',urgent:false,
+    limit:500000,dailyLeft:500000,
+    history:[312000,0,298500,0,355000,0],months:['Feb','Mar','Apr','May','Jun','Jul'],newAccount:false,
+    trail:[{t:'Submitted',who:'Ransford Gyasi',at:'Aug 12, 11:05'},{t:'Reviewed',who:'Justice Oduro',at:'Aug 12, 12:30',c:'Price agreed in the September contract.'}],mine:'Authorise'},
+  newacct:{label:'New account number',step:'authorise',to:'Spintex Properties Ltd',ini:'SP',amount:220000,bank:'Ecobank Ghana',acct:'1023348876101',
+    oldBank:'Stanbic Bank Ghana',oldAcct:'9040033187220',
+    from:'Corporate Current Account',last4:'7890',available:1190000,desc:'Warehouse rent, Q4',ref:'NIB-2026-884340',
+    method:'RTGS',arrives:'Today, by 4 pm',fee:10,submittedBy:'Ransford Gyasi',submitted:'Aug 12, 13:20',urgent:false,
+    limit:500000,dailyLeft:1500000,
+    history:[0,220000,0,0,220000,0],months:['Feb','Mar','Apr','May','Jun','Jul'],newAccount:true,
+    trail:[{t:'Submitted',who:'Ransford Gyasi',at:'Aug 12, 13:20'},{t:'Reviewed',who:'Yaw Oppong',at:'Aug 12, 14:00'}],mine:'Authorise'},
+};
+
+const VARS=[
+  {name:'1 · Where it goes',why:'Recipient first: who gets it and at which bank, then two short groups, money out (with what is left after) and money in (rail, arrival, fee). Answers "is this the right place?" at a glance.'},
+  {name:'2 · Is it usual?',why:'Amount first, then this payee\'s last six months as a small bar chart with this payment highlighted, so an odd amount or a new account stands out before anything is read. Facts below as rows.'},
+  {name:'3 · What to check',why:'The amount, then the four things an approver actually checks as rows: recipient, funds, limit, today\'s room. Anything that fails turns amber and moves first with its fix. Reference, rail and fee fold away.'},
+];
+const S={v:0,pay:'kente',view:'desktop',theme:'light',more:false};
+
+const p=()=>PAYS[S.pay];
+const after=x=>x.available-x.amount-x.fee;
+const short=x=>after(x)<0;
+const masked=a=>'•••• '+a.slice(-4);
+
+function usual(x){
+  const h=x.history.filter(Boolean);
+  if(!h.length) return null;
+  return {n:h.length,lo:Math.min(...h),hi:Math.max(...h)};
+}
+
+/* ---------- 1. Where it goes ---------- */
+function v1(x){
+  const lst=short(x);
+  return `<section class="card" aria-label="Payment">
+    <div class="row" style="justify-content:flex-start;gap:12px;flex-wrap:nowrap">
+      <span class="mark">${x.ini}</span>
+      <div class="stack g05" style="min-width:0"><span class="md">${x.to}</span><span class="cap tab">${x.bank} · ${masked(x.acct)}</span></div>
+    </div>
+    <div class="stack g2"><span class="amt">${fmt(x.amount)}</span><span class="mu">${x.desc}</span></div>
+    ${x.newAccount?`<div class="rw att"><span>First payment to this account. Previous payments went to ${x.oldBank} ${masked(x.oldAcct)}.</span></div>`:''}
+    <div class="grp"><span class="gl">Leaves</span>
+      <dl class="rows">
+        <div class="rw"><dt>From</dt><dd>${x.from} (${masked(x.last4)})</dd></div>
+        <div class="rw ${lst?'att':''}"><dt ${lst?'class="att"':''}>${lst?'Short by':'Left after'}</dt><dd class="tab">${lst?fmt(-after(x)):fmt(after(x))}${lst?`<span class="sub2"><button class="lnk att">Move money in</button></span>`:''}</dd></div>
+      </dl>
+    </div>
+    <div class="hair"></div>
+    <div class="grp"><span class="gl">Arrives</span>
+      <dl class="rows">
+        <div class="rw"><dt>${x.method}</dt><dd class="tab">${x.arrives}</dd></div>
+        <div class="rw"><dt>Fee</dt><dd class="tab">${fmt(x.fee)}</dd></div>
+        <div class="rw"><dt>Reference</dt><dd class="tab"><button class="lnk">${x.ref}</button></dd></div>
+      </dl>
+    </div>
+  </section>`;
+}
+
+/* ---------- 2. Is it usual? ---------- */
+function v2(x){
+  const u=usual(x);
+  const max=Math.max(...x.history,x.amount);
+  const bars=x.history.map((v,i)=>`<div class="b" style="height:${v?Math.max(6,v/max*100):3}%;${v?'':'opacity:.5'}" title="${x.months[i]}: ${v?fmt(v):'none'}"></div>`).join('')+
+    `<div class="b now ${x.newAccount?'warn':''}" style="height:${x.amount/max*100}%" title="This payment"></div>`;
+  const line=x.newAccount
+    ? `<span class="att">Same amount as usual, but a new account number: ${x.bank} ${masked(x.acct)}. Previous payments went to ${x.oldBank} ${masked(x.oldAcct)}.</span>`
+    : u?`<span class="mu tab">Paid ${u.n} times in six months, usually ${fmt(u.lo)} to ${fmt(u.hi)}.</span>`:`<span class="mu">First payment to ${x.to}.</span>`;
+  const lst=short(x);
+  return `<section class="card" aria-label="Payment">
+    <div class="stack g2"><span class="mu">To ${x.to}</span><span class="amt">${fmt(x.amount)}</span></div>
+    <div class="stack g3">
+      <div class="hist" role="img" aria-label="Payments to ${x.to}, February to now">${bars}</div>
+      <div class="hl tab">${x.months.map(m=>`<span>${m}</span>`).join('')}<span class="md" style="color:var(--fg)">Now</span></div>
+      ${line}
+    </div>
+    <dl class="rows">
+      ${lst?`<div class="rw att"><dt class="att">Not enough in ${x.from}</dt><dd class="tab">${fmt(x.available)} available<span class="sub2"><button class="lnk att">Move money in</button></span></dd></div>`:''}
+      <div class="rw"><dt>From</dt><dd>${x.from} (${masked(x.last4)})${lst?'':`<span class="sub2 tab">${fmt(after(x))} left after</span>`}</dd></div>
+      <div class="rw"><dt>For</dt><dd>${x.desc}</dd></div>
+      <div class="rw"><dt>Reference</dt><dd class="tab"><button class="lnk">${x.ref}</button></dd></div>
+    </dl>
+  </section>`;
+}
+
+/* ---------- 3. What to check ---------- */
+function v3(x){
+  const u=usual(x);
+  const lst=short(x);
+  const checks=[
+    {ok:!x.newAccount,t:x.newAccount?'New account number':x.to,
+      d:x.newAccount?`${x.bank} ${masked(x.acct)}. Previous payments went to ${x.oldBank} ${masked(x.oldAcct)}. Confirm with ${x.to.split(' ')[0]} before you authorise.`
+        :`${x.bank} ${masked(x.acct)}${u?` · paid ${u.n} times before`:''}`},
+    {ok:!lst,t:lst?`Not enough in ${x.from}`:'Enough in the account',
+      d:lst?`${fmt(x.available)} available, ${fmt(-after(x))} short.`:`${fmt(after(x))} left in ${x.from} after this`,act:lst?'Move money in':''},
+    {ok:x.amount<=x.limit,t:'Within your limit',d:`Up to ${fmt(x.limit)} for one payment`},
+    {ok:x.amount<=x.dailyLeft,t:'Within today\'s limit',d:`${fmt(x.dailyLeft)} can still leave this account today`},
+  ].sort((a,b)=>Number(a.ok)-Number(b.ok));
+  return `<section class="card" aria-label="Payment">
+    <div class="stack g2"><span class="mu">To ${x.to}</span><span class="amt">${fmt(x.amount)}</span><span class="mu">${x.desc}</span></div>
+    <div class="chk">${checks.map(c=>`<div class="ck ${c.ok?'':'no'}"><span class="dt ${c.ok?'ok':'no'}">${c.ok?ic('check','i x'):''}</span>
+      <div class="bd"><span class="t">${c.t}</span><span class="cap tab">${c.d}</span>${c.act?`<button class="lnk att" style="align-self:flex-start;margin-top:4px">${c.act}</button>`:''}</div></div>`).join('')}</div>
+    <div class="stack g4">
+      <button class="disc" data-a="more">${S.more?'Hide details':'Details'} ${ic(S.more?'up':'down','i s')}</button>
+      ${S.more?`<dl class="rows">
+        <div class="rw"><dt>From</dt><dd>${x.from} (${masked(x.last4)})</dd></div>
+        <div class="rw"><dt>${x.method}</dt><dd class="tab">${x.arrives} · fee ${fmt(x.fee)}</dd></div>
+        <div class="rw"><dt>Reference</dt><dd class="tab"><button class="lnk">${x.ref}</button></dd></div>
+      </dl>`:''}
+    </div>
+  </section>`;
+}
+
+/* ---------- approval path (as built) ---------- */
+function path(x){
+  const lst=short(x);
+  const blocked=lst&&x.step==='authorise';
+  const rows=x.trail.map(e=>`<li><span class="d done">${ic('check','i x')}</span><div class="bd"><span>${e.t}</span><span class="cap tab">${e.who} · ${e.at}</span>${e.c?`<p class="q">“${e.c}”</p>`:''}</div></li>`).join('');
+  const mine=`<li><span class="d mine"></span><div class="bd"><span>${x.mine}</span><span class="cap">Your step</span>
+    <div class="stack g4" style="padding-top:16px">
+      <div class="stack g2"><label class="flabel">Comment <span>(optional)</span></label><textarea placeholder="Ransford and later approvers see it."></textarea></div>
+      <div class="stack g2"><button class="btn p" ${blocked?'disabled':''}>${x.step==='review'?'Pass to Authoriser':'Authorise Payment'}</button><button class="btn o">Return to Ransford</button></div>
+    </div></div></li>`;
+  const next=x.step==='review'?`<li><span class="d wait"></span><div class="bd"><span class="mu">Authoriser</span><span class="cap">Next</span></div></li>`:'';
+  return `<aside class="stack g3"><h2 class="h4">Approval Path</h2><ol class="vp">${rows}${mine}${next}</ol></aside>`;
+}
+
+function render(){
+  document.documentElement.dataset.theme=S.theme;
+  const x=p();
+  const fr=document.getElementById('frame');
+  fr.className='frame'+(S.view==='phone'?' phone':'');
+  const card=[v1,v2,v3][S.v](x);
+  const title=x.step==='review'?'Review Payment':'Authorise Payment';
+  fr.innerHTML=`<nav class="side"><div class="md" style="padding:4px 10px 16px">Internet Banking</div>
+      <div class="nav">${ic('home')} Home</div><div class="nav on">${ic('tasks')} Tasks</div><div class="nav">${ic('wallet')} Accounts</div><div class="nav" style="margin-top:12px">${ic('list')} Transaction History</div></nav>
+    <main class="main"><div class="col">
+      <div class="back">${ic('left')}<h1 class="h2">${title}</h1></div>
+      <div class="split"><div style="min-width:0">${card}</div>${path(x)}</div>
+    </div></main>`;
+  seg('vars',VARS.map((v,i)=>[i,v.name]),S.v,v=>{S.v=+v;S.more=false});
+  seg('pays',Object.entries(PAYS).map(([k,v])=>[k,v.label]),S.pay,v=>{S.pay=v;S.more=false});
+  seg('views',[['desktop','Desktop'],['phone','Phone']],S.view,v=>S.view=v);
+  document.getElementById('themeBtn').textContent=S.theme==='light'?'Dark':'Light';
+  document.getElementById('brief').innerHTML=`<b>${VARS[S.v].name}</b><span>${VARS[S.v].why}</span>`;
+}
+function seg(id,items,cur,set){
+  const el=document.getElementById(id);
+  el.innerHTML=items.map(([k,l])=>`<button data-k="${k}" class="${String(k)===String(cur)?'on':''}">${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{set(b.dataset.k);render()});
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]');if(!a)return;
+  if(a.dataset.a==='theme'){S.theme=S.theme==='light'?'dark':'light';render()}
+  if(a.dataset.a==='more'){S.more=!S.more;render()}
+});
+render();
+</script>
+</body>
+</html>

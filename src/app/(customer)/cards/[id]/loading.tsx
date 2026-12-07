@@ -1,11 +1,12 @@
 import { Bone } from "@/components/states/PageSkeletons";
+import LoadingReveal from "@/components/states/LoadingReveal";
 
 /**
  * What the card detail page shows while it loads, shaped like the page that is coming: back arrow and name, the card,
  * its one-line caption, three round actions spread across the card's width, then the list of tiles. The classes and gaps
  * mirror `VirtualCardDetailsView` so nothing moves when the real page lands.
  */
-export default function CardDetailsLoading() {
+function CardDetailsLoadingScreen() {
   return (
     <div role="status" aria-busy="true" className="mx-auto flex w-full max-w-[440px] flex-col gap-10 sm:gap-10 lg:max-w-[1000px]">
       <span className="sr-only">Loading</span>
@@ -49,5 +50,13 @@ export default function CardDetailsLoading() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CardDetailsLoading() {
+  return (
+    <LoadingReveal>
+      <CardDetailsLoadingScreen />
+    </LoadingReveal>
   );
 }

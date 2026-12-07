@@ -125,7 +125,7 @@ export default function SupplierPaymentFlow() {
   const overBalance = total > (fromAccount?.available ?? 0);
   const overLimit = limit !== undefined && numAmount > limit;
   const valid = Boolean(fromAccount) && verified && numAmount > 0 && !overBalance && !overLimit;
-  const path = approvalPath(numAmount);
+  const path = approvalPath();
   // Leaves when the code is entered: a sole proprietor always; a Super Admin within their limit and today's room.
   const ownRelease = releasesOnSubmit(actor, numAmount, fromAccount?.id);
   const direct = soleTrader || ownRelease;
@@ -175,13 +175,13 @@ export default function SupplierPaymentFlow() {
     setStep("submitted");
   }
 
-  // Viewers, reviewers, authorisers and administrators don't start payments (BRL-04); the nav doesn't offer this page.
+  // Viewers, authorisers and administrators don't start payments (BRL-04); the nav doesn't offer this page.
   if (actor && !canInitiate(actor)) {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="Send a Payment" backTo={{ href: "/business/overview", label: "Home" }} />
         <p className="text-body leading-relaxed text-muted-foreground">
-          Payments are prepared by initiators. You review or authorise them in Approvals.
+          Payments are prepared by initiators. You authorise them in Tasks.
         </p>
       </div>
     );
@@ -269,7 +269,7 @@ export default function SupplierPaymentFlow() {
         ) : (
           !direct && (
             <p className="text-body leading-relaxed text-muted-foreground">
-              {`This goes to ${describePath(path)}. Either can return it to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.`}
+              {`This goes to ${describePath(path)}. The Authoriser can return it to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.`}
             </p>
           )
         )}

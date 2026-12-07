@@ -3,7 +3,7 @@
 /**
  * What a person can do for a company: role, limit for one payment, and the accounts they can see. Shared by Add User
  * and Change Access in Administration and by the company's application (/business/register/company), so all show the same
- * rules in the same place: roles a person can't hold aren't offered (reviewers and authorisers must be on the
+ * rules in the same place: roles a person can't hold aren't offered (authorisers must be on the
  * mandate) and only the accounts enabled for the company are listed.
  *
  * Administration passes nothing and gets the bank's ceilings (`BANK_SETUP`). The application has no ceilings yet, so
@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BANK_SETUP, roleHasLimit, roleNeedsMandate, type CompanyRole } from "@/lib/corporate/controls";
 import { findAccount, formatMoney } from "@/lib/mock-data";
 
-const ROLES: readonly CompanyRole[] = ["Initiator", "Reviewer", "Authoriser", "Viewer", "Administrator"];
+const ROLES: readonly CompanyRole[] = ["Initiator", "Authoriser", "Viewer", "Administrator"];
 
 export interface AccessDraft {
   /** Null only in the company's application, before a role is chosen. */

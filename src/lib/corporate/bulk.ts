@@ -4,7 +4,7 @@
  * fields, the account number's shape, the payment type, the amount, and duplicates (a line repeated inside the file,
  * or the whole file submitted before). Lines that fail come back with the reason, can be fixed in place or removed,
  * and can be downloaded as an error report. The batch then takes one batch ID and travels the same approval path as
- * a single payment (review above the threshold, then authorise with a code), against the initiator's limit for its
+ * a single payment (an Authoriser releases it with a code), against the initiator's limit for its
  * total. On release each line goes out on its own payment type and reports its own status.
  *
  * Payment types are the ones with fees in the shared table (PAYMENT_METHODS: GIP, ACH, ACH NRT), so a fee reads the
@@ -283,7 +283,7 @@ export function submitBatch(input: {
     submittedBy: input.submittedBy,
     submittedAt,
     priority: "standard",
-    steps: approvalPath(amount).map((kind) => ({ kind })),
+    steps: approvalPath().map((kind) => ({ kind })),
     current: 0,
     status: "open",
     trail: [{ by: input.submittedBy, role: "Initiator", action: "submitted", at: submittedAt }],

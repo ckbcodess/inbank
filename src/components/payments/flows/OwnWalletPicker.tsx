@@ -14,6 +14,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Link2, Plus } from "@/components/ui/icons";
+import { VerifiedMark } from "@/components/ui/verified-mark";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import type { Account } from "@/lib/mock-data";
 import { useLinkedSources } from "@/lib/accounts-store";
@@ -41,13 +42,7 @@ export function WalletTag({ tag }: { tag: OwnWallet["tag"] }) {
   return (
     <span role="img" aria-label={tag} title={tag} className="inline-flex shrink-0 items-center">
       {tag === "Registered" ? (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
-            fill="var(--primary)"
-          />
-          <path d="m9 12 2 2 4-4" stroke="var(--primary-foreground)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <VerifiedMark size={16} />
       ) : (
         <Link2 size={14} aria-hidden="true" className="text-muted-foreground" />
       )}

@@ -14,7 +14,6 @@ export type Role =
   | "RETAIL_CUSTOMER"
   | "SOLE_PROPRIETOR"
   | "CORPORATE_INITIATOR"
-  | "CORPORATE_REVIEWER"
   | "CORPORATE_AUTHORISER"
   | "CORPORATE_ADMIN"
   | "CORPORATE_VIEWER"
@@ -58,7 +57,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   RETAIL_CUSTOMER: "Retail Customer",
   SOLE_PROPRIETOR: "Sole Proprietor",
   CORPORATE_INITIATOR: "Initiator",
-  CORPORATE_REVIEWER: "Reviewer",
   CORPORATE_AUTHORISER: "Authoriser",
   CORPORATE_ADMIN: "Corporate Admin",
   CORPORATE_VIEWER: "Viewer",
@@ -73,7 +71,6 @@ export const SHELL_OF_ROLE: Record<Role, Shell> = {
   RETAIL_CUSTOMER: "customer",
   SOLE_PROPRIETOR: "customer",
   CORPORATE_INITIATOR: "customer",
-  CORPORATE_REVIEWER: "customer",
   CORPORATE_AUTHORISER: "customer",
   CORPORATE_ADMIN: "customer",
   CORPORATE_VIEWER: "customer",

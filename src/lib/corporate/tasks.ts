@@ -3,14 +3,13 @@
  * counts them and the Tasks page (`/business/tasks`; old `/business/approvals` links redirect)
  * lists them. Approvals are one kind among them.
  *
- *   approval      a payment or trade request at the step this person takes (review or authorise)
+ *   approval      a payment or trade request waiting for this person to authorise it
  *   user-change   a change to someone's access, waiting for this person's approval (option C, retiring)
  *   sent-back     the person's own payment, returned with a comment
  *   failed        a payment that didn't go through, for people who can pay again
  *
  * The page and the home strip group them by the same status names as the payment lists (designer, 2026-12-06):
- * Pending Review (an approval at the review step), Pending Approval (the authorise step, and user changes),
- * Returned (sent back) and Failed. `TaskFilter` is that grouping.
+ * Pending Approval (approvals and user changes), Returned (sent back) and Failed. `TaskFilter` is that grouping.
  *
  * Each kind comes from what the person can do, never from a role name, so a Viewer has none and a Super Admin
  * can have all four.
@@ -20,21 +19,21 @@ import type { Actor } from "../roles";
 import { APPROVAL_QUEUE, currentStep, eligibility, queueFor } from "./approvals";
 import { businessTransactions } from "./accounts";
 import { canManageUsers, canInitiate, isApprover, type ApprovalStepKind } from "./roles";
-import { findCompanyUser, pendingUserChanges, userChangesToApprove, type UserChange } from "./controls";
+import { USER_CHANGES, findCompanyUser, pendingUserChanges, userChangesToApprove, type UserChange } from "./controls";
 
 export type TaskKind = "approval" | "user-change" | "sent-back" | "failed";
 
 export const TASK_KINDS: readonly TaskKind[] = ["approval", "user-change", "sent-back", "failed"] as const;
 
 /** The status a task is filed under: the Tasks page's filter and the strip's `?kind=`, in the approval chain's order. */
-export type TaskFilter = "review" | "approval" | "returned" | "failed";
+export type TaskFilter = "approval" | "returned" | "failed";
 
-export const TASK_FILTERS: readonly TaskFilter[] = ["review", "approval", "returned", "failed"] as const;
+export const TASK_FILTERS: readonly TaskFilter[] = ["approval", "returned", "failed"] as const;
 
-export function filterFor(task: Pick<Task, "kind" | "step">): TaskFilter {
+export function filterFor(task: Pick<Task, "kind">): TaskFilter {
   if (task.kind === "sent-back") return "returned";
   if (task.kind === "failed") return "failed";
-  return task.kind === "approval" && task.step === "review" ? "review" : "approval";
+  return "approval";
 }
 
 export interface Task {
@@ -105,9 +104,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         step,
         approvalType: i.type,
         sentence:
-          i.type === "trade"
-            ? step === "review" ? `Review a trade request for ${i.counterparty}` : `Authorise a trade request for ${i.counterparty}`
-            : step === "review" ? `Review a payment to ${i.counterparty}` : `Authorise a payment to ${i.counterparty}`,
+          i.type === "trade" ? `Authorise a trade request for ${i.counterparty}` : `Authorise a payment to ${i.counterparty}`,
         accountId: i.accountId,
         at: i.submittedAt,
         amount: i.amount,
@@ -173,4 +170,85 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
   return tasks.sort(
     (a, b) => Number(b.urgent) - Number(a.urgent) || Number(!!a.held) - Number(!!b.held) || a.at.localeCompare(b.at),
   );
+}
+
+/* ── Done: what the person decided ──────────────────────────────────────────── */
+
+/** What became of a task the person decided: the Done side's filter and grouping. */
+export type DoneOutcome = "authorised" | "returned" | "approved" | "declined";
+
+export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned", "approved", "declined"] as const;
+
+export interface DoneTask {
+  id: string;
+  kind: "approval" | "user-change";
+  approvalType?: "payment" | "trade";
+  outcome: DoneOutcome;
+  /** What it was, without the verb: "Payment to Accra Fabrics Ltd". */
+  subject: string;
+  /** What happened, as the row's second line: "Returned to Ransford Gyasi". */
+  line: string;
+  accountId?: string;
+  /** When the person decided it. */
+  at: string;
+  amount?: number;
+  currency?: string;
+  href: string;
+}
+
+/** How long Done keeps a decision. Older ones are in Transaction History. */
+export const DONE_DAYS = 30;
+
+/**
+ * Everything this person decided, newest first (designer, 2026-12-07, the Waiting and Done sides of Tasks). An
+ * approval counts when the person authorised it or returned it; a user change when
+ * they approved or declined it. The line says where it went after them, read from the trail, so it stays honest as
+ * others act. The window runs back from the newest decision rather than the clock, because the seeded history is
+ * dated earlier than today; with a live backend it runs from today.
+ */
+export function doneFor(actor: Actor | null | undefined): DoneTask[] {
+  if (!actor) return [];
+  const done: DoneTask[] = [];
+
+  for (const i of APPROVAL_QUEUE) {
+    const mine = [...i.trail].reverse().find((e) => e.by === actor.name && e.action !== "submitted");
+    if (!mine) continue;
+    const outcome: DoneOutcome = mine.action === "authorised" ? "authorised" : "returned";
+    const line = outcome === "authorised" ? "Authorised" : `Returned to ${i.submittedBy}`;
+    done.push({
+      id: i.id,
+      kind: "approval",
+      approvalType: i.type,
+      outcome,
+      subject: i.type === "trade" ? `Trade request for ${i.counterparty}` : `Payment to ${i.counterparty}`,
+      line,
+      accountId: i.accountId,
+      at: mine.at,
+      amount: i.amount,
+      currency: i.currency,
+      href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
+    });
+  }
+
+  for (const c of USER_CHANGES) {
+    if (c.decidedBy !== actor.name || c.status === "pending" || !c.decidedAt) continue;
+    const name = c.userId ? (findCompanyUser(c.userId)?.name ?? c.after.name) : c.after.name;
+    done.push({
+      id: c.id,
+      kind: "user-change",
+      outcome: c.status === "approved" ? "approved" : "declined",
+      subject:
+        c.kind === "add" ? `Adding ${name} as a user` : c.kind === "reactivate" ? `Reactivating ${name}` : `A change to ${name}'s access`,
+      line: c.status === "approved" ? "Approved" : "Declined",
+      at: c.decidedAt,
+      href: `/business/tasks/user-change/${c.id}`,
+    });
+  }
+
+  done.sort((a, b) => b.at.localeCompare(a.at));
+  if (!done.length) return done;
+  const newest = new Date(done[0].at.slice(0, 10));
+  newest.setDate(newest.getDate() - DONE_DAYS);
+  const cutoff = newest.toISOString().slice(0, 10);
+  return done.filter((d) => d.at.slice(0, 10) >= cutoff);
 }

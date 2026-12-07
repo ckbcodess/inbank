@@ -344,7 +344,6 @@ const onboarding: Entry[] = [
   ["Confirm & Finish", "Confirmer et terminer", "Confirmar y finalizar", "确认并完成"],
 
   // ── Business role lines ──
-  ["You prepare payments. Someone else reviews and authorises them.", "Vous préparez les paiements. Une autre personne les vérifie et les autorise.", "Usted prepara los pagos. Otra persona los revisa y autoriza.", "您负责录入付款。其他人员进行复核和审批。"],
   ["You give the final approval that sends a payment.", "Vous donnez l’approbation finale qui déclenche le paiement.", "Usted otorga la aprobación final que envía el pago.", "您执行终审批准以完成付款发放。"],
 
   // ── Personal signup ──
@@ -673,6 +672,8 @@ const onboarding: Entry[] = [
   ["Agree to the Terms and Conditions", "Accepter les conditions générales", "Aceptar los Términos y Condiciones", "同意条款与条件"],
   ["Terms & Conditions of {0}", "Conditions générales de {0}", "Términos y Condiciones de {0}", "{0}的条款与条件"],
   ["Our Terms & Conditions have changed. The main change: you can now log in with a passkey on devices you choose to remember.", "Nos conditions générales ont changé. Principal changement : vous pouvez désormais vous connecter avec une clé d’accès sur les appareils que vous choisissez de mémoriser.", "Nuestros Términos y Condiciones han cambiado. El cambio principal: ahora puedes iniciar sesión con una llave de acceso en los dispositivos que elijas recordar.", "我们的条款与条件已更新。主要变化：您现在可以在选择记住的设备上使用通行密钥登录。"],
+  ["You prepare payments. Someone else authorises them.", "Vous préparez les paiements. Une autre personne les autorise.", "Usted prepara los pagos. Otra persona los autoriza.", "您负责录入付款，由其他人员授权。"],
+  ["You see balances, statements and history.", "Vous consultez les soldes, les relevés et l’historique.", "Usted consulta saldos, extractos e historial.", "您可查看余额、对账单和交易记录。"],
 ];
 
 export default onboarding;

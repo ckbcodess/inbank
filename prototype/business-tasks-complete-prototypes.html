@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>All tasks done: 12 directions</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+        --bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f6f6f6;--b:#e5e5e5;--field:#f4f4f5;--side:#fafafa;--glass:rgba(255,255,255,.75);--menu:#fff;--ok:#15803d;--oks:#ecfdf3;--at:#b45309;--hov:rgba(0,0,0,.04)}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+        --bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1a1a1a;--b:#2a2a2a;--field:#1c1c1c;--side:#0e0e0e;--glass:rgba(18,18,18,.75);--menu:#1c1c1c;--ok:#4ade80;--oks:#0f2418;--at:#fbbf24;--hov:rgba(255,255,255,.05)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3,dl,dd{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:var(--field);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 11px;border-radius:8px;font-size:13px;color:var(--mu);min-height:34px}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .brief{font-size:13px;color:var(--mu);line-height:1.6;max-width:1000px}
+  .brief b{color:var(--tx);font-weight:500}
+  .stage{display:flex;justify-content:center;padding:28px 24px 80px}
+
+  .frame{width:100%;max-width:1240px;height:700px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative}
+  .frame.phone{max-width:390px;height:790px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:220px;flex:none;background:var(--side);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:8px;color:var(--m)}
+  .nav.on{background:var(--am);color:#111}
+  .card{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;border-left:1px solid var(--b)}
+  .crumb{height:52px;flex:none;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:8px;padding:0 24px;color:var(--m)}
+  .crumb b{color:var(--fg);font-weight:400}
+  .scroll{flex:1;overflow-y:auto;min-height:0}
+  .main{padding:40px 40px 140px;max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+  .main.narrow{max-width:560px}
+  .main.center{min-height:100%;justify-content:center;align-items:center;text-align:center;padding-bottom:80px}
+  .frame.phone .main{padding:20px 12px 180px;gap:28px}
+  .frame.phone .main.center{padding-bottom:60px}
+  .title{display:flex;align-items:center;gap:12px}
+  .h1{font-size:24px;font-weight:500;letter-spacing:-.01em}
+  .h2{font-size:22px;font-weight:500}
+  .h4{font-size:16px;font-weight:500}
+  .frame.phone .h1{font-size:22px}.frame.phone .h2{font-size:18px}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .bl{font-size:20px;font-variant-numeric:tabular-nums}
+  .amt{font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column}
+  .g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}.g5{gap:20px}.g6{gap:24px}.g8{gap:32px}
+  .tile{background:var(--t);border-radius:10px;padding:32px}
+  .frame.phone .tile{padding:12px}
+  .rows{display:flex;flex-direction:column;gap:12px}
+  .rw{display:flex;justify-content:space-between;gap:24px;align-items:baseline}
+  .rw dt{color:var(--m)}
+  .ul{text-decoration:underline;text-underline-offset:4px}
+  .lnk{color:var(--m);text-decoration:underline;text-underline-offset:4px}
+  .lnk:hover{color:var(--fg)}
+  .btn{height:44px;border-radius:8px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;white-space:nowrap}
+  .btn.md{height:40px;font-size:14px}
+  .btn.p{background:var(--am);color:#111}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .frame.phone .btn.w{width:100%}
+  .path{display:flex}
+  .st{flex:1;display:flex;flex-direction:column;gap:6px}
+  .st .ln{display:flex;align-items:center;gap:8px}
+  .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--m);flex:none;display:grid;place-items:center}
+  .dot.ok{background:var(--am);box-shadow:none;color:#111}
+  .line{flex:1;height:1px;background:var(--b)}
+  .frame.phone .path{flex-direction:column;gap:14px}.frame.phone .line{display:none}
+  .dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--glass);backdrop-filter:blur(24px) saturate(1.5);border-top:1px solid var(--b)}
+  .dk{max-width:960px;margin:0 auto;padding:20px 40px 24px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+  .frame.phone .dk{padding:12px 12px 28px;flex-direction:column;align-items:stretch}
+  .li{display:flex;align-items:center;gap:12px;padding:12px;margin:0 -12px;border-radius:10px}
+  .li:hover{background:var(--hov)}
+  .mark{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--field);color:var(--m)}
+  .mark.ok{background:var(--oks);color:var(--ok)}
+  .seal{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--oks);color:var(--ok)}
+  .seal svg{width:26px;height:26px}
+  .sw{width:36px;height:20px;border-radius:999px;background:var(--am);position:relative;flex:none}
+  .sw::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+  .sw.off{background:var(--b)}.sw.off::after{right:auto;left:2px}
+  .toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:var(--menu);box-shadow:0 10px 30px -10px rgba(0,0,0,.3),0 0 0 1px var(--b);border-radius:10px;padding:10px 14px;font-size:13px;z-index:40;white-space:nowrap;display:flex;gap:12px;align-items:center}
+  .pill{font-size:12px;color:var(--m);padding:3px 10px;border-radius:999px;background:var(--field)}
+  .fade{opacity:.45}
+  .duo{width:120px;height:96px}
+  .divider{height:1px;background:var(--b)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>After the last task · 12 directions</h1>
+    <div class="row" style="gap:8px">
+      <div class="seg" id="vars"></div>
+      <div class="seg" id="dev"><button data-v="desk" class="on">Laptop</button><button data-v="phone">Phone</button></div>
+      <div class="seg"><button id="th">Theme</button></div>
+    </div>
+  </div>
+  <p class="brief" id="brief"></p>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+// What the person just did in this sitting: the last item is the payment on screen.
+const S=[
+ {verb:"Authorised",payee:"Accra Office Supplies",amount:"GHS 12,400.00",n:12400,acct:"Corporate Current",next:"On its way"},
+ {verb:"Passed on",payee:"Kofi Mensah Supplies Ltd",amount:"GHS 48,250.00",n:48250,acct:"Corporate Current",next:"Kwame Asante authorises"},
+ {verb:"Returned",payee:"Tema Port Logistics",amount:"GHS 31,500.00",n:31500,acct:"Payroll Account",next:"Back with Yaw Darko"},
+ {verb:"Authorised",payee:"ECG Prepaid",amount:"GHS 3,150.00",n:3150,acct:"Corporate Current",next:"On its way"},
+ {verb:"Passed on",payee:"Volta Machinery Ltd",amount:"GHS 96,000.00",n:96000,acct:"Corporate Current",next:"Kwame Asante authorises"},
+];
+const last=S[S.length-1];
+let v="1",dev="desk";
+const $=s=>document.querySelector(s);
+const ic={l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',ck:'<path d="M20 6 9 17l-5-5"/>',back:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/>',send:'<path d="m22 2-7 20-4-9-9-4z"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'};
+const svg=(k,st="")=>`<svg class="i" viewBox="0 0 24 24" ${st}>${ic[k]}</svg>`;
+const phone=()=>dev==="phone";
+const sum=a=>"GHS "+a.reduce((x,y)=>x+y.n,0).toLocaleString("en",{minimumFractionDigits:2});
+const count=verb=>S.filter(x=>x.verb===verb);
+const backBtn=(cls="btn p")=>`<button class="${cls} w">Back to Tasks</button>`;
+const markFor=x=>`<span class="mark ${x.verb==="Authorised"?"ok":""}">${svg(x.verb==="Returned"?"back":x.verb==="Authorised"?"ck":"send",'style="width:14px;height:14px"')}</span>`;
+const row=x=>`<div class="li">${markFor(x)}<div class="stack g1" style="flex:1;min-width:0"><span>${x.verb} · ${x.payee}</span><span class="cap">${x.next}</span></div><span class="tab">${x.amount}</span></div>`;
+// the payment page as it reads once decided: path moved on, no actions
+const decided=(extraTop="")=>`
+  <div class="title"><span class="mu">${svg("l")}</span><h2 class="h2">Payment</h2></div>${extraTop}
+  <div class="path">${[["Submitted","Ransford Gyasi · Aug 11, 09:14","ok"],["Reviewed","You · just now","ok"],["Authoriser","Kwame Asante · waiting",""]].map(([a,b,k],j,arr)=>`<div class="st" style="${j===arr.length-1?"flex:none":""}"><div class="ln"><span class="dot ${k}">${k?svg("ck",'style="width:10px;height:10px"'):""}</span>${j<arr.length-1?'<span class="line"></span>':""}</div><span>${a}</span><span class="cap">${b}</span></div>`).join("")}</div>
+  <section class="tile stack g6"><div class="stack g2"><span class="mu">Amount</span><span class="amt">${last.amount}</span></div>
+    <div class="stack g3"><span class="cap">Recipient</span><dl class="rows"><div class="rw"><dt>Name</dt><dd>${last.payee}</dd></div><div class="rw"><dt>Account</dt><dd class="tab">Ecobank Ghana · •••• 4420</dd></div></dl></div>
+    <div class="stack g3"><span class="cap">Payment</span><dl class="rows"><div class="rw"><dt>Reference</dt><dd class="tab ul">NIB-2026-884260</dd></div></dl></div></section>`;
+
+const V={
+ "1":{n:"Quiet caught-up",b:"<b>The page clears to one calm message</b>, centred: a small green tick, “You're all caught up”, one line on what's next, and Back to Tasks. The decided payment leaves the screen; the toast already confirmed it.",
+  r:()=>`<div class="main narrow center"><div class="stack g5" style="align-items:center"><span class="seal">${svg("ck")}</span><div class="stack g2"><h1 class="h1">You're all caught up</h1><p class="mu">Nothing else is waiting for you. New tasks appear in Tasks and on Home.</p></div>${backBtn()}</div></div>`},
+ "2":{n:"Payment stays, dock says it",b:"<b>The payment stays on screen in its new state</b> (the path shows your step done), and the dock, which held the actions, now says “That was the last task” with Back to Tasks. Nothing jumps; the outcome sits where the decision was.",
+  r:()=>`<div class="scroll"><div class="main">${decided()}</div></div><div class="dock"><div class="dk"><div class="stack g1"><span class="md">That was the last task</span><span class="cap">Passed to Kwame Asante. Nothing else is waiting for you.</span></div>${backBtn()}</div></div>`},
+ "3":{n:"What you did",b:"<b>A short record of the sitting:</b> “You decided 5 tasks” and one row per decision with where each went next. Lets the person check their own work before leaving, and each row opens the payment.",
+  r:()=>`<div class="scroll"><div class="main narrow"><div class="stack g2"><h1 class="h1">All tasks done</h1><p class="mu">You decided ${S.length} tasks. Nothing else is waiting for you.</p></div><div class="stack">${S.map(row).join("")}</div><div>${backBtn("btn o")}</div></div></div>`},
+ "4":{n:"Counts only",b:"<b>Three numbers and nothing else:</b> authorised, passed on, returned. The lightest record; the detail lives in Transaction History. Feels like closing a shift.",
+  r:()=>`<div class="main narrow center"><div class="stack g8" style="align-items:center;width:100%"><div class="stack g2"><h1 class="h1">All tasks done</h1><p class="mu">Nothing else is waiting for you.</p></div>
+   <div class="row" style="width:100%;justify-content:space-around;flex-wrap:nowrap">${[["Authorised",count("Authorised").length],["Passed on",count("Passed on").length],["Returned",count("Returned").length]].map(([l,n])=>`<div class="stack g1" style="align-items:center"><span class="bl">${n}</span><span class="cap">${l}</span></div>`).join("")}</div>${backBtn("btn o")}</div></div>`},
+ "5":{n:"Money moved",b:"<b>Leads with the money:</b> how much you released, and how much went on to the next approver or came back. Answers the finance question (“what left today because of me?”) in body-large figures, not a balance.",
+  r:()=>`<div class="scroll"><div class="main narrow"><div class="stack g2"><h1 class="h1">All tasks done</h1><p class="mu">Nothing else is waiting for you.</p></div>
+   <dl class="rows" style="gap:20px"><div class="rw"><dt>Released</dt><dd class="bl">${sum(count("Authorised"))}</dd></div><div class="divider"></div><div class="rw"><dt>Passed to Kwame Asante</dt><dd class="tab">${sum(count("Passed on"))}</dd></div><div class="rw"><dt>Returned</dt><dd class="tab">${sum(count("Returned"))}</dd></div></dl>${backBtn("btn o")}</div></div>`},
+ "6":{n:"Where they went",b:"<b>Grouped by who has them now:</b> on their way, with Kwame Asante, back with Yaw. The approver sees the chain they're part of, not just their own step.",
+  r:()=>{const g=[["On their way",count("Authorised")],["With Kwame Asante",count("Passed on")],["Back with Yaw Darko",count("Returned")]];return `<div class="scroll"><div class="main narrow"><div class="stack g2"><h1 class="h1">All tasks done</h1><p class="mu">Here is where your ${S.length} decisions went.</p></div>
+   ${g.map(([h,a])=>`<section class="stack g3"><div class="row"><span class="h4">${h}</span><span class="cap tab">${a.length}</span></div><div class="stack">${a.map(x=>`<div class="li"><span style="flex:1">${x.payee}</span><span class="tab">${x.amount}</span></div>`).join("")}</div></section>`).join("")}${backBtn("btn o")}</div></div>`}},
+ "7":{n:"Inline under the payment",b:"<b>Today's version, made calmer:</b> the payment stays, and a single line under it reads “That was the last task. Back to Tasks”. No new screen and no dock; the smallest change.",
+  r:()=>`<div class="scroll"><div class="main">${decided()}<div class="row" style="justify-content:center;gap:8px"><span class="mu">That was the last task.</span><button class="lnk">Back to Tasks</button></div></div></div>`},
+ "8":{n:"Status row on top",b:"<b>The payment stays, with one row above it</b> (PATTERNS §5 style, but neutral): a tick, “Passed to Kwame Asante · that was your last task”, and Back to Tasks as a link. The first thing read is the outcome.",
+  r:()=>`<div class="scroll"><div class="main">${decided(`<div class="row" style="padding:14px 16px;border-radius:10px;background:var(--oks);flex-wrap:nowrap"><div class="row" style="gap:10px;flex-wrap:nowrap;color:var(--ok)">${svg("ck")}<span>Passed to Kwame Asante. That was your last task.</span></div><button class="ul md" style="flex:none">Back to Tasks</button></div>`)}</div></div>`},
+ "9":{n:"We'll tell you",b:"<b>Caught up, plus a promise:</b> “We'll notify you when a new task arrives”, with the setting right there to turn it on or off. Lets the person leave the page without worrying they'll miss the next one.",
+  r:()=>`<div class="main narrow center"><div class="stack g6" style="align-items:center;width:100%"><span class="seal">${svg("ck")}</span><div class="stack g2"><h1 class="h1">You're all caught up</h1><p class="mu">Nothing else is waiting for you.</p></div>
+   <div class="row" style="width:100%;padding:16px;border-radius:10px;background:var(--t);flex-wrap:nowrap;text-align:left"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="mu">${svg("bell")}</span><div class="stack g1"><span>Tell me when a task arrives</span><span class="cap">By email and in the app</span></div></div><span class="sw"></span></div>${backBtn("btn o")}</div></div>`},
+ "10":{n:"Coming up next",b:"<b>Caught up, and what's due soon:</b> scheduled payments, a standing order, payroll, as label-value rows with dates. Not a promo; it's the work the approver will meet next, so they can plan.",
+  r:()=>`<div class="scroll"><div class="main narrow"><div class="stack g2"><h1 class="h1">You're all caught up</h1><p class="mu">Nothing is waiting for you now.</p></div>
+   <section class="stack g3"><span class="h4">Coming Up</span><div class="stack">${[["Payroll, December","Dec 28","GHS 214,000.00"],["Rent, standing order","Jan 1","GHS 18,500.00"],["Kumasi Print House, scheduled","Jan 3","GHS 7,800.00"]].map(([a,d,m])=>`<div class="li"><span class="mu">${svg("cal")}</span><div class="stack g1" style="flex:1"><span>${a}</span><span class="cap tab">${d}</span></div><span class="tab">${m}</span></div>`).join("")}</div><span class="cap">These come to you for approval when they're submitted.</span></section>${backBtn("btn o")}</div></div>`},
+ "11":{n:"Undo the last one",b:"<b>A short undo window on the last decision</b>, because passing on is recoverable while Kwame hasn't acted. “Passed to Kwame Asante · Undo” sits above the caught-up message for a few seconds. Authorising with a code would not offer it.",
+  r:()=>`<div class="main narrow center"><div class="stack g6" style="align-items:center;width:100%"><div class="row" style="gap:12px;padding:10px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--b);flex-wrap:nowrap"><span>Passed to Kwame Asante</span><button class="ul md">Undo</button><span class="cap tab">8s</span></div>
+   <div class="stack g2"><h1 class="h1">That was your last task</h1><p class="mu">Nothing else is waiting for you.</p></div>${backBtn()}</div></div>`},
+ "12":{n:"Back to the empty list",b:"<b>No completion page at all.</b> After the last decision you land on Tasks, which shows its own empty state: “Nothing is waiting for you” and the recently decided list below. One place owns “done”, wherever you finish from.",
+  crumb:"Tasks",
+  r:()=>`<div class="scroll"><div class="main"><h2 class="h2">Tasks</h2><div class="stack g2" style="padding:40px 0;align-items:center;text-align:center"><span class="h4">Nothing is waiting for you</span><span class="mu">New tasks appear here and on Home.</span></div>
+   <section class="stack g3"><div class="row"><span class="h4">Decided Today</span><span class="cap tab">${S.length}</span></div><div class="stack">${S.slice().reverse().map(row).join("")}</div></section></div></div>
+   <div class="toast">${svg("ck",'style="color:var(--ok)"')}Passed to Kwame Asante. That was your last task.</div>`},
+};
+
+function render(){
+  $("#vars").innerHTML=Object.keys(V).map(k=>`<button data-k="${k}" class="${k===v?"on":""}" title="${V[k].n}">${k}</button>`).join("");
+  $("#brief").innerHTML=`<b>${v} · ${V[v].n}.</b> `+V[v].b;
+  const f=$("#frame");f.className="frame"+(phone()?" phone":"");
+  const c=V[v].crumb?`<b>Tasks</b>`:`Tasks <span>›</span> <b>Payment Approval</b>`;
+  f.innerHTML=`<div class="side"><div style="height:40px;display:flex;align-items:center;padding:0 10px;margin-bottom:16px" class="md">Internet Banking</div>
+    <span class="nav">Home</span><span class="nav ${V[v].crumb?"on":"on"}">Tasks</span><span class="nav">Accounts</span><span class="nav" style="margin-top:12px">Transaction History</span></div>
+    <div class="card"><div class="crumb">${c}</div>${V[v].r().startsWith('<div class="main')?`<div class="scroll">${V[v].r()}</div>`:V[v].r()}</div>`;
+}
+$("#vars").onclick=e=>{const k=e.target.dataset.k;if(k){v=k;render();}};
+$("#dev").onclick=e=>{const d=e.target.dataset.v;if(!d)return;dev=d;[...$("#dev").children].forEach(b=>b.classList.toggle("on",b.dataset.v===d));render();};
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";};
+render();
+</script>
+</body>
+</html>

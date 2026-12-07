@@ -1,36 +1,42 @@
 "use client";
 
 /**
- * Payment approval (BRD v2 BRL-04 to BRL-10). One screen for both approval steps:
+ * Payment approval (BRD v2 BRL-04 to BRL-10). An Authoriser releases it with a one-time code, or sends it back to
+ * the initiator. There is no review step (designer, 2026-12-07).
  *
- *   review     a Reviewer checks it and passes it on, or sends it back
- *   authorise  an Authoriser releases it with a one-time code, or sends it back
+ * The Authoriser can leave a comment; returning needs one, because the initiator has to know what to change. A step above
+ * the person's limit, or beyond what the company may still release today, can't be taken, and the screen says why.
  *
- * Either can leave a comment; sending back needs one, because the initiator has to know what to change. The path
- * so far (who submitted it, who reviewed it, what they said) sits above the decision. A step above the person's
- * limit, or beyond what the company may still release today, can't be taken, and the screen says why.
- * Once the person acts, the page shows what happened and offers the next task (`NextTask`) rather than returning to
+ * Path on top (designer, 2026-12-06, C of `prototype/business-approval-structure-prototypes.html`): the approval path
+ * runs across the page first, because "where is this?" is the first question. Below, the payment as an amount and
+ * rows (who it goes to, the account it leaves with what is in it, what it is for), then the comment. The actions
+ * are docked to the bottom of the screen (2026-12-07), so they never fall below the fold. On a phone the path turns
+ * into a column. The path
+ * already says what happened, so there is no separate status sentence.
+ * Once the person acts, the next task opens in place; after the last one the payment stays in its new state and the
+ * dock says it was the last task (designer, 2026-12-07, 2 of `prototype/business-tasks-complete-prototypes.html`), rather than returning to
  * the list. Trade requests have their own screen (/tasks/trade/[id]).
  */
 
-import { use, useState } from "react";
+import { use, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import ApprovalTrail from "@/components/corporate/approvals/ApprovalTrail";
-import NextTask from "@/components/corporate/approvals/NextTask";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
+import ActionDock, { DockSpacer } from "@/components/ui/action-dock";
 import { Button } from "@/components/ui/button";
-import { Fact } from "@/components/ui/fact";
+import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider";
 import { businessTransactions, findBusinessAccount } from "@/lib/corporate/accounts";
-import { currentStep, eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
-import { paymentLimitFor } from "@/lib/corporate/controls";
+import { useControlsVersion } from "@/lib/corporate/controls";
+import { tasksFor } from "@/lib/corporate/tasks";
+import { eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
 import { approveStep, sendBack } from "@/lib/corporate/payments";
-import { formatMoney } from "@/lib/mock-data";
+import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
 
 export default function PaymentApprovalPage({ params }: { params: Promise<{ id: string }> }) {
@@ -38,43 +44,78 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const actor = useSession((s) => s.actor);
   const item = findApproval(id);
 
+  const router = useRouter();
+  const version = useControlsVersion();
+  const tasks = useMemo(() => {
+    void version;
+    return tasksFor(actor);
+  }, [actor, version]);
+
   const [comment, setComment] = useState("");
-  const [commentError, setCommentError] = useState("");
+  // Returning opens a required comment in the dock, above the actions.
+  const [returning, setReturning] = useState(false);
+  const [returnError, setReturnError] = useState("");
   const [otpOpen, setOtpOpen] = useState(false);
-  const [acted, setActed] = useState(false);
+  // Set once the person has decided the last task waiting on them: what happened, for the dock to say.
+  const [outcome, setOutcome] = useState("");
+  const acted = Boolean(outcome);
 
   if (!item || item.type !== "payment") {
     return <PageHeader title="Approval Not Found" backTo={{ href: "/business/tasks", label: "Tasks" }} />;
   }
 
-  const step = currentStep(item);
   const mine = inQueueFor(actor, item);
   const can = eligibility(actor, item);
-  const authorising = step?.kind === "authorise";
   const account = item.accountId ? findBusinessAccount(item.accountId) : undefined;
-  const accountLabel = account ? `${account.name} (•••• ${account.number.replace(/\s/g, "").slice(-4)})` : "";
+  const accountLabel = account ? `${account.name} · •••• ${account.number.replace(/\s/g, "").slice(-4)}` : "";
   const record = businessTransactions().find((t) => t.reference === item.reference);
-  const limit = paymentLimitFor(actor);
   const initiator = item.submittedBy.split(" ")[0];
+  const recipientLine = record?.counterpartyBank
+    ? `${record.counterpartyBank} · •••• ${record.counterpartyAccount.replace(/\s/g, "").slice(-4)}`
+    : "";
+  const submittedWhen = shortStamp(item.submittedAt);
+  // What people said along the way, oldest first: it reads as part of the payment, not as a step.
+  const notes = item.trail.filter((e) => e.comment);
+  const short = Boolean(account && account.currency === item.currency && account.available < item.amount);
 
+  // Where this task sits in the person's own Tasks order, for the dock's previous and next arrows.
+  const pos = tasks.findIndex((t) => t.id === item.id);
+  const prevTask = pos > 0 ? tasks[pos - 1] : undefined;
+  const nextTask = pos >= 0 ? tasks[pos + 1] : undefined;
+
+  /** After acting, the next task opens in place. With none left, the payment stays and the dock says so. */
   function done(message: string) {
+    const after = nextTask ?? prevTask;
     toast.success(message);
-    setActed(true); // the page now shows what happened, then the next task
+    // Replace, not push: moving through the queue never stacks history, so Back always leaves to Tasks.
+    if (after) router.replace(after.href);
+    else setOutcome(message);
   }
 
   function approve() {
     if (!actor || !item) return;
     approveStep(item.id, actor.name, comment);
-    done(authorising ? "Payment authorised. It is on its way." : "Passed to an Authoriser.");
+    done("Payment authorised. It is on its way.");
+  }
+
+  /** Returning needs a reason, so the comment opens in the dock as a required field, keeping anything already typed. */
+  function openReturn() {
+    setReturnError("");
+    setReturning(true);
+  }
+
+  function cancelReturn() {
+    setReturning(false);
+    setReturnError("");
   }
 
   function handleSendBack() {
     if (!actor || !item) return;
     if (!comment.trim()) {
-      setCommentError(`Say what ${initiator} should change.`);
+      setReturnError(`Say what ${initiator} should change.`);
       return;
     }
-    sendBack(item.id, actor.name, comment);
+    sendBack(item.id, actor.name, comment.trim());
     done(`Returned to ${item.submittedBy}.`);
   }
 
@@ -88,95 +129,194 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
         : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
 
+  const recordHref = item.batchId
+    ? `/business/payments/bulk/${item.batchId}`
+    : record
+      ? `/business/transactions/${record.id}`
+      : undefined;
+
+  const amountFigure = (
+    <div className="flex flex-col gap-2">
+      <span className="text-body text-muted-foreground">Amount</span>
+      <span className="tabular text-display leading-none tracking-[var(--ls-heading)] text-foreground">
+        <RevealingAmount amount={item.amount} currency={item.currency} />
+      </span>
+    </div>
+  );
+
+  const commentField = returning && (
+    <Field
+      label={returning ? `What Should ${initiator} Change?` : "Comment"}
+      htmlFor="approval-comment"
+      optional={!returning}
+      error={returnError}
+    >
+      <Textarea
+        id="approval-comment"
+        rows={2}
+        autoFocus
+        placeholder={returning ? "For example, the invoice number is wrong" : `${initiator} and later approvers see it.`}
+        value={comment}
+        aria-invalid={Boolean(returnError)}
+        onChange={(e) => {
+          setComment(e.target.value);
+          if (returnError) setReturnError("");
+        }}
+      />
+    </Field>
+  );
+
+  // Previous and next through the person's tasks, in the Tasks page's order. Skipping leaves a task waiting there.
+  const queue = pos >= 0 && tasks.length > 1 && (
+    <nav aria-label="Your tasks" className="flex shrink-0 items-center gap-2">
+      <QueueArrow href={prevTask?.href} label="Previous task">
+        <ChevronLeft size={18} aria-hidden="true" />
+      </QueueArrow>
+      <span className="tabular min-w-12 text-center text-caption text-muted-foreground">
+        {pos + 1} of {tasks.length}
+      </span>
+      <QueueArrow href={nextTask?.href} label="Next task">
+        <ChevronRight size={18} aria-hidden="true" />
+      </QueueArrow>
+    </nav>
+  );
+
+  const primaryAction = (
+    <Button size="xl" disabled={!can.ok} onClick={() => setOtpOpen(true)}>
+      Authorise Payment
+    </Button>
+  );
+  const returnAction = (
+    <Button size="xl" variant="outline" onClick={openReturn}>
+      Return to {initiator}
+    </Button>
+  );
+  const reason = blockedReason && <p className="text-caption text-muted-foreground">{blockedReason}</p>;
+  // Once acted on, the decision is gone: the page shows what happened and the next task.
+  const deciding = mine && !acted;
+
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-10">
+    <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
       <PageHeader
-        title={!mine ? "Payment" : authorising ? "Authorise Payment" : "Review Payment"}
-        description={`${item.reference} · submitted by ${item.submittedBy}`}
+        title={mine ? "Authorise Payment" : "Payment"}
         backTo={{ href: "/business/tasks", label: "Tasks" }}
       />
 
-      <section className="flex flex-col gap-2" aria-label="Amount">
-        <span className="text-body text-muted-foreground">To {item.counterparty}</span>
-        <span className="tabular text-display leading-none tracking-[var(--ls-heading)] text-foreground">
-          <RevealingAmount amount={item.amount} currency={item.currency} />
-        </span>
+      <section aria-label="Approval path">
+        <h2 className="sr-only">Approval Path</h2>
+        <ApprovalTrail item={item} mine={mine} layout="row" />
       </section>
 
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-        {accountLabel && <Fact label="From" value={accountLabel} />}
-        <Fact label="Description" value={item.description} />
-        <Fact label="Submitted" value={item.submittedAt} mono />
-        {limit !== undefined && <Fact label="Your Limit for One Payment" value={formatMoney(limit, "GHS", true)} mono />}
-      </dl>
+      <section className="flex min-w-0 flex-col gap-8 rounded-2xl bg-[var(--tile)] p-5 sm:p-8" aria-label="Payment">
+        {amountFigure}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="min-h-6 text-h4 font-medium text-foreground">Approval Path</h2>
-        <ApprovalTrail item={item} />
-        {item.batchId && (
-          <Link
-            href={`/business/payments/bulk/${item.batchId}`}
-            className="inline-flex items-center gap-1 self-start text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
-          >
-            See every payment in this batch
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </Link>
-        )}
-        {record && !item.batchId && (
-          <Link
-            href={`/business/transactions/${record.id}`}
-            className="inline-flex items-center gap-1 self-start text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
-          >
-            View the payment record
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </Link>
-        )}
-      </section>
+        <Group title="Recipient">
+          <Row label="Name" value={item.counterparty} />
+          {recipientLine && <Row label="Account" value={recipientLine} />}
+        </Group>
 
-      {mine ? (
-        <section className="flex flex-col gap-5">
-          <Field
-            label="Comment"
-            htmlFor="approval-comment"
-            optional
-            error={commentError}
-          >
-            <Textarea
-              id="approval-comment"
-              rows={3}
-              placeholder={`Needed if you return it. ${initiator} and later approvers see it.`}
-              value={comment}
-              aria-invalid={Boolean(commentError)}
-              onChange={(e) => {
-                setComment(e.target.value);
-                if (commentError) setCommentError("");
-              }}
-            />
-          </Field>
+        <Group title="Payment">
+          <Row label="For" value={item.description} />
+          <Row
+            label={item.batchId ? "Batch" : "Reference"}
+            value={
+              recordHref ? (
+                <Link href={recordHref} className="underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground">
+                  {item.reference}
+                </Link>
+              ) : (
+                item.reference
+              )
+            }
+          />
+          <Row label="Submitted" value={`${item.submittedBy} · ${submittedWhen}`} />
+        </Group>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <Button disabled={!can.ok} onClick={() => (authorising ? setOtpOpen(true) : approve())}>
-                {authorising ? "Authorise Payment" : "Pass to Authoriser"}
-              </Button>
-              <Button variant="outline" onClick={handleSendBack}>
-                Return to {initiator}
-              </Button>
-            </div>
-            {blockedReason && <p className="text-caption text-muted-foreground">{blockedReason}</p>}
+        {notes.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <span className="text-caption text-muted-foreground">Notes</span>
+            <ul className="flex flex-col gap-4">
+              {notes.map((e, i) => (
+                <li key={`${e.at}-${i}`} className="flex flex-col gap-1">
+                  <p className="text-body leading-relaxed text-foreground">“{e.comment}”</p>
+                  <span className="tabular text-caption text-muted-foreground">
+                    {e.by} · {shortStamp(e.at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
-      ) : (
-        <p className="text-body text-muted-foreground">
-          {item.status === "authorised"
-            ? "This payment has been authorised."
-            : item.status === "returned"
-              ? `This payment was returned to ${item.submittedBy}.`
-              : "This payment is not waiting on you."}
-        </p>
+        )}
+
+        {account && (
+          <Group title="From">
+            <Row label="Account" value={accountLabel} />
+            <Row
+              label="Available"
+              attention={short}
+              value={
+                <>
+                  <RevealingAmount amount={account.available} currency={account.currency} />
+                  {short && " · not enough"}
+                </>
+              }
+            />
+          </Group>
+        )}
+      </section>
+
+      {/*
+        Docked decision (designer, 2026-12-07): the onboarding dock (`ActionDock`), docked full width at the bottom of the
+        content area and over the phone tab bar, so the actions are on screen at every scroll and never sit below the fold.
+      */}
+      {deciding && (
+        <ActionDock
+          role="region"
+          aria-label="Your decision"
+          docked
+          width="max-w-[960px]"
+          above={commentField}
+          lead={
+            <div className="flex items-center gap-3">
+              {queue}
+              <span className="flex-1" />
+            </div>
+          }
+          start={
+            returning ? (
+              <Button size="xl" variant="outline" onClick={cancelReturn}>
+                Cancel
+              </Button>
+            ) : (
+              returnAction
+            )
+          }
+          end={returning ? <Button size="xl" onClick={handleSendBack}>Return Payment</Button> : primaryAction}
+          below={!returning && reason}
+        />
       )}
 
-      {acted && <NextTask after={item.id} />}
+      {acted && (
+        <ActionDock
+          role="status"
+          docked
+          width="max-w-[960px]"
+          lead={
+            <div className="flex flex-col gap-0.5">
+              <span className="text-body font-medium text-foreground">That was the last task</span>
+              <span className="text-caption text-muted-foreground">{outcome} Nothing else is waiting for you.</span>
+            </div>
+          }
+          end={
+            <Button size="xl" nativeButton={false} render={<Link href="/business/tasks?view=done" />}>
+              Back to Tasks
+            </Button>
+          }
+        />
+      )}
+
+      {(deciding || acted) && <DockSpacer />}
+
 
       <TransactionOtpModal
         open={otpOpen}
@@ -188,5 +328,47 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
         }}
       />
     </div>
+  );
+}
+
+/** "2026-08-11 09:14" as "Aug 11, 09:14": month first, no year, as on Tasks and the approval path. */
+function shortStamp(at: string): string {
+  const [day, time] = at.split(" ");
+  return time ? `${formatShortDate(day)}, ${time}` : formatShortDate(day);
+}
+
+/** A labelled group of rows inside the payment tile: Recipient, Payment, From. Space separates the rows, not lines. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <span className="text-caption text-muted-foreground">{title}</span>
+      <dl className="flex flex-col gap-3">{children}</dl>
+    </div>
+  );
+}
+
+/** One fact as a row: the label on the left, the value on the right. `attention` turns it amber, for something that stops the payment. */
+function Row({ label, value, attention = false }: { label: string; value: ReactNode; attention?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-6">
+      <dt className={attention ? "shrink-0 text-body text-warning-text" : "shrink-0 text-body text-muted-foreground"}>{label}</dt>
+      <dd className={attention ? "tabular min-w-0 text-right text-body text-warning-text" : "tabular min-w-0 text-right text-body text-foreground"}>{value}</dd>
+    </div>
+  );
+}
+
+/** One of the dock's queue arrows: a link to the neighbouring task, or a disabled button at either end. */
+function QueueArrow({ href, label, children }: { href?: string; label: string; children: ReactNode }) {
+  if (!href) {
+    return (
+      <Button variant="outline" size="icon-lg" className="size-10 text-muted-foreground" disabled aria-label={label}>
+        {children}
+      </Button>
+    );
+  }
+  return (
+    <Button nativeButton={false} variant="outline" size="icon-lg" className="size-10 text-muted-foreground" aria-label={label} render={<Link href={href} replace />}>
+      {children}
+    </Button>
   );
 }

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Task navigation: 12 directions</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+        --bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f6f6f6;--b:#ebebeb;--field:#f4f4f5;--at:#b45309;--side:#fafafa;--glass:rgba(255,255,255,.75);--menu:#fff;--hov:rgba(0,0,0,.04);--act:#fff8e1;--actb:#f5d36b}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+        --bg:#121212;--fg:#fafafa;--m:#a1a1a1;--t:#1a1a1a;--b:#262626;--field:#1c1c1c;--at:#fbbf24;--side:#0e0e0e;--glass:rgba(18,18,18,.75);--menu:#1c1c1c;--hov:rgba(255,255,255,.05);--act:#2a2310;--actb:#6b5514}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,textarea,input{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3,dl,dd{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .bar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:var(--field);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:8px 11px;border-radius:8px;font-size:13px;color:var(--mu);min-height:34px}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .brief{font-size:13px;color:var(--mu);line-height:1.6;max-width:1100px}
+  .brief b{color:var(--tx);font-weight:500}
+  .stage{display:flex;justify-content:center;padding:28px 24px 80px}
+
+  .frame{width:100%;max-width:1240px;height:720px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.35),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);display:flex;position:relative}
+  .frame.phone{max-width:390px;height:790px;border-radius:40px;box-shadow:0 0 0 10px #0b0b0b}
+  .side{width:200px;flex:none;background:var(--side);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+  .frame.phone .side{display:none}
+  .nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--m);font-weight:500}
+  .nav.on{background:var(--am);color:#111}
+  .card{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;overflow:hidden}
+  .scroll{flex:1;overflow-y:auto;min-height:0}
+  .main{padding:32px 40px 150px;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+  .frame.phone .main{padding:20px 12px 200px;gap:28px}
+
+  .back{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:13px}
+  .h2{font-size:22px;font-weight:500;letter-spacing:-.01em}
+  .frame.phone .h2{font-size:18px}
+  .h4{font-size:16px;font-weight:500}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .md{font-weight:500}
+  .amt{font-size:32px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column}
+  .g1{gap:4px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}.g5{gap:20px}.g6{gap:24px}.g8{gap:32px}
+  .ul{text-decoration:underline;text-underline-offset:4px}
+  .tile{background:var(--t);border-radius:10px;padding:28px}
+  .frame.phone .tile{padding:12px}
+  .rows{display:flex;flex-direction:column;gap:12px}
+  .rw{display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+  .rw dt{color:var(--m);flex:none}
+  .rw dd{text-align:right;min-width:0}
+  .rw.att dt,.rw.att dd{color:var(--at)}
+  .trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+  .btn{height:44px;border-radius:8px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:500;white-space:nowrap}
+  .btn.sm{height:32px;padding:0 12px;font-size:13px}
+  .btn.md{height:40px}
+  .btn.p{background:var(--am);color:#111}
+  .btn.o{box-shadow:inset 0 0 0 1px var(--b)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .ib{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;color:var(--m);flex:none}
+  .ib:hover:not(:disabled){background:var(--field);color:var(--fg)}
+  .ib:disabled{opacity:.35;cursor:not-allowed}
+
+  .dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--glass);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border-top:1px solid color-mix(in srgb,var(--b) 60%,transparent)}
+  .dk{max-width:880px;margin:0 auto;padding:16px 40px 20px;display:flex;flex-direction:column;gap:12px}
+  .frame.phone .dk{padding:12px 12px 26px;gap:10px}
+  .dkrow{display:flex;align-items:center;gap:12px}
+  .acts{display:flex;gap:8px}
+  .frame.phone .acts{width:100%}
+  .frame.phone .acts .btn{flex:1;padding:0 10px}
+
+  /* list rows */
+  .li{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;cursor:pointer;position:relative}
+  .li:hover{background:var(--hov)}
+  .li.on{background:var(--act)}
+  .li .dotA{width:6px;height:6px;border-radius:50%;background:var(--am);flex:none}
+  .pill{font-size:12px;color:var(--m);padding:2px 8px;border-radius:999px;background:var(--field)}
+  .pill.att{color:var(--at)}
+  .chip{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--b);min-width:180px;max-width:220px;flex:none;cursor:pointer}
+  .chip.on{box-shadow:inset 0 0 0 1px var(--actb);background:var(--act)}
+  .chip.done{opacity:.5}
+  .hscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .menu{position:absolute;z-index:30;background:var(--menu);border-radius:10px;box-shadow:0 20px 50px -20px rgba(0,0,0,.35),0 0 0 1px var(--b);padding:6px;width:360px;max-width:calc(100% - 24px)}
+  .prog{height:4px;border-radius:999px;background:var(--field);overflow:hidden}
+  .prog span{display:block;height:100%;background:var(--am);transition:width .4s}
+  .seg2{display:inline-flex;gap:2px;background:var(--field);border-radius:8px;padding:3px}
+  .seg2 button{padding:6px 10px;border-radius:6px;font-size:12px;color:var(--m)}
+  .seg2 button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;color:var(--m);font-weight:400;text-align:left;padding:10px 12px;border-bottom:1px solid var(--b)}
+  td{padding:12px;border-bottom:1px solid var(--b);vertical-align:middle}
+  tr.sel td{background:var(--act)}
+  .box{width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--m);display:grid;place-items:center;flex:none}
+  .box.on{background:var(--fg);box-shadow:none;color:var(--bg)}
+  .deck{position:relative}
+  .deck .ghost{position:absolute;left:16px;right:16px;height:100%;border-radius:10px;background:var(--t);opacity:.6}
+  .toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:var(--menu);box-shadow:0 10px 30px -10px rgba(0,0,0,.3),0 0 0 1px var(--b);border-radius:10px;padding:10px 14px;font-size:13px;z-index:40;display:none;white-space:nowrap}
+  .toast.on{display:block}
+  .tray{max-height:0;overflow:hidden;transition:max-height .4s}
+  .tray.on{max-height:320px}
+  .split{display:flex;height:100%}
+  .split .lst{width:340px;flex:none;border-right:1px solid var(--b);overflow-y:auto;padding:16px 12px}
+  .split .det{flex:1;min-width:0;overflow-y:auto;position:relative}
+  .rail{width:64px;flex:none;border-right:1px solid var(--b);display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 0;overflow-y:auto}
+  .rail button{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:12px;color:var(--m);position:relative}
+  .rail button.on{background:var(--am);color:#111;font-weight:500}
+  .rail button.done{color:var(--m);opacity:.4}
+  .rail button:hover:not(.on){background:var(--field)}
+  .peek{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--b);cursor:pointer}
+  .peek:hover{background:var(--hov)}
+  .empty{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:40px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Moving between tasks · 12 directions</h1>
+    <div class="row" style="gap:8px">
+      <div class="seg" id="dirs"></div>
+      <div class="seg" id="dev"><button data-v="desk" class="on">Laptop</button><button data-v="phone">Phone</button></div>
+      <div class="seg"><button id="th">Theme</button><button id="reset">Reset</button></div>
+    </div>
+  </div>
+  <p class="brief" id="brief"></p>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+const Q0 = [
+  {id:1,kind:"Authorise",amount:"GHS 12,400.00",payee:"Accra Office Supplies",acct:"GCB · •••• 2210",for:"Stationery, Q4",ref:"PAY-20377",by:"Ama Owusu",when:"Dec 5",from:"Corporate Current",avail:"GHS 212,400.00",short:false,urgent:false},
+  {id:2,kind:"Authorise",amount:"GHS 48,250.00",payee:"Kofi Mensah Supplies Ltd",acct:"Ecobank · •••• 4471",for:"Invoice INV-2291, packaging stock",ref:"PAY-20381",by:"Ama Owusu",when:"Dec 6",from:"Corporate Current",avail:"GHS 212,400.00",short:false,urgent:true},
+  {id:3,kind:"Authorise",amount:"GHS 96,000.00",payee:"Tema Port Logistics",acct:"Stanbic · •••• 8820",for:"Clearing fees, container MSKU-44",ref:"PAY-20384",by:"Yaw Darko",when:"Dec 6",from:"Payroll Account",avail:"GHS 31,900.00",short:true,urgent:false},
+  {id:4,kind:"Review",amount:"GHS 3,150.00",payee:"ECG Prepaid",acct:"Bill payment",for:"Office electricity, December",ref:"PAY-20390",by:"Efua Boateng",when:"Dec 7",from:"Corporate Current",avail:"GHS 212,400.00",short:false,urgent:false},
+  {id:5,kind:"Authorise",amount:"GHS 7,800.00",payee:"Kumasi Print House",acct:"Fidelity · •••• 1932",for:"Brochures, trade fair",ref:"PAY-20393",by:"Ama Owusu",when:"Dec 7",from:"Corporate Current",avail:"GHS 212,400.00",short:false,urgent:false},
+  {id:6,kind:"Approve",amount:"",payee:"Adding Kojo Antwi as a user",acct:"",for:"Initiator on Corporate Current",ref:"USR-118",by:"Abena Mensah",when:"Dec 7",from:"",avail:"",short:false,urgent:false,user:true},
+];
+let Q, cur, done, dir="1", dev="desk", ui={};
+function reset(){ Q=Q0.map(x=>({...x})); cur=1; done=new Set(); ui={sel:new Set(), open:null, tray:false, menu:false, view:"one", group:"payee"}; }
+reset();
+const $=(s)=>document.querySelector(s);
+const P={l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',d:'<path d="m6 9 6 6 6-6"/>',u:'<path d="m18 15-6-6-6 6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',ck:'<path d="M20 6 9 17l-5-5"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',send:'<path d="m22 2-7 20-4-9-9-4z"/>'};
+const svg=(k,s="")=>`<svg class="i" viewBox="0 0 24 24" ${s}>${P[k]}</svg>`;
+const phone=()=>dev==="phone";
+const live=()=>Q.filter(t=>!done.has(t.id));
+const pos=()=>live().findIndex(t=>t.id===cur);
+const task=()=>Q.find(t=>t.id===cur&&!done.has(t.id));
+const title=(t)=>t.user?"Approve User Change":`${t.kind} Payment`;
+const sentence=(t)=>t.user?t.payee:`${t.kind} a payment to ${t.payee}`;
+const fwdLabel=(t)=>t.user?"Approve":t.kind==="Review"?"Pass On":"Authorise";
+function go(id){ cur=id; ui.open=null; ui.menu=false; render(); }
+function step(d){ const l=live(), i=pos(); const n=l[i+d]; if(n) go(n.id); }
+function act(id=cur, msg){
+  const t=Q.find(x=>x.id===id); if(t.short) return;
+  const l=live(), i=l.findIndex(x=>x.id===id); done.add(id);
+  const nx = l[i+1]||l[i-1]; if(id===cur&&nx) cur=nx.id;
+  ui.sel.delete(id); render(); toast((msg||(t.user?"Approved.":t.kind==="Review"?"Passed on.":"Authorised."))+(live().length?"":" All done."));
+}
+let tT; function toast(m){ const t=$("#toast"); if(!t) return; t.textContent=m; t.classList.add("on"); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove("on"),2200); }
+
+/* ---------- shared pieces ---------- */
+function details(t, opts={}){
+  if(!t) return `<div class="empty"><h2 class="h2">All tasks have been completed</h2><button class="ul mu">Back to Tasks</button></div>`;
+  if(t.user) return `<section class="tile stack g6"><div class="stack g3"><span class="cap">Change</span><dl class="rows"><div class="rw"><dt>Person</dt><dd>Kojo Antwi</dd></div><div class="rw"><dt>Role</dt><dd>Initiator</dd></div><div class="rw"><dt>Accounts</dt><dd>Corporate Current</dd></div><div class="rw"><dt>Proposed by</dt><dd>${t.by} · ${t.when}</dd></div></dl></div></section>`;
+  return `<section class="tile stack g6">
+    ${opts.noAmount?"":`<div class="stack g2"><span class="mu">Amount</span><span class="amt">${t.amount}</span></div>`}
+    <div class="stack g3"><span class="cap">Recipient</span><dl class="rows"><div class="rw"><dt>Name</dt><dd>${t.payee}</dd></div><div class="rw"><dt>Account</dt><dd class="tab">${t.acct}</dd></div></dl></div>
+    <div class="stack g3"><span class="cap">Payment</span><dl class="rows"><div class="rw"><dt>For</dt><dd>${t.for}</dd></div><div class="rw"><dt>Reference</dt><dd class="ul tab">${t.ref}</dd></div><div class="rw"><dt>Submitted</dt><dd>${t.by} · ${t.when}</dd></div></dl></div>
+    <div class="stack g3"><span class="cap">From</span><dl class="rows"><div class="rw"><dt>Account</dt><dd>${t.from}</dd></div><div class="rw ${t.short?"att":""}"><dt>Available</dt><dd class="tab">${t.avail}${t.short?" · not enough":""}</dd></div></dl></div>
+  </section>`;
+}
+const head=(t,extra="")=>`<div class="stack g4"><span class="back">${svg("l")}Tasks</span><div class="row" style="flex-wrap:nowrap"><h2 class="h2">${t?title(t):"Tasks"}</h2>${extra}</div></div>`;
+const why=(t)=>t&&t.short?`<p class="cap">${t.from} has ${t.avail} available, which is not enough. Return it, or it waits.</p>`:"";
+function actions(t){ if(!t) return ""; return `<div class="acts"><button class="btn o">Return${phone()?"":" to "+t.by.split(" ")[0]}</button><button class="btn p" ${t.short?"disabled":""} onclick="act()">${fwdLabel(t)}</button></div>`; }
+const facts=(t)=>`<div class="stack" style="min-width:0;flex:1"><span class="md tab trunc">${t.amount?t.amount+' <span class="mu" style="font-weight:400">to '+t.payee+'</span>':t.payee}</span></div>`;
+const arrows=()=>{ const l=live(), i=pos(); return `<div class="row" style="gap:0;flex-wrap:nowrap;flex:none"><button class="ib" ${i<=0?"disabled":""} onclick="step(-1)">${svg("l")}</button><span class="cap tab" style="min-width:48px;text-align:center">${i+1} of ${l.length}</span><button class="ib" ${i>=l.length-1?"disabled":""} onclick="step(1)">${svg("r")}</button></div>`; };
+function dock(t, left="", extraTop=""){ if(!t) return ""; return `<div class="dock"><div class="dk">${extraTop}
+  ${phone()?`<div class="dkrow">${left}${facts(t)}</div>${actions(t)}`:`<div class="dkrow">${left}${facts(t)}${actions(t)}</div>`}${why(t)}</div></div>`; }
+const page=(inner,dk="")=>`<div class="scroll"><div class="main">${inner}</div></div>${dk}`;
+const listRow=(t,click=`go(${t.id})`,extra="")=>`<div class="li ${t.id===cur?"on":""}" onclick="${click}">
+  <span style="color:var(--m)">${svg(t.user?"user":"send")}</span>
+  <div class="stack g1" style="flex:1;min-width:0"><span class="trunc">${sentence(t)}</span><span class="cap">${t.by} · ${t.when}${t.short?' · <span style="color:var(--at)">not enough in '+t.from+'</span>':""}</span></div>
+  ${t.amount?`<span class="tab">${t.amount}</span>`:""}${extra}</div>`;
+
+/* ---------- the 12 ---------- */
+const D = {
+"1":{name:"Dock arrows",brief:"<b>Today's build.</b> Previous and next live in the dock beside the amount. Quick, but you move blind: you don't know what the next task is until it opens.",
+  r(){ const t=task(); return page(head(t)+details(t), dock(t, arrows())); }},
+
+"2":{name:"Inbox split",brief:"<b>Mail-style master and detail.</b> The task list stays on the left; the selected task opens on the right with its own dock. You always see what's next and can jump anywhere. On a phone it collapses to list, then detail with back.",
+  r(){ const t=task(); const l=live();
+    if(phone()){ if(ui.open==null) return page(`<h2 class="h2">Tasks</h2><div class="stack">${l.map(x=>listRow(x,`ui.open=${x.id};go(${x.id})`)).join("")}</div>`);
+      return page(`<div class="stack g4"><button class="back" onclick="ui.open=null;render()">${svg("l")}Tasks</button><h2 class="h2">${title(t)}</h2></div>`+details(t), dock(t)); }
+    return `<div class="split"><div class="lst"><div class="row" style="padding:4px 12px 12px"><span class="h4">Tasks</span><span class="cap tab">${l.length}</span></div>${l.map(x=>listRow(x)).join("")||'<p class="cap" style="padding:12px">Nothing waiting.</p>'}</div>
+      <div class="det"><div class="main" style="max-width:640px">${t?`<h2 class="h2">${title(t)}</h2>`:""}${details(t)}</div>${dock(t)}</div></div>`; }},
+
+"3":{name:"Number rail",brief:"<b>A thin rail of numbered tasks down the left edge</b>, like slides in a deck. Done ones fade, the current one is amber, held ones carry a dot. One glance shows the whole queue; it costs 64px. On a phone the rail turns into a dotted row above the dock.",
+  r(){ const t=task(), all=Q;
+    const btns=all.map((x,i)=>`<button class="${x.id===cur&&!done.has(x.id)?"on":""} ${done.has(x.id)?"done":""}" ${done.has(x.id)?"disabled":""} onclick="go(${x.id})" title="${sentence(x)}">${done.has(x.id)?svg("ck"):i+1}${x.short&&!done.has(x.id)?'<span style="position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--at)"></span>':""}</button>`).join("");
+    if(phone()) return page(head(t)+details(t), dock(t,"",`<div class="row" style="justify-content:center;gap:6px">${all.map(x=>`<button onclick="go(${x.id})" style="width:${x.id===cur?18:8}px;height:8px;border-radius:999px;background:${done.has(x.id)?"var(--b)":x.id===cur?"var(--am)":"var(--m)"};opacity:${x.id===cur?1:.5}"></button>`).join("")}</div>`));
+    return `<div class="split"><nav class="rail">${btns}</nav><div class="det">${page(head(t)+details(t), dock(t))}</div></div>`; }},
+
+"4":{name:"Header stepper",brief:"<b>The queue moves to the page header</b>, next to the title: “2 of 6” with arrows, and the dock holds only the decision. Moving and deciding stop competing for the same strip. The next task's name shows as a tooltip-style caption.",
+  r(){ const t=task(), l=live(), i=pos(), n=l[i+1];
+    const ex=`<div class="row" style="gap:8px;flex-wrap:nowrap">${phone()?"":`<span class="cap trunc" style="max-width:220px">${n?"Next: "+n.payee:""}</span>`}${arrows()}</div>`;
+    return page(head(t,ex)+details(t), dock(t)); }},
+
+"5":{name:"Task strip",brief:"<b>A horizontal strip of task chips under the title</b>, scrollable, each with amount and payee. The current chip is highlighted; done chips stay in place, faded, so the run shows progress. Good for 3 to 10 tasks; past that it scrolls a lot.",
+  r(){ const t=task();
+    const strip=`<div class="hscroll">${Q.map(x=>`<div class="chip ${x.id===cur&&!done.has(x.id)?"on":""} ${done.has(x.id)?"done":""}" onclick="${done.has(x.id)?"":`go(${x.id})`}"><span class="cap">${done.has(x.id)?"Done":x.user?"User change":x.kind}</span><span class="tab md trunc">${x.amount||"Kojo Antwi"}</span><span class="cap trunc">${x.user?"Initiator":x.payee}</span></div>`).join("")}</div>`;
+    return page(head(t)+strip+details(t), dock(t)); }},
+
+"6":{name:"Card deck",brief:"<b>Tasks stack like cards.</b> The current one sits on top with the next ones peeking beneath; deciding sends it away and the next rises. Calm and focused, with the depth of the pile always visible. On a phone, swipe left and right to skip.",
+  r(){ const t=task(), l=live(), i=pos(), rest=l.length-i-1;
+    return page(head(t,`<span class="cap tab">${i+1} of ${l.length}</span>`)+`<div class="deck" style="padding-bottom:${Math.min(rest,2)*10}px">
+      ${rest>1?'<div class="ghost" style="top:20px;left:32px;right:32px"></div>':""}${rest>0?'<div class="ghost" style="top:10px"></div>':""}
+      <div style="position:relative">${details(t)}</div></div>
+      <div class="row" style="justify-content:center"><button class="ul mu" onclick="step(1)" ${rest?"":"disabled"}>${rest?"Skip for now":""}</button></div>`, dock(t)); }},
+
+"7":{name:"Dock tray",brief:"<b>The dock grows upward into a tray</b> listing every waiting task. Closed, it's today's dock with a “6 tasks” handle; open, you pick any task without leaving. The page stays the payment; the queue is one tap away.",
+  r(){ const t=task(), l=live();
+    const handle=`<button class="btn o sm" onclick="ui.tray=!ui.tray;render()">${svg("list")}<span class="tab">${pos()+1} of ${l.length}</span>${svg(ui.tray?"d":"u")}</button>`;
+    const tray=`<div class="tray ${ui.tray?"on":""}"><div class="stack" style="max-height:300px;overflow-y:auto;padding-bottom:8px">${l.map(x=>listRow(x,`ui.tray=false;go(${x.id})`)).join("")}</div></div>`;
+    return page(head(t)+details(t), dock(t, handle, tray)); }},
+
+"8":{name:"Title switcher",brief:"<b>The page title is a menu.</b> “Authorise Payment ▾ 2 of 6” opens a list of every task, the way a file switcher works. Nothing extra on the page until it's needed; but the queue is hidden, so people may never find it.",
+  r(){ const t=task(), l=live();
+    const btn=`<button class="row" style="gap:8px;flex-wrap:nowrap" onclick="ui.menu=!ui.menu;render()"><h2 class="h2">${t?title(t):"Tasks"}</h2><span class="pill tab">${pos()+1} of ${l.length}</span>${svg(ui.menu?"u":"d")}</button>`;
+    const menu=ui.menu?`<div class="menu" style="top:${phone()?96:110}px;left:${phone()?12:40}px">${l.map(x=>listRow(x)).join("")}</div>`:"";
+    return `<div class="scroll"><div class="main"><div class="stack g4"><span class="back">${svg("l")}Tasks</span>${btn}</div>${details(t)}</div></div>${menu}${dock(t)}`; }},
+
+"9":{name:"Focus session",brief:"<b>Approving becomes a session.</b> A progress bar and “3 left · GHS 157,600 still to release” sit at the top; the side navigation dims away. Deciding advances automatically. Strong for a morning batch; heavier for someone with one task.",
+  r(){ const t=task(), l=live(), total=Q.length, d=done.size;
+    const bar=`<div class="stack g2"><div class="row"><span class="md">Approving · ${d} of ${total} done</span><button class="ul mu">End session</button></div><div class="prog"><span style="width:${d/total*100}%"></span></div><span class="cap tab">${l.length} left${l.length?" · "+l.filter(x=>x.amount).length+" payments still waiting":""}</span></div>`;
+    return page(bar+(t?`<h2 class="h2">${title(t)}</h2>`:"")+details(t), dock(t,`<button class="ib" onclick="step(1)" title="Skip">${svg("r")}</button>`)); }},
+
+"10":{name:"Up next card",brief:"<b>No arrows. The end of each task shows what's next</b> as a card: “Up next · Authorise a payment to Tema Port Logistics · GHS 96,000”. Reading leads straight on; after you decide, it opens. Simple and linear, but jumping around means going back to Tasks.",
+  r(){ const t=task(), l=live(), n=l[pos()+1];
+    const nx=n?`<div class="stack g3"><span class="cap">Up next</span><div class="peek" onclick="go(${n.id})"><div class="stack g1" style="flex:1;min-width:0"><span class="trunc">${sentence(n)}</span><span class="cap">${n.by} · ${n.when}</span></div>${n.amount?`<span class="tab">${n.amount}</span>`:""}${svg("r")}</div><span class="cap">${l.length-pos()-2>0?`And ${l.length-pos()-2} more in Tasks`:""}</span></div>`:"";
+    return page(head(t)+details(t)+nx, dock(t)); }},
+
+"11":{name:"Expand in list",brief:"<b>No detail page at all.</b> Tasks is the page; each row expands in place to show the payment and its actions, and closes on decide. Moving between tasks is just scrolling. Fast for small payments; long ones push the list down.",
+  r(){ const l=live(); const o=ui.open;
+    return page(`<h2 class="h2">Tasks</h2><div class="stack g1">${l.map(x=>`<div class="stack" style="border-radius:10px;${o===x.id?"background:var(--t);":""}">
+      ${listRow(x,`ui.open=ui.open===${x.id}?null:${x.id};cur=${x.id};render()`,`<span style="color:var(--m)">${svg(o===x.id?"u":"d")}</span>`)}
+      ${o===x.id?`<div class="stack g4" style="padding:4px 12px 16px 40px">${x.user?`<span class="mu">Initiator on Corporate Current · proposed by ${x.by}</span>`:`<dl class="rows"><div class="rw"><dt>Account</dt><dd class="tab">${x.acct}</dd></div><div class="rw"><dt>For</dt><dd>${x.for}</dd></div><div class="rw ${x.short?"att":""}"><dt>From</dt><dd>${x.from} · ${x.avail}</dd></div></dl>`}
+        <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn o md">Return</button><button class="btn p md" ${x.short?"disabled":""} onclick="act(${x.id})">${fwdLabel(x)}</button></div>${why(x)}</div>`:""}</div>`).join("")||'<p class="mu">All tasks have been completed.</p>'}</div>`); }},
+
+"12":{name:"Select and batch",brief:"<b>A table with checkboxes</b> and one dock for the selection: “3 selected · GHS 68,450 · Authorise all” with one code. Opening a row still shows the full page with arrows. For high-volume approvers; held tasks can't be ticked and say why.",
+  r(){ const l=live(), s=ui.sel; const sum=l.filter(x=>s.has(x.id)&&x.amount).reduce((a,x)=>a+parseFloat(x.amount.replace(/[^\d.]/g,"")),0);
+    const rows=l.map(x=>`<tr class="${s.has(x.id)?"sel":""}"><td style="width:36px"><button class="box ${s.has(x.id)?"on":""}" ${x.short?'disabled style="opacity:.3"':""} onclick="ui.sel.has(${x.id})?ui.sel.delete(${x.id}):ui.sel.add(${x.id});render()">${s.has(x.id)?svg("ck",'style="width:12px;height:12px"'):""}</button></td>
+      <td><div class="stack g1"><span class="trunc">${sentence(x)}</span><span class="cap">${x.by} · ${x.when}${x.short?' · <span style="color:var(--at)">not enough in '+x.from+'</span>':""}</span></div></td>${phone()?"":`<td class="tab" style="text-align:right">${x.amount}</td>`}</tr>`).join("");
+    const dk=s.size?`<div class="dock"><div class="dk"><div class="dkrow"><div class="stack" style="flex:1"><span class="md tab">${s.size} selected${sum?" · GHS "+sum.toLocaleString("en",{minimumFractionDigits:2}):""}</span><span class="cap">One code for all</span></div><div class="acts" style="${phone()?"width:auto":""}"><button class="btn o" onclick="ui.sel.clear();render()">Clear</button><button class="btn p" onclick="[...ui.sel].forEach(id=>act(id,'${s.size} approved.'))">Approve All</button></div></div></div></div>`:"";
+    return page(`<div class="row"><h2 class="h2">Tasks</h2><button class="ul mu" onclick="live().filter(x=>!x.short).forEach(x=>ui.sel.add(x.id));render()">Select all I can approve</button></div><table><thead><tr><th></th><th>Task</th>${phone()?"":'<th style="text-align:right">Amount</th>'}</tr></thead><tbody>${rows}</tbody></table>`, dk); }},
+};
+
+function seg(){ $("#dirs").innerHTML=Object.keys(D).map(k=>`<button data-k="${k}" class="${k===dir?"on":""}" title="${D[k].name}">${k}</button>`).join(""); }
+function render(){
+  seg(); $("#brief").innerHTML=`<b>${dir} · ${D[dir].name}.</b> `+D[dir].brief.replace(/^<b>/,"").replace("</b>","");
+  const f=$("#frame"); f.className="frame"+(phone()?" phone":"");
+  const dim = dir==="9";
+  f.innerHTML=`<div class="side" style="${dim?"opacity:.35":""}">${["Overview","Accounts","Payments","Tasks","People","Settings"].map(n=>`<span class="nav ${n==="Tasks"?"on":""}">${n}${n==="Tasks"?` <span class="tab" style="margin-left:auto;font-weight:400">${live().length}</span>`:""}</span>`).join("")}</div>
+    <div class="card">${D[dir].r()}<div class="toast" id="toast"></div></div>`;
+}
+$("#dirs").onclick=e=>{const k=e.target.dataset.k;if(k){dir=k;ui.open=null;ui.menu=false;ui.tray=false;render();}};
+$("#dev").onclick=e=>{const v=e.target.dataset.v;if(!v)return;dev=v;[...$("#dev").children].forEach(b=>b.classList.toggle("on",b.dataset.v===v));ui.open=null;render();};
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";};
+$("#reset").onclick=()=>{reset();render();};
+render();
+</script>
+</body>
+</html>

@@ -19,7 +19,7 @@ export function businessNav(actor: Actor): NavItem[] {
       ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: "ClipboardCheck", group: "primary", count: tasksFor(actor).length } as NavItem]
       : []),
     { key: "accounts", label: "Accounts", path: "/business/accounts", icon: "Wallet", group: "primary" },
-    // Send & Pay — only for people who start payments. Viewers, reviewers and authorisers never initiate (BRL-04).
+    // Send & Pay — only for people who start payments. Viewers and authorisers never initiate (BRL-04).
     ...(canInitiate(actor)
       ? [{ key: "payments", label: "Send & Pay", path: "/business/payments", icon: "Send", group: "move" } as NavItem]
       : []),

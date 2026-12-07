@@ -59,16 +59,6 @@ export const CORPORATE_ACTORS: Actor[] = [
     tradeEligible: true,
   },
   {
-    id: "u-reviewer",
-    name: "Justice Oduro",
-    email: "justice.oduro@example.com",
-    phone: "0244300416",
-    role: "CORPORATE_REVIEWER",
-    shell: "customer",
-    profiles: [CORPORATE_PROFILE],
-    tradeEligible: false,
-  },
-  {
     id: "u-superadmin",
     name: "Yaw Oppong",
     email: "yaw.oppong@adinkratextiles.com",
@@ -277,7 +267,7 @@ export const CORPORATE_ACCOUNTS: Account[] = [
 ];
 
 export const CORPORATE_TRANSACTIONS: Transaction[] = [
-  // On its approval path (apr-001 in lib/corporate/approvals.ts): waiting for a Reviewer
+  // On its approval path (apr-001 in lib/corporate/approvals.ts): waiting for an Authoriser
   {
     id: "txn-apr-001",
     reference: "NIB-2026-884260",
@@ -300,7 +290,7 @@ export const CORPORATE_TRANSACTIONS: Transaction[] = [
     category: "Suppliers",
     profileKind: "CORPORATE",
   },
-  // Sent back to the initiator by the Reviewer (apr-007): nothing was debited
+  // Sent back to the initiator by the Authoriser (apr-007): nothing was debited
   {
     id: "txn-ret-001",
     reference: "NIB-2026-884244",
@@ -759,6 +749,69 @@ export const CORPORATE_TRANSACTIONS: Transaction[] = [
     profileKind: "CORPORATE",
   },
 ];
+
+/**
+ * Ledger entries for the approval requests seeded in `approvals.ts` (apr-002 onward), so every one has a receipt
+ * that reads the same story as its approval path: waiting is Pending Approval, a return reads
+ * Returned with the comment, a release is Processing until it settles, then Completed. Nothing waiting or returned
+ * was debited.
+ */
+function approvalEntry(e: {
+  id: string;
+  reference: string;
+  at: string;
+  description: string;
+  counterparty: string;
+  counterpartyAccount: string;
+  counterpartyBank: string;
+  accountId: string;
+  amount: number;
+  state: Transaction["state"];
+  method?: string;
+  fee?: number;
+  category?: Transaction["category"];
+  failureReason?: string;
+}): Transaction {
+  const [date, time] = e.at.split(" ");
+  return {
+    id: e.id,
+    reference: e.reference,
+    date,
+    time,
+    valueDate: date,
+    description: e.description,
+    counterparty: e.counterparty,
+    counterpartyAccount: e.counterpartyAccount,
+    counterpartyBank: e.counterpartyBank,
+    accountId: e.accountId,
+    currency: "GHS",
+    amount: e.amount,
+    direction: "debit",
+    kind: "single",
+    state: e.state,
+    channel: "Internet Banking",
+    paymentMethod: e.method ?? "gip",
+    fee: e.fee ?? 0,
+    failureReason: e.failureReason,
+    category: e.category ?? "Suppliers",
+    profileKind: "CORPORATE",
+  };
+}
+
+CORPORATE_TRANSACTIONS.push(
+  approvalEntry({ id: "txn-apr-002", reference: "NIB-2026-884288", at: "2026-08-11 10:02", description: "Quarterly supplier settlement", counterparty: "Accra Fabrics Ltd", counterpartyAccount: "023144558890", counterpartyBank: "Absa Bank Ghana", accountId: "acc-001", amount: 480_000, state: "awaiting-approval", method: "rtgs" }),
+  approvalEntry({ id: "txn-apr-005", reference: "NIB-2026-884301", at: "2026-08-11 12:40", description: "Spinning machine deposit — Kumasi Engineering", counterparty: "Kumasi Engineering Works", counterpartyAccount: "2041188300512", counterpartyBank: "Stanbic Bank Ghana", accountId: "acc-001", amount: 720_000, state: "awaiting-approval", method: "rtgs" }),
+  approvalEntry({ id: "txn-apr-006", reference: "NIB-2026-884315", at: "2026-08-12 08:55", description: "Dye and chemicals — Tema Chem Supplies", counterparty: "Tema Chem Supplies", counterpartyAccount: "0110459821001", counterpartyBank: "CalBank", accountId: "acc-002", amount: 18_450, state: "awaiting-approval" }),
+  approvalEntry({ id: "txn-apr-008", reference: "NIB-2026-884322", at: "2026-08-12 09:30", description: "Fleet haulage, August — Kente Transport", counterparty: "Kente Transport Services", counterpartyAccount: "1441002387650", counterpartyBank: "Fidelity Bank Ghana", accountId: "acc-001", amount: 74_200, state: "awaiting-approval" }),
+  approvalEntry({ id: "txn-apr-010", reference: "NIB-2026-884327", at: "2026-08-12 10:15", description: "Generator servicing — Powerline Ghana", counterparty: "Powerline Ghana Ltd", counterpartyAccount: "9040011873220", counterpartyBank: "Zenith Bank Ghana", accountId: "acc-001", amount: 155_000, state: "awaiting-approval", category: "Utilities" }),
+  approvalEntry({ id: "txn-apr-011", reference: "NIB-2026-884334", at: "2026-08-12 11:05", description: "Cotton yarn — Northern Ginneries", counterparty: "Northern Ginneries Ltd", counterpartyAccount: "3310228741005", counterpartyBank: "GCB Bank", accountId: "acc-002", amount: 380_000, state: "awaiting-approval", method: "rtgs" }),
+  approvalEntry({ id: "txn-apr-012", reference: "NIB-2026-884340", at: "2026-08-12 13:20", description: "Warehouse rent, Q4 — Spintex Properties", counterparty: "Spintex Properties Ltd", counterpartyAccount: "1023348876101", counterpartyBank: "Ecobank Ghana", accountId: "acc-001", amount: 220_000, state: "awaiting-approval", method: "rtgs", category: "Rent & Facilities" }),
+  approvalEntry({ id: "txn-apr-013", reference: "NIB-2026-884198", at: "2026-08-08 15:10", description: "Invoice 0815 — Ashanti Packaging", counterparty: "Ashanti Packaging Co.", counterpartyAccount: "6600114420987", counterpartyBank: "Republic Bank Ghana", accountId: "acc-001", amount: 58_300, state: "awaiting-approval" }),
+  approvalEntry({ id: "txn-apr-014", reference: "NIB-2026-884207", at: "2026-08-09 09:40", description: "Reactive dyes — Tema Chem Supplies", counterparty: "Tema Chem Supplies", counterpartyAccount: "0110459821001", counterpartyBank: "CalBank", accountId: "acc-001", amount: 135_000, state: "returned", method: "rtgs", failureReason: "Please split this across the two purchase orders, PO-118 and PO-121, so each matches its invoice." }),
+  approvalEntry({ id: "txn-apr-015", reference: "NIB-2026-884156", at: "2026-08-07 10:25", description: "Fabric printing — Kumasi Print House", counterparty: "Kumasi Print House", counterpartyAccount: "1200443317800", counterpartyBank: "GCB Bank", accountId: "acc-001", amount: 88_000, state: "completed", fee: 12.5 }),
+  approvalEntry({ id: "txn-apr-016", reference: "NIB-2026-884311", at: "2026-08-11 16:50", description: "Canteen supplies — Makola Wholesale", counterparty: "Makola Wholesale", counterpartyAccount: "0042188765410", counterpartyBank: "Access Bank Ghana", accountId: "acc-002", amount: 12_400, state: "pending", fee: 2.5 }),
+  approvalEntry({ id: "txn-apr-017", reference: "NIB-2026-884229", at: "2026-08-10 11:35", description: "Loom spare parts — Takoradi Machine Works", counterparty: "Takoradi Machine Works", counterpartyAccount: "5501228734001", counterpartyBank: "Prudential Bank", accountId: "acc-001", amount: 41_800, state: "returned", failureReason: "The supplier changed banks last month. Please confirm the new account number with them before resubmitting." }),
+);
 
 export const CORPORATE_CARDS: PaymentCard[] = [
   {

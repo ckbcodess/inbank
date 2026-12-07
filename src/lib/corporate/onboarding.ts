@@ -5,12 +5,12 @@
  *   (lib/corporate-enrolment.ts)
  */
 
-export type BusinessUserRole = "Initiator" | "Reviewer" | "Authoriser";
+export type BusinessUserRole = "Initiator" | "Authoriser" | "Viewer";
 
 export const BUSINESS_ROLE_LINE: Record<BusinessUserRole, string> = {
-  Initiator: "You prepare payments. Someone else reviews and authorises them.",
-  Reviewer: "You check payments, then pass them on or send them back.",
+  Initiator: "You prepare payments. Someone else authorises them.",
   Authoriser: "You give the final approval that sends a payment.",
+  Viewer: "You see balances, statements and history.",
 };
 
 export const BUSINESS_INVITE_DEMO = {

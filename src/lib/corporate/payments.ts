@@ -1,8 +1,7 @@
 /**
  * Business payments: initiators submit for approval; a sole proprietor's payment goes straight out after the code.
  * When an initiator prepares a supplier payment, it is recorded as "awaiting approval" on the company's ledger and
- * starts down its approval path (review if the amount needs it, then authorise). Nothing leaves the account until
- * the last step. A reviewer or authoriser can send it back to the initiator with a comment instead; the ledger
+ * waits for an Authoriser. Nothing leaves the account until it is authorised. The Authoriser can send it back to the initiator with a comment instead; the ledger
  * entry then reads "sent back" and nothing was debited. Every step settles the same transaction, so the queue,
  * the receipt and the initiator's view tell one story.
  *
@@ -104,7 +103,7 @@ export function submitSupplierPayment(
     submittedBy,
     submittedAt,
     priority: "standard",
-    steps: approvalPath(request.amount).map((kind) => ({ kind })),
+    steps: approvalPath().map((kind) => ({ kind })),
     current: 0,
     status: "open",
     trail: [{ by: submittedBy, role: "Initiator", action: "submitted", at: submittedAt }],
@@ -125,8 +124,7 @@ function ledgerEntry(item: ApprovalItem): Transaction | undefined {
 }
 
 /**
- * Take the waiting step. A review passes the request on to the next step; the last step authorises it, and the
- * payment is on its way (pending until it settles). Seeded requests have no ledger entry, so only the queue moves.
+ * Take the waiting step. The last step authorises it, and the payment is on its way (pending until it settles). Seeded requests have no ledger entry, so only the queue moves.
  */
 export function approveStep(approvalId: string, by: string, comment?: string): ApprovalItem | undefined {
   const item = APPROVAL_QUEUE.find((a) => a.id === approvalId);
@@ -148,7 +146,8 @@ export function approveStep(approvalId: string, by: string, comment?: string): A
     if (txn) txn.state = "pending";
   } else {
     item.current += 1;
-    item.trail.push({ by, role: "Reviewer", action: "passed", at, comment: note });
+    // Only if the bank asks for more than one Authoriser ("two to sign"): this one signed, the next is waiting.
+    item.trail.push({ by, role: "Authoriser", action: "authorised", at, comment: note });
   }
   queueChanged();
   return item;
@@ -161,7 +160,7 @@ export function sendBack(approvalId: string, by: string, comment: string): Appro
   if (!item || !step) return undefined;
   const at = nowStamp();
   item.status = "returned";
-  item.trail.push({ by, role: step.kind === "review" ? "Reviewer" : "Authoriser", action: "returned", at, comment: comment.trim() });
+  item.trail.push({ by, role: "Authoriser", action: "returned", at, comment: comment.trim() });
   if (item.batchId) returnBatch(item.batchId);
   const txn = ledgerEntry(item);
   if (txn) {

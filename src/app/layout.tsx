@@ -21,7 +21,7 @@ import { RouteLoadingProvider } from "@/components/providers/RouteLoadingProvide
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { NavHistoryTracker } from "@/components/layout/NavHistoryTracker";
 import { SidiAssistantWidget } from "@/components/layout/SidiAssistantWidget";
-import { SkulletProvider } from "skullet/react";
+import { AppSkulletProvider } from "@/components/providers/AppSkulletProvider";
 
 const openSans = Open_Sans({
   variable: "--font-base",
@@ -61,7 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NavHistoryTracker />
         <MobileFields />
         <ThemeProvider>
-          <SkulletProvider theme={{ animation: "shimmer" }}>
+          <AppSkulletProvider>
           <MotionProvider>
           <LanguageProvider>
             <RouteLoadingProvider>
@@ -84,7 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </RouteLoadingProvider>
           </LanguageProvider>
           </MotionProvider>
-          </SkulletProvider>
+          </AppSkulletProvider>
         </ThemeProvider>
       </body>
     </html>
