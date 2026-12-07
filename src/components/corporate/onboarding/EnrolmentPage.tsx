@@ -963,15 +963,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         disabled={step === "details" ? !detailsReady : !businessReady}
         className={actionWidth}
       >
-        Continue
+        Save &amp; Continue
       </Button>
     ) : step === "accounts" ? (
       <Button type="submit" form="enrol-step" size="xl" disabled={Boolean(accountsLack)} className={actionWidth}>
-        {accountsLack || "Continue"}
+        {accountsLack || "Save & Continue"}
       </Button>
     ) : step === "people" ? (
       <Button size="xl" disabled={Boolean(peopleLack)} onClick={() => goToStep(4)} className={actionWidth}>
-        {peopleLack || "Continue"}
+        {peopleLack || "Save & Continue"}
       </Button>
     ) : (
       <Button

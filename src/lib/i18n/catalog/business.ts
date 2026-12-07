@@ -631,6 +631,7 @@ const business: Entry[] = [
   ["We will email you once it has been verified.", "Nous vous écrirons une fois la vérification effectuée.", "Le escribiremos cuando se haya verificado.", "核实完成后我们会给您发送电子邮件。"],
   ["Please check the link in your email, or call us on {0}.", "Veuillez vérifier le lien dans votre e-mail ou nous appeler au {0}.", "Revise el enlace de su correo electrónico o llámenos al {0}.", "请检查电子邮件中的链接，或致电 {0}。"],
   ["Anyone authorised to submit this request on behalf of the organisation may complete this section. Updates will be sent to you.", "Toute personne autorisée à soumettre cette demande au nom de l’organisation peut remplir cette section. Les mises à jour vous seront envoyées.", "Cualquier persona autorizada para enviar esta solicitud en nombre de la organización puede completar esta sección. Las actualizaciones se le enviarán a usted.", "任何获授权代表该组织提交此申请的人均可填写本部分。更新将发送给您。"],
+  ["Save & Continue", "Enregistrer et continuer", "Guardar y continuar", "保存并继续"],
   ["Business Details", "Coordonnées de l’entreprise", "Datos de la empresa", "企业信息"],
   ["Company Details", "Coordonnées de la société", "Datos de la compañía", "公司信息"],
   ["Business details", "Coordonnées de l’entreprise", "Datos de la empresa", "企业信息"],
