@@ -1,5 +1,7 @@
 "use client";
 
+import { DevDockItem } from "@/components/dev/DevDock";
+
 /**
  * Lays the app beside the Dev Mode side panel. The page is one column and the panel
  * is its neighbour, so opening the panel shifts the page left instead of covering it.
@@ -31,18 +33,22 @@ export function DevModeFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-      <AnimatePresence>{open && devAllowed && <DevModePanel />}</AnimatePresence>
+      <AnimatePresence>
+        {open && devAllowed && <DevModePanel />}
+      </AnimatePresence>
       {devAllowed && isPreAuthPath(pathname) && (
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-controls="dev-mode-panel"
-          className="fixed bottom-4 left-1/2 z-40 flex h-8 -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-dashed border-warning/50 bg-warning/10 px-3 text-[12px] font-medium text-warning-text shadow-lg transition-colors hover:bg-warning/20"
-        >
-          <Layers size={13} className="shrink-0" />
-          Dev Mode
-        </button>
+        <DevDockItem order={1}>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={open}
+            aria-controls="dev-mode-panel"
+            className="flex h-8 cursor-pointer items-center gap-2 rounded-full border border-dashed border-warning/50 bg-warning/10 px-3 text-[12px] font-medium text-warning-text shadow-lg transition-colors hover:bg-warning/20"
+          >
+            <Layers size={13} className="shrink-0" />
+            Dev Mode
+          </button>
+        </DevDockItem>
       )}
     </div>
   );

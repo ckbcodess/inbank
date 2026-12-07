@@ -1,6 +1,6 @@
 "use client";
 
-import { createPortal } from "react-dom";
+import { DevDockItem } from "@/components/dev/DevDock";
 import { useSyncExternalStore } from "react";
 
 const noopSubscribe = () => () => {};
@@ -49,20 +49,30 @@ export function BackdropTuner() {
   const setOpen = useBackdropTuner((s) => s.setOpen);
   const captureMode = useCaptureMode();
   // True only in the browser, so the portal never runs during server rendering.
-  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   const devToolsHidden = useDevToolsHidden();
   if (captureMode || devToolsHidden) return null;
 
   if (!mounted) return null;
-  // Portalled to <body>: a transformed ancestor on the dashboard would otherwise pin `fixed` to it, not the window.
-  return createPortal(
-    <div className="fixed bottom-4 left-16 z-[60] flex flex-col items-start gap-2">
-      {open && <Panel />}
+  // In the dev dock (portalled to <body>), so a transformed ancestor on the dashboard can't pin it.
+  return (
+    <DevDockItem order={3}>
+      {open && (
+        <div className="absolute bottom-full left-0 mb-2">
+          <Panel />
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label={open ? "Close the backdrop tuner" : "Open the backdrop tuner"}
+        aria-label={
+          open ? "Close the backdrop tuner" : "Open the backdrop tuner"
+        }
         title="Backdrop tuner"
         className={cn(
           "flex size-10 cursor-pointer items-center justify-center rounded-full border shadow-lg transition-colors",
@@ -73,18 +83,22 @@ export function BackdropTuner() {
       >
         <Palette size={18} />
       </button>
-    </div>,
-    document.body,
+    </DevDockItem>
   );
 }
 
 function useTheme(): BackdropTheme {
   const [theme, setTheme] = useState<BackdropTheme>(() =>
-    typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light",
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light",
   );
   useEffect(() => {
     const root = document.documentElement;
-    const obs = new MutationObserver(() => setTheme(root.classList.contains("dark") ? "dark" : "light"));
+    const obs = new MutationObserver(() =>
+      setTheme(root.classList.contains("dark") ? "dark" : "light"),
+    );
     obs.observe(root, { attributes: true, attributeFilter: ["class"] });
     return () => obs.disconnect();
   }, []);
@@ -128,10 +142,16 @@ function Panel() {
     >
       <div className="flex items-center justify-between">
         <span className="text-body text-foreground">Backdrop tuner</span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">{theme === "dark" ? "Dark" : "Light"}</span>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+          {theme === "dark" ? "Dark" : "Light"}
+        </span>
       </div>
 
-      <div role="radiogroup" aria-label="Backdrop" className="flex flex-wrap gap-2">
+      <div
+        role="radiogroup"
+        aria-label="Backdrop"
+        className="flex flex-wrap gap-2"
+      >
         {DASHBOARD_COLORS.map(({ id, label }) => (
           <button
             key={id}
@@ -143,18 +163,27 @@ function Panel() {
             onClick={() => setBackdrop(id)}
             className={cn(
               "flex size-8 cursor-pointer items-center justify-center rounded-full border-2 transition-colors",
-              backdrop === id ? "border-foreground" : "border-transparent hover:border-border",
+              backdrop === id
+                ? "border-foreground"
+                : "border-transparent hover:border-border",
             )}
           >
-            <span className="size-6 rounded-full" style={{ background: `var(--swatch-${id})` }} />
+            <span
+              className="size-6 rounded-full"
+              style={{ background: `var(--swatch-${id})` }}
+            />
           </button>
         ))}
       </div>
-      <p className="-mt-2 text-caption text-muted-foreground">Switch the app theme to tune the other mode.</p>
+      <p className="-mt-2 text-caption text-muted-foreground">
+        Switch the app theme to tune the other mode.
+      </p>
 
       {BACKDROP_TOKENS.map((group) => (
         <div key={group.group} className="flex flex-col gap-2">
-          <span className="text-caption font-medium text-foreground">{group.group}</span>
+          <span className="text-caption font-medium text-foreground">
+            {group.group}
+          </span>
           {group.tokens.map(({ id, label }) => {
             const value: TunedColor = tuned[id] ?? readToken(id);
             const changed = !!tuned[id];
@@ -164,20 +193,39 @@ function Panel() {
                   type="color"
                   aria-label={`${group.group}: ${label}`}
                   value={value.hex}
-                  onChange={(e) => setToken(backdrop, theme, id, { ...value, hex: e.target.value })}
+                  onChange={(e) =>
+                    setToken(backdrop, theme, id, {
+                      ...value,
+                      hex: e.target.value,
+                    })
+                  }
                   className="size-7 shrink-0 cursor-pointer rounded-sm border border-border bg-transparent p-0"
                 />
-                <span className={cn("min-w-0 flex-1 truncate text-caption", changed ? "text-foreground" : "text-muted-foreground")}>{label}</span>
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate text-caption",
+                    changed ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {label}
+                </span>
                 <input
                   type="range"
                   min={0}
                   max={100}
                   value={value.alpha}
                   aria-label={`${label} opacity`}
-                  onChange={(e) => setToken(backdrop, theme, id, { ...value, alpha: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setToken(backdrop, theme, id, {
+                      ...value,
+                      alpha: Number(e.target.value),
+                    })
+                  }
                   className="h-1.5 w-20 cursor-pointer accent-[var(--primary)]"
                 />
-                <span className="tabular w-8 text-right text-caption text-muted-foreground">{value.alpha}%</span>
+                <span className="tabular w-8 text-right text-caption text-muted-foreground">
+                  {value.alpha}%
+                </span>
                 <button
                   type="button"
                   onClick={() => reset(backdrop, theme, id)}

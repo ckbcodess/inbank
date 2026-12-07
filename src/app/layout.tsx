@@ -10,6 +10,7 @@ import { DevStateProvider } from "@/components/providers/DevStateProvider";
 import PersonaFlowSwitcher from "@/components/dev/PersonaFlowSwitcher";
 import { DevModeFrame } from "@/components/dev/DevModeFrame";
 import { ColorTuner } from "@/components/dev/ColorTuner";
+import { DevDock } from "@/components/dev/DevDock";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { MobileFields } from "@/components/providers/MobileFields";
 import { SHOW_DEMO_HUB, SHOW_DEMO_TOOLS } from "@/lib/demo-tools";
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         <PersonaFlowSwitcher />
                       </Suspense>
                     )}
+                    <DevDock />
                     {SHOW_DEMO_TOOLS && <ColorTuner />}
                     <TourOverlay />
                     <SidiAssistantWidget />

@@ -1,5 +1,7 @@
 "use client";
 
+import { DevDockItem } from "@/components/dev/DevDock";
+
 /**
  * Dev tool: change the colour tokens live. A floating palette button (bottom right, left of the wave tuner) opens a
  * panel with every colour token the stylesheet defines, found automatically, grouped and searchable. Each has a swatch
@@ -10,7 +12,13 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Crosshair, Palette, RotateCcw, Search } from "@/components/ui/icons";
+import {
+  Copy,
+  Crosshair,
+  Palette,
+  RotateCcw,
+  Search,
+} from "@/components/ui/icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useCaptureMode } from "@/lib/capture-mode";
@@ -38,7 +46,8 @@ function useShownTheme(): TunerTheme {
   const [theme, setTheme] = useState<TunerTheme>("light");
   useEffect(() => {
     const root = document.documentElement;
-    const read = () => setTheme(root.classList.contains("dark") ? "dark" : "light");
+    const read = () =>
+      setTheme(root.classList.contains("dark") ? "dark" : "light");
     read();
     const observer = new MutationObserver(read);
     observer.observe(root, { attributes: true, attributeFilter: ["class"] });
@@ -66,22 +75,31 @@ function ColorTunerInner() {
   if (captureMode || devToolsHidden) return null;
 
   return (
-    <div data-color-tuner className="fixed bottom-4 left-28 z-[60] flex flex-col items-start gap-2">
-      {open && <TunerPanel />}
-      <button
-        type="button"
-        onClick={() => setTunerOpen(!open)}
-        aria-expanded={open}
-        aria-label={open ? "Close the colour tuner" : "Open the colour tuner"}
-        title="Colour tuner"
-        className={cn(
-          "flex size-10 cursor-pointer items-center justify-center rounded-full border shadow-lg transition-colors",
-          open ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover" : "border-border bg-card text-foreground hover:bg-muted",
+    <DevDockItem order={4}>
+      {/* data-color-tuner keeps the tuner's own controls out of what it lists as on the page. */}
+      <div data-color-tuner>
+        {open && (
+          <div className="absolute bottom-full left-0 mb-2">
+            <TunerPanel />
+          </div>
         )}
-      >
-        <Palette size={18} />
-      </button>
-    </div>
+        <button
+          type="button"
+          onClick={() => setTunerOpen(!open)}
+          aria-expanded={open}
+          aria-label={open ? "Close the colour tuner" : "Open the colour tuner"}
+          title="Colour tuner"
+          className={cn(
+            "flex size-10 cursor-pointer items-center justify-center rounded-full border shadow-lg transition-colors",
+            open
+              ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover"
+              : "border-border bg-card text-foreground hover:bg-muted",
+          )}
+        >
+          <Palette size={18} />
+        </button>
+      </div>
+    </DevDockItem>
   );
 }
 
@@ -92,18 +110,31 @@ function TunerPanel() {
   const [query, setQuery] = useState("");
 
   // Found in the stylesheet once; the values are read again whenever the theme changes.
-  const groups = useMemo(() => (typeof document === "undefined" ? [] : discoverTunerGroups()), []);
+  const groups = useMemo(
+    () => (typeof document === "undefined" ? [] : discoverTunerGroups()),
+    [],
+  );
   const defaults = useMemo(
-    () => (typeof document === "undefined" ? {} : readTunerDefaults(groups.flatMap((g) => g.tokens.map((t) => t.id)))),
+    () =>
+      typeof document === "undefined"
+        ? {}
+        : readTunerDefaults(groups.flatMap((g) => g.tokens.map((t) => t.id))),
     [groups, theme], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const activePreset = activeTunerPreset(overrides);
-  const changedCount = Object.keys(overrides.light).length + Object.keys(overrides.dark).length;
+  const changedCount =
+    Object.keys(overrides.light).length + Object.keys(overrides.dark).length;
   const q = query.trim().toLowerCase();
-  const allIds = useMemo(() => groups.flatMap((g) => g.tokens.map((t) => t.id)), [groups]);
+  const allIds = useMemo(
+    () => groups.flatMap((g) => g.tokens.map((t) => t.id)),
+    [groups],
+  );
   const locate = (id: string) => {
     const hit = locateToken(id, allIds);
-    if (!hit) toast.message(`Nothing on this page uses --${id}`, { description: "Try another page, or one with it open." });
+    if (!hit)
+      toast.message(`Nothing on this page uses --${id}`, {
+        description: "Try another page, or one with it open.",
+      });
   };
 
   const copy = async () => {
@@ -159,7 +190,11 @@ function TunerPanel() {
       </div>
 
       <label className="relative block">
-        <Search size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search
+          size={14}
+          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
         <input
           type="search"
           value={query}
@@ -171,16 +206,29 @@ function TunerPanel() {
       </label>
 
       {groups.map((group) => {
-        const tokens = q ? group.tokens.filter((t) => t.id.includes(q) || t.label.toLowerCase().includes(q)) : group.tokens;
+        const tokens = q
+          ? group.tokens.filter(
+              (t) => t.id.includes(q) || t.label.toLowerCase().includes(q),
+            )
+          : group.tokens;
         if (tokens.length === 0) return null;
         const changed = group.tokens.filter((t) => t.id in mine).length;
         return (
-          <details key={group.label} open={q ? true : undefined} className="group/section">
+          <details
+            key={group.label}
+            open={q ? true : undefined}
+            className="group/section"
+          >
             <summary className="flex cursor-pointer list-none items-center justify-between border-b border-border pb-2 text-[12px] text-muted-foreground [&::-webkit-details-marker]:hidden">
               <span>
-                {group.label} <span className="tabular opacity-70">{group.tokens.length}</span>
+                {group.label}{" "}
+                <span className="tabular opacity-70">
+                  {group.tokens.length}
+                </span>
               </span>
-              {changed > 0 && <span className="text-foreground">{changed} changed</span>}
+              {changed > 0 && (
+                <span className="text-foreground">{changed} changed</span>
+              )}
             </summary>
             <div className="flex flex-col gap-2 pt-2">
               {tokens.map((t) => (
@@ -223,7 +271,8 @@ function TunerPanel() {
   );
 }
 
-const alphaOf = (v: string) => (v.length === 9 ? parseInt(v.slice(7, 9), 16) / 255 : 1);
+const alphaOf = (v: string) =>
+  v.length === 9 ? parseInt(v.slice(7, 9), 16) / 255 : 1;
 
 function ColorRow({
   label,
@@ -249,7 +298,13 @@ function ColorRow({
   const base = value.slice(0, 7);
   const alpha = alphaOf(value);
   const seeThrough = alpha < 1 || value.length === 9;
-  const withAlpha = (a: number) => (a >= 1 ? base : base + Math.round(a * 255).toString(16).padStart(2, "0"));
+  const withAlpha = (a: number) =>
+    a >= 1
+      ? base
+      : base +
+        Math.round(a * 255)
+          .toString(16)
+          .padStart(2, "0");
 
   return (
     <div className="flex flex-col gap-2">
@@ -260,9 +315,17 @@ function ColorRow({
           title="Show where this is used on the page"
           className="flex min-w-0 cursor-pointer flex-col rounded-lg text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-ring"
         >
-          <span className={cn("truncate text-[12px]", changed ? "text-foreground" : "text-muted-foreground")}>{label}</span>
+          <span
+            className={cn(
+              "truncate text-[12px]",
+              changed ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {label}
+          </span>
           <span className="flex items-center gap-1 truncate text-[11px] text-muted-foreground/70">
-            <Crosshair size={10} aria-hidden="true" />--{token}
+            <Crosshair size={10} aria-hidden="true" />
+            --{token}
           </span>
         </button>
         <span className="flex shrink-0 items-center gap-2">
@@ -285,7 +348,8 @@ function ColorRow({
               const next = e.target.value.trim();
               setDraft(next);
               const hex = next.startsWith("#") ? next : `#${next}`;
-              if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) onChange(hex.toLowerCase());
+              if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex))
+                onChange(hex.toLowerCase());
             }}
             onBlur={() => setDraft(null)}
             className={cn(
@@ -317,7 +381,9 @@ function ColorRow({
             aria-label={`${label} opacity`}
             className="h-1.5 flex-1 cursor-pointer accent-[var(--primary)]"
           />
-          <span className="tabular w-7 text-right">{Math.round(alpha * 100)}%</span>
+          <span className="tabular w-7 text-right">
+            {Math.round(alpha * 100)}%
+          </span>
         </label>
       )}
     </div>

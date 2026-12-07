@@ -1,6 +1,6 @@
 "use client";
 
-import { createPortal } from "react-dom";
+import { DevDockItem } from "@/components/dev/DevDock";
 import { useSyncExternalStore } from "react";
 
 const noopSubscribe = () => () => {};
@@ -30,36 +30,102 @@ import {
   type HeroWaveSettings,
 } from "@/lib/hero-wave";
 
-type NumericKey = { [K in keyof HeroWaveSettings]: HeroWaveSettings[K] extends number ? K : never }[keyof HeroWaveSettings];
+type NumericKey = {
+  [K in keyof HeroWaveSettings]: HeroWaveSettings[K] extends number ? K : never;
+}[keyof HeroWaveSettings];
 
-const SLIDERS: { key: NumericKey; label: string; min: number; max: number; step: number; unit: string }[] = [
+const SLIDERS: {
+  key: NumericKey;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+}[] = [
   { key: "second", label: "Second wave", min: 0, max: 100, step: 1, unit: "%" },
   { key: "speed", label: "Cycle", min: 4, max: 60, step: 1, unit: "s" },
   { key: "drift", label: "Drift", min: 0, max: 20, step: 0.5, unit: "%" },
-  { key: "grain", label: "Grain (anti-banding)", min: 0, max: 60, step: 1, unit: "%" },
+  {
+    key: "grain",
+    label: "Grain (anti-banding)",
+    min: 0,
+    max: 60,
+    step: 1,
+    unit: "%",
+  },
   { key: "size", label: "Size", min: 40, max: 160, step: 1, unit: "%" },
   { key: "lift", label: "Lift", min: 0, max: 80, step: 1, unit: "%" },
-  { key: "eagleScale", label: "Eagle size", min: 30, max: 200, step: 1, unit: "%" },
-  { key: "eagleRight", label: "Eagle from the right", min: -300, max: 100, step: 1, unit: "px" },
-  { key: "eagleBottom", label: "Eagle from the bottom", min: -100, max: 100, step: 1, unit: "px" },
-  { key: "eagleOpacityLight", label: "Eagle opacity · light", min: 0, max: 100, step: 1, unit: "%" },
-  { key: "eagleOpacityDark", label: "Eagle opacity · dark", min: 0, max: 100, step: 1, unit: "%" },
-  { key: "glowSize", label: "Container glow size", min: 40, max: 200, step: 1, unit: "%" },
+  {
+    key: "eagleScale",
+    label: "Eagle size",
+    min: 30,
+    max: 200,
+    step: 1,
+    unit: "%",
+  },
+  {
+    key: "eagleRight",
+    label: "Eagle from the right",
+    min: -300,
+    max: 100,
+    step: 1,
+    unit: "px",
+  },
+  {
+    key: "eagleBottom",
+    label: "Eagle from the bottom",
+    min: -100,
+    max: 100,
+    step: 1,
+    unit: "px",
+  },
+  {
+    key: "eagleOpacityLight",
+    label: "Eagle opacity · light",
+    min: 0,
+    max: 100,
+    step: 1,
+    unit: "%",
+  },
+  {
+    key: "eagleOpacityDark",
+    label: "Eagle opacity · dark",
+    min: 0,
+    max: 100,
+    step: 1,
+    unit: "%",
+  },
+  {
+    key: "glowSize",
+    label: "Container glow size",
+    min: 40,
+    max: 200,
+    step: 1,
+    unit: "%",
+  },
 ];
 
 export function HeroWaveTuner() {
   const open = useWaveTunerOpen();
   const captureMode = useCaptureMode();
   // True only in the browser, so the portal never runs during server rendering.
-  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   const devToolsHidden = useDevToolsHidden();
   if (captureMode || devToolsHidden) return null;
 
   if (!mounted) return null;
-  // Portalled to <body>: a transformed ancestor on the dashboard would otherwise pin `fixed` to it, not the window.
-  return createPortal(
-    <div className="fixed bottom-4 left-4 z-[60] flex flex-col items-start gap-2">
-      {open && <TunerPanel />}
+  // In the dev dock (portalled to <body>), so a transformed ancestor on the dashboard can't pin it.
+  return (
+    <DevDockItem order={2}>
+      {open && (
+        <div className="absolute bottom-full left-0 mb-2">
+          <TunerPanel />
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setWaveTunerOpen(!open)}
@@ -75,8 +141,7 @@ export function HeroWaveTuner() {
       >
         <Waves size={18} />
       </button>
-    </div>,
-    document.body,
+    </DevDockItem>
   );
 }
 
@@ -113,7 +178,8 @@ function TunerPanel() {
       </div>
 
       <p className="text-caption text-muted-foreground">
-        Colours (card, text, wave, glow) are in the Colour tuner, under Dashboard hero.
+        Colours (card, text, wave, glow) are in the Colour tuner, under
+        Dashboard hero.
       </p>
 
       <div className="flex flex-col gap-2">
@@ -123,7 +189,12 @@ function TunerPanel() {
             <label key={key} className="flex flex-col gap-2">
               <span className="flex items-center justify-between text-caption text-muted-foreground">
                 {label}
-                <span className={cn("tabular", changed ? "text-foreground" : "text-muted-foreground")}>
+                <span
+                  className={cn(
+                    "tabular",
+                    changed ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
                   {wave[key]}
                   {unit}
                 </span>

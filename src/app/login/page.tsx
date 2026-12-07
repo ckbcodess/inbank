@@ -106,33 +106,46 @@ function LoginForm() {
 
   return (
     <AuthLayout
+      businessBanner={business}
       vAlign="center"
       title={bankingType === "business" ? "GCB Business Internet Banking" : "Log in to GCB Internet Banking"}
       width="compact"
       footer={
-        <div className="flex flex-col items-center gap-2 text-center">
-          {/* Where business login is open, each door links to the other. */}
-          {(bankingType === "business" || BUSINESS_SIGN_IN_OPEN) && (
-            <button
-              type="button"
-              data-tour={bankingType === "business" ? "entry-personal" : "entry-business"}
-              onClick={() => handleTypeChange(bankingType === "business" ? "personal" : "business")}
-              className="inline-flex items-center gap-2 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground underline underline-offset-4 cursor-pointer"
+        // A business request saved part way is picked up from here, on any device. It sits under the card, apart from
+        // logging in (designer, 2026-12-07).
+        business ? (
+          <div className="flex justify-center">
+            <Link
+              href="/business/register/continue"
+              className="text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
             >
-              {bankingType === "business" ? (
-                <>
-                  <User size={13.5} className="shrink-0" />
-                  <span>Switch to Personal Banking</span>
-                </>
-              ) : (
-                <>
-                  <Building2 size={13.5} className="shrink-0" />
-                  <span>Switch to Business Banking</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
+              Started an application? Resume here
+            </Link>
+          </div>
+        ) : undefined
+      }
+      pageFooter={
+        // Where business login is open, each door links to the other, at the foot of the page.
+        (business || BUSINESS_SIGN_IN_OPEN) && (
+          <button
+            type="button"
+            data-tour={business ? "entry-personal" : "entry-business"}
+            onClick={() => handleTypeChange(business ? "personal" : "business")}
+            className="inline-flex items-center gap-2 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground underline underline-offset-4 cursor-pointer"
+          >
+            {business ? (
+              <>
+                <User size={13.5} className="shrink-0" />
+                <span>Switch to Personal Banking</span>
+              </>
+            ) : (
+              <>
+                <Building2 size={13.5} className="shrink-0" />
+                <span>Switch to Business Banking</span>
+              </>
+            )}
+          </button>
+        )
       }
     >
       <form onSubmit={handleSubmit} className="flex flex-col">
@@ -203,7 +216,7 @@ function LoginForm() {
               </button>
             </div>
             <Link
-              href="/login/forgot-password"
+              href={business ? "/login/forgot-password?type=business" : "/login/forgot-password"}
               className="mt-1 self-end text-caption text-foreground underline underline-offset-4 hover:text-foreground/70"
             >
               Forgot password?
@@ -242,7 +255,7 @@ function LoginForm() {
             className="sm:h-10 w-full"
           >
             {bankingType === "business" ? (
-              "Register for Business Banking"
+              "Register for Business Internet Banking"
             ) : (
               <>
                 <span>New to Internet Banking?</span> Register
@@ -250,15 +263,6 @@ function LoginForm() {
             )}
           </Button>
 
-          {/* A business request saved part way is picked up from here, on any device (designer, 2026-12-07). */}
-          {bankingType === "business" && (
-            <Link
-              href="/business/register/continue"
-              className="mt-2 self-center text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
-            >
-              Resume Your Application
-            </Link>
-          )}
         </div>
       </form>
     </AuthLayout>

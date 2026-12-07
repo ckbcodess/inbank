@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { ChevronLeft } from "@/components/ui/icons";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import AuthHeader from "./AuthHeader";
 import { GCBLogo } from "@/components/ui/GCBLogo";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,8 @@ import { SPRING } from "@/lib/motion";
 import { StepBar } from "@/components/ui/step-bar";
 
 interface AuthLayoutProps {
+  /** Show the business banner. Screens under `/business` get it without asking. */
+  businessBanner?: boolean;
   title?: string;
   titleClassName?: string;
   description?: ReactNode;
@@ -37,6 +40,8 @@ interface AuthLayoutProps {
   }>;
   /** Rendered under the card — links, reassurance, demo affordances. */
   footer?: ReactNode;
+  /** Pinned to the bottom of the page, out of the flow, so it never moves the centred card (the login door switch). */
+  pageFooter?: ReactNode;
   /** Ignored: every step shares one column width. Still accepted so existing screens compile. */
   width?: "default" | "wide" | "compact";
   /** Optional step progress indicator (e.g. 8 steps) */
@@ -57,6 +62,7 @@ interface AuthLayoutProps {
 }
 
 export default function AuthLayout({
+  businessBanner,
   title,
   titleClassName,
   description,
@@ -69,6 +75,7 @@ export default function AuthLayout({
   backLabel = "Go back",
   icon: Icon,
   footer,
+  pageFooter,
   stepProgress,
   showLogo = false,
   animateHeight = false,
@@ -78,6 +85,9 @@ export default function AuthLayout({
 }: AuthLayoutProps) {
   // One look: the quiet column (fixed width, top-anchored titles, plain back chevron) inside the card, over the banner.
   const maxWidthClass = "max-w-[500px]";
+
+  const pathname = usePathname();
+  const showBusinessBanner = businessBanner ?? Boolean(pathname?.startsWith("/business"));
 
   const hasBack = Boolean(onBack || backHref);
   // Quiet text back link: a chevron and a label, no filled hover. The chevron's 16px box is
@@ -96,16 +106,28 @@ export default function AuthLayout({
       <AuthHeader />
 
       {/* Decorative Brand Hero Banner Background */}
-      <div className="absolute top-14 inset-x-0 h-[240px] sm:h-[280px] lg:h-[300px] overflow-hidden pointer-events-none z-0">
-        <Image
-          src="/images/auth-banner.webp"
-          alt="GCB Internet Banking"
-          fill
-          className="object-cover object-center in-data-[app=business]:hidden"
-          priority
-        />
-        {/* Business banking has no banner image yet; this holds the space until it does. */}
-        <div className="hidden size-full bg-muted in-data-[app=business]:block" />
+      <div className={cn("absolute top-14 inset-x-0 h-[240px] sm:h-[280px] overflow-hidden pointer-events-none z-0", showBusinessBanner ? "lg:h-[340px]" : "lg:h-[300px]")}>
+        {showBusinessBanner ? (
+          // Anchored right, so the subject and laptop stay in frame as the sides crop on narrower screens.
+          <Image
+            src="/images/auth-banner-business-v3.webp"
+            alt="GCB Business Banking"
+            fill
+            // The picture is 6.4:1, wider than most screens, so ask for the width it is drawn at (height × 5.65), not the screen's.
+            sizes="(min-width: 1024px) max(100vw, 1920px), (min-width: 640px) max(100vw, 1584px), 1356px"
+            quality={95}
+            priority
+            className="object-cover object-[right_25%]"
+          />
+        ) : (
+          <Image
+            src="/images/auth-banner.webp"
+            alt="GCB Internet Banking"
+            fill
+            className="object-cover object-center"
+            priority
+          />
+        )}
       </div>
 
       {/* Main Container - Vertically and horizontally centered in available viewport */}
@@ -260,6 +282,10 @@ export default function AuthLayout({
           )}
         </div>
       </main>
+
+      {pageFooter && (
+        <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center px-3 pb-6">{pageFooter}</div>
+      )}
     </div>
   );
 }

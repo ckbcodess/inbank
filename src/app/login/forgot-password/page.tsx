@@ -41,6 +41,7 @@ import { isCompleteGhanaMobile } from "@/lib/phone";
 import { maskMobile } from "@/lib/auth-shared";
 
 import { Field } from "@/components/ui/field";
+import BusinessForgotPassword, { BUSINESS_RESET_STAGES } from "@/components/auth/BusinessForgotPassword";
 type Stage = "mobile" | "selfie" | "no_match" | "branch" | "otp" | "password" | "done";
 
 const STAGES: readonly Stage[] = ["mobile", "selfie", "no_match", "branch", "otp", "password", "done"];
@@ -385,7 +386,12 @@ function ForgotPasswordFlow() {
 
 /** Keyed on `?stage=` so a change to it while the page stays open (the Demo hub) rebuilds the flow on that stage. */
 function ForgotPasswordDoor() {
-  const stage = useSearchParams().get("stage") ?? "";
+  const params = useSearchParams();
+  const stage = params.get("stage") ?? "";
+  // Business users reset with their PIN and an email code instead of a selfie (`?type=business`, from the business login).
+  if (params.get("type") === "business") {
+    return <BusinessForgotPassword key={stage} startStage={BUSINESS_RESET_STAGES.find((s) => s === stage)} />;
+  }
   return <ForgotPasswordFlow key={stage} />;
 }
 

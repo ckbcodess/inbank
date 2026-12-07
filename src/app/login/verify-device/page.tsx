@@ -12,6 +12,7 @@ import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import { OtpHelp } from "@/components/payments/OtpHelp";
 import { OTP_SHORTCODE, REGISTERED_PHONE, useAuthorisation } from "@/components/payments/useAuthorisation";
 import { homePathForProfile } from "@/lib/navigation";
+import { isBusinessProfile } from "@/lib/profile";
 import { useSession, useSessionHydrated } from "@/lib/session-store";
 import { setNewDeviceSignIn, thisDeviceName } from "@/lib/device-trust";
 
@@ -65,6 +66,7 @@ function NewDeviceContent() {
 
   return (
     <AuthLayout
+      businessBanner={isBusinessProfile(actor.profiles[0])}
       title={isCode ? "Enter Your Code" : "Confirm It is You"}
       description={
         isCode ? (

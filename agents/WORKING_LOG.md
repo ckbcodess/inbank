@@ -184,6 +184,9 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ### 2026-12-07
 
+- `Decision` (designer): business forgot password is Mobile → login PIN → 6-digit code by email → new password (`components/auth/BusinessForgotPassword.tsx`, `/login/forgot-password?type=business`). Three wrong PINs pause resets and send the user to a branch. Demo: PIN 0000 and code 000000 are wrong.
+- `Gap` A business user who has forgotten their PIN too has no way back except the branch; there is no business Forgot PIN. The Demo hub does not list the business reset stages yet (`?type=business&stage=`).
+
 - `Question` Statutory Payments is the fourth per-user business service (`CORPORATE_SERVICES`). Its letter code "SP" is a placeholder until the bank confirms the code on its form. Statutory payments are not a rail in the business app yet.
 
 - Decision (designer): removed the company's own user administration. Gone: `/business/administration`, the Administrator role (`CORPORATE_ADMIN`, `u-corpadmin`), user-change tasks and approvals, `components/corporate/admin`. User setup is GCB staff's, on the admin side, which isn't started. Old links redirect (`next.config.ts`). The Company page with Request a Change is still to build.
