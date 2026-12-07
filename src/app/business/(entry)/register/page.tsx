@@ -9,7 +9,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, RotateCcw, UserCheck } from "@/components/ui/icons";
+import { Plus, UserCheck } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import ChoiceTile from "@/components/auth/ChoiceTile";
 import OpenGcbAccountDialog from "@/components/auth/OpenGcbAccountDialog";
@@ -41,13 +41,6 @@ export default function BusinessRegisterPage() {
               line="Open a business account first."
               onClick={() => setShowOpenAccount(true)}
               external
-            />
-            {/* Picks up a request saved part way, on any device (designer, 2026-12-01). */}
-            <ChoiceTile
-              icon={RotateCcw}
-              label="Resume Your Application"
-              line="Pick up where you left off."
-              onClick={() => router.push("/business/register/continue")}
             />
           </div>
 

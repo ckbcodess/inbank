@@ -5,8 +5,8 @@
  * /business/register/sole-proprietor, which render this page with the kind of business fixed by the route.
  *
  * The bank's paper form (GCB/IBCAF/2014/038) rethought, not copied (designer, 2026-11-26; prototype in
- * prototype/corporate-form-prototype.html), in five steps: your details, the company's details, the account numbers,
- * the authorised users and what each may do, then the letter. The letter is written from the answers; the signatories
+ * prototype/corporate-form-prototype.html), in six steps: your details, the business's details, its address, the account
+ * numbers, the authorised users and what each may do, then the letter. The letter is written from the answers; the signatories
  * sign it, each user signs beside their name, and it comes back as an upload. Nothing is looked up online: staff match
  * the account numbers in Flexcube and check the letter against the answers.
  *
@@ -41,8 +41,10 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { CountryCombobox } from "@/components/ui/country-combobox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   accountNumberProblem,
+  businessAddressReady,
   businessRecord,
   cleanAccountNumber,
   COMPANY_COUNTRIES,
@@ -51,6 +53,9 @@ import {
   ENROLMENT_PROGRESS_STEPS,
   findCorporateEnrolmentScenario,
   GCB_ACCOUNT_DIGITS,
+  GHANA_REGIONS,
+  ghanaPostalCode,
+  isGhanaPostalCode,
   newEnrolmentReference,
   roleActs,
   typedAccount,
@@ -70,7 +75,18 @@ const DEMO_REFERENCE = "ENR-2026-0814";
 
 type Step = CorporateEnrolmentStep;
 
-const EMPTY_BUSINESS = { name: "", email: "", phone: "", address: "", city: "", country: "GH" };
+const EMPTY_BUSINESS = {
+  name: "",
+  email: "",
+  phone: "",
+  buildingNumber: "",
+  street: "",
+  postBox: "",
+  postalCode: "",
+  town: "",
+  region: "",
+  country: "GH",
+};
 
 const noopSubscribe = () => () => {};
 /** How long the small loader holds before the form appears (designer, 2026-11-27). */
@@ -151,11 +167,13 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const detailsReady =
     requester.name !== "" && requester.email.includes("@") && isCompletePhone(requesterMobile, requesterCountry);
   const businessReady =
-    business.name.trim() !== "" &&
-    business.address.trim() !== "" &&
-    business.city.trim() !== "" &&
-    business.email.includes("@") &&
-    isCompletePhone(business.phone, businessPhoneCountry);
+    business.name.trim() !== "" && business.email.includes("@") && isCompletePhone(business.phone, businessPhoneCountry);
+  const addressReady = businessAddressReady(business);
+  const [postalTouched, setPostalTouched] = useState(false);
+  const postalError =
+    business.country === "GH" && postalTouched && business.postalCode && !isGhanaPostalCode(business.postalCode)
+      ? "Enter two letters and three digits, as at the start of your digital address."
+      : "";
 
   /* Accounts: typed numbers, checked for shape only. The field keeps digits and stops at 13, so the only mistake left
      is a short number, said once they leave the field. */
@@ -220,7 +238,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     if (!scenario) return;
     const k = scenario.kind ?? "company";
     setKind(k);
-    const order: Step[] = ["details", "business", "accounts", "people", "letter", "submitted"];
+    const order: Step[] = [...ENROLMENT_PROGRESS_STEPS, "submitted"];
     const at = scenario.step === "upload" ? order.length : order.indexOf(scenario.step);
     if (at > 0) {
       setRequesterName(ENROLMENT_DEMO.requester.name);
@@ -232,12 +250,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       setBusiness(ENROLMENT_DEMO.business);
       setBusinessPhoneCountry("GH");
     }
-    if (at > 2) setAccountInputs(ENROLMENT_DEMO.accounts);
-    if (at > 3) {
+    if (at > 3) setAccountInputs(ENROLMENT_DEMO.accounts);
+    if (at > 4) {
       setUsers(ENROLMENT_DEMO.users);
       setReference(DEMO_REFERENCE);
     }
-    if (at >= 4) {
+    if (at >= 5) {
       // The letter step saves the request, so the demo does too; the upload screen opens on that saved request.
       const saved = submitEnrolment({
         reference: DEMO_REFERENCE,
@@ -280,7 +298,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     setRequesterMobile(d.requester.mobile);
     setRequesterCountry(d.requester.country);
     setRequesterEmail(d.requester.email);
-    setBusiness(d.business);
+    // Drafts saved before the address had its own step lack its parts; they start empty.
+    setBusiness({ ...EMPTY_BUSINESS, ...d.business });
     setBusinessPhoneCountry(d.businessPhoneCountry);
     setAccountInputs(d.accountInputs.length > 0 ? d.accountInputs : [""]);
     setUsers(d.users);
@@ -291,7 +310,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   // Saved at every step once "Your Details" is done (designer, 2026-12-01), so closing the tab loses nothing. The
   // first save sends the link to carry on, once.
   const draftStep: EnrolmentDraft["step"] | null =
-    step === "business" || step === "accounts" || step === "people" ? step : null;
+    step === "business" || step === "address" || step === "accounts" || step === "people" ? step : null;
   useEffect(() => {
     if (!draftStep || !detailsReady) return;
     // A link being opened: wait until its answers are in, so they aren't overwritten by the empty form.
@@ -330,14 +349,14 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     return users.map((u) => ({ ...u, accountIds: roleActs(u.roles) ? u.accountIds.filter((id) => ids.includes(id)) : ids }));
   }
 
-  /** Opens one of the five steps, as long as every step before it is complete. */
+  /** Opens one of the six steps, as long as every step before it is complete. */
   function goToStep(i: number) {
-    const ready = [detailsReady, businessReady, !accountsLack, !peopleLack];
+    const ready = [detailsReady, businessReady, addressReady, !accountsLack, !peopleLack];
     if (ready.slice(0, i).some((r) => !r)) return;
-    if (i >= 3) {
+    if (i >= 4) {
       const next = syncedUsers();
       setUsers(next);
-      if (i === 4) return goToLetter(next);
+      if (i === 5) return goToLetter(next);
     }
     setStep(ENROLMENT_PROGRESS_STEPS[i]);
   }
@@ -490,7 +509,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     >
       <p className="text-body text-muted-foreground">
         {saving
-          ? `Continue from the link sent to ${requester.email}, or from Resume Your Application when you register.`
+          ? `Continue from the link sent to ${requester.email}, or from Resume Your Application on the login page.`
           : step === "letter"
             ? `Your request has been saved, and the link to upload the signed letter has been sent to ${requester.email}. If you go back now, you will need to start again to change your answers.`
             : "If you go back now, the information you have entered will be lost and you will need to start again."}
@@ -506,9 +525,14 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       description: "Anyone authorised to submit this request on behalf of the organisation may complete this section. Updates will be sent to you.",
     },
     business: {
-      title: "Company Details",
-      nav: "Company details",
-      description: "Please provide the company's registered details.",
+      title: "Business Details",
+      nav: "Business details",
+      description: "Please provide the business's registered details.",
+    },
+    address: {
+      title: "Business Address",
+      nav: "Business address",
+      description: "Please provide the business's registered address.",
     },
     accounts: {
       title: "Accounts",
@@ -535,7 +559,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const BACK: Partial<Record<Step, () => void>> = {
     details: () => setLeaveOpen(true),
     business: () => setStep("details"),
-    accounts: () => setStep("business"),
+    address: () => setStep("business"),
+    accounts: () => setStep("address"),
     people: () => setStep("accounts"),
     letter: () => setStep("people"),
   };
@@ -587,7 +612,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     </form>
   );
 
-  /* 2. The company, as typed. Nothing is looked up. */
+  /* 2. The business, as typed. Nothing is looked up. */
   const businessContent = (
     <form
       id="enrol-step"
@@ -627,44 +652,98 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           }}
         />
       </Field>
-      <Field label="Official Address" htmlFor="businessAddress">
-        <Input
-          id="businessAddress"
-          autoComplete="street-address"
-          placeholder="Building, street and area"
-          value={business.address}
-          onChange={(e) => setBusiness({ ...business, address: e.target.value })}
-        />
-      </Field>
-      <Field label="City" htmlFor="businessCity">
-        <Input
-          id="businessCity"
-          autoComplete="address-level2"
-          placeholder="For example, Accra"
-          value={business.city}
-          onChange={(e) => setBusiness({ ...business, city: e.target.value })}
-        />
-      </Field>
       {/* Ghana until they type or choose another country. */}
       <Field label="Country" htmlFor="businessCountry">
         <CountryCombobox
           id="businessCountry"
           value={business.country}
-          onChange={(code) => setBusiness({ ...business, country: code })}
+          // The region depends on the country, so a new country clears it.
+          onChange={(code) => setBusiness({ ...business, country: code, region: code === business.country ? business.region : "" })}
           options={COMPANY_COUNTRIES}
         />
       </Field>
     </form>
   );
 
-  /* 3. Account numbers only: nothing is looked up, so typing one reveals nothing. The form's codes A to H are gone;
+  /* 3. The registered address: the parts the bank's form requires (designer, 2026-12-07), nothing already asked on
+     the step before (the country stays with the business's details). */
+  const addressField = (
+    key: "buildingNumber" | "street" | "postBox" | "postalCode" | "town" | "region",
+    label: string,
+    placeholder: string,
+    autoComplete?: string,
+  ) => (
+    <Field label={label} htmlFor={`business-${key}`}>
+      <Input
+        id={`business-${key}`}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={business[key]}
+        onChange={(e) => setBusiness({ ...business, [key]: e.target.value })}
+        autoFocus={key === "buildingNumber"}
+      />
+    </Field>
+  );
+  const addressContent = (
+    <form
+      id="enrol-step"
+      onSubmit={(e) => {
+        e.preventDefault();
+        goToStep(3);
+      }}
+      className="flex flex-col gap-4"
+    >
+      {addressField("buildingNumber", "Building Number", "For example, 14")}
+      {addressField("street", "Street Name", "For example, Liberation Road", "address-line1")}
+      {addressField("postBox", "Post Box", "For example, KN 1520")}
+      {business.country === "GH" ? (
+        <Field label="Postal Code" htmlFor="business-postalCode" error={postalError}>
+          <Input
+            id="business-postalCode"
+            autoComplete="postal-code"
+            autoCapitalize="characters"
+            className="tabular"
+            placeholder="First 5 characters of your digital address, for example GA245"
+            value={business.postalCode}
+            aria-invalid={Boolean(postalError)}
+            onChange={(e) => setBusiness({ ...business, postalCode: ghanaPostalCode(e.target.value) })}
+            onBlur={() => setPostalTouched(true)}
+          />
+        </Field>
+      ) : (
+        addressField("postalCode", "Postal Code", "For example, 75008", "postal-code")
+      )}
+      {addressField("town", "Town", "For example, Accra", "address-level2")}
+      {/* In Ghana the region is one of sixteen, so it is picked; elsewhere it is typed. */}
+      {business.country === "GH" ? (
+        <Field label="Region" htmlFor="business-region">
+          <Select value={business.region || null} onValueChange={(v) => setBusiness({ ...business, region: v ?? "" })}>
+            <SelectTrigger id="business-region">
+              <SelectValue placeholder="Choose a region" />
+            </SelectTrigger>
+            <SelectContent>
+              {GHANA_REGIONS.map((r) => (
+                <SelectItem key={r} value={r}>
+                  {r}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      ) : (
+        addressField("region", "Region", "For example, Île-de-France", "address-level1")
+      )}
+    </form>
+  );
+
+  /* 4. Account numbers only: nothing is looked up, so typing one reveals nothing. The form's codes A to H are gone;
      each user's accounts are ticked on the next step. */
   const accountsContent = (
     <form
       id="enrol-step"
       onSubmit={(e) => {
         e.preventDefault();
-        goToStep(3);
+        goToStep(4);
       }}
       className="flex flex-col gap-4"
     >
@@ -743,7 +822,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     </form>
   );
 
-  /* 4. One list, one role per user. */
+  /* 5. One list, one role per user. */
   const peopleContent = (
     <RequestPeople
       users={users}
@@ -753,7 +832,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     />
   );
 
-  /* 5. The letter, as numbered steps that tick when done (amber, designer 2026-11-26). The upload screen is the same
+  /* 6. The letter, as numbered steps that tick when done (amber, designer 2026-11-26). The upload screen is the same
      list with the letter already in hand. */
   // Only the next step carries buttons; done steps keep a quiet link to redo them (designer, 2026-12-01).
   const letterAt = !downloaded ? 0 : !letter ? 1 : !agreed ? 2 : 3;
@@ -947,20 +1026,22 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       ? detailsContent
       : step === "business"
         ? businessContent
-        : step === "accounts"
-          ? accountsContent
-          : step === "people"
-            ? peopleContent
-            : letterContent;
+        : step === "address"
+          ? addressContent
+          : step === "accounts"
+            ? accountsContent
+            : step === "people"
+              ? peopleContent
+              : letterContent;
 
   // Until everything is done, the button says what is outstanding.
   const action =
-    step === "details" || step === "business" ? (
+    step === "details" || step === "business" || step === "address" ? (
       <Button
         type="submit"
         form="enrol-step"
         size="xl"
-        disabled={step === "details" ? !detailsReady : !businessReady}
+        disabled={step === "details" ? !detailsReady : step === "business" ? !businessReady : !addressReady}
         className={actionWidth}
       >
         Save &amp; Continue
@@ -970,7 +1051,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         {accountsLack || "Save & Continue"}
       </Button>
     ) : step === "people" ? (
-      <Button size="xl" disabled={Boolean(peopleLack)} onClick={() => goToStep(4)} className={actionWidth}>
+      <Button size="xl" disabled={Boolean(peopleLack)} onClick={() => goToStep(5)} className={actionWidth}>
         {peopleLack || "Save & Continue"}
       </Button>
     ) : (

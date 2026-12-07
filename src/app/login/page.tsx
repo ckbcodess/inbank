@@ -249,6 +249,16 @@ function LoginForm() {
               </>
             )}
           </Button>
+
+          {/* A business request saved part way is picked up from here, on any device (designer, 2026-12-07). */}
+          {bankingType === "business" && (
+            <Link
+              href="/business/register/continue"
+              className="mt-2 self-center text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
+            >
+              Resume Your Application
+            </Link>
+          )}
         </div>
       </form>
     </AuthLayout>

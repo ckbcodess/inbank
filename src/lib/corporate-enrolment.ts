@@ -4,7 +4,7 @@
  * (bank meeting, 2026-11-26).
  *
  *   Customer (/business/register/company|sole), the bank's form rethought (designer, 2026-11-26):
- *     Your details -> Company details -> Accounts -> Authorised users -> Letter (download it filled in, upload it
+ *     Your details -> Business details -> Business address -> Accounts -> Authorised users -> Letter (download it filled in, upload it
  *     signed, accept the terms) -> Submitted
  *   The request is saved when the letter screen opens, because signatures take days; the emailed link
  *   (`?upload=<reference>`) brings them back to upload it.
@@ -21,10 +21,25 @@ import { COUNTRIES } from "@/lib/countries";
 /* ── Flow steps and Demo hub scenarios ─────────────────────────────────────── */
 
 /** `upload` is where the emailed link lands, to upload the signed letter later. */
-export type CorporateEnrolmentStep = "details" | "business" | "accounts" | "people" | "letter" | "submitted" | "upload";
+export type CorporateEnrolmentStep =
+  | "details"
+  | "business"
+  | "address"
+  | "accounts"
+  | "people"
+  | "letter"
+  | "submitted"
+  | "upload";
 
 /** The steps that count towards the progress bar (Submitted is the end state, not a step). */
-export const ENROLMENT_PROGRESS_STEPS: CorporateEnrolmentStep[] = ["details", "business", "accounts", "people", "letter"];
+export const ENROLMENT_PROGRESS_STEPS: CorporateEnrolmentStep[] = [
+  "details",
+  "business",
+  "address",
+  "accounts",
+  "people",
+  "letter",
+];
 
 /** A sole proprietor fills in the same form as a company; only the wording changes. */
 export type BusinessKind = "company" | "sole";
@@ -38,7 +53,8 @@ export interface CorporateEnrolmentScenario {
 
 export const CORPORATE_ENROLMENT_SCENARIOS: readonly CorporateEnrolmentScenario[] = [
   { id: "details", label: "Your details", step: "details" },
-  { id: "business", label: "Company details", step: "business" },
+  { id: "business", label: "Business details", step: "business" },
+  { id: "address", label: "Business address", step: "address" },
   { id: "accounts", label: "Accounts", step: "accounts" },
   { id: "people", label: "Authorised users", step: "people" },
   { id: "letter", label: "Letter of request", step: "letter" },
@@ -249,9 +265,14 @@ export interface BusinessDetails {
   name: string;
   email: string;
   phone: string;
-  /** The street address: building, street and area. */
-  address: string;
-  city: string;
+  /** The registered address, in the parts the bank's customer form asks for (its required fields, designer 2026-12-07). */
+  buildingNumber: string;
+  street: string;
+  postBox: string;
+  postalCode: string;
+  town: string;
+  /** The country's first subdivision: a region in Ghana. */
+  region: string;
   /** An ISO code from `COMPANY_COUNTRIES`. Ghana until they choose otherwise. */
   country: string;
 }
@@ -264,6 +285,60 @@ export const COMPANY_COUNTRIES: readonly { code: string; name: string }[] = [
 
 export function countryName(code: string): string {
   return COMPANY_COUNTRIES.find((c) => c.code === code)?.name ?? code;
+}
+
+/** Ghana's sixteen regions, offered as a list when the business is in Ghana. */
+export const GHANA_REGIONS: readonly string[] = [
+  "Ahafo",
+  "Ashanti",
+  "Bono",
+  "Bono East",
+  "Central",
+  "Eastern",
+  "Greater Accra",
+  "North East",
+  "Northern",
+  "Oti",
+  "Savannah",
+  "Upper East",
+  "Upper West",
+  "Volta",
+  "Western",
+  "Western North",
+];
+
+/**
+ * A Ghana postal code is the first five characters of the GhanaPost digital address (designer, 2026-12-07): its two
+ * letters and the next three digits, so GA-245-1870 gives GA245. Typing or pasting the whole address keeps just those.
+ */
+export function ghanaPostalCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+}
+
+export const isGhanaPostalCode = (code: string) => /^[A-Z]{2}\d{3}$/.test(code);
+
+type AddressParts = Pick<BusinessDetails, "buildingNumber" | "street" | "postBox" | "postalCode" | "town" | "region" | "country">;
+
+/** The address as one line, as the letter and staff records carry it. Empty parts are left out. */
+export function businessAddressLine(d: AddressParts): string {
+  const box = d.postBox.trim();
+  return [
+    [d.buildingNumber, d.street].map((p) => p.trim()).filter(Boolean).join(" "),
+    box ? `P.O. Box ${box}` : "",
+    d.town,
+    d.region,
+    d.postalCode,
+    d.country ? countryName(d.country) : "",
+  ]
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** Every required part of the address is filled in. */
+export function businessAddressReady(d: AddressParts): boolean {
+  const filled = [d.buildingNumber, d.street, d.postBox, d.postalCode, d.town, d.region].every((p) => p.trim() !== "");
+  return filled && (d.country !== "GH" || isGhanaPostalCode(d.postalCode));
 }
 
 /** Every account on the request is a GCB account, and GCB account numbers are 13 digits (designer, 2026-11-27). */
@@ -289,7 +364,7 @@ export function businessRecord(details: BusinessDetails): CorporateCompanyRecord
   return {
     companyName: details.name,
     tin: "",
-    address: [details.address, details.city, countryName(details.country)].map((p) => p.trim()).filter(Boolean).join(", "),
+    address: businessAddressLine(details),
     phone: details.phone,
     structure: details.kind === "sole" ? "Sole proprietor" : "Company or organisation",
     email: details.email,
@@ -309,8 +384,12 @@ export const ENROLMENT_DEMO = {
     name: "Adinkra Textiles Ltd",
     email: "info@adinkratextiles.com",
     phone: "0302224410",
-    address: "Plot 14 Industrial Area, North Kaneshie",
-    city: "Accra",
+    buildingNumber: "14",
+    street: "Industrial Area Road, North Kaneshie",
+    postBox: "KN 1520",
+    postalCode: "GA245",
+    town: "Accra",
+    region: "Greater Accra",
     country: "GH",
   },
   accounts: ["1001234567890", "1001234577100"],

@@ -147,7 +147,7 @@ export default function ContinueRequestPage() {
     <AuthLayout
       title="Resume Your Application"
       description="Enter the email address you gave on the request. We will send a code to it."
-      backHref="/business/register"
+      backHref="/login?type=business"
       backLabel="Back to Register Your Business"
       width="compact"
     >

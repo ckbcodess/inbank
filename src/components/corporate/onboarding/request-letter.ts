@@ -20,7 +20,7 @@ import {
   CORPORATE_ROLES,
   CORPORATE_SERVICES,
   DEFAULT_SERVICES_LABEL,
-  countryName,
+  businessAddressLine,
   lastFour,
   roleActs,
   roleLabel,
@@ -50,9 +50,13 @@ export function letterDataFrom(app: EnrolmentApplication): RequestLetterData {
       name: app.companyName,
       email: app.companyEmail ?? "",
       phone: app.companyPhone ?? "",
-      // A saved request keeps the address as one line, so it goes in as the address alone.
-      address: app.companyAddress ?? "",
-      city: "",
+      // A saved request keeps the address as one line, so it goes in as the street alone.
+      buildingNumber: "",
+      street: app.companyAddress ?? "",
+      postBox: "",
+      postalCode: "",
+      town: "",
+      region: "",
       country: "",
     },
     applicant: app.applicant,
@@ -71,11 +75,7 @@ export function requestLetterHtml(
 ): string {
   const today = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const sole = business.kind === "sole";
-  // The address as one line: street, city, country (country left out when the request doesn't have one).
-  const where = [business.address, business.city, business.country ? countryName(business.country) : ""]
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .join(", ");
+  const where = businessAddressLine(business);
 
   const accountRows = accounts
     .map((a, i) => `<tr><td class="num">${i + 1}</td><td class="num">${esc(a.number)}</td></tr>`)

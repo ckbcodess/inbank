@@ -5,11 +5,11 @@
  * the draft goes: from then on the request carries on from the upload link.
  *
  * Two ways back, both to the step they left: the link in the email sent when the draft is first saved
- * (`?draft=<id>`), and Resume Your Application (/business/register/continue), which proves the email with a code.
+ * (`?draft=<id>`), and Resume Your Application on the business login page (/business/register/continue), which proves the email with a code.
  * Prototype only: kept in this browser's local storage. [ASSUMPTION] Drafts last 30 days; the bank has not said.
  */
 
-import type { BusinessKind, CorporateEnrolmentStep, CorporateUserDraft } from "@/lib/corporate-enrolment";
+import type { BusinessDetails, BusinessKind, CorporateEnrolmentStep, CorporateUserDraft } from "@/lib/corporate-enrolment";
 import { getAllEnrolments } from "@/lib/enrolment-store";
 
 const STORAGE_KEY = "nibs_enrolment_drafts_v1";
@@ -22,7 +22,7 @@ export interface EnrolmentDraft {
   step: Exclude<CorporateEnrolmentStep, "details" | "letter" | "upload" | "submitted">;
   savedAt: string;
   requester: { name: string; mobile: string; country: string; email: string };
-  business: { name: string; email: string; phone: string; address: string; city: string; country: string };
+  business: Omit<BusinessDetails, "kind">;
   businessPhoneCountry: string;
   accountInputs: string[];
   users: CorporateUserDraft[];
@@ -33,15 +33,16 @@ export interface ResumableRequest {
   /** Where it opens. */
   href: string;
   companyName: string;
-  /** "Accounts, step 3 of 5" or "Letter of request, step 5 of 5". */
+  /** "Accounts, step 3 of 5" or "Letter of request, step 6 of 6". */
   where: string;
   savedAt: string;
 }
 
 const STEP_LABEL: Record<EnrolmentDraft["step"], string> = {
-  business: "Business details, step 2 of 5",
-  accounts: "Accounts, step 3 of 5",
-  people: "Authorised users, step 4 of 5",
+  business: "Business details, step 2 of 6",
+  address: "Business address, step 3 of 6",
+  accounts: "Accounts, step 4 of 6",
+  people: "Authorised users, step 5 of 6",
 };
 
 const fresh = (d: EnrolmentDraft) => Date.now() - new Date(d.savedAt).getTime() < DRAFT_DAYS * 24 * 60 * 60 * 1000;
@@ -96,7 +97,7 @@ export function resumableFor(email: string): ResumableRequest[] {
     .map((a) => ({
       href: `/business/register/${a.businessKind === "sole" ? "sole-proprietor" : "company"}?upload=${a.reference}`,
       companyName: a.companyName,
-      where: "Letter of request, step 5 of 5",
+      where: "Letter of request, step 6 of 6",
       savedAt: a.updatedAt,
     }));
   return [...drafts, ...waiting].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
