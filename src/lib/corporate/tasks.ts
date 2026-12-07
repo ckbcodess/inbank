@@ -3,7 +3,7 @@
  * counts them and the Tasks page (`/business/tasks`; old `/business/approvals` links redirect)
  * lists them. Approvals are one kind among them.
  *
- *   approval      a payment or trade request waiting for this person to authorise it
+ *   approval      a payment, trade request or new supplier waiting for this person to authorise it
  *   sent-back     the person's own payment, returned with a comment
  *   failed        a payment that didn't go through, for people who can pay again
  *
@@ -17,6 +17,7 @@
 import type { Actor } from "../roles";
 import { APPROVAL_QUEUE, currentStep, eligibility, queueFor } from "./approvals";
 import { businessTransactions } from "./accounts";
+import { listSuppliers } from "./beneficiaries";
 import { canInitiate, isApprover, type ApprovalStepKind } from "./roles";
 
 export type TaskKind = "approval" | "sent-back" | "failed";
@@ -39,8 +40,8 @@ export interface Task {
   kind: TaskKind;
   /** For an approval: the step waiting on this person. */
   step?: ApprovalStepKind;
-  /** For an approval: payment or trade, which decides the icon and the screen it opens. */
-  approvalType?: "payment" | "trade";
+  /** For an approval: what is being approved, which decides the icon and the screen it opens. */
+  approvalType?: "payment" | "trade" | "supplier";
   /** What to do, as one sentence: "Authorise a payment to Accra Fabrics Ltd". */
   sentence: string;
   /** The account it leaves or left, for the page's Account filter. */
@@ -105,6 +106,23 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
     }
   }
 
+  // New suppliers and changed bank details, approved on the Beneficiaries page.
+  if (kinds.has("approval")) {
+    for (const s of listSuppliers()) {
+      if (s.status !== "pending" || s.addedBy === actor.name) continue;
+      tasks.push({
+        id: s.id,
+        kind: "approval",
+        step: "authorise",
+        approvalType: "supplier",
+        sentence: `Approve the supplier ${s.name}`,
+        at: s.addedAt,
+        href: `/business/beneficiaries?review=${s.id}`,
+        urgent: false,
+      });
+    }
+  }
+
   if (kinds.has("sent-back")) {
     for (const i of APPROVAL_QUEUE.filter((x) => x.status === "returned" && x.submittedBy === actor.name)) {
       const returned = [...i.trail].reverse().find((e) => e.action === "returned");
@@ -156,7 +174,7 @@ export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned"] 
 export interface DoneTask {
   id: string;
   kind: "approval";
-  approvalType?: "payment" | "trade";
+  approvalType?: "payment" | "trade" | "supplier";
   outcome: DoneOutcome;
   /** What it was, without the verb: "Payment to Accra Fabrics Ltd". */
   subject: string;
@@ -200,6 +218,22 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
       amount: i.amount,
       currency: i.currency,
       href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
+    });
+  }
+
+  for (const s of listSuppliers()) {
+    // Someone who saved their own approved supplier decided nothing for anyone else.
+    if (s.decidedBy !== actor.name || s.addedBy === actor.name || !s.decidedAt) continue;
+    const outcome: DoneOutcome = s.status === "returned" ? "returned" : "authorised";
+    done.push({
+      id: s.id,
+      kind: "approval",
+      approvalType: "supplier",
+      outcome,
+      subject: `Supplier ${s.name}`,
+      line: outcome === "authorised" ? "Approved" : `Returned to ${s.addedBy}`,
+      at: s.decidedAt,
+      href: `/business/beneficiaries?review=${s.id}`,
     });
   }
 

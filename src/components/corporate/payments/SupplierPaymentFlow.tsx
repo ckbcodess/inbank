@@ -11,8 +11,8 @@
  * the account, what it costs and whether an approver sees it first.
  *
  * Reuses the shared field widgets (`flows/shared`) and the shared one-time-code gate (`TransactionOtpModal`); the
- * screen, the copy and every link are business's own. Suppliers are not a saved list yet (see WORKING_LOG): the
- * form offers the ones this company paid recently and takes a new one by bank and account number.
+ * screen, the copy and every link are business's own. The form offers the company's approved suppliers
+ * (`lib/corporate/beneficiaries.ts`) and takes a new one by bank and account number, which can be saved from here.
  */
 
 import { useMemo, useState } from "react";
@@ -38,7 +38,16 @@ import {
   ProceedButton,
   resolveAccountName,
 } from "@/components/payments/flows/shared";
-import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
+import { businessAccounts } from "@/lib/corporate/accounts";
+import {
+  approvesOwnSuppliers,
+  findSupplier,
+  listSuppliers,
+  saveSupplier,
+  supplierWith,
+  type Supplier,
+} from "@/lib/corporate/beneficiaries";
+import { Checkbox } from "@/components/ui/checkbox";
 import { authoriseOwn, releasesOnSubmit, sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
@@ -61,29 +70,6 @@ function digits(value: string) {
   return value.replace(/[^0-9]/g, "");
 }
 
-interface RecentSupplier {
-  name: string;
-  bank: string;
-  account: string;
-}
-
-/** Who this company has paid lately, newest first, one row per account. Derived from the ledger, not a new list to keep. */
-function recentSuppliers(): RecentSupplier[] {
-  const seen = new Set<string>();
-  const out: RecentSupplier[] = [];
-  for (const t of businessTransactions()) {
-    if (t.direction !== "debit" || t.kind !== "single" || !t.counterpartyAccount) continue;
-    const key = digits(t.counterpartyAccount);
-    if (seen.has(key)) continue;
-    const bank = bankFromLedger(t.counterpartyBank);
-    if (!bank) continue;
-    seen.add(key);
-    out.push({ name: t.counterparty, bank, account: key });
-    if (out.length === 4) break;
-  }
-  return out;
-}
-
 export default function SupplierPaymentFlow() {
   const search = useSearchParams();
   const actor = useSession((s) => s.actor);
@@ -92,7 +78,13 @@ export default function SupplierPaymentFlow() {
   const limit = soleTrader ? undefined : paymentLimitFor(actor);
 
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
-  const suppliers = useMemo(() => recentSuppliers(), []);
+  const suppliers = useMemo(() => listSuppliers().filter((s) => s.status === "approved"), []);
+  // `?supplier=` arrives from Beneficiaries; only an approved one fills the form.
+  const picked = useMemo(() => {
+    const found = findSupplier(search.get("supplier") ?? "");
+    return found?.status === "approved" ? found : undefined;
+  }, [search]);
+  const [save, setSave] = useState(false);
 
   // `?duplicate=` opens on a copy of an earlier payment; `?from=` on the account it was started from.
   const copy = useMemo(() => {
@@ -105,9 +97,9 @@ export default function SupplierPaymentFlow() {
   const [fromId, setFromId] = useState(
     () => (copy && accounts.some((a) => a.id === copy.accountId) ? copy.accountId : accounts.find((a) => a.id === fromParam)?.id ?? accounts[0]?.id ?? ""),
   );
-  const [bank, setBank] = useState(() => bankFromLedger(copy?.counterpartyBank));
-  const [account, setAccount] = useState(() => digits(copy?.counterpartyAccount ?? ""));
-  const [knownName, setKnownName] = useState(copy?.counterparty ?? "");
+  const [bank, setBank] = useState(() => picked?.bank ?? bankFromLedger(copy?.counterpartyBank));
+  const [account, setAccount] = useState(() => picked?.account ?? digits(copy?.counterpartyAccount ?? ""));
+  const [knownName, setKnownName] = useState(picked?.name ?? copy?.counterparty ?? "");
   const [amount, setAmount] = useState(copy ? String(copy.amount) : "");
   const [method, setMethod] = useState("gip");
   const [reference, setReference] = useState(copy?.description ?? "");
@@ -132,7 +124,7 @@ export default function SupplierPaymentFlow() {
   // A Super Admin whose payment still goes for approval, because today's room on the account is too small.
   const heldByDailyLimit = !direct && can(actor, "straight-through") && !overLimit;
 
-  function pick(supplier: RecentSupplier) {
+  function pick(supplier: Supplier) {
     setBank(supplier.bank);
     setAccount(supplier.account);
     setKnownName(supplier.name);
@@ -151,6 +143,7 @@ export default function SupplierPaymentFlow() {
 
   function confirm() {
     if (!fromAccount) return;
+    if (save && actor && !supplierWith(bank, account)) saveSupplier(actor, { name: supplierName, bank, account });
     const request = {
       fromAccountId: fromAccount.id,
       supplierName,
@@ -225,6 +218,7 @@ export default function SupplierPaymentFlow() {
               setKnownName("");
               setAmount("");
               setReference("");
+              setSave(false);
               setCollapsed(false);
               setStep("details");
             }}
@@ -316,10 +310,10 @@ export default function SupplierPaymentFlow() {
               <div className="flex flex-col gap-3">
                 {suppliers.length > 0 && !verified && (
                   <div className="flex flex-col gap-1">
-                    <span className="text-caption text-muted-foreground">Paid recently</span>
-                    <ul className="flex flex-col">
+                    <span className="text-caption text-muted-foreground">Saved suppliers</span>
+                    <ul className="custom-scrollbar scroll-fade flex max-h-48 flex-col overflow-y-auto px-2 -mx-2">
                       {suppliers.map((s) => (
-                        <li key={s.account}>
+                        <li key={s.id}>
                           <button
                             type="button"
                             onClick={() => pick(s)}
@@ -348,6 +342,13 @@ export default function SupplierPaymentFlow() {
               </div>
             )}
           </Field>
+
+          {verified && !supplierWith(bank, account) && (
+            <label className="flex cursor-pointer items-center gap-3 text-body text-foreground">
+              <Checkbox checked={save} onCheckedChange={(c) => setSave(c === true)} />
+              {approvesOwnSuppliers(actor) ? "Save to suppliers" : "Save to suppliers, once an Authoriser approves it"}
+            </label>
+          )}
 
           {verified && (
             <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">

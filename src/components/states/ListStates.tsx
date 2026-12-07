@@ -42,7 +42,7 @@ export function TrueEmptyState({
 }: {
   title: string;
   /** Leave out when the title says it all: a title and one action is the clearest empty state. */
-  description?: string;
+  description?: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;
   /** Registered drawing for this situation; the icon shows until it's been drawn. */

@@ -106,28 +106,18 @@ export default function AuthLayout({
       <AuthHeader />
 
       {/* Decorative Brand Hero Banner Background */}
-      <div className={cn("absolute top-14 inset-x-0 h-[240px] sm:h-[280px] overflow-hidden pointer-events-none z-0", showBusinessBanner ? "lg:h-[340px]" : "lg:h-[300px]")}>
-        {showBusinessBanner ? (
-          // Anchored right, so the subject and laptop stay in frame as the sides crop on narrower screens.
-          <Image
-            src="/images/auth-banner-business-v3.webp"
-            alt="GCB Business Banking"
-            fill
-            // The picture is 6.4:1, wider than most screens, so ask for the width it is drawn at (height × 5.65), not the screen's.
-            sizes="(min-width: 1024px) max(100vw, 1920px), (min-width: 640px) max(100vw, 1584px), 1356px"
-            quality={95}
-            priority
-            className="object-cover object-[right_25%]"
-          />
-        ) : (
-          <Image
-            src="/images/auth-banner.webp"
-            alt="GCB Internet Banking"
-            fill
-            className="object-cover object-center"
-            priority
-          />
-        )}
+      <div className="absolute top-14 inset-x-0 h-[240px] sm:h-[280px] lg:h-[340px] overflow-hidden pointer-events-none z-0">
+        {/* Both pictures are 5700×1009, wider than most screens: ask for the width each is drawn at (height × 5.65),
+            not the screen's, and anchor right so the subject stays in frame as the left crops away. */}
+        <Image
+          src={showBusinessBanner ? "/images/auth-banner-business-v4.webp" : "/images/auth-banner-retail-v2.webp"}
+          alt={showBusinessBanner ? "GCB Business Banking" : "GCB Internet Banking"}
+          fill
+          sizes="(min-width: 1024px) max(100vw, 1920px), (min-width: 640px) max(100vw, 1584px), 1356px"
+          quality={95}
+          priority
+          className="object-cover object-[right_25%]"
+        />
       </div>
 
       {/* Main Container - Vertically and horizontally centered in available viewport */}

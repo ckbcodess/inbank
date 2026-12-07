@@ -210,7 +210,7 @@ export default function Sidebar({
               {count}
             </span>
           )}
-          {shell === "customer" && alertTones[item.key as keyof typeof alertTones] === "act" && <NavAlertDot label={`${label}: needs you`} />}
+          {shell === "customer" && !item.path.startsWith("/business") && alertTones[item.key as keyof typeof alertTones] === "act" && <NavAlertDot label={`${label}: needs you`} />}
         </Link>
       </SimpleTooltip>
     );

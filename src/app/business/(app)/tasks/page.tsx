@@ -35,6 +35,7 @@ import {
   Layers,
   Send,
   Undo2,
+  UserCheck,
 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -161,7 +162,10 @@ function TaskIcon({ task }: { task: Task }) {
     "aria-hidden": true,
     className: "shrink-0 text-muted-foreground",
   } as const;
-  if (task.kind === "approval") return task.approvalType === "trade" ? <FileText {...props} /> : <Send {...props} />;
+  if (task.kind === "approval") {
+    if (task.approvalType === "supplier") return <UserCheck {...props} />;
+    return task.approvalType === "trade" ? <FileText {...props} /> : <Send {...props} />;
+  }
   if (task.kind === "sent-back") return <Undo2 {...props} />;
   return <AlertTriangle {...props} />;
 }
@@ -416,7 +420,15 @@ function Tasks() {
               <TrueEmptyState
                 illustration="caught-up"
                 title="Nothing decided yet"
-                description={`Payments and changes you pass on, authorise, return or approve show here for ${DONE_DAYS} days.`}
+                description={
+                  <>
+                    Completed keeps the last {DONE_DAYS} days. Older decisions are in{" "}
+                    <Link href="/business/transactions" className="underline underline-offset-4 transition-colors duration-hover hover:text-foreground">
+                      Transaction History
+                    </Link>
+                    .
+                  </>
+                }
               />
             )}
             {done.length > 0 && doneGrouping === "none" ? (
@@ -457,13 +469,15 @@ function Tasks() {
                 })}
               </div>
             ) : null}
-            <p className="text-caption text-muted-foreground">
-              Completed keeps the last {DONE_DAYS} days. Older decisions are in{" "}
-              <Link href="/business/transactions" className="underline underline-offset-4 transition-colors duration-hover hover:text-foreground">
+            {done.length > 0 && (
+              <p className="text-caption text-muted-foreground">
+                Completed keeps the last {DONE_DAYS} days. Older decisions are in{" "}
+                <Link href="/business/transactions" className="underline underline-offset-4 transition-colors duration-hover hover:text-foreground">
                 Transaction History
-              </Link>
-              .
-            </p>
+                </Link>
+                .
+              </p>
+            )}
           </>
         )}
 
@@ -626,6 +640,8 @@ function DoneRow({ task, grouped = false }: { task: DoneTask; grouped?: boolean 
       >
         {task.outcome === "returned" ? (
           <Undo2 {...props} />
+        ) : task.approvalType === "supplier" ? (
+          <UserCheck {...props} />
         ) : task.approvalType === "trade" ? (
           <FileText {...props} />
         ) : (

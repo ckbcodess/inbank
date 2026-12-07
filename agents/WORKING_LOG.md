@@ -182,6 +182,12 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+- Decision (designer, 2026-12-07): business Beneficiaries holds Suppliers and Groups (`lib/corporate/beneficiaries.ts`). A new supplier or new bank details need an Authoriser (listed in Tasks); a Super Admin or sole proprietor saves it approved. Pay Group opens Bulk Transfer filled in. Employees and payroll wait until we know who may see salaries. This replaces the "no business Beneficiaries" gaps.
+- Conflict: BRD puts beneficiaries and groups under maker-checker; groups have no approval of their own here (they only hold approved suppliers, and paying one is an approved batch). Supplier approval asks for no one-time code. Both need the bank's answer.
+
+- Decision (designer, 2026-12-07): the business sidebar lists Home, Tasks, Accounts, Send & Pay, Cards, Bulk Transfer, Trade Finance, Insure, Invest, Loans, Beneficiaries, Transaction History, More Services (`lib/corporate/navigation.ts`). Tasks was not on the list given and was kept.
+- Gap: business Cards, Insure, Invest, Loans, Beneficiaries and Rates are Work in progress pages. Rates is the only More Services item, an agent's pick. Bulk Transfer is also still reachable inside Send & Pay.
+
 ### 2026-12-07
 
 - `Decision` (designer): business forgot password is Mobile → login PIN → 6-digit code by email → new password (`components/auth/BusinessForgotPassword.tsx`, `/login/forgot-password?type=business`). Three wrong PINs pause resets and send the user to a branch. Demo: PIN 0000 and code 000000 are wrong.

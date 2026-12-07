@@ -11,7 +11,8 @@
  * their limit and today's room allow (RTM FR-COR-07). Model: `lib/corporate/bulk.ts`.
  */
 
-import { useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Download, Pencil, Plus, Trash2, Upload } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
@@ -24,6 +25,7 @@ import { ListCard } from "@/components/ui/list-card";
 import { ReviewSummary } from "@/components/ui/review-summary";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { businessAccounts } from "@/lib/corporate/accounts";
+import { findGroup, findSupplier, type SupplierGroup } from "@/lib/corporate/beneficiaries";
 import {
   BULK_RAILS,
   CSV_TEMPLATE,
@@ -57,15 +59,34 @@ function download(name: string, text: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** A saved group as batch lines. Only approved suppliers go in. */
+function groupLines(group: SupplierGroup | undefined): BulkLine[] {
+  const lines = (group?.members ?? []).flatMap((m) => {
+    const s = findSupplier(m.supplierId);
+    return s?.status === "approved" ? [{ ...BLANK, name: s.name, bank: s.bank, account: s.account, amount: m.amount }] : [];
+  });
+  return renumber(lines.map((l) => ({ ...l, row: 0 })));
+}
+
 export default function BulkPaymentPage() {
+  return (
+    <Suspense fallback={null}>
+      <BulkPayment />
+    </Suspense>
+  );
+}
+
+function BulkPayment() {
+  // `?group=` is "Pay Group" from Beneficiaries: the batch opens filled in, and every line can still be changed.
+  const group = findGroup(useSearchParams().get("group") ?? "");
   const actor = useSession((s) => s.actor);
   const accounts = useMemo(() => (actor ? businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS") : []), [actor]);
   const limit = paymentLimitFor(actor);
 
   const [step, setStep] = useState<"lines" | "review" | "submitted">("lines");
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
-  const [batchName, setBatchName] = useState("");
-  const [lines, setLines] = useState<BulkLine[]>([]);
+  const [batchName, setBatchName] = useState(group?.name ?? "");
+  const [lines, setLines] = useState<BulkLine[]>(() => groupLines(group));
   const [file, setFile] = useState<{ name: string; hash: string } | null>(null);
   const [fileProblem, setFileProblem] = useState("");
   const [editing, setEditing] = useState<{ row: number | null; draft: Omit<BulkLine, "row"> } | null>(null);
