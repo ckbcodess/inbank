@@ -222,7 +222,7 @@ function ForgotPasswordFlow() {
             <Button
               type="submit"
               variant="default"
-              size="md"
+              size="xl"
               disabled={!mobileValid} loading={busy}
               className="mt-2 w-full"
             >
@@ -278,7 +278,7 @@ function ForgotPasswordFlow() {
                 setCountdown(RESEND_SECONDS);
                 setErrorMsg("");
               }}
-              className="text-body text-foreground underline underline-offset-4 transition-colors hover:text-foreground/80 disabled:text-muted-foreground disabled:no-underline disabled:cursor-default cursor-pointer"
+              className="text-body text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-hover hover:decoration-foreground disabled:text-muted-foreground disabled:no-underline disabled:cursor-default cursor-pointer"
             >
               {countdown > 0 ? (
                 <>
@@ -290,7 +290,7 @@ function ForgotPasswordFlow() {
             </button>
 
             <p className="text-center text-body text-muted-foreground">
-              Dial <a href="tel:*422*11%23" className="tabular font-medium text-foreground underline underline-offset-4 hover:text-foreground/80">*422*11#</a> to retrieve your code
+              Dial <a href="tel:*422*11%23" className="tabular font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-hover hover:decoration-foreground">*422*11#</a> to retrieve your code
             </p>
           </div>
 
@@ -325,7 +325,7 @@ function ForgotPasswordFlow() {
             <Button
               type="submit"
               variant="default"
-              size="md"
+              size="xl"
               disabled={!canReset} loading={busy}
               className="mt-2 w-full"
             >
@@ -337,7 +337,7 @@ function ForgotPasswordFlow() {
 
       {stage === "no_match" && (
         <div className="flex flex-col gap-2">
-          <Button variant="default" size="md" onClick={retrySelfie} className="w-full">
+          <Button variant="default" size="xl" onClick={retrySelfie} className="w-full">
             Try again
           </Button>
           <p className="text-center text-caption text-muted-foreground tabular">
@@ -352,7 +352,7 @@ function ForgotPasswordFlow() {
         <div className="flex flex-col gap-2">
           <Button
             variant="default"
-            size="md"
+            size="xl"
             nativeButton={false}
             render={<Link href="/branches" />}
             className="w-full"
@@ -361,7 +361,7 @@ function ForgotPasswordFlow() {
           </Button>
           <Button
             variant="ghost"
-            size="md"
+            size="xl"
             onClick={() => router.push("/login")}
             className="w-full"
           >
@@ -373,7 +373,7 @@ function ForgotPasswordFlow() {
       {stage === "done" && (
         <Button
           variant="default"
-          size="md"
+          size="xl"
           onClick={() => router.push("/login")}
           className="w-full"
         >

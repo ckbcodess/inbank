@@ -454,7 +454,7 @@ export default function SelfieCapture({
       {/* Action Controls */}
       <div className="w-full flex flex-col gap-2">
         {capturedImage && failed ? (
-          <Button type="button" variant="default" size="md" onClick={handleRetakeClick} className="w-full">
+          <Button type="button" variant="default" size="xl" onClick={handleRetakeClick} className="w-full">
             {captureLabel}
           </Button>
         ) : capturedImage ? (
@@ -462,7 +462,7 @@ export default function SelfieCapture({
             <Button
               type="button"
               variant="default"
-              size="md"
+              size="xl"
               loading={busy}
               className="w-full"
             >
@@ -483,7 +483,7 @@ export default function SelfieCapture({
           <Button
             type="button"
             variant="default"
-            size="md"
+            size="xl"
             data-tour={dataTour}
             onClick={handleSnap}
             disabled={busy}
@@ -497,7 +497,7 @@ export default function SelfieCapture({
             <Button
               type="button"
               variant="outline"
-              size="md"
+              size="xl"
               onClick={startCamera}
               className="w-full"
             >
@@ -507,7 +507,7 @@ export default function SelfieCapture({
             <Button
               type="button"
               variant="default"
-              size="md"
+              size="xl"
               onClick={() => fileInputRef.current?.click()}
               className="w-full"
             >
@@ -519,7 +519,7 @@ export default function SelfieCapture({
           <Button
             type="button"
             variant="default"
-            size="md"
+            size="xl"
             loading
             className="w-full"
           >

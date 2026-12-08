@@ -1,74 +1,63 @@
 "use client";
 
-import Link from "next/link";
-
 /**
- * PIN Reset — Forgot PIN.
+ * Forgot PIN (designer, 2026-12-08). Only business users log in with a PIN.
  *
- * Mobile number → selfie → set new PIN → confirm new PIN → done.
+ * Mobile number → one-time code to that number → "we have emailed you a link" → (from the link) new PIN → confirm → done.
  *
- * The selfie matches against the Ghana Card photo on file.
- * Once verified, the customer chooses a new 4-digit transaction PIN
- * adhering to the bank's rules (no consecutive numbers, no repeating numbers).
+ *  - The mobile step never says whether a profile exists. It always moves on, so it can't be used to find users.
+ *  - The email address is shown masked, and only after the code.
+ *  - The new PIN is set from the link, so it takes both the phone and the work inbox.
+ *
+ * Demo: code 000000 is wrong. No email is really sent, so a demo button stands in for the link.
  */
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Landmark, ScanFace } from "@/components/ui/icons";
+import { CheckCircle2, Mail } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
 import { PhoneInput } from "@/components/ui/phone-input";
-import AuthLayout from "@/components/auth/AuthLayout";
-import SelfieCapture from "@/components/auth/SelfieCapture";
-import OtpInput from "@/components/auth/OtpInput";
-import PinRequirements from "@/components/auth/PinRequirements";
-import { AppLoader } from "@/components/ui/loader";
-import { isCompleteGhanaMobile } from "@/lib/phone";
-import { hasConsecutiveDigits, hasRepeatingDigits } from "@/lib/auth-shared";
-import { useSession } from "@/lib/session-store";
-import { homePathForActor } from "@/lib/navigation";
 import { Field } from "@/components/ui/field";
+import { InlineError } from "@/components/ui/inline-error";
+import { AppLoader } from "@/components/ui/loader";
+import AuthLayout from "@/components/auth/AuthLayout";
+import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
+import PinRequirements from "@/components/auth/PinRequirements";
+import { OtpHelp } from "@/components/payments/OtpHelp";
+import { OTP_SHORTCODE, useAuthorisation } from "@/components/payments/useAuthorisation";
+import { isCompleteGhanaMobile } from "@/lib/phone";
+import { hasConsecutiveDigits, hasRepeatingDigits, maskEmail } from "@/lib/auth-shared";
+import { ACTORS, findActorByPhone } from "@/lib/mock-data";
+import { SHOW_DEMO_TOOLS } from "@/lib/demo-tools";
+import { useSession } from "@/lib/session-store";
 
-type Stage = "mobile" | "selfie" | "no_match" | "branch" | "pin" | "confirm_pin" | "done";
+type Stage = "mobile" | "code" | "email" | "pin" | "confirm_pin" | "done";
 
-const STAGES: readonly Stage[] = ["mobile", "selfie", "no_match", "branch", "pin", "confirm_pin", "done"];
+const STAGES: readonly Stage[] = ["mobile", "code", "email", "pin", "confirm_pin", "done"];
+const STEP_NUMBER: Partial<Record<Stage, number>> = { mobile: 1, code: 2, pin: 3, confirm_pin: 4 };
+const LOGIN_HREF = "/login?type=business";
 
-const STEP_NUMBER_WITH_MOBILE: Partial<Record<Stage, number>> = {
-  mobile: 1,
-  selfie: 2,
-  no_match: 2,
-  pin: 3,
-  confirm_pin: 4,
-};
-
-const STEP_NUMBER_SESSION: Partial<Record<Stage, number>> = {
-  selfie: 1,
-  no_match: 1,
-  pin: 2,
-  confirm_pin: 3,
-};
-
-const MAX_SELFIE_ATTEMPTS = 3;
-
-function selfieMatches(mobile: string): boolean {
-  return !mobile.endsWith("0000");
+/** The business user's email for this mobile; a demo user's when the number isn't one of ours. */
+function emailFor(mobile: string): string {
+  const actor = findActorByPhone(mobile);
+  const business = actor?.role.startsWith("CORPORATE_") ? actor : ACTORS.find((a) => a.role.startsWith("CORPORATE_"));
+  return business?.email ?? "name@company.com";
 }
 
 function ForgotPinContent() {
   const router = useRouter();
   const { actor } = useSession();
-
-  const hasExistingSession = Boolean(actor?.phone || actor);
-  // `?stage=` opens the flow on that stage (the Demo hub deep-links with it).
+  // `?stage=` opens the flow on that stage: the emailed link (`pin`) and the Demo hub use it.
   const stageParam = useSearchParams().get("stage");
   const startStage = STAGES.find((s) => s === stageParam);
-  const [stage, setStage] = useState<Stage>(() => startStage ?? (hasExistingSession ? "selfie" : "mobile"));
+  const [stage, setStage] = useState<Stage>(startStage ?? "mobile");
   const [busy, setBusy] = useState(false);
+  const auth = useAuthorisation("otp");
+  const [shortcodeOpen, setShortcodeOpen] = useState(false);
 
   const [country, setCountry] = useState("GH");
-  const [mobile, setMobile] = useState(actor?.phone ?? (startStage ? "0244123821" : ""));
-  const [selfieImage, setSelfieImage] = useState<string | null>(null);
-  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [mobile, setMobile] = useState(actor?.phone ?? (startStage ? "0244200311" : ""));
 
   const [pinDigits, setPinDigits] = useState<string[]>(["", "", "", ""]);
   const [confirmPinDigits, setConfirmPinDigits] = useState<string[]>(["", "", "", ""]);
@@ -84,25 +73,6 @@ function ForgotPinContent() {
       setBusy(false);
       setStage(next);
     }, delay);
-  }
-
-  function handleSelfie(image: string) {
-    setSelfieImage(image);
-    if (selfieMatches(mobile)) {
-      setPinDigits(["", "", "", ""]);
-      setConfirmPinDigits(["", "", "", ""]);
-      setErrorMsg("");
-      advance("pin", 800);
-      return;
-    }
-    const attempts = failedAttempts + 1;
-    setFailedAttempts(attempts);
-    advance(attempts >= MAX_SELFIE_ATTEMPTS ? "branch" : "no_match", 800);
-  }
-
-  function retrySelfie() {
-    setSelfieImage(null);
-    setStage("selfie");
   }
 
   function handlePinSubmit(incomingPin?: string) {
@@ -154,103 +124,55 @@ function ForgotPinContent() {
     advance("done", 600);
   }
 
+  function handleCode(code: string) {
+    if (busy || !auth.verify(code)) return;
+    advance("email");
+  }
+
   function handleBack() {
     setErrorMsg("");
     if (stage === "confirm_pin") {
       setConfirmPinDigits(["", "", "", ""]);
       setStage("pin");
-    } else if (stage === "pin") {
-      setPinDigits(["", "", "", ""]);
-      setSelfieImage(null);
-      setStage("selfie");
-    } else if (stage === "selfie" || stage === "no_match") {
-      setSelfieImage(null);
-      if (hasExistingSession) {
-        router.push("/login/verify-device");
-      } else {
-        setStage("mobile");
-      }
+    } else if (stage === "code") {
+      auth.reset();
+      setStage("mobile");
     }
   }
 
   const copy: Record<Stage, { title: string; description: string }> = {
-    mobile: {
-      title: "Reset Your PIN",
-      description: "Enter the mobile number registered on your account.",
+    mobile: { title: "Reset Your PIN", description: "Enter the mobile number on your business banking profile." },
+    code: { title: "Enter Your Code", description: `We sent a 6-digit code to ${mobile}.` },
+    email: {
+      title: "Check Your Email",
+      description: `We have sent a link to ${maskEmail(emailFor(mobile))}. Open it to create your new PIN.`,
     },
-    selfie: {
-      title: "Selfie Verification",
-      description: "We will match your selfie to the photo on your Ghana Card before you set a new PIN.",
-    },
-    no_match: {
-      title: "We Could Not Match Your Selfie",
-      description:
-        "This usually comes down to light, glare, or something covering part of your face. Find even light, face the camera and try again.",
-    },
-    branch: {
-      title: "Let Us Finish This at a Branch",
-      description:
-        "Your selfie still did not match, so we have paused selfie checks for this number. Bring your Ghana Card to any GCB branch and we will reset your PIN there.",
-    },
-    pin: {
-      title: "Set a New PIN",
-      description: "Choose a 4-digit PIN for all your transactions.",
-    },
-    confirm_pin: {
-      title: "Confirm New PIN",
-      description: "Re-enter your 4-digit PIN to confirm.",
-    },
-    done: {
-      title: "PIN Reset Successful",
-      description: "Your transaction PIN has been reset. You can now use your new PIN.",
-    },
+    pin: { title: "Create a New PIN", description: "Choose a 4-digit PIN to log in with." },
+    confirm_pin: { title: "Confirm New PIN", description: "Re-enter your 4-digit PIN to confirm." },
+    done: { title: "PIN Reset Successful", description: "Log in with your password, then your new PIN." },
   };
+
+  const back = stage === "code" || stage === "confirm_pin";
 
   return (
     <AuthLayout
+      businessBanner
       title={copy[stage].title}
       description={copy[stage].description}
-      icon={
-        stage === "done"
-          ? CheckCircle2
-          : stage === "no_match"
-            ? ScanFace
-            : stage === "branch"
-              ? Landmark
-              : undefined
-      }
-      onBack={stage !== "done" && stage !== "branch" && (stage !== "mobile" || hasExistingSession) ? handleBack : undefined}
-      backHref={
-        stage === "mobile"
-          ? (actor ? homePathForActor(actor) : "/login")
-          : (stage === "selfie" && hasExistingSession)
-            ? "/login/verify-device"
-            : undefined
-      }
-      backLabel={
-        stage === "mobile"
-          ? (actor ? "Back to dashboard" : "Back to login")
-          : (stage === "selfie" && hasExistingSession)
-            ? "Back to PIN entry"
-            : "Back"
-      }
-      align={stage === "done" || stage === "no_match" || stage === "branch" ? "center" : "left"}
-      stepProgress={
-        hasExistingSession
-          ? STEP_NUMBER_SESSION[stage]
-            ? { current: STEP_NUMBER_SESSION[stage], total: 3 }
-            : undefined
-          : STEP_NUMBER_WITH_MOBILE[stage]
-            ? { current: STEP_NUMBER_WITH_MOBILE[stage], total: 4 }
-            : undefined
-      }
+      icon={stage === "done" ? CheckCircle2 : stage === "email" ? Mail : undefined}
+      swap={stage === "code" ? { show: shortcodeOpen, title: <a href={`tel:${OTP_SHORTCODE.replace("#", "%23")}`}>{OTP_SHORTCODE}</a>, description: "Dial it on your phone to see your code" } : undefined}
+      onBack={back ? handleBack : undefined}
+      backHref={stage === "mobile" ? LOGIN_HREF : undefined}
+      backLabel={stage === "mobile" ? "Back to login" : "Back"}
+      align={stage === "done" || stage === "email" ? "center" : "left"}
+      stepProgress={STEP_NUMBER[stage] ? { current: STEP_NUMBER[stage], total: 4 } : undefined}
       width="compact"
     >
       {stage === "mobile" && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (mobileValid && !busy) advance("selfie");
+            if (mobileValid && !busy) advance("code");
           }}
           className="flex flex-col gap-4"
         >
@@ -268,30 +190,49 @@ function ForgotPinContent() {
               required
             />
           </Field>
-
           <KeyboardDock>
-            <Button
-              type="submit"
-              variant="default"
-              size="md"
-              disabled={!mobileValid}
-              loading={busy}
-              className="mt-2 w-full"
-            >
+            <Button type="submit" size="xl" disabled={!mobileValid} loading={busy} className="mt-2 w-full">
               Proceed
             </Button>
           </KeyboardDock>
         </form>
       )}
 
-      {stage === "selfie" && (
-        <SelfieCapture
-          onCapture={handleSelfie}
-          busy={busy}
-          capturedImage={selfieImage}
-          onRetake={() => setSelfieImage(null)}
-          dataTour="reset-pin-selfie"
-        />
+      {stage === "code" && (
+        <div className="flex flex-col items-center gap-5">
+          <OtpInput
+            value={auth.otp}
+            onChange={auth.setOtp}
+            length={OTP_LENGTH}
+            autoFocus
+            disabled={busy}
+            invalid={auth.state === "error"}
+            onComplete={handleCode}
+          />
+          <InlineError
+            message={auth.state === "error" ? "That code is not right or has expired. Resend it below." : undefined}
+            className="-mt-2"
+          />
+          {busy ? (
+            <AppLoader size={16} />
+          ) : (
+            <OtpHelp resend={auth.resend} onResend={auth.requestResend} shortcodeOpen={shortcodeOpen} onShortcodeOpenChange={setShortcodeOpen} />
+          )}
+        </div>
+      )}
+
+      {stage === "email" && (
+        <div className="flex flex-col gap-2">
+          <Button size="xl" onClick={() => router.push(LOGIN_HREF)} className="w-full">
+            Back to login
+          </Button>
+          <p className="text-center text-body text-muted-foreground">Not there? Check your spam or junk folder.</p>
+          {SHOW_DEMO_TOOLS && (
+            <Button variant="ghost" size="md" onClick={() => setStage("pin")} className="w-full">
+              Demo: open the emailed link
+            </Button>
+          )}
+        </div>
       )}
 
       {stage === "pin" && (
@@ -379,49 +320,9 @@ function ForgotPinContent() {
         </form>
       )}
 
-      {stage === "no_match" && (
-        <div className="flex flex-col gap-2">
-          <Button variant="default" size="md" onClick={retrySelfie} className="w-full">
-            Try again
-          </Button>
-          <p className="text-center text-caption text-muted-foreground tabular">
-            {MAX_SELFIE_ATTEMPTS - failedAttempts === 1
-              ? "1 try left before we ask you to visit a branch"
-              : `${MAX_SELFIE_ATTEMPTS - failedAttempts} tries left before we ask you to visit a branch`}
-          </p>
-        </div>
-      )}
-
-      {stage === "branch" && (
-        <div className="flex flex-col gap-2">
-          <Button
-            variant="default"
-            size="md"
-            nativeButton={false}
-            render={<Link href="/branches" />}
-            className="w-full"
-          >
-            Find a branch
-          </Button>
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={() => router.push(actor ? homePathForActor(actor) : "/login")}
-            className="w-full"
-          >
-            {actor ? "Back to dashboard" : "Back to login"}
-          </Button>
-        </div>
-      )}
-
       {stage === "done" && (
-        <Button
-          variant="default"
-          size="md"
-          onClick={() => router.push(actor ? homePathForActor(actor) : "/login")}
-          className="w-full"
-        >
-          {actor ? "Back to dashboard" : "Back to login"}
+        <Button size="xl" onClick={() => router.push(LOGIN_HREF)} className="w-full">
+          Back to login
         </Button>
       )}
     </AuthLayout>

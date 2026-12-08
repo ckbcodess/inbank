@@ -26,16 +26,17 @@ const PASSWORD_STAGES = [
   { id: "no_match", label: "Selfie Didn't Match" },
   { id: "branch", label: "Visit a Branch" },
   { id: "otp", label: "Confirm Your Code" },
+  { id: "sms", label: "Forgot PIN Too: Phone Code" },
+  { id: "link", label: "Forgot PIN Too: Email Link" },
   { id: "password", label: "Create a New Password" },
   { id: "done", label: "Password Changed" },
 ] as const;
 
 const PIN_STAGES = [
   { id: "mobile", label: "Your Mobile Number" },
-  { id: "selfie", label: "Selfie Match" },
-  { id: "no_match", label: "Selfie Didn't Match" },
-  { id: "branch", label: "Visit a Branch" },
-  { id: "pin", label: "Set a New PIN" },
+  { id: "code", label: "Code on Your Phone" },
+  { id: "email", label: "Link Sent by Email" },
+  { id: "pin", label: "Create a New PIN" },
   { id: "confirm_pin", label: "Confirm Your PIN" },
   { id: "done", label: "PIN Changed" },
 ] as const;
@@ -84,8 +85,8 @@ export function LoginFlowSections({
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <label className="col-span-full flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2">
         <span className="flex flex-col">
-          <span className="text-[13px] text-foreground">Verify it is you at every login</span>
-          <span className="text-[12px] text-muted-foreground">Off: a password login goes straight in</span>
+          <span className="text-[13px] text-foreground">Treat every login as a new device</span>
+          <span className="text-[12px] text-muted-foreground">Off: personal enters a code, business a PIN</span>
         </span>
         <Switch
           checked={verify}
@@ -119,7 +120,7 @@ export function LoginFlowSections({
 
       <section className="flex flex-col gap-2">
         <h3 className="px-2 text-[14px] font-medium text-foreground">Forgot PIN</h3>
-        <div className="flex h-7 items-center px-2 text-[13px] text-muted-foreground">Both apps</div>
+        <div className="flex h-7 items-center px-2 text-[13px] text-muted-foreground">Business only</div>
         <ol className="flex flex-col">
           {PIN_STAGES.map((s, i) =>
             stepRow(`/login/forgot-pin?stage=${s.id}`, s.label, i + 1, pathname === "/login/forgot-pin" && stage === s.id),

@@ -151,7 +151,7 @@ function PersonaFlowSwitcherContent() {
   function goNewDevice(type: LoginApp) {
     signOut();
     signIn(loginActor(type));
-    go("/login/verify-device");
+    go("/login/verify-device?device=new");
   }
 
   /** First internet-banking login, on a device we've never seen: activation, then the welcome. */

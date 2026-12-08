@@ -1549,7 +1549,10 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 ---
 
 ### 2026-12-08
-- Decision (designer): a password login skips `/login/verify-device` unless Dev Mode → Log in → "Verify it is you at every login" is on (`lib/device-trust.ts`, per browser). Prototype only; a new device is still verified in the product.
+- Decision (designer): every password login has a second step on `/login/verify-device`: personal enters a one-time code, business a 4-digit PIN. The selfie "Confirm It is You" is the new-device case (`?device=new`, or Dev Mode → Log in → "Treat every login as a new device").
+- Decision (designer): Forgot PIN (business only) is mobile → code on that mobile → emailed link → new PIN. It replaced the selfie flow on `/login/forgot-pin`.
+- Decision (designer): business password reset has Forgot PIN? on the PIN step: a code to the mobile, then an emailed link, then new password and new PIN.
+- Question: how long the emailed PIN link lasts, and whether resets lock after wrong codes.
 
 ## 2026-10-13
 

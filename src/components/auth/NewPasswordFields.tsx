@@ -111,7 +111,7 @@ function PasswordInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="pr-10"
+          className="pr-12"
           aria-invalid={invalid || undefined}
           autoFocus={autoFocus}
           required
@@ -119,8 +119,10 @@ function PasswordInput({
         <button
           type="button"
           onClick={onToggle}
+          // Keeps the caret in the field while the password is shown or hidden.
+          onMouseDown={(e) => e.preventDefault()}
           aria-label={shown ? "Hide password" : "Show password"}
-          className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+          className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-[color,background-color,scale] duration-hover after:absolute after:-inset-1 hover:bg-muted hover:text-foreground active:scale-95 cursor-pointer"
         >
           {shown ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>

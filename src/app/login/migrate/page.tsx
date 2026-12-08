@@ -114,7 +114,7 @@ function MigrateContent() {
         step === "welcome" ? (
           <p className="text-center text-body text-muted-foreground">
             Not {firstName}?{" "}
-            <Link href="/login" className="text-foreground underline underline-offset-4">
+            <Link href="/login" className="text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-hover hover:decoration-foreground">
               Back to login
             </Link>
           </p>
@@ -144,7 +144,7 @@ function MigrateContent() {
             <span className="text-body text-muted-foreground">What&apos;s new</span>
             <span className="text-body text-foreground">A clearer dashboard, faster payments to saved payees, and passkey login on your own devices.</span>
           </div>
-          <Button size="md" onClick={next} className="w-full">
+          <Button size="xl" onClick={next} className="w-full">
             Get started
           </Button>
         </div>
@@ -195,10 +195,10 @@ function MigrateContent() {
             Something missing? You can tell us from Help once you&apos;re in — nothing on your accounts has changed.
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" size="md" onClick={back} className="flex-1">
+            <Button variant="outline" size="xl" onClick={back} className="flex-1">
               Back
             </Button>
-            <Button size="md" onClick={next} className="flex-[2]">
+            <Button size="xl" onClick={next} className="flex-[2]">
               Looks right
             </Button>
           </div>
@@ -225,7 +225,7 @@ function MigrateContent() {
             autoFocus
           />
           <KeyboardDock>
-            <Button type="submit" size="md" disabled={!newPasswordReady(password, confirm)} loading={busy} className="mt-1 w-full">
+            <Button type="submit" size="xl" disabled={!newPasswordReady(password, confirm)} loading={busy} className="mt-1 w-full">
               Proceed
             </Button>
           </KeyboardDock>
@@ -240,7 +240,7 @@ function MigrateContent() {
           </p>
           <TermsAgreement checked={acceptTerms} onCheckedChange={setAcceptTerms} terms={PERSONAL_TERMS} />
           <div className="flex flex-col gap-3">
-            <Button size="md" onClick={finish} disabled={!acceptTerms} loading={busy} className="w-full">
+            <Button size="xl" onClick={finish} disabled={!acceptTerms} loading={busy} className="w-full">
               Go to my dashboard
             </Button>
             {!acceptTerms && <TermsHint className="text-center" />}

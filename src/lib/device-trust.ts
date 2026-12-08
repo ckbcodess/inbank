@@ -18,8 +18,8 @@ export function thisDeviceName(): string {
 }
 
 /* ── Prototype switch: verify at login ──────────────────────────────────────
-   Whether a password login stops at the verification step. Off unless turned on in Dev Mode (Log in), so testing
-   isn't interrupted (designer, 2026-12-08). The product rule is unchanged: a new device is verified. */
+   Whether a password login is treated as coming from a new device ("Confirm It is You": selfie, then a code). Off
+   unless turned on in Dev Mode (Log in); the everyday second step is a code or a PIN (designer, 2026-12-08). */
 
 const VERIFY_AT_LOGIN_KEY = "nibs-dev-verify-at-login";
 
