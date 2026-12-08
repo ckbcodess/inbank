@@ -14,6 +14,8 @@ import AuthLayout from "@/components/auth/AuthLayout";
 import { useSession } from "@/lib/session-store";
 import { ACTORS, findActorByPhone } from "@/lib/mock-data";
 import { toLocalMobile } from "@/lib/phone";
+import { peekVerifyAtLogin } from "@/lib/device-trust";
+import { homePathForProfile } from "@/lib/navigation";
 import type { Actor } from "@/lib/roles";
 import { findLegacyUser } from "@/lib/migration";
 import { BUSINESS_SIGN_IN_OPEN, signInOpenFor } from "@/lib/launch";
@@ -30,7 +32,7 @@ function LoginForm() {
   const [bankingType, setBankingType] = useState<"personal" | "business">(() => {
     return searchParams.get("type") === "business" ? "business" : "personal";
   });
-  const { signIn } = useSession();
+  const { signIn, verifyMfa } = useSession();
   // Set when login is closed: the form is replaced by the work-in-progress screen.
   const [closed, setClosed] = useState(false);
   // Each door's login is set in lib/launch.ts. Retail and business are open.
@@ -91,10 +93,15 @@ function LoginForm() {
     }, 600);
   }
 
-  /** Every password log-in goes on to the verification step (a selfie, then a one-time code) before the customer is in. */
+  /** On to the verification step (a selfie, then a one-time code) when Dev Mode asks for it, otherwise straight in. */
   function continueWith(actor: Actor) {
     signIn(actor);
-    router.push("/login/verify-device");
+    if (peekVerifyAtLogin()) {
+      router.push("/login/verify-device");
+      return;
+    }
+    verifyMfa();
+    router.push(actor.shell === "admin" ? "/admin" : homePathForProfile(actor.profiles[0]));
   }
 
   if (closed) {

@@ -17,6 +17,28 @@ export function thisDeviceName(): string {
   return `${browser} on ${os}`;
 }
 
+/* ── Prototype switch: verify at login ──────────────────────────────────────
+   Whether a password login stops at the verification step. Off unless turned on in Dev Mode (Log in), so testing
+   isn't interrupted (designer, 2026-12-08). The product rule is unchanged: a new device is verified. */
+
+const VERIFY_AT_LOGIN_KEY = "nibs-dev-verify-at-login";
+
+export function peekVerifyAtLogin(): boolean {
+  try {
+    return localStorage.getItem(VERIFY_AT_LOGIN_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function setVerifyAtLogin(on: boolean) {
+  try {
+    localStorage.setItem(VERIFY_AT_LOGIN_KEY, String(on));
+  } catch {
+    // Storage blocked: the switch stays off.
+  }
+}
+
 /* ── New-device sign-in notice ─────────────────────────────────────────────────
    Set when a login completes on a browser that isn't trusted; the customer shell shows it once on arrival. */
 

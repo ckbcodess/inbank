@@ -1548,6 +1548,9 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ---
 
+### 2026-12-08
+- Decision (designer): a password login skips `/login/verify-device` unless Dev Mode → Log in → "Verify it is you at every login" is on (`lib/device-trust.ts`, per browser). Prototype only; a new device is still verified in the product.
+
 ## 2026-10-13
 
 **Decision** — `RecommendedForYouCard` card stack updated to full bidirectional animation: using typed Framer Motion `cardVariants` with directional delta (`direction = 1 | -1`). When moving backward, the preceding card smoothly drops in from top/front while the active card pushes back into the stack with spring physics. Files: `src/components/dashboard/v2/RecommendedForYouCard.tsx`. ESLint 0 warnings, TSC exit 0.

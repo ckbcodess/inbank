@@ -5,7 +5,9 @@
  * share the recovery flows (forgot password, forgot PIN), which open on any stage with `?stage=`.
  */
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Switch } from "@/components/ui/switch";
+import { peekVerifyAtLogin, setVerifyAtLogin } from "@/lib/device-trust";
 import { cn } from "@/lib/utils";
 
 type StepRow = (href: string, label: string, n: number, active: boolean) => ReactNode;
@@ -52,6 +54,8 @@ export function LoginFlowSections({
   /** `?type=` on the current URL, for marking which log-in form is open. */
   type: string | null;
 }) {
+  // The hub only renders in the browser, so the saved choice can be read straight away.
+  const [verify, setVerify] = useState(peekVerifyAtLogin);
   const row = (title: string, subtitle: string, onClick: () => void, active = false) => (
     <li key={title}>
       <button
@@ -78,6 +82,19 @@ export function LoginFlowSections({
 
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <label className="col-span-full flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2">
+        <span className="flex flex-col">
+          <span className="text-[13px] text-foreground">Verify it is you at every login</span>
+          <span className="text-[12px] text-muted-foreground">Off: a password login goes straight in</span>
+        </span>
+        <Switch
+          checked={verify}
+          onCheckedChange={(on) => {
+            setVerify(on);
+            setVerifyAtLogin(on);
+          }}
+        />
+      </label>
       <section className="flex flex-col gap-2">
         <h3 className="px-2 text-[14px] font-medium text-foreground">Personal banking</h3>
         <div className="flex h-7 items-center px-2 text-[13px] text-muted-foreground">Signs in as a personal customer</div>
