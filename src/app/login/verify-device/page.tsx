@@ -88,7 +88,7 @@ function VerifyContent({ newDevice }: { newDevice: boolean }) {
             }
           : undefined
       }
-      backHref={isCode && newDevice ? undefined : "/login"}
+      backHref={isCode && newDevice ? undefined : isBusinessProfile(actor.profiles[0]) ? "/login?type=business" : "/login"}
       backLabel={isCode && newDevice ? "Back" : "Back to login"}
     >
       {/* What we saw: so the person can tell if it was them. */}
