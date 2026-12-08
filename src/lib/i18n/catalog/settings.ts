@@ -103,6 +103,8 @@ const settings: Entry[] = [
   ["15 minutes", "15 minutes", "15 minutos", "15 分钟"],
   ["Auto-logout updated", "Déconnexion automatique mise à jour", "Cierre de sesión automático actualizado", "自动退出已更新"],
 
+  ["New device login", "Connexion depuis un nouvel appareil", "Acceso desde un dispositivo nuevo", "新设备登录"],
+  ["{0}. Not you?", "{0}. Ce n’était pas vous ?", "{0}. ¿No fuiste tú?", "{0}。不是您本人？"],
   // ── Change password ──
   ["Change password", "Modifier le mot de passe", "Cambiar la contraseña", "更改密码"],
   ["Current Password", "Mot de passe actuel", "Contraseña actual", "当前密码"],

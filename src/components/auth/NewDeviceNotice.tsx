@@ -14,8 +14,8 @@ export default function NewDeviceNotice() {
   useEffect(() => {
     const device = takeNewDeviceSignIn();
     if (!device) return;
-    toast("We recognise you’re signing in from a new device", {
-      description: `${device}. If this wasn’t you, change your password straight away.`,
+    toast("New device login", {
+      description: `${device}. Not you?`,
       duration: 15_000,
       action: { label: "Change password", onClick: () => openSettings("security") },
     });

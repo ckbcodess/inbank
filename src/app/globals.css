@@ -2084,3 +2084,40 @@ button, a, [role="button"], [role="tab"], [role="radio"], .tappable {
     max-height: 88dvh;
   }
 }
+
+/* Toasts. Sonner injects its own styles at runtime, so these carry one more attribute to win.
+   Close button inside the top-right: 28px to look at, 40px to hit. */
+[data-sonner-toaster].toast-close-inside [data-sonner-toast][data-styled="true"]:has([data-close-button]) {
+  padding-right: 48px;
+}
+[data-sonner-toaster].toast-close-inside [data-sonner-toast][data-styled="true"] [data-close-button] {
+  top: 8px;
+  right: 8px;
+  left: auto;
+  width: 28px;
+  height: 28px;
+  transform: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+[data-sonner-toaster].toast-close-inside [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+[data-sonner-toaster].toast-close-inside [data-sonner-toast][data-styled="true"] [data-close-button]::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+[data-sonner-toaster].toast-action-below [data-sonner-toast][data-styled="true"] {
+  flex-wrap: wrap;
+}
+[data-sonner-toaster].toast-action-below [data-sonner-toast][data-styled="true"] [data-content] {
+  flex: 1;
+}
+[data-sonner-toaster].toast-action-below [data-sonner-toast][data-styled="true"] [data-button] {
+  flex-basis: auto;
+  margin-left: 0;
+  margin-right: 100%;
+}

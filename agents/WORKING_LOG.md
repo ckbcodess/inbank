@@ -1806,6 +1806,10 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Gap: the Rates sheet conflicts with the Invest flow. The flow still prices 91, 182 and 364 days at 12.5, 13.5 and 15% (`TENURES`). The Rates page shows the bank sheet. The bank must confirm which applies; one must feed the other (PATTERNS: one source per fact).
 - Gap: the new Rates strings (Card, Selling, Markup on rate, calculator links, month headers) are English only. The page's strings are not in the i18n catalog yet, so FR, ES and ZH rows are missing.
 
+## 2026-12-08
+
+- Decision: every toast has a close button (inside, top right). Behaviour lives in `lib/toast-settings.ts`, mounted by `ui/app-toaster.tsx`; tune it at `/sandbox/toast`. The toaster now follows the app theme.
+
 ## Consolidation history
 - **2026-10-03:** Bootstrap. Built the five files from these sources:
   - `.ai/INTERFACE.md`, `LEARNINGS.md`, `EXECUTION.md` and `STATES.md`

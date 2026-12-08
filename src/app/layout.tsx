@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Open_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { Toaster } from "sonner";
+import { AppToaster } from "@/components/ui/app-toaster";
 import { cn } from "@/lib/utils";
 
 import { DevStateProvider } from "@/components/providers/DevStateProvider";
@@ -69,7 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <TooltipProvider delay={350} closeDelay={100} timeout={300}>
                 <AndroidRippleProvider>
                   <DevStateProvider>
-                    <Toaster position="top-right" style={{ zIndex: 999999 }} />
+                    <AppToaster />
                     <DevModeFrame>{children}</DevModeFrame>
                     {SHOW_DEMO_HUB && (
                       <Suspense fallback={null}>
