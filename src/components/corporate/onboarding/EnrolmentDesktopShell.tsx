@@ -11,7 +11,7 @@
  * button, isn't shown on the first step (designer, 2026-11-26; Back made to match Previous, 2026-11-29).
  */
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { Check, ChevronLeft } from "@/components/ui/icons";
 import AuthHeader from "@/components/auth/AuthHeader";
@@ -45,7 +45,7 @@ const stepSwipe: Variants = {
   exit: (dir: Direction) => ({
     x: -dir * SWIPE_PX,
     opacity: 0,
-    transition: { x: { duration: DURATION.hover, ease: "easeIn" as const }, opacity: { duration: DURATION.hover } },
+    transition: { x: { duration: DURATION.hover, ease: EASE.settle }, opacity: { duration: DURATION.hover } },
   }),
 };
 
@@ -82,6 +82,7 @@ export default function EnrolmentDesktopShell({
   // Forward or back, from the step before: set while rendering, so the swap uses the new direction on its first frame.
   const [swipe, setSwipe] = useState<{ at: number; dir: Direction }>({ at: current, dir: 1 });
   if (swipe.at !== current) setSwipe({ at: current, dir: current > swipe.at ? 1 : -1 });
+  const pane = useRef<HTMLDivElement>(null);
   const done = (i: number) => i < reached && i !== current;
   const canGo = (i: number) => i <= reached && i !== current;
 
@@ -100,7 +101,7 @@ export default function EnrolmentDesktopShell({
                 <span className="flex flex-col items-center">
                   <span
                     className={cn(
-                      "flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-medium",
+                      "flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-medium transition-colors duration-reveal ease-settle",
                       done(i)
                         ? "border-primary bg-primary text-primary-foreground"
                         : i === current
@@ -108,11 +109,18 @@ export default function EnrolmentDesktopShell({
                           : "border-border text-muted-foreground",
                     )}
                   >
-                    {done(i) ? <Check size={12} aria-hidden="true" /> : i + 1}
+                    {done(i) ? (
+                      <Check size={12} aria-hidden="true" className="animate-in fade-in-0 zoom-in-90 duration-reveal ease-settle" />
+                    ) : (
+                      i + 1
+                    )}
                   </span>
                   {i < steps.length - 1 && (
                     <span
-                      className="my-1 min-h-4 w-px flex-1 bg-border"
+                      className={cn(
+                        "my-1 min-h-4 w-px flex-1 transition-colors duration-reveal ease-settle",
+                        i < reached ? "bg-primary" : "bg-border",
+                      )}
                       aria-hidden="true"
                     />
                   )}
@@ -129,7 +137,7 @@ export default function EnrolmentDesktopShell({
                 >
                   <span
                     className={cn(
-                      "block text-body",
+                      "block text-body transition-colors duration-hover",
                       i === current
                         ? "font-medium text-foreground"
                         : i <= reached
@@ -148,7 +156,7 @@ export default function EnrolmentDesktopShell({
         {/* The form scrolls; the row with Previous and the step's button stays pinned to the bottom of the screen
             (designer, 2026-11-26), so the next move is always in view however long the step is. */}
         <main className="shell-card flex min-w-0 flex-1 flex-col">
-          <div className="custom-scrollbar scroll-fade min-h-0 flex-1 overflow-y-auto px-12 py-12">
+          <div ref={pane} className="custom-scrollbar scroll-fade min-h-0 flex-1 overflow-y-auto px-12 py-12">
             <div className="mx-auto flex max-w-[600px] flex-col gap-8">
               {/* Wrapped, because the button has its own transition utilities (enter-rise sets the transition). */}
               <div className="enter-rise -mb-2 flex items-center justify-between gap-4" style={enterAt(0)}>
@@ -156,7 +164,7 @@ export default function EnrolmentDesktopShell({
                   type="button"
                   onClick={onBack}
                   aria-label="Back"
-                  className="inline-flex cursor-pointer items-center gap-2 text-body font-medium text-muted-foreground transition-colors duration-hover hover:text-foreground"
+                  className="relative inline-flex cursor-pointer items-center gap-2 text-body font-medium text-muted-foreground transition-[color,opacity] duration-hover after:absolute after:-inset-2 hover:text-foreground active:opacity-70"
                 >
                   <ChevronLeft size={16} aria-hidden="true" />
                   Back
@@ -165,7 +173,7 @@ export default function EnrolmentDesktopShell({
                   <button
                     type="button"
                     onClick={onFinishLater}
-                    className="cursor-pointer text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
+                    className="relative cursor-pointer text-body text-muted-foreground underline underline-offset-4 transition-[color,opacity] duration-hover after:absolute after:-inset-2 hover:text-foreground active:opacity-70"
                   >
                     Finish Later
                   </button>
@@ -175,7 +183,13 @@ export default function EnrolmentDesktopShell({
                   inside the swipe, so it moves with the content. `mode="wait"` mounts one step at a time, so the footer
                   button (which submits by form id) never meets two forms. */}
               <div className="enter-rise" style={enterAt(1)}>
-                <AnimatePresence mode="wait" custom={swipe.dir} initial={false}>
+                <AnimatePresence
+                  mode="wait"
+                  custom={swipe.dir}
+                  initial={false}
+                  // A long step left scrolled would otherwise open the next one part-way down.
+                  onExitComplete={() => pane.current?.scrollTo({ top: 0 })}
+                >
                   <motion.div
                     key={current}
                     custom={swipe.dir}

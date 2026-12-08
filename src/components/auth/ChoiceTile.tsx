@@ -1,9 +1,10 @@
 /**
- * One option on a sign-up door ("GCB Account Holder", "Sole Proprietor"): an amber icon disc, a label, a line
- * and a chevron (an external-link mark when it leaves for another site). The whole tile is the button. Same look as the personal door at /register.
+ * A sign-up door's option ("GCB Account Holder", "Sole Proprietor"). It is `ChoiceRow` with the icon passed as a
+ * component, so every choice screen looks and responds the same. `external` marks one that leaves for another site.
  */
 
-import { ChevronRight, ExternalLink, type Icon as IconType } from "@/components/ui/icons";
+import ChoiceRow from "@/components/auth/ChoiceRow";
+import type { Icon as IconType } from "@/components/ui/icons";
 
 export default function ChoiceTile({
   icon: Icon,
@@ -18,34 +19,5 @@ export default function ChoiceTile({
   onClick: () => void;
   external?: boolean;
 }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card-item p-4 text-left transition duration-hover hover:bg-card-item-hover hover:shadow-xs"
-    >
-      <div className="flex items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Icon size={18} />
-        </div>
-        <div className="flex flex-col">
-          <span className="text-h4 font-medium tracking-[var(--ls-tight)] text-foreground">
-            {label}
-          </span>
-          <span className="mt-0.5 text-body leading-snug text-muted-foreground">{line}</span>
-        </div>
-      </div>
-      {external ? (
-        <ExternalLink
-          size={18}
-          className="shrink-0 text-foreground/70 transition duration-hover group-hover:text-foreground"
-        />
-      ) : (
-        <ChevronRight
-          size={20}
-          className="shrink-0 text-foreground/70 transition duration-hover group-hover:text-foreground"
-        />
-      )}
-    </button>
-  );
+  return <ChoiceRow icon={<Icon size={18} />} title={label} description={line} onClick={onClick} external={external} />;
 }

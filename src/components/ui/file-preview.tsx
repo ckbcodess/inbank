@@ -16,21 +16,24 @@ export function FilePreviewDialog({
   onOpenChange,
   name,
   url,
+  fullScreen = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;
   url: string;
+  /** For a document, so the page reads at its own size. */
+  fullScreen?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
+      <DialogContent size={fullScreen ? "full" : "lg"}>
         <DialogHeader>
           <DialogTitle className="truncate pr-8">{name}</DialogTitle>
         </DialogHeader>
-        <DialogBody>
+        <DialogBody className={fullScreen ? "min-h-0 flex-1 max-h-none sm:max-h-none p-0 sm:p-0 overflow-hidden" : undefined}>
           {isPdfName(name) ? (
-            <iframe title={name} src={url} className="h-[70vh] w-full rounded-xl border border-border bg-card" />
+            <iframe title={name} src={url} className={fullScreen ? "size-full bg-card" : "h-[70vh] w-full rounded-xl border border-border bg-card"} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- a local object URL, not a remote image
             <img src={url} alt={name} className="max-h-[70vh] w-full rounded-xl object-contain" />

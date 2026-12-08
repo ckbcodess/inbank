@@ -92,7 +92,7 @@ export default function AuthLayout({
   const hasBack = Boolean(onBack || backHref);
   // Quiet text back link: a chevron and a label, no filled hover. The chevron's 16px box is
   // pulled left so its tip lines up with the card's text edge, and gap-1 keeps it close to "Back".
-  const backLinkClassName = "-ml-2 inline-flex items-center gap-1 text-body font-medium text-muted-foreground transition-colors hover:text-foreground";
+  const backLinkClassName = "relative -ml-2 inline-flex items-center gap-1 text-body font-medium text-muted-foreground transition-[color,opacity] duration-hover after:absolute after:-inset-2 hover:text-foreground active:opacity-70";
   const cardClassName = cn("surface-raised rounded-3xl border border-border/80 bg-card-auth/95 px-5 sm:px-6", padY ?? "py-10 sm:py-12", "shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl overflow-hidden");
 
 

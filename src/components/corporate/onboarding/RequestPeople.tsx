@@ -152,7 +152,7 @@ export default function RequestPeople({
   return (
     <div className="flex flex-col gap-4">
       {needs && (
-        <div className="flex items-center gap-3 rounded-xl bg-warning/10 px-3 py-2 text-warning-text">
+        <div className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle flex items-center gap-3 py-2 text-warning-text">
           <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1 text-body">{needs}</p>
           <button
@@ -168,11 +168,11 @@ export default function RequestPeople({
       {users.length > 0 && (
         <ul className="flex flex-col">
           {users.map((u) => (
-            <li key={u.id}>
+            <li key={u.id} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
               <button
                 type="button"
                 onClick={() => setOpen({ user: u, isNew: false })}
-                className="-mx-2 flex w-[calc(100%+var(--spacing)*4)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors duration-hover hover:bg-muted/50"
+                className="-mx-2 flex w-[calc(100%+var(--spacing)*4)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-[background-color,transform] duration-hover hover:bg-muted/50 active:scale-[0.99]"
               >
                 <span
                   aria-hidden="true"

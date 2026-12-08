@@ -18,10 +18,11 @@
  * button are built once below and placed in either frame. The copy is formal (designer, 2026-11-26).
  */
 
+import { FilePreviewDialog, isPdfName } from "@/components/ui/file-preview";
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Check, CheckCircle2, Download, Eye, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
+import { Check, CheckCircle2, Download, Eye, FileText, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import EnrolmentDesktopShell, { type ShellStep } from "@/components/corporate/onboarding/EnrolmentDesktopShell";
 import { toAttachedFile, type AttachedFile } from "@/components/corporate/onboarding/LetterUpload";
@@ -36,6 +37,7 @@ import {
   type RequestLetterData,
 } from "@/components/corporate/onboarding/request-letter";
 import { Button } from "@/components/ui/button";
+import { SimpleTooltip } from "@/components/ui/tooltip";
 import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -67,7 +69,7 @@ import {
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
-import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
+import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, resumableFor, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { useWideScreen } from "@/lib/use-wide-screen";
 
@@ -141,6 +143,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const [downloadedAs, setDownloadedAs] = useState<string | null>(null);
   const [termsOpen, setTermsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [uploadedOpen, setUploadedOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   /** The draft this request saves to. Set on the first save after "Your Details", or by the emailed link. */
   const draftId = useRef<string | null>(draftParam);
@@ -316,6 +319,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     // A link being opened: wait until its answers are in, so they aren't overwritten by the empty form.
     if (draftParam && appliedDraft.current !== draftParam) return;
     const first = !draftId.current;
+    // Said once per email address: someone with an application already saved has had this message and the link.
+    const announce = first && resumableFor(requesterEmail).length === 0;
     if (first) draftId.current = newDraftId();
     saveDraft({
       id: draftId.current!,
@@ -327,7 +332,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       accountInputs,
       users,
     });
-    if (first) toast.success(`Your answers are saved as you go. We have sent a link to continue to ${requesterEmail.trim()}.`);
+    if (announce) toast.success(`Your answers are saved as you go. We have sent a link to continue to ${requesterEmail.trim()}.`);
   }, [
     draftStep,
     detailsReady,
@@ -684,6 +689,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       />
     </Field>
   );
+  // Two to a line on a wide screen; stacked in the narrow card.
+  const pairRow = desktop ? "grid grid-cols-2 items-start gap-4" : "contents";
   const addressContent = (
     <form
       id="enrol-step"
@@ -693,10 +700,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       }}
       className="flex flex-col gap-4"
     >
-      {business.country === "GH"
-        ? addressField("buildingNumber", "Building Number / Digital Address", "For example, 14 or GA-245-8187")
-        : addressField("buildingNumber", "Building Number", "For example, 14")}
-      {addressField("street", "Street Name", "For example, Liberation Road", "address-line1")}
+      <div className={pairRow}>
+        {business.country === "GH"
+          ? addressField("buildingNumber", "Building Number / Digital Address", "For example, 14 or GA-245-8187")
+          : addressField("buildingNumber", "Building Number", "For example, 14")}
+        {addressField("street", "Street Name", "For example, Liberation Road", "address-line1")}
+      </div>
       {addressField("postBox", "Post Box", "For example, KN 1520")}
       {business.country === "GH" ? (
         <Field label="Postal Code" htmlFor="business-postalCode" error={postalError}>
@@ -705,7 +714,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             autoComplete="postal-code"
             autoCapitalize="characters"
             className="tabular"
-            placeholder="First 5 characters of your digital address, for example GA245"
+            placeholder="For example, GA245"
             value={business.postalCode}
             aria-invalid={Boolean(postalError)}
             onChange={(e) => setBusiness({ ...business, postalCode: ghanaPostalCode(e.target.value) })}
@@ -715,26 +724,28 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       ) : (
         addressField("postalCode", "Postal Code", "For example, 75008", "postal-code")
       )}
-      {addressField("town", "Town", "For example, Accra", "address-level2")}
-      {/* In Ghana the region is one of sixteen, so it is picked; elsewhere it is typed. */}
-      {business.country === "GH" ? (
-        <Field label="Region" htmlFor="business-region">
-          <Select value={business.region || null} onValueChange={(v) => setBusiness({ ...business, region: v ?? "" })}>
-            <SelectTrigger id="business-region">
-              <SelectValue placeholder="Choose a region" />
-            </SelectTrigger>
-            <SelectContent>
-              {GHANA_REGIONS.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {r}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      ) : (
-        addressField("region", "Region", "For example, Île-de-France", "address-level1")
-      )}
+      <div className={pairRow}>
+        {addressField("town", "Town", "For example, Accra", "address-level2")}
+        {/* In Ghana the region is one of sixteen, so it is picked; elsewhere it is typed. */}
+        {business.country === "GH" ? (
+          <Field label="Region" htmlFor="business-region">
+            <Select value={business.region || null} onValueChange={(v) => setBusiness({ ...business, region: v ?? "" })}>
+              <SelectTrigger id="business-region">
+                <SelectValue placeholder="Choose a region" />
+              </SelectTrigger>
+              <SelectContent>
+                {GHANA_REGIONS.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {r}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : (
+          addressField("region", "Region", "For example, Île-de-France", "address-level1")
+        )}
+      </div>
     </form>
   );
 
@@ -764,46 +775,48 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         }
       >
         {accountInputs.map((value, i) => (
-          <Field
-            key={i}
-            label={accountInputs.length > 1 ? `Account Number ${i + 1}` : "Account Number"}
-            htmlFor={`account-${i}`}
-            error={accountErrors[i]}
-          >
-            <div className="flex items-center gap-2">
-              <Input
-                id={`account-${i}`}
-                inputMode="numeric"
-                autoComplete="off"
-                className="tabular"
-                maxLength={GCB_ACCOUNT_DIGITS}
-                placeholder="Enter a GCB account number"
-                value={value}
-                aria-invalid={Boolean(accountErrors[i])}
-                autoFocus={i === accountInputs.length - 1}
-                // Digits only, up to 13: spaces and hyphens in a pasted number are dropped (designer, 2026-11-27).
-                onChange={(e) => {
-                  const digits = e.target.value.replace(/\D/g, "").slice(0, GCB_ACCOUNT_DIGITS);
-                  setAccountInputs(accountInputs.map((a, j) => (j === i ? digits : a)));
-                }}
-                onBlur={() => setTouched((t) => (t.includes(i) ? t : [...t, i]))}
-              />
-              {accountInputs.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-lg"
-                  aria-label={`Remove account number ${i + 1}`}
-                  onClick={() => {
-                    setAccountInputs(accountInputs.filter((_, j) => j !== i));
-                    setTouched([]);
+          <div key={i} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
+            <Field
+              label={accountInputs.length > 1 ? `Account Number ${i + 1}` : "Account Number"}
+              htmlFor={`account-${i}`}
+              error={accountErrors[i]}
+            >
+              <div className="flex items-center gap-2">
+                <Input
+                  id={`account-${i}`}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  className="tabular"
+                  maxLength={GCB_ACCOUNT_DIGITS}
+                  placeholder="Enter a GCB account number"
+                  value={value}
+                  aria-invalid={Boolean(accountErrors[i])}
+                  autoFocus={i === accountInputs.length - 1}
+                  // Digits only, up to 13: spaces and hyphens in a pasted number are dropped (designer, 2026-11-27).
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "").slice(0, GCB_ACCOUNT_DIGITS);
+                    setAccountInputs(accountInputs.map((a, j) => (j === i ? digits : a)));
                   }}
-                >
-                  <X size={16} aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          </Field>
+                  onBlur={() => setTouched((t) => (t.includes(i) ? t : [...t, i]))}
+                />
+                {accountInputs.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-lg"
+                    className="relative after:absolute after:-inset-0.5"
+                    aria-label={`Remove account number ${i + 1}`}
+                    onClick={() => {
+                      setAccountInputs(accountInputs.filter((_, j) => j !== i));
+                      setTouched([]);
+                    }}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            </Field>
+          </div>
         ))}
       </div>
       {/* Add Another Account types one more field; Upload a List reads many from the Excel template or a CSV, and shows
@@ -848,50 +861,49 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
               <span className="block text-caption text-warning-text">
                 Your details have changed. Please download the letter again.
               </span>
-            ) : (
-              <span className="tabular block truncate text-caption text-muted-foreground">{reference}</span>
-            ),
+            ) : null,
             done: downloaded,
             dim: false,
             drop: false,
-            action:
-              letterAt === 0 ? (
+            action: null,
+            // The letter as a file card, with Preview staying after it has been downloaded (designer, 2026-12-08).
+            card: (
+              <span className="flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3">
+                <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                <span className="tabular min-w-0 flex-1 truncate text-body text-foreground">{reference}</span>
                 <span className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => setPreviewOpen(true)}>
-                    <Eye size={14} aria-hidden="true" />
-                    Preview
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      downloadRequestLetter(letterData);
-                      setDownloadedAs(letterKey);
-                    }}
-                  >
-                    <Download size={14} aria-hidden="true" />
-                    Download
-                  </Button>
+                  <SimpleTooltip content="Preview">
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      className="relative after:absolute after:-inset-0.5"
+                      aria-label="Preview"
+                      onClick={() => setPreviewOpen(true)}
+                    >
+                      <Eye size={16} aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="Download">
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      className="relative after:absolute after:-inset-0.5"
+                      aria-label="Download"
+                      onClick={() => {
+                        downloadRequestLetter(letterData);
+                        setDownloadedAs(letterKey);
+                      }}
+                    >
+                      <Download size={16} aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
                 </span>
-              ) : (
-                <RedoLink
-                  onClick={() => {
-                    downloadRequestLetter(letterData);
-                    setDownloadedAs(letterKey);
-                  }}
-                >
-                  Download Again
-                </RedoLink>
-              ),
+              </span>
+            ),
           },
           {
-            title: "Upload it signed with authorised signatories",
-            line:
-              letter || letterAt === 1 ? (
-                <span className="tabular block truncate text-caption text-muted-foreground">
-                  {letter ? `${letter.name} · ${letter.size}` : "PDF or Word"}
-                </span>
-              ) : null,
+            title: "Upload it signed with authorised signatories (PDF or Word)",
+            line: null,
             done: Boolean(letter),
             dim: letterAt < 1,
             drop: letterAt >= 1,
@@ -901,9 +913,43 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                   <Paperclip size={14} aria-hidden="true" />
                   Choose File
                 </Button>
-              ) : letter ? (
-                <RedoLink onClick={() => fileInput.current?.click()}>Replace</RedoLink>
               ) : null,
+            card: letter ? (
+              <span key={letter.url} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3">
+                <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1">
+                  <MiddleTruncate text={letter.name} />
+                  <span className="tabular block text-caption text-muted-foreground">{letter.size}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  {/* Browsers can show a PDF but not a Word file. */}
+                  {letter.url && isPdfName(letter.name) && (
+                    <SimpleTooltip content="Preview">
+                      <Button
+                        variant="ghost"
+                        size="icon-lg"
+                        className="relative after:absolute after:-inset-0.5"
+                        aria-label="Preview"
+                        onClick={() => setUploadedOpen(true)}
+                      >
+                        <Eye size={16} aria-hidden="true" />
+                      </Button>
+                    </SimpleTooltip>
+                  )}
+                  <SimpleTooltip content="Replace">
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      className="relative after:absolute after:-inset-0.5"
+                      aria-label="Replace"
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      <Upload size={16} aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
+                </span>
+              </span>
+            ) : null,
           },
           {
             title: "Accept the Terms & Conditions",
@@ -913,8 +959,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             drop: false,
             action:
               letterAt === 2 ? (
-                <Button variant="outline" size="sm" onClick={() => setTermsOpen(true)}>
-                  Read
+                <Button size="sm" onClick={() => setTermsOpen(true)}>
+                  Read Here
                 </Button>
               ) : agreed ? (
                 <RedoLink onClick={() => setTermsOpen(true)}>Read Again</RedoLink>
@@ -935,7 +981,14 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                   }
                 : undefined
             }
-            onDragLeave={item.drop ? () => setDragging(false) : undefined}
+            onDragLeave={
+              item.drop
+                ? (e) => {
+                    // Moving onto a child also fires this, which made the highlight flicker.
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+                  }
+                : undefined
+            }
             onDrop={
               item.drop
                 ? (e) => {
@@ -949,20 +1002,35 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           >
             <span className="flex flex-col items-center">
               <span
-                className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-medium ${
-                  item.done ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground"
+                className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-medium transition-colors duration-reveal ease-settle ${
+                  item.done
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : item.dim
+                      ? "border-border text-muted-foreground"
+                      : "border-foreground/40 text-foreground"
                 }`}
               >
-                {item.done ? <Check size={12} aria-hidden="true" /> : i + 1}
+                {item.done ? (
+                  <Check size={12} aria-hidden="true" className="animate-in fade-in-0 zoom-in-90 duration-reveal ease-settle" />
+                ) : (
+                  i + 1
+                )}
               </span>
               {i < all.length - 1 && <span className="my-1 w-px flex-1 bg-border" aria-hidden="true" />}
             </span>
-            <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-2 pb-5">
-              <span className="min-w-0">
-                <span className={`block text-body ${item.dim ? "text-muted-foreground" : "font-medium text-foreground"}`}>{item.title}</span>
+            <span className="flex min-w-0 flex-1 flex-wrap content-start items-center justify-between gap-x-3 gap-y-2 pb-5">
+              {/* As tall as the step's circle, so the two centre on one line. */}
+              <span className="flex min-h-6 min-w-0 flex-col justify-center">
+                {/* One weight throughout, so a step becoming current never reflows its title. */}
+                <span
+                  className={`block text-body font-medium transition-colors duration-reveal ease-settle ${item.dim ? "text-muted-foreground" : "text-foreground"}`}
+                >
+                  {item.title}
+                </span>
                 {item.line}
               </span>
-              {item.action}
+              {item.action && <span className="-my-0.5 flex shrink-0">{item.action}</span>}
+              {"card" in item && item.card}
             </span>
           </li>
         ))}
@@ -986,6 +1054,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         </p>
       )}
 
+      {letter?.url && (
+        <FilePreviewDialog open={uploadedOpen} onOpenChange={setUploadedOpen} name={letter.name} url={letter.url} fullScreen />
+      )}
       <TermsDialog open={termsOpen} onOpenChange={setTermsOpen} onAgree={() => setAgreed(true)} />
       {/* Full screen, so the A4 page reads at its own size (designer, 2026-11-27). */}
       <Modal
@@ -1140,13 +1211,23 @@ export default function EnrolmentPage({ kind }: { kind: BusinessKind }) {
   );
 }
 
+/** A file name over 24 characters is cut in the middle, so its ending and file type stay readable. */
+function MiddleTruncate({ text }: { text: string }) {
+  const shown = text.length > 24 ? `${text.slice(0, 12)}…${text.slice(-11)}` : text;
+  return (
+    <span className="block truncate text-body text-foreground" title={text}>
+      {shown}
+    </span>
+  );
+}
+
 /** A done step's way back: quiet, underlined, no button chrome. */
 function RedoLink({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="shrink-0 cursor-pointer text-caption text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
+      className="relative shrink-0 cursor-pointer text-caption text-muted-foreground underline after:absolute after:-inset-2 underline-offset-4 transition-colors duration-hover hover:text-foreground"
     >
       {children}
     </button>

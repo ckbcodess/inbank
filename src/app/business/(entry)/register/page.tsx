@@ -48,7 +48,7 @@ export default function BusinessRegisterPage() {
             Already registered?{" "}
             <Link
               href="/login?type=business"
-              className="font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
+              className="relative font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-hover after:absolute after:-inset-2 hover:decoration-foreground"
             >
               Log In
             </Link>

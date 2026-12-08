@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertToast } from "@/components/ui/alert-toast";
+import { InlineError } from "@/components/ui/inline-error";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -128,7 +128,7 @@ function LoginForm() {
             type="button"
             data-tour={business ? "entry-personal" : "entry-business"}
             onClick={() => handleTypeChange(business ? "personal" : "business")}
-            className="inline-flex items-center gap-2 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground underline underline-offset-4 cursor-pointer"
+            className="inline-flex items-center gap-2 text-caption font-medium text-muted-foreground transition-[color,opacity] duration-hover after:absolute after:-inset-3 relative hover:text-foreground active:opacity-70 underline underline-offset-4 cursor-pointer"
           >
             {business ? (
               <>
@@ -168,11 +168,11 @@ function LoginForm() {
           </Field>
 
           {/* Password Input */}
-          <div className={`flex flex-col gap-2 ${state === "error" ? "animate-pin-shake" : ""}`}>
+          <div className="flex flex-col gap-2">
             <Label htmlFor="password">
               Password
             </Label>
-            <div className="relative">
+            <div className={`relative ${state === "error" ? "animate-pin-shake" : ""}`}>
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}
@@ -183,31 +183,33 @@ function LoginForm() {
                   setPassword(e.target.value);
                   if (state === "error") setState("idle");
                 }}
-                className="pr-10"
+                className="pr-12"
+                aria-invalid={state === "error"}
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
+                // Keeps the caret in the field while the password is shown or hidden.
+                onMouseDown={(e) => e.preventDefault()}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-[color,background-color,scale] duration-hover after:absolute after:-inset-1 hover:text-foreground hover:bg-muted/50 active:scale-95 cursor-pointer"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            <InlineError
+              className="text-left text-caption"
+              message={state === "error" && "The mobile number or password entered is incorrect. Please try again."}
+            />
             <Link
               href={business ? "/login/forgot-password?type=business" : "/login/forgot-password"}
-              className="mt-1 self-end text-caption text-foreground underline underline-offset-4 hover:text-foreground/70"
+              className="relative mt-1 self-end text-caption text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-hover after:absolute after:-inset-2 hover:decoration-foreground"
             >
               Forgot password?
             </Link>
           </div>
         </div>
-
-        <AlertToast
-          when={state === "error"}
-          message="The mobile number or password entered is incorrect. Please try again."
-        />
 
         {/* Action Buttons Group */}
         <div className="mt-5 flex flex-col gap-2">
@@ -215,9 +217,9 @@ function LoginForm() {
             <Button
               type="submit"
               variant="default"
-              size="md"
+              size="xl"
               loading={state === "submitting"}
-              className="sm:h-10 w-full"
+              className="w-full"
             >
               Log in
             </Button>
@@ -227,8 +229,8 @@ function LoginForm() {
             nativeButton={false}
             render={<Link href={bankingType === "business" ? "/business/register" : "/register"} data-tour="login-get-started" />}
             variant="outline"
-            size="md"
-            className="sm:h-10 w-full"
+            size="xl"
+            className="w-full"
           >
             <span>New to Internet Banking?</span> Register
           </Button>

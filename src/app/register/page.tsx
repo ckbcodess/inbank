@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Landmark, Plus, UserCheck } from "@/components/ui/icons";
+import { Landmark, Plus, UserCheck } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import ChoiceRow from "@/components/auth/ChoiceRow";
 import OpenGcbAccountDialog from "@/components/auth/OpenGcbAccountDialog";
@@ -21,9 +21,9 @@ export default function GetStartedPage() {
       Already registered?{" "}
       <Link
         href="/login"
-        className="font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
+        className="relative font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-hover after:absolute after:-inset-2 hover:decoration-foreground"
       >
-        Login
+        Log In
       </Link>
     </p>
   );
@@ -76,11 +76,7 @@ export default function GetStartedPage() {
                 title="Open a GCB Account"
                 description="Open an account and access Internet Banking."
                 onClick={() => setShowCoosModal(true)}
-                end={
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition duration-hover group-hover:text-foreground">
-                    <ExternalLink size={18} />
-                  </div>
-                }
+                external
               />
               <ChoiceRow
                 dataTour="gs-walletcard"
