@@ -693,7 +693,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       }}
       className="flex flex-col gap-4"
     >
-      {addressField("buildingNumber", "Building Number", "For example, 14")}
+      {business.country === "GH"
+        ? addressField("buildingNumber", "Building Number / Digital Address", "For example, 14 or GA-245-8187")
+        : addressField("buildingNumber", "Building Number", "For example, 14")}
       {addressField("street", "Street Name", "For example, Liberation Road", "address-line1")}
       {addressField("postBox", "Post Box", "For example, KN 1520")}
       {business.country === "GH" ? (

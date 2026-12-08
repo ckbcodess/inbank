@@ -5,9 +5,8 @@
  * tables (viewers, initiators, authorisers) cross-referenced to account codes A to H; here it is one list, one role
  * per person, so nobody can both prepare and approve (BRL-04). Adding or editing someone opens a dialog with what the
  * form asks: name, email, mobile number, date of birth, then role, and for anyone who acts, their services, accounts and
- * a limit for one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). The mobile number was
- * dropped on 2026-11-27 (business users log in with email and password) and is back by request on 2026-11-30; see
- * WORKING_LOG Override.
+ * a limit for one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). The mobile number is
+ * what the user logs in with (designer, 2026-12-07).
  *
  * Viewers see every account on the request, as on the form, so they choose none. Authorisers must sign for the
  * business (BRL-03); the applicant says so by choosing the role and staff check it against the mandate.
@@ -423,16 +422,14 @@ function PersonDialog({
         ? "Enter the Mobile Number"
       : !dateOfBirth
         ? "Enter the Date of Birth"
-        : roles.length === 0
-          ? "Select a Role"
-          : acts && services.length === 0
+        : acts && services.length === 0
             ? "Select a Service"
             : acts && accountIds.length === 0
               ? "Select an Account"
               : "";
 
   function save() {
-    if (problem || roles.length === 0) return;
+    if (problem) return;
     const limitValue = Number(limit.split(".")[0].replace(/\D/g, ""));
     onSave({
       ...initial,
@@ -452,10 +449,10 @@ function PersonDialog({
   const toggle = <T,>(list: T[], item: T, on: boolean) =>
     on ? [...list, item] : list.filter((x) => x !== item);
 
-  // Viewer stands alone: ticking it clears the others, and ticking another clears Viewer.
+  // Everyone views, so Viewer is held only when it is all they hold.
   const toggleRole = (current: CorporateAppRole[], item: CorporateAppRole, on: boolean): CorporateAppRole[] => {
-    if (!on) return current.filter((x) => x !== item);
-    return item === "Viewer" ? ["Viewer"] : [...current.filter((x) => x !== "Viewer"), item];
+    const next = toggle(current.filter((x) => x !== "Viewer"), item, on);
+    return next.length ? next : ["Viewer"];
   };
 
   return (
@@ -534,23 +531,35 @@ function PersonDialog({
           line, so the roles are explained where they're ticked. */}
         <Field label="Roles">
           <div className="flex flex-col gap-1">
-            {REQUEST_ROLES.map((r) => (
-              <label
-                key={r.role}
-                className="-mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50"
-              >
-                <Checkbox
-                  checked={roles.includes(r.role)}
-                  onCheckedChange={(on) => setRoles(toggleRole(roles, r.role, Boolean(on)))}
-                />
-                <span className="flex min-w-0 flex-1 flex-col whitespace-normal">
-                  <span className="text-body text-foreground">{r.role}</span>
-                  <span className="text-caption text-muted-foreground">{r.line}</span>
-                </span>
-              </label>
-            ))}
+            {REQUEST_ROLES.map((r) => {
+              // Always on: nobody can be added without it.
+              const fixed = r.role === "Viewer";
+              return (
+                <label
+                  key={r.role}
+                  className={cn(
+                    "-mx-2 flex items-center gap-3 rounded-xl px-2 py-2",
+                    !fixed && "cursor-pointer transition-colors duration-hover hover:bg-muted/50",
+                  )}
+                >
+                  <Checkbox
+                    checked={fixed || roles.includes(r.role)}
+                    disabled={fixed}
+                    className={cn(
+                      fixed &&
+                        "cursor-not-allowed data-checked:border-muted-foreground/40 data-checked:bg-muted-foreground/40 data-checked:text-background dark:data-checked:bg-muted-foreground/40",
+                    )}
+                    onCheckedChange={(on) => setRoles(toggleRole(roles, r.role, Boolean(on)))}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col whitespace-normal">
+                    <span className="text-body text-foreground">{r.role}</span>
+                    <span className="text-caption text-muted-foreground">{r.line}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
-          <p className="text-caption text-muted-foreground">Initiators and Authorisers are viewers by default.</p>
+          <p className="text-caption text-muted-foreground">Every user is a viewer by default.</p>
         </Field>
 
         {acts && (

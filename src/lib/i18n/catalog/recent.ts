@@ -141,7 +141,7 @@ const recent: Entry[] = [
 
   // ── Log in ──
   ["GCB Business Internet Banking", "Banque en ligne GCB Entreprises", "Banca en línea GCB Empresas", "GCB 企业网上银行"],
-  ["Log in to GCB Internet Banking", "Connexion à la banque en ligne GCB", "Inicia sesión en la banca en línea de GCB", "登录 GCB 网上银行"],
+  ["GCB Personal Internet Banking", "Banque en ligne GCB Particuliers", "Banca en línea GCB Personas", "GCB 个人网上银行"],
   ["Switch to Personal Banking", "Passer à la banque des particuliers", "Cambiar a Banca personal", "切换到个人银行"],
   ["Corporate user ID or email", "Identifiant ou e-mail professionnel", "ID de usuario corporativo o correo", "企业用户 ID 或邮箱"],
   ["Log in", "Se connecter", "Iniciar sesión", "登录"],

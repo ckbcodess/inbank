@@ -577,6 +577,7 @@ const onboarding: Entry[] = [
   ["Full Name", "Nom complet", "Nombre completo", "全名"],
   ["Ghana Card Number", "Numéro de carte Ghana", "Número de Ghana Card", "加纳身份证号"],
   ["Mobile Number", "Numéro de mobile", "Número de móvil", "手机号码"],
+  ["The mobile number or password entered is incorrect. Please try again.", "Le numéro de mobile ou le mot de passe saisi est incorrect. Veuillez réessayer.", "El número de móvil o la contraseña introducidos no son correctos. Inténtelo de nuevo.", "输入的手机号码或密码不正确，请重试。"],
   ["New Password", "Nouveau mot de passe", "Nueva contraseña", "新密码"],
   ["Registered Business Name", "Raison sociale", "Razón social", "注册企业名称"],
   ["Taxpayer Identification Number (TIN)", "Numéro d’identification fiscale (TIN)", "Número de identificación fiscal (TIN)", "纳税人识别号（TIN）"],

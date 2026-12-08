@@ -214,8 +214,8 @@ export interface CorporateUserDraft {
   id: string;
   name: string;
   email: string;
-  /** Business users log in with email and password, so the online request doesn't ask for it (designer,
-   *  2026-11-27). Staff-captured and older requests may carry one. */
+  /** What the user logs in with (designer, 2026-12-07). Optional because requests captured between
+   *  2026-11-27 and 2026-11-30 carry none. */
   mobile?: string;
   /** Empty until the company ticks one. Nothing is ticked for them; only the limit starts at the bank's default
    *  (designer, 2026-11-26). Every submitted application has at least one. One person may hold several, such as
@@ -324,7 +324,11 @@ type AddressParts = Pick<BusinessDetails, "buildingNumber" | "street" | "postBox
 export function businessAddressLine(d: AddressParts): string {
   const box = d.postBox.trim();
   return [
-    [d.buildingNumber, d.street].map((p) => p.trim()).filter(Boolean).join(" "),
+    // A digital address stands on its own; a building number reads with its street.
+    [d.buildingNumber, d.street]
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .join(/^[A-Z]{2}-?\d{3,4}-?\d{4}$/i.test(d.buildingNumber.trim()) ? ", " : " "),
     box ? `P.O. Box ${box}` : "",
     d.town,
     d.region,

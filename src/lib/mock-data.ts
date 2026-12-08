@@ -195,12 +195,6 @@ export function findActorByPhone(phone: string): Actor | undefined {
   return local ? ACTORS.find((a) => a.phone === local) : undefined;
 }
 
-/** Business users log in with their email address instead (designer, 2026-11-27); case and spaces don't matter. */
-export function findActorByEmail(email: string): Actor | undefined {
-  const wanted = email.trim().toLowerCase();
-  return wanted ? ACTORS.find((a) => a.email.toLowerCase() === wanted) : undefined;
-}
-
 /* ── Accounts ──────────────────────────────────────────────────────────────── */
 
 export interface AccountSignatory {

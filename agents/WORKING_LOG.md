@@ -190,6 +190,9 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ### 2026-12-07
 
+- Decision (designer, 2026-12-07): business logs in with mobile number + password, like personal. This replaces email login (2026-11-27) and matches PRODUCT. The request keeps asking each user for a mobile; the business reset code still goes by email.
+- Question: one mobile can belong to a personal customer and a business user, or to a user of two companies. The door separates the first; what separates the second? The request also allows two users to share a number.
+
 - `Decision` (designer): business forgot password is Mobile → login PIN → 6-digit code by email → new password (`components/auth/BusinessForgotPassword.tsx`, `/login/forgot-password?type=business`). Three wrong PINs pause resets and send the user to a branch. Demo: PIN 0000 and code 000000 are wrong.
 - `Gap` A business user who has forgotten their PIN too has no way back except the branch; there is no business Forgot PIN. The Demo hub does not list the business reset stages yet (`?type=business&stage=`).
 
@@ -304,8 +307,6 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ### 2026-11-30
 
-- Override (designer, 2026-11-30): the business "Add a User" dialog asks for a mobile number again, after the 2026-11-27 decision to drop it (business users log in with email and password). Required, after email, with the same country picker as the requester's number. Stored on the draft as `mobile` (`lib/corporate-enrolment.ts`), and `userMissing` now lists it. If it should become permanent, propose it for CONSTITUTION §10 rather than leaving it as an override.
-- Gap: the CSV upload (`lib/corporate/people-list.ts`) has no mobile column, so every uploaded user is incomplete until edited by hand. Add a column, or relax the check for uploads.
 - Gap: the signed letter's user table (`request-letter.ts`) lists email and date of birth but not mobile. Decide whether the bank's letter needs it.
 - Gap: demo users (`ENROLMENT_DEMO.users`) carry made-up mobile numbers. Replace them when the demo data is reviewed.
 - Decision (designer): the account number placeholder is "Enter a GCB account number" (`EnrolmentPage.tsx`, `lib/i18n/catalog/business.ts`). The "13 digits" limit is no longer in the placeholder; the field stops at 13 digits and says so when the number is short.
@@ -340,8 +341,6 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 - Override (designer): the business request form (`/business/signup/enrol`) opens with a small centred spinner (`EnrolmentLoader`, held 600ms) instead of the content-shaped skeleton the constitution asks for. Also its `loading.tsx`.
 - Decision (designer): business login is open in production, so the login screen shows Switch to Business Banking on the live site. `BUSINESS_SIGN_IN_OPEN` in `lib/launch.ts` is now always true; admin login and the enrolment portal stay closed.
-- Conflict (designer): business users log in with email and password (`/login?type=business`, `findActorByEmail`). PRODUCT.md still says mobile + password for everyone (DECIDED 2026-10-03); personal stays on mobile. The business request no longer asks users for a mobile (dialog, upload, letter).
-- Gap: with no mobile on file, business users have nothing to receive the SMS codes for activation, `/mfa` and payment authorisation (CONSTITUTION §2). Email codes or the bank's Flexcube number? Also: business Forgot password goes to the mobile + selfie flow; Administration → Add a User still asks for a mobile.
 - Decision (designer): the letter of request lists users in one table per role, with services ticked under the form's codes (FT, TI, BU) and a codes legend above. Account numbers on the request are exactly 13 digits (GCB). Both phone fields on the request take any country (`isCompletePhone`, `displayInternationalPhone` in `lib/phone.ts`).
 - Decision (designer): the authorised-users template is an Excel file (`lib/xlsx.ts`, no library) with dropdowns for Role and Accounts, and no services: inputters and authorisers get all of them (FT, TI, BU), viewers none, and the review shows each person's codes. Narrowing is done per person in the dialog. A per-service Yes/No version was tried and dropped: wide, and it let a viewer be "given" transfers. Older files still read; a viewer with services is refused. Uploads take .xlsx or CSV.
 
@@ -1830,3 +1829,6 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Decision: referral notifications. A friend joining or opening an account with your link or code is a notification (UserPlus icon) that opens Settings → Refer a Friend; Notifications settings has a Referrals switch. Gap: the switch, like the others there, doesn't filter the feed yet, and the feed is shared by every persona (not only u-single).
 - Decision: Limits rows are one line: grey icon, name, a fixed-width bar and sent / limit in GHS (D4 of `prototype/limits-dg-prototypes.html`). Each bar fills with today's sends from the ledger (`usedToday` in `lib/limits.ts`: debits dated today on the rails that count, not failed); amber from 75%. Own-account moves count against no limit (assumption for the bank).
 - Decision: Settings → Preferences has a Dashboard colour (Slate default, Forest, Sea, Savanna, Amber). Personal only. `lib/dashboard-color.ts` (persisted per device) → `DashboardColorSync` in CustomerShell sets `<html data-hero>`; globals.css swaps `--hero-surface/border/wave-*` for both themes. Gap: not saved to the profile (device only), and a flash of Slate on first paint before hydration.
+
+### 2026-12-07
+- Decision (designer): where the name check is on Search, changing the bank, country or account type clears the account number (Other bank, PAPSS, new group contact; Broadband already did). Phone numbers are kept.

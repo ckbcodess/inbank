@@ -157,7 +157,7 @@ export default function BusinessForgotPassword({ startStage }: { startStage?: Bu
     },
     done: {
       title: "Password Reset Successful",
-      description: "Your password has been reset. Log in with your email address and new password.",
+      description: "Your password has been reset. Log in with your mobile number and new password.",
     },
   };
 
