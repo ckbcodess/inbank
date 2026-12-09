@@ -10,10 +10,11 @@
  *   returned, failed  -> the transaction's receipt, where it is edited and sent again
  *
  * The look (designer, 2026-12-06):
- *   - A title, then one row of controls (designer, 2026-12-07): Incomplete and Completed as tabs with a
- *     count each, then Status as a dropdown (Pending Approval, Returned, Failed on Waiting; Authorised,
- *     Passed On, Returned, Approved, Declined on Done), and on the right Group by and the order. Options list only
- *     what the side holds. Status is left out when everything shares one status, since it would filter nothing.
+ *   - A title, then one row of controls (designer, 2026-12-07): Incomplete and Completed as tabs with a count each,
+ *     and on the right Group by and the order. Under it, Status is a row of tiles (designer, 2026-12-09; the home
+ *     sheet's tile, `TaskTile`) that filter: tap one to filter, tap it again to clear. Waiting has Pending Approval,
+ *     Returned and Failed; Done has Authorised and Returned. They list only what the side holds, and are left out
+ *     when everything shares one status, since they would filter nothing. They replace the old Status dropdown.
  *   - Done keeps what the person decided for the last 30 days (`doneFor`), each row saying where it went after them.
  *     Opening one shows the request as decided. Older decisions are in Transaction History.
  *   - No Account filter: Group by Account does that job, and two controls for one job made the row wrap.
@@ -30,7 +31,9 @@ import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowUpDown,
+  Check,
   ChevronRight,
+  ClipboardCheck,
   FileText,
   Layers,
   Send,
@@ -38,6 +41,7 @@ import {
   UserCheck,
 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
+import { TaskTile } from "@/components/corporate/home/task-tile";
 import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -84,6 +88,17 @@ const DONE_GROUPING_LABEL: Record<DoneGrouping, string> = {
   outcome: "Status",
   account: "Origin",
   none: "None",
+};
+
+/** Each status's tile: the same icon and colour as on the home sheet. */
+const FILTER_TILE: Record<TaskFilter, { icon: typeof Send; badgeClass: string }> = {
+  approval: { icon: ClipboardCheck, badgeClass: "bg-[var(--task-payment)] text-white" },
+  returned: { icon: Undo2, badgeClass: "bg-[var(--task-returned)] text-primary-foreground" },
+  failed: { icon: AlertTriangle, badgeClass: "bg-[var(--task-failed)] text-white" },
+};
+const OUTCOME_TILE: Record<DoneOutcome, { icon: typeof Send; badgeClass: string }> = {
+  authorised: { icon: Check, badgeClass: "bg-success text-white" },
+  returned: { icon: Undo2, badgeClass: "bg-[var(--task-returned)] text-primary-foreground" },
 };
 
 const LIST_STATES: readonly ListState[] = [
@@ -337,11 +352,6 @@ function Tasks() {
     doneGroupChoice !== "none" && doneGroupings.includes(doneGroupChoice) ? doneGroupChoice : "none";
   const doneGroups = groupDone(doneResults, doneGrouping, doneAccounts).filter((g) => g.tasks.length > 0);
 
-  // Status shows only when it can split the list: two statuses or more. Someone whose tasks share one status (an
-  // Authoriser with only Pending Approval) has nothing to filter, so the control isn't there (designer, 2026-12-07).
-  const statusOptions: ("all" | TaskFilter)[] = ["all", ...present];
-  const outcomeOptions: ("all" | DoneOutcome)[] = ["all", ...outcomes];
-
   function resetFilters() {
     setKind("all");
     setState("populated");
@@ -367,44 +377,6 @@ function Tasks() {
                 { value: "done", label: "Completed", count: done.length },
               ]}
             />
-            {view === "waiting" && present.length > 1 && (
-              <Select value={kind} onValueChange={(v) => v && setKind(v as "all" | TaskFilter)}>
-                <SelectTrigger size="md" aria-label="Status" className="w-auto">
-                  {kind === "all" ? "Status" : FILTER_LABEL[kind]}
-                </SelectTrigger>
-                <SelectContent>
-                  {statusOptions.map((f) => (
-                    <SelectItem key={f} value={f} label={f === "all" ? "All" : FILTER_LABEL[f]}>
-                      <span className="flex w-full items-center justify-between gap-6">
-                        {f === "all" ? "All" : FILTER_LABEL[f]}
-                        <span className="tabular text-muted-foreground">
-                          {f === "all" ? tasks.length : tasks.filter((t) => filterFor(t) === f).length}
-                        </span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {view === "done" && outcomes.length > 1 && (
-              <Select value={outcome} onValueChange={(v) => v && setOutcome(v as "all" | DoneOutcome)}>
-                <SelectTrigger size="md" aria-label="Status" className="w-auto">
-                  {outcome === "all" ? "Status" : OUTCOME_LABEL[outcome]}
-                </SelectTrigger>
-                <SelectContent>
-                  {outcomeOptions.map((o) => (
-                    <SelectItem key={o} value={o} label={o === "all" ? "All" : OUTCOME_LABEL[o]}>
-                      <span className="flex w-full items-center justify-between gap-6">
-                        {o === "all" ? "All" : OUTCOME_LABEL[o]}
-                        <span className="tabular text-muted-foreground">
-                          {o === "all" ? done.length : done.filter((d) => d.outcome === o).length}
-                        </span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
           </div>
           {view === "waiting" && (
             <div className="flex flex-wrap items-center gap-2">
@@ -412,7 +384,7 @@ function Tasks() {
                 <SelectTrigger size="md" aria-label="Group by" className="w-auto">
                   <span className="flex items-center gap-2">
                     <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
-                    {grouping === "none" ? "Group by" : GROUPING_LABEL[grouping]}
+                    {grouping === "none" ? "Group by" : `Group: ${GROUPING_LABEL[grouping]}`}
                   </span>
                 </SelectTrigger>
                 <SelectContent align="end">
@@ -446,7 +418,7 @@ function Tasks() {
                 <SelectTrigger size="md" aria-label="Group by" className="w-auto">
                   <span className="flex items-center gap-2">
                     <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
-                    {doneGrouping === "none" ? "Group by" : DONE_GROUPING_LABEL[doneGrouping]}
+                    {doneGrouping === "none" ? "Group by" : `Group: ${DONE_GROUPING_LABEL[doneGrouping]}`}
                   </span>
                 </SelectTrigger>
                 <SelectContent align="end">
@@ -475,6 +447,37 @@ function Tasks() {
             </div>
           )}
         </div>
+
+        {view === "waiting" && present.length > 1 && (
+          <div role="group" aria-label="Status" className="flex flex-col gap-2 @min-[640px]:flex-row sm:gap-4">
+            {present.map((f) => (
+              <TaskTile
+                key={f}
+                label={FILTER_LABEL[f]}
+                icon={FILTER_TILE[f].icon}
+                badgeClass={FILTER_TILE[f].badgeClass}
+                count={tasks.filter((t) => filterFor(t) === f).length}
+                selected={kind === f}
+                onSelect={() => setKind(kind === f ? "all" : f)}
+              />
+            ))}
+          </div>
+        )}
+        {view === "done" && outcomes.length > 1 && (
+          <div role="group" aria-label="Status" className="flex flex-col gap-2 @min-[640px]:flex-row sm:gap-4">
+            {outcomes.map((o) => (
+              <TaskTile
+                key={o}
+                label={OUTCOME_LABEL[o]}
+                icon={OUTCOME_TILE[o].icon}
+                badgeClass={OUTCOME_TILE[o].badgeClass}
+                count={done.filter((d) => d.outcome === o).length}
+                selected={outcome === o}
+                onSelect={() => setOutcome(outcome === o ? "all" : o)}
+              />
+            ))}
+          </div>
+        )}
 
         {view === "done" && (
           <>
