@@ -91,6 +91,7 @@ const MAP: Record<string, string> = {
   Headset: "headset",
   LineChart: "chart-line",
   Link2: "link-2",
+  Table: "table",
   Lock: "lock",
   LogOut: "log-out",
   Mail: "mail",

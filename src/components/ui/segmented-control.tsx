@@ -9,10 +9,20 @@
  * height by size, never with a raw `h-*`.
  */
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface SegmentedControlProps<T extends string> {
-  options: readonly { value: T; label: string; /** A small figure beside the label, such as how many are in that segment. */ count?: number; /** The count is of things that are wrong: a red badge. */ alert?: boolean }[];
+  options: readonly {
+    value: T;
+    label: string;
+    /** Drawn in place of the label, which then names the segment for assistive tech and the hover hint (a chart or table view). */
+    icon?: ReactNode;
+    /** A small figure beside the label, such as how many are in that segment. */
+    count?: number;
+    /** The count is of things that are wrong: a red badge. */
+    alert?: boolean;
+  }[];
   value: T;
   onChange: (value: T) => void;
   /** Names the group for assistive tech. */
@@ -48,16 +58,19 @@ export function SegmentedControl<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            aria-label={o.icon ? o.label : undefined}
+            title={o.icon ? o.label : undefined}
             onClick={() => onChange(o.value)}
             className={cn(
               "flex h-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-caption transition duration-hover sm:px-3 sm:text-body",
               fullWidth ? "flex-1" : "shrink-0",
+              o.icon && "aspect-square px-0 sm:px-0",
               active
                 ? "bg-chip-selected font-medium text-chip-selected-foreground shadow-sm"
                 : "text-chip-foreground hover:text-chip-selected-foreground"
             )}
           >
-            {o.label}
+            {o.icon ?? o.label}
             {o.count !== undefined && (
               <span
                 className={cn(

@@ -1,24 +1,29 @@
 "use client";
 
-/** The latest money to actually move on the chosen account. What is still waiting belongs to Pending Approval. */
+/**
+ * The latest money to actually move on the chosen account, drawn with the Transactions page's own row (designer,
+ * 2026-12-09), so a payment looks the same here as on the page "View all" opens. What is still waiting is counted by
+ * the task tiles above the grid, not listed here.
+ */
 
-import { formatMoney, formatShortDate, type Account, type Transaction } from "@/lib/mock-data";
-import { cn } from "@/lib/utils";
-import { Panel, PanelEmpty, PanelHeader, PanelRow } from "./panel";
+import { useRouter } from "next/navigation";
+import { TransactionRow } from "@/components/TransactionList";
+import type { Account, Transaction } from "@/lib/mock-data";
+import { Panel, PanelEmpty, PanelHeader } from "./panel";
 
-const SHOWN = 4;
+/** As many as fill the panel's two rows without scrolling. */
+const SHOWN = 6;
 
 export function RecentPanel({
   account,
   records,
-  showAmounts,
   className,
 }: {
   account: Account;
   records: Transaction[];
-  showAmounts: boolean;
   className?: string;
 }) {
+  const router = useRouter();
   const latest = records
     .filter((t) => t.state === "completed")
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -30,25 +35,11 @@ export function RecentPanel({
       {latest.length === 0 ? (
         <PanelEmpty text="No transactions on this account yet." />
       ) : (
-        <ul className="flex flex-col">
-          {latest.map((t) => {
-            const credit = t.direction === "credit";
-            return (
-              <PanelRow
-                key={t.id}
-                href={`/business/transactions/${t.id}`}
-                title={t.counterparty}
-                meta={<span className="tabular">{formatShortDate(t.date)}</span>}
-                figure={
-                  <span className={cn("tabular", credit ? "text-success-text" : "text-foreground")}>
-                    {credit ? "+ " : "− "}
-                    {formatMoney(Math.abs(t.amount), t.currency, showAmounts)}
-                  </span>
-                }
-              />
-            );
-          })}
-        </ul>
+        <div className="-mx-2 flex flex-col sm:-mx-3">
+          {latest.map((t) => (
+            <TransactionRow key={t.id} t={t} onSelect={() => router.push(`/business/transactions/${t.id}`)} />
+          ))}
+        </div>
       )}
     </Panel>
   );

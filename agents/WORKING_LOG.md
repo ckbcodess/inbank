@@ -182,6 +182,15 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+- Decision (designer, 2026-12-09): business Money In and Out follows Mercury's balance card: one figure (the signed difference for the period, not the balance, which the hero already shows), a period menu with ↗ in / ↘ out totals, one area line of the running difference, and a chart/table toggle. Arrows stay muted, not green and red (§4). Day-by-day data is `flowDays` in `lib/corporate/analytics.ts`.
+- Reuse: `SegmentedControl` options take an `icon` (the label becomes its accessible name). Personal's balance card or Reports could use the same chart/table toggle.
+- Question: should Spend by Category drop its range pills for the same period menu, so the two home panels choose a period the same way?
+- Override (designer, 2026-12-09, trial): the business home's tasks are one tile per kind (Pending Approval, Returned, Failed: icon, count, one line) across the top of the sheet (`corporate/home/tasks-row.tsx`), replacing the To Do panel. Each opens Tasks filtered. A person sees every kind they can have, zeros included, so the row keeps its shape. Against CONSTITUTION §3 "what needs you is a row, not a block" and "no grids of tiles"; the designer wants to try it.
+- Decision (designer, 2026-12-09): the Pending Approval panel leaves the business home (`pending-panel.tsx` kept, unused). Money In and Out shares the first row with Spend by Category; Recent Transactions runs full width, two rows tall, with the Transactions page's own `TransactionRow` (now exported from `components/TransactionList.tsx`). Home modules can take `rows: 2`.
+- Gap: `TransactionRow` is a clickable div, so neither the Transactions page nor the home's Recent rows can be reached by keyboard. Make it a link or button in one place and both get it.
+- Gap: with the panel gone, someone who only prepares payments no longer sees their own submitted payments waiting, or whether the account covers them (they have no approval tile). Only Transaction History shows them now.
+- Cleanup: `corporate/home/todo-panel.tsx` is kept but unused while the boxes are on trial. Delete it if they stay; put the `todo` module back in `modules.tsx` if not.
+
 - Decision (designer, 2026-12-08): business home is rebuilt from retail's hero split: one account in the gradient hero, then at most five panels: To Do, Money In and Out (with export), Pending Approval, Spend by Category, Recent Transactions. No tabs, banner or total across accounts. This replaces the stashed Overview/Analytics looks.
 - Candidate pattern: the home is a module list (`corporate/home/modules.tsx`: phase, width, who sees it, render). A later feature is one panel file and one entry. Pages pass capabilities, never role names.
 - Decision: trade tasks are hidden behind `TRADE_FINANCE_OPEN` (`lib/launch.ts`), as trade is after MVP 1. Demo ledger gained a year of settled rows (`lib/corporate/history.ts`) so graphs have a shape.

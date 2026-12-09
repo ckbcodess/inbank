@@ -222,8 +222,11 @@ interface TransactionListProps {
   statusLabel?: (t: Transaction) => string | undefined;
 }
 
-/** One payment in the list. Also what the loading skeleton is measured from, so the two can't drift apart. */
-function TransactionRow({
+/**
+ * One payment in the list. Also what the loading skeleton is measured from, so the two can't drift apart, and what
+ * the business home's Recent Transactions draws, so its rows read the same as this page's.
+ */
+export function TransactionRow({
   t,
   onSelect,
   statusLabel,

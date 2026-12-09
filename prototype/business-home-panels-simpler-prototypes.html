@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Business home: Pending Approval and Money In and Out, 12 simpler ways</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* Page chrome (not a contestant) */
+  :root{--page:#e6e6e4;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--tile:#f4f4f5;--am:#FFC423;--shadow:0 30px 80px -30px rgba(0,0,0,.35)}
+  [data-theme=dark]{--page:#000;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;--tile:#1b1b1b;--shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+  /* App tokens (NIBS web, business home) */
+  :root{--app:#f5f5f5;--bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f4f4f4;--th:#ececec;--b:#ebebeb;--card:#fff;--in:#cfcfcf;--in-line:#a3a3a3;--out:#FFC423;--at:#b45309;--warn:#f59e0b;--warn-soft:color-mix(in srgb,#f59e0b 28%,transparent);--c1:#86efac;--c2:#facc15;--c3:#fb7185;--c4:#cbd5e1}
+  [data-theme=dark]{--app:#0a0a0a;--bg:#0a0a0a;--fg:#fafafa;--m:#a1a1a1;--t:#171717;--th:#222;--b:#222;--card:#111;--in:#4a4a4a;--in-line:#737373;--out:#FFC423;--at:#fbbf24;--warn:#fbbf24;--warn-soft:color-mix(in srgb,#fbbf24 26%,transparent);--c1:#4ade80;--c2:#facc15;--c3:#fb7185;--c4:#64748b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,select{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .bar .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:10px;padding:4px}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .seg.num button{min-width:36px;text-align:center;padding:8px 0}
+  .seg.num button:first-child{padding:8px 10px}
+  .tog{height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd)}
+  .tog:hover{color:var(--tx)}
+  .brief{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px;max-width:1180px}
+  .brief b{font-weight:500}
+  .brief span{color:var(--mu)}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+  .frame{width:100%;max-width:1180px;border-radius:12px;box-shadow:var(--shadow),0 0 0 1px var(--bd);background:var(--app);color:var(--fg);padding:16px;container-type:inline-size}
+  .frame.phone{max-width:390px;padding:12px;border-radius:44px;box-shadow:var(--shadow),0 0 0 10px #0b0b0b}
+
+  /* Dashboard grid, as on /business/overview */
+  .dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .span2{grid-column:span 2}
+  @container (max-width:760px){.dash{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}}
+  .pn{background:var(--card);border:1px solid var(--b);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:16px;min-height:320px;min-width:0}
+  .ctx{opacity:.38;pointer-events:none}
+  .ctx-full .ctx{opacity:1}
+  .ph{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:24px}
+  .ph h3{font-size:16px;font-weight:500;white-space:nowrap}
+  .ph .cnt{font-size:14px;color:var(--m);font-weight:400;margin-left:6px}
+  .pr{display:flex;align-items:center;gap:16px}
+
+  /* Atoms */
+  .cap{font-size:12px;color:var(--m)}
+  .fg{color:var(--fg)}
+  .mu{color:var(--m)}
+  .lead{font-size:20px;line-height:1.2}
+  .big{font-size:24px;line-height:1.15;letter-spacing:-.01em}
+  .h4n{font-size:16px}
+  .amber{color:var(--at)}
+  .lnk{font-size:12px;color:var(--m);cursor:pointer}
+  .lnk:hover{color:var(--fg)}
+  .lnk.u{text-decoration:underline;text-underline-offset:3px;color:var(--fg)}
+  .sw{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;margin-right:6px;vertical-align:0}
+  .sep{display:inline-block;width:16px}
+  .stack{display:flex;flex-direction:column;min-width:0}
+  .g2{gap:2px}.g4{gap:4px}.g8{gap:8px}.g12{gap:12px}.g16{gap:16px}
+  .rows{margin-top:auto;display:flex;flex-direction:column}
+  .rw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;min-width:0}
+  .rw .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rw.warn{color:var(--at)}
+  .rw0{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .hair{border-top:1px solid var(--b)}
+  .auto{margin-top:auto}
+
+  /* Range controls */
+  .pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:auto}
+  .pills button{height:34px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--b);text-align:center;font-size:13px;color:var(--m)}
+  .pills button.on{background:var(--am);color:#111;box-shadow:none}
+  .rsel{font-size:12px;color:var(--m);padding:2px 0}
+  .rsel:hover{color:var(--fg)}
+  .rsel option{color:#111}
+  .rtx{display:flex;gap:2px}
+  .rtx button{font-size:12px;color:var(--m);padding:4px 6px;border-radius:6px}
+  .rtx button:hover{color:var(--fg)}
+  .rtx button.on{color:var(--fg);text-decoration:underline;text-underline-offset:4px}
+  .rseg{display:inline-flex;background:var(--t);border-radius:8px;padding:2px;gap:2px}
+  .rseg button{height:24px;padding:0 8px;font-size:12px;border-radius:6px;color:var(--m)}
+  .rseg button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--b)}
+
+  /* Charts */
+  .chw{position:relative;flex:1;display:flex;min-height:120px}
+  .ch{flex:1;display:flex;align-items:stretch;gap:4px}
+  .col{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;gap:var(--g,3px);border-radius:4px;transition:opacity .14s}
+  .ch.fade:hover .col:not(:hover){opacity:.35}
+  .col>i{display:block;width:100%;max-width:var(--w,12px);border-radius:3px 3px 0 0}
+  .labs{display:flex;gap:4px}
+  .labs span{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--m);overflow:hidden;white-space:nowrap}
+  .trk{display:flex;gap:2px;border-radius:999px}
+  .trk>i{display:block;border-radius:999px;min-width:3px}
+  .well{position:relative;border-radius:999px;background:var(--th);overflow:hidden}
+  .well>i{position:absolute;top:0;bottom:0;left:0;border-radius:999px}
+  .stk{position:relative;width:100%;max-width:var(--w,20px);height:100%}
+  .stk>i{position:absolute;left:0;right:0;bottom:0;border-radius:3px 3px 0 0}
+  .hz{position:absolute;inset:0;display:flex}
+  .hz>div{flex:1;border-radius:6px}
+  .hz>div:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+  .dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:2px solid var(--card)}
+  .endl{position:absolute;right:0;transform:translateY(-50%);font-size:12px}
+  .blocks{display:flex;gap:2px;height:20px}
+  .blocks>div{border-radius:3px;min-width:4px}
+  .marker{position:absolute;top:-6px;bottom:-6px;width:0;border-left:1.5px solid var(--fg)}
+  svg{display:block;overflow:visible}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="top">
+    <h1>Pending Approval and Money In and Out: 12 simpler ways to say the same thing</h1>
+    <div class="ctrls">
+      <div class="seg num" id="pills"></div>
+      <div class="seg" id="view"><button data-v="desk" class="on">Desktop</button><button data-v="phone">Phone</button></div>
+      <button class="tog" id="ctx">Neighbours: dimmed</button>
+      <button class="tog" id="theme">Dark</button>
+    </div>
+  </div>
+  <div class="brief" id="brief"></div>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+/* ── Data (Current ∗∗∗4821) ─────────────────────────────────────────────── */
+const D = {
+  '1w': { unit: 'day', lab: ['Aug 5','Aug 6','Aug 7','Aug 8','Aug 9','Aug 10','Aug 11'], inn: [32000,41500,18000,52000,27500,6200,3100], out: [12400,48500,9800,21000,2445,1800,650] },
+  '1m': { unit: 'week', lab: ['Jul 21','Jul 28','Aug 4','Aug 11'], inn: [172000,168500,181000,175500], out: [98500,104200,112300,69577] },
+  '3m': { unit: 'month', lab: ['Jun','Jul','Aug'], inn: [598760,705500,697000], out: [402100,462300,384577] },
+  '6m': { unit: 'month', lab: ['Mar','Apr','May','Jun','Jul','Aug'], inn: [590400,612300,640100,598760,705500,697000], out: [410200,436500,449800,402100,462300,384577] },
+  '1y': { unit: 'month', lab: ['Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'], inn: [520000,548000,601000,575000,530500,562000,590400,612300,640100,598760,705500,697000], out: [380000,402500,455000,498000,371000,389500,410200,436500,449800,402100,462300,384577] },
+};
+const RANGES = ['1w','1m','3m','6m','1y'];
+const RL = { '1w': '7 days', '1m': '30 days', '3m': '3 months', '6m': '6 months', '1y': '12 months' };
+const BAL = 1190000; // what Current ∗∗∗4821 holds
+const PAYS = [['Volta Machinery Ltd',96000],['Accra Fabrics Ltd',480000],['Kumasi Cocoa Traders',612000],['Takoradi Port Services',245000],['Northern Cotton Growers',197000],['Ghana Water Ltd',18500]];
+const TODO = [['Kwesi Amoah',4200,'Payment failed'],['Tema Logistics',15750,'Payment failed'],['Tema Chem Supplies',135000,'Returned to you']];
+const RECENT = [['GCB Bank Charges','Aug 11','− GHS 45.00'],['Accra Fabrics Ltd','Aug 10','− GHS 48,500.00'],['Shell Ghana Ltd','Aug 10','− GHS 2,400.00'],['MTN Mobile Money Merchant','Aug 9','+ GHS 14,500.00']];
+const SPEND = [['Suppliers',168400,'--c1'],['Payroll',96000,'--c2'],['Utilities',54247,'--c3'],['Other',64300,'--c4']];
+
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const f = (n) => 'GHS ' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const s = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
+const WAIT = sum(PAYS.map((p) => p[1]));
+const COVER = Math.min(WAIT, BAL), SHORT = Math.max(0, WAIT - BAL);
+let range = '6m';
+const T = () => {
+  const d = D[range], tin = sum(d.inn), tout = sum(d.out);
+  return { d, tin, tout, net: tin - tout, pk: Math.max(...d.inn, ...d.out) || 1, n: d.lab.length };
+};
+
+/* ── Shared parts ───────────────────────────────────────────────────────── */
+const link = (t, u) => `<a class="lnk ${u ? 'u' : ''}">${t}</a>`;
+const hd = (title, right = '', n) => `<div class="ph"><h3>${title}${n != null ? `<span class="cnt">${n}</span>` : ''}</h3><div class="pr">${right}</div></div>`;
+const sw = (c) => `<i class="sw" style="background:${c}"></i>`;
+const row = (l, r, cls = '') => `<div class="rw ${cls}"><span class="nm">${l}</span><span class="tab">${r}</span></div>`;
+const payRows = (n = 2) => PAYS.slice(0, n).map((p) => row(p[0], f(p[1]))).join('');
+const tip = (d, i) => `${d.lab[i]} · In ${f(d.inn[i])} · Out ${f(d.out[i])}`;
+const labs = (d) => `<div class="labs">${d.lab.map((l) => `<span>${l}</span>`).join('')}</div>`;
+const netText = (t) => t.net >= 0 ? `${f(t.net)} more came in than went out` : `${f(-t.net)} more went out than came in`;
+const totals = (t) => `<p class="cap" data-read>${sw('var(--out)')}Out <span class="fg tab">${f(t.tout)}</span><span class="sep"></span>${sw('var(--in)')}In <span class="fg tab">${f(t.tin)}</span></p>`;
+
+const rPills = () => `<div class="pills">${RANGES.map((r) => `<button data-range="${r}" class="${r === range ? 'on' : ''}">${r}</button>`).join('')}</div>`;
+const rSel = () => `<select class="rsel" data-rsel aria-label="Period">${RANGES.map((r) => `<option value="${r}" ${r === range ? 'selected' : ''}>${RL[r]}</option>`).join('')}</select>`;
+const rText = () => `<div class="rtx" role="tablist">${RANGES.map((r) => `<button data-range="${r}" class="${r === range ? 'on' : ''}">${r.toUpperCase()}</button>`).join('')}</div>`;
+const rSeg = () => `<div class="rseg">${RANGES.map((r) => `<button data-range="${r}" class="${r === range ? 'on' : ''}">${r}</button>`).join('')}</div>`;
+
+/* Paired columns, out then in. */
+function pairs(t, o = {}) {
+  const ser = o.series || [['out', 'var(--out)'], ['inn', 'var(--in)']];
+  const cols = t.d.lab.map((l, i) => `<div class="col" data-tip="${tip(t.d, i)}" ${o.dim && i < t.n - 1 ? 'style="opacity:.3"' : ''}>${ser.map(([key, c]) => `<i style="height:${(t.d[key][i] / t.pk * 100).toFixed(2)}%;background:${c}"></i>`).join('')}</div>`).join('');
+  return `<div class="chw" style="--w:${o.w || 12}px;--g:${o.g ?? 3}px;${o.h ? `flex:none;height:${o.h}px;min-height:0` : ''}"><div class="ch ${o.dim ? '' : 'fade'}">${cols}</div>${o.extra || ''}</div>${o.noLabs ? '' : labs(t.d)}`;
+}
+/* Polyline over evenly spaced column centres, in a 0–100 box. */
+const poly = (vals, pk, n, color, w = 2) => `<polyline points="${vals.map((v, i) => `${((i + .5) / n * 100).toFixed(2)},${(100 - v / pk * 100).toFixed(2)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="${w}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
+const hoverCols = (t) => `<div class="hz">${t.d.lab.map((l, i) => `<div data-tip="${tip(t.d, i)}"></div>`).join('')}</div>`;
+
+/* ── The neighbours (unchanged; dimmed so the two contestants read) ─────── */
+const todoPanel = () => `<section class="pn ctx">${hd('To Do', link('View all'), 4)}<div class="stack">${TODO.map((x) => `<div class="rw" style="align-items:flex-start"><span class="stack"><span>${x[0]}</span><span class="cap amber">${x[2]}</span></span><span class="tab">${f(x[1])}</span></div>`).join('')}</div><div class="auto stack g8"><div class="trk" style="height:12px"><i style="flex:1;background:var(--warn-soft)"></i><i style="flex:1;background:var(--warn)"></i></div><p class="cap">2 returned · 2 failed</p></div></section>`;
+const spendPanel = () => `<section class="pn ctx">${hd('Spend by Category', link('Details'))}<div class="stack g4" style="align-items:center;margin:auto 0"><span class="cap">Spent</span><span class="lead tab">${f(382947)}</span></div><div class="trk" style="height:12px">${SPEND.map((x) => `<i style="flex:${x[1]};background:var(${x[2]})"></i>`).join('')}</div><div class="pills" style="margin-top:0">${RANGES.map((r) => `<button class="${r === '1m' ? 'on' : ''}">${r}</button>`).join('')}</div></section>`;
+const recentPanel = () => `<section class="pn ctx">${hd('Recent Transactions', link('View all'))}<div class="stack">${RECENT.map((x) => `<div class="rw" style="align-items:flex-start"><span class="stack"><span class="nm">${x[0]}</span><span class="cap">${x[1]}</span></span><span class="tab" style="white-space:nowrap">${x[2]}</span></div>`).join('')}</div></section>`;
+
+/* ── Variations ─────────────────────────────────────────────────────────── */
+const V = [];
+
+/* 0 · Today, for comparison */
+V.push({
+  name: 'Today', brief: 'The panels as they ship now, for comparison.',
+  flow() {
+    const t = T();
+    return `${hd('Money In and Out', link('Export'))}
+      <div style="display:flex;gap:40px" data-read>
+        <span class="stack g4"><span class="cap">${sw('var(--out)')}Money out</span><span class="h4n tab">${f(t.tout)}</span></span>
+        <span class="stack g4"><span class="cap">${sw('var(--in)')}Money in</span><span class="h4n tab">${f(t.tin)}</span></span>
+      </div>${pairs(t)}${rPills()}`;
+  },
+  pending() {
+    const c = COVER / WAIT;
+    return `${hd('Pending Approval', link('View all'))}
+      <div class="stack g2"><span class="lead tab">${f(WAIT)}</span><span class="cap">${PAYS.length} of yours waiting</span></div>
+      <div class="stack g8"><div class="trk" style="height:12px"><i style="flex:${c};background:var(--fg)"></i><i style="flex:${1 - c};background:var(--warn)"></i></div>
+      <p class="cap">${sw('var(--fg)')}${f(COVER)} covered<span class="sep"></span><span class="amber">${sw('var(--warn)')}${f(SHORT)} short</span></p></div>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 1 · Quieter chrome */
+V.push({
+  name: 'Quieter chrome', brief: 'Same pictures, less furniture. The period becomes a small menu in the header, the two totals become one caption line, the bars thin out. Pending loses its legend; one amber line carries the gap.',
+  flow() {
+    const t = T();
+    return `${hd('Money In and Out', rSel() + link('Export'))}${totals(t)}${pairs(t, { w: 6, g: 2 })}`;
+  },
+  pending() {
+    const c = COVER / WAIT;
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <span class="lead tab">${f(WAIT)}</span>
+      <div class="stack g8"><div class="trk" style="height:4px"><i style="flex:${c};background:var(--fg)"></i><i style="flex:${1 - c};background:var(--warn)"></i></div>
+      <p class="cap amber tab">${f(SHORT)} more than the balance</p></div>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 2 · Answer first */
+V.push({
+  name: 'Answer first', brief: 'Each panel opens on its answer. Cash flow leads with the difference, stated neutrally; Pending turns the shortfall into an amber row with its fix, per the "what needs you is a row" rule.',
+  flow() {
+    const t = T();
+    return `${hd('Money In and Out', link('Export'))}
+      <div class="stack g4"><span><span class="lead tab">${f(Math.abs(t.net))}</span> <span class="mu">${t.net >= 0 ? 'more came in than went out' : 'more went out than came in'}</span></span><span class="cap tab" data-read>In ${f(t.tin)} · Out ${f(t.tout)}</span></div>
+      ${pairs(t, { w: 8, g: 2 })}<div style="display:flex">${rText()}</div>`;
+  },
+  pending() {
+    return `${hd('Pending Approval', link('View all'))}
+      <div class="stack g2"><span class="lead tab">${f(WAIT)}</span><span class="cap">${PAYS.length} of yours waiting</span></div>
+      <div class="rows">
+        <div class="rw warn"><span class="tab">Short by ${f(SHORT)}</span>${link('Move money', 1)}</div>
+        ${payRows()}
+      </div>`;
+  },
+});
+
+/* 3 · Totals, not months */
+V.push({
+  name: 'Totals, not months', brief: 'Drops the monthly trend from home: two horizontal bars on one scale. Pending uses the same language: what the account holds against what is waiting, the overhang in amber. Months live in Reports.',
+  flow() {
+    const t = T(), mx = Math.max(t.tin, t.tout);
+    const hb = (label, v, c) => `<div class="stack g8"><div class="rw0"><span>${label}</span><span class="tab">${f(v)}</span></div><div class="trk" style="height:12px"><i style="width:${(v / mx * 100).toFixed(2)}%;background:${c}"></i></div></div>`;
+    return `${hd('Money In and Out', rSeg() + link('Export'))}
+      <div class="stack g24" style="gap:24px;margin:auto 0">${hb('Money in', t.tin, 'var(--in)')}${hb('Money out', t.tout, 'var(--out)')}</div>
+      <p class="cap tab">${netText(t)}</p>`;
+  },
+  pending() {
+    const bw = (BAL / WAIT * 100).toFixed(2), c = COVER / WAIT;
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <div class="stack g16">
+        <div class="stack g8"><div class="rw0"><span>Waiting</span><span class="tab">${f(WAIT)}</span></div><div class="trk" style="height:10px"><i style="flex:${c};background:var(--fg)"></i><i style="flex:${1 - c};background:var(--warn)"></i></div></div>
+        <div class="stack g8"><div class="rw0"><span>Account holds</span><span class="tab">${f(BAL)}</span></div><div class="trk" style="height:10px"><i style="width:${bw}%;background:var(--in)"></i></div></div>
+      </div>
+      <div class="rows"><div class="rw warn"><span class="tab">Short by ${f(SHORT)}</span>${link('Move money', 1)}</div></div>`;
+  },
+});
+
+/* 4 · Two lines, named where they end */
+V.push({
+  name: 'Lines, labelled at the end', brief: 'Two thin lines instead of twelve bars, each named where it ends, so there is no legend. Pending has no chart at all: the total, then two rows, the short one first and amber.',
+  flow() {
+    const t = T();
+    const yIn = 100 - t.d.inn[t.n - 1] / t.pk * 100, yOut = 100 - t.d.out[t.n - 1] / t.pk * 100;
+    let a = yIn, b = yOut; if (Math.abs(a - b) < 14) { const m = (a + b) / 2; a = m - 7; b = m + 7; }
+    const dots = (vals, c) => vals.map((v, i) => `<span class="dot" style="left:${((i + .5) / t.n * 100).toFixed(2)}%;top:${(100 - v / t.pk * 100).toFixed(2)}%;background:${c}"></span>`).join('');
+    return `${hd('Money In and Out', rSel() + link('Export'))}${totals(t)}
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;padding-right:40px;position:relative;min-height:130px">
+        <div class="chw" style="margin-top:8px">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${poly(t.d.inn, t.pk, t.n, 'var(--in-line)')}${poly(t.d.out, t.pk, t.n, 'var(--out)')}</svg>
+          ${dots(t.d.inn, 'var(--in-line)')}${dots(t.d.out, 'var(--out)')}
+          <span class="endl mu" style="top:${a}%;right:-40px">In</span><span class="endl mu" style="top:${b}%;right:-40px">Out</span>
+          ${hoverCols(t)}
+        </div>${labs(t.d)}
+      </div>`;
+  },
+  pending() {
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <span class="lead tab">${f(WAIT)}</span>
+      <div class="rows">
+        <div class="rw warn"><span class="tab">Short by ${f(SHORT)}</span>${link('Move money', 1)}</div>
+        <div class="hair"></div>
+        ${row('Current ∗∗∗4821 holds', f(BAL))}
+      </div>`;
+  },
+});
+
+/* 5 · Mirror + waterline */
+V.push({
+  name: 'Mirror and waterline', brief: 'In rises above the line, out falls below it, so each month is one column, not two side by side. Pending shows the six payments as blocks with a line where the balance runs out. Blocks aren\'t marked as failing: which ones clear depends on approval order.',
+  flow() {
+    const t = T();
+    const cols = t.d.lab.map((l, i) => `<div class="col" data-tip="${tip(t.d, i)}" style="flex-direction:column;align-items:center;gap:0">
+      <div style="flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center"><i style="display:block;width:100%;max-width:14px;height:${(t.d.inn[i] / t.pk * 100).toFixed(2)}%;background:var(--in);border-radius:3px 3px 0 0"></i></div>
+      <div style="height:1px;width:100%;background:var(--b)"></div>
+      <div style="flex:1;width:100%;display:flex;align-items:flex-start;justify-content:center"><i style="display:block;width:100%;max-width:14px;height:${(t.d.out[i] / t.pk * 100).toFixed(2)}%;background:var(--out);border-radius:0 0 3px 3px"></i></div></div>`).join('');
+    return `${hd('Money In and Out', link('Export'))}
+      <div style="display:flex;gap:16px;flex:1;min-height:150px">
+        <div class="stack" style="justify-content:space-between;padding:8px 0;width:120px;flex:none" data-read><span class="stack"><span class="cap">In</span><span class="tab">${s(t.tin)}</span></span><span class="stack"><span class="cap">Out</span><span class="tab">${s(t.tout)}</span></span></div>
+        <div class="stack g8" style="flex:1"><div class="ch fade" style="flex:1">${cols}</div>${labs(t.d)}</div>
+      </div>
+      <div style="display:flex">${rText()}</div>`;
+  },
+  pending() {
+    let acc = 0;
+    const blocks = PAYS.map(([n, a]) => {
+      const st = acc, en = acc + a; acc = en;
+      const x = en <= BAL ? 100 : st >= BAL ? 0 : (BAL - st) / a * 100;
+      return `<div data-tip="${n} · ${f(a)}" style="flex:${a};background:linear-gradient(to right,var(--fg) ${x.toFixed(1)}%,var(--warn) ${x.toFixed(1)}%)"></div>`;
+    }).join('');
+    const mk = (BAL / WAIT * 100).toFixed(2);
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <span class="lead tab">${f(WAIT)}</span>
+      <div class="stack g12" style="margin-top:12px">
+        <div style="position:relative"><span class="cap" style="position:absolute;bottom:calc(100% + 8px);left:${mk}%;transform:translateX(-50%);white-space:nowrap">Balance</span>
+          <div class="blocks">${blocks}</div><span class="marker" style="left:${mk}%"></span></div>
+        <p class="cap" data-read><span class="amber tab">${f(SHORT)}</span> past the balance</p>
+      </div>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 6 · Overlap */
+V.push({
+  name: 'Overlap', brief: 'One column per month: in is the grey column, out is the amber part inside it, so "how much of what came in went out" is the shape. Pending is one well: dark is covered, the tinted rest is short, labelled at its two ends.',
+  flow() {
+    const t = T();
+    const cols = t.d.lab.map((l, i) => `<div class="col" data-tip="${tip(t.d, i)}"><div class="stk" style="--w:22px"><i style="height:${(t.d.inn[i] / t.pk * 100).toFixed(2)}%;background:var(--in)"></i><i style="height:${(t.d.out[i] / t.pk * 100).toFixed(2)}%;background:var(--out)"></i></div></div>`).join('');
+    return `${hd('Money In and Out', link('Export'))}${totals(t)}
+      <div class="chw"><div class="ch fade">${cols}</div></div>${labs(t.d)}
+      <div style="display:flex">${rSeg()}</div>`;
+  },
+  pending() {
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <span class="lead tab">${f(WAIT)}</span>
+      <div class="stack g8">
+        <div class="well" style="height:12px;background:var(--warn-soft)"><i style="width:${(COVER / WAIT * 100).toFixed(2)}%;background:var(--fg)"></i></div>
+        <div class="rw0 cap tab"><span>Covered ${f(COVER)}</span><span class="amber">Short ${f(SHORT)}</span></div>
+      </div>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 7 · Rows with sparklines */
+V.push({
+  name: 'Rows with sparklines', brief: 'Cash flow as three label-and-value rows, each with a small picture, read top to bottom like a statement. Pending puts the two numbers that matter side by side and lets the gap sit under them.',
+  flow() {
+    const t = T(), mx = Math.max(...t.d.inn, ...t.d.out);
+    const mini = (arr, c) => `<span style="display:flex;align-items:flex-end;gap:3px;height:28px;flex:1;max-width:260px">${arr.map((v) => `<i style="flex:1;max-width:10px;height:${(v / mx * 100).toFixed(1)}%;background:${c};border-radius:2px"></i>`).join('')}</span>`;
+    const r = (label, pic, fig, sub) => `<div style="display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1.4fr) auto;gap:24px;align-items:center;padding:14px 0"><span class="stack"><span>${label}</span>${sub ? `<span class="cap">${sub}</span>` : ''}</span>${pic}<span class="tab" style="text-align:right">${fig}</span></div>`;
+    return `${hd('Money In and Out', rSel() + link('Export'))}
+      <div class="stack" style="margin:auto 0">
+        ${r('Money in', mini(t.d.inn, 'var(--in)'), f(t.tin))}<div class="hair"></div>
+        ${r('Money out', mini(t.d.out, 'var(--out)'), f(t.tout))}<div class="hair"></div>
+        ${r('Difference', '<span></span>', f(Math.abs(t.net)), t.net >= 0 ? 'more in than out' : 'more out than in')}
+      </div>`;
+  },
+  pending() {
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <span class="stack g2"><span class="cap">Waiting</span><span class="h4n tab">${f(WAIT)}</span></span>
+        <span class="stack g2" style="padding-left:16px;border-left:1px solid var(--b)"><span class="cap">Account holds</span><span class="h4n tab">${f(BAL)}</span></span>
+      </div>
+      <p class="cap amber tab">${f(SHORT)} short</p>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 8 · The latest period, in context */
+V.push({
+  name: 'Latest period in context', brief: 'Answers "how was this month?" instead of "how were six months?": the latest money-out figure, compared neutrally with the average, the other periods faded behind a dashed average line. Pending says the fix in one sentence.',
+  flow() {
+    const t = T(), last = t.d.out[t.n - 1], avg = sum(t.d.out) / t.n, diff = last - avg;
+    const line = `<div style="position:absolute;left:0;right:0;bottom:${(avg / t.pk * 100).toFixed(2)}%;border-top:1.5px dashed var(--m);opacity:.6"></div><span class="cap" style="position:absolute;right:0;bottom:calc(${(avg / t.pk * 100).toFixed(2)}% + 4px)">Average out</span>`;
+    return `${hd('Money In and Out', rSel() + link('Export'))}
+      <div class="stack g2"><span class="lead tab">${f(last)}</span><span class="cap tab" data-read>Out in ${t.d.lab[t.n - 1]} · ${f(Math.abs(diff))} ${diff < 0 ? 'less' : 'more'} than the ${t.d.unit}ly average</span></div>
+      ${pairs(t, { w: 10, g: 2, dim: true, extra: line })}`;
+  },
+  pending() {
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <span class="lead tab">${f(WAIT)}</span>
+      <p class="mu" style="line-height:1.55">Current ∗∗∗4821 holds <span class="fg tab">${f(BAL)}</span>. Add <span class="amber tab">${f(SHORT)}</span> so all ${PAYS.length} can be paid. ${link('Move money', 1)}</p>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 9 · Progress */
+V.push({
+  name: 'Progress', brief: 'Both panels read as progress towards a whole. Cash flow: how much of what came in you kept, with each period as a small 100% column. Pending: how much of the queue the balance covers, and what is "to go", like a goal.',
+  flow() {
+    const t = T(), share = Math.min(1, t.tout / t.tin);
+    const cols = t.d.lab.map((l, i) => `<div class="col" data-tip="${tip(t.d, i)}"><div class="stk" style="--w:14px"><i style="height:100%;background:var(--in);border-radius:3px"></i><i style="height:${(Math.min(1, t.d.out[i] / t.d.inn[i]) * 100).toFixed(1)}%;background:var(--out);border-radius:0 0 3px 3px"></i></div></div>`).join('');
+    return `${hd('Money In and Out', link('Export'))}
+      <div class="stack g8">
+        <div class="rw0"><span><span class="lead tab">${f(Math.max(0, t.net))}</span> <span class="cap">kept of ${f(t.tin)} in</span></span><span class="cap tab" data-read>${Math.round(share * 100)}% went out</span></div>
+        <div class="well" style="height:8px;background:var(--in)"><i style="width:${(share * 100).toFixed(2)}%;background:var(--out)"></i></div>
+      </div>
+      <div class="chw" style="min-height:70px"><div class="ch fade">${cols}</div></div>${labs(t.d)}
+      <div style="display:flex">${rText()}</div>`;
+  },
+  pending() {
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <div class="stack g8">
+        <span><span class="lead tab">${f(COVER)}</span> <span class="cap tab">of ${f(WAIT)} covered</span></span>
+        <div class="well" style="height:8px"><i style="width:${(COVER / WAIT * 100).toFixed(2)}%;background:var(--fg)"></i></div>
+        <span class="cap amber tab">${f(SHORT)} to go</span>
+      </div>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 10 · The list is the chart */
+V.push({
+  name: 'The list is the chart', brief: 'Cash flow as a short list of periods, latest first, each with its own pair of thin bars. Pending lists more of the actual payments and keeps one hairline bar with a tick where the balance ends.',
+  flow() {
+    const t = T(), idx = t.d.lab.map((_, i) => i).reverse().slice(0, 6);
+    const r = (i) => `<div data-tip="${tip(t.d, i)}" style="display:grid;grid-template-columns:64px minmax(0,1fr) 130px 130px;gap:16px;align-items:center;padding:7px 0">
+      <span class="cap">${t.d.lab[i]}</span>
+      <span class="stack g2"><i style="display:block;height:4px;border-radius:999px;width:${(t.d.inn[i] / t.pk * 100).toFixed(1)}%;background:var(--in)"></i><i style="display:block;height:4px;border-radius:999px;width:${(t.d.out[i] / t.pk * 100).toFixed(1)}%;background:var(--out)"></i></span>
+      <span class="tab" style="text-align:right">${f(t.d.inn[i])}</span><span class="tab" style="text-align:right">${f(t.d.out[i])}</span></div>`;
+    return `${hd('Money In and Out', rSel() + link('Export'))}
+      <div class="stack">
+        <div style="display:grid;grid-template-columns:64px minmax(0,1fr) 130px 130px;gap:16px" class="cap"><span></span><span></span><span style="text-align:right">${sw('var(--in)')}In</span><span style="text-align:right">${sw('var(--out)')}Out</span></div>
+        ${idx.map(r).join('')}
+      </div>`;
+  },
+  pending() {
+    const mk = (BAL / WAIT * 100).toFixed(2);
+    return `${hd('Pending Approval', link('View all'), PAYS.length)}
+      <div class="stack g8"><span class="lead tab">${f(WAIT)}</span>
+        <div style="position:relative;height:2px;background:var(--warn);border-radius:999px"><i style="position:absolute;left:0;top:0;bottom:0;width:${mk}%;background:var(--fg);border-radius:999px"></i><span style="position:absolute;left:${mk}%;top:-4px;height:10px;border-left:1.5px solid var(--fg)"></span></div>
+        <span class="cap tab">The balance covers ${f(COVER)}. <span class="amber">${f(SHORT)} short.</span></span></div>
+      <div class="rows">${payRows(4)}</div>`;
+  },
+});
+
+/* 11 · Big and short */
+V.push({
+  name: 'Big and short', brief: 'Rounded figures at a larger size, full figures on hover and one tap away. Reads in a second, but trades exactness on a bank home, which business users may push back on.',
+  flow() {
+    const t = T();
+    const fig = (label, v, c) => `<span class="stack g4" title="${f(v)}"><span class="cap">${sw(c)}${label}</span><span class="big tab"><span class="cap" style="font-size:14px">GHS </span>${s(v)}</span></span>`;
+    return `${hd('Money In and Out', rText() + link('Export'))}
+      <div style="display:flex;gap:48px;align-items:flex-end" data-read>${fig('In', t.tin, 'var(--in)')}${fig('Out', t.tout, 'var(--out)')}</div>
+      ${pairs(t, { w: 6, g: 2 })}`;
+  },
+  pending() {
+    const c = COVER / WAIT;
+    return `${hd('Pending Approval', link('View all'))}
+      <span class="stack g4" title="${f(WAIT)}"><span class="cap">${PAYS.length} waiting</span><span class="big tab"><span class="cap" style="font-size:14px">GHS </span>${s(WAIT)}</span></span>
+      <div class="stack g8"><div class="trk" style="height:6px"><i style="flex:${c};background:var(--fg)"></i><i style="flex:${1 - c};background:var(--warn)"></i></div>
+      <span class="cap amber tab" title="${f(SHORT)}">GHS ${s(SHORT)} more than the balance</span></div>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* 12 · Bars and a line, and words */
+V.push({
+  name: 'Bars, a line, and words', brief: 'Out as amber columns, in as one grey line across them: half the marks of paired bars and the gap between the two is easy to see. Pending drops the chart for one plain sentence.',
+  flow() {
+    const t = T();
+    const cols = t.d.lab.map((l, i) => `<div class="col"><i style="max-width:18px;height:${(t.d.out[i] / t.pk * 100).toFixed(2)}%;background:var(--out)"></i></div>`).join('');
+    const dots = t.d.inn.map((v, i) => `<span class="dot" style="left:${((i + .5) / t.n * 100).toFixed(2)}%;top:${(100 - v / t.pk * 100).toFixed(2)}%;background:var(--in-line)"></span>`).join('');
+    return `${hd('Money In and Out', rSeg() + link('Export'))}${totals(t)}
+      <div class="chw" style="margin-top:8px"><div class="ch" style="gap:0">${cols}</div>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${poly(t.d.inn, t.pk, t.n, 'var(--in-line)', 2)}</svg>${dots}${hoverCols(t)}</div>
+      <div class="labs" style="gap:0">${t.d.lab.map((l) => `<span>${l}</span>`).join('')}</div>`;
+  },
+  pending() {
+    return `${hd('Pending Approval', link('View all'))}
+      <span class="lead tab">${f(WAIT)}</span>
+      <p class="mu" style="line-height:1.55">${PAYS.length} of yours waiting. That is <span class="amber tab">${f(SHORT)}</span> more than Current ∗∗∗4821 holds.</p>
+      <div class="rows">${payRows()}</div>`;
+  },
+});
+
+/* ── Shell ──────────────────────────────────────────────────────────────── */
+let cur = 1;
+const $ = (q) => document.querySelector(q);
+function draw() {
+  $('#pills').innerHTML = V.map((v, i) => `<button data-i="${i}" class="${i === cur ? 'on' : ''}" title="${v.name}">${i === 0 ? 'Today' : i}</button>`).join('');
+  $('#brief').innerHTML = `<b>${cur === 0 ? '' : cur + '. '}${V[cur].name}</b><span>${V[cur].brief}</span>`;
+  $('#frame').innerHTML = `<div class="dash">${todoPanel()}<section class="pn span2">${V[cur].flow()}</section><section class="pn">${V[cur].pending()}</section>${spendPanel()}${recentPanel()}</div>`;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.i) { cur = +t.dataset.i; draw(); }
+  else if (t.dataset.range) { range = t.dataset.range; draw(); }
+  else if (t.dataset.v) { $('#frame').classList.toggle('phone', t.dataset.v === 'phone'); document.querySelectorAll('#view button').forEach((b) => b.classList.toggle('on', b === t)); }
+  else if (t.id === 'ctx') { const on = $('#frame').classList.toggle('ctx-full'); t.textContent = on ? 'Neighbours: shown' : 'Neighbours: dimmed'; }
+  else if (t.id === 'theme') { const d = document.documentElement.dataset.theme === 'dark'; document.documentElement.dataset.theme = d ? 'light' : 'dark'; t.textContent = d ? 'Dark' : 'Light'; }
+});
+document.addEventListener('change', (e) => { if (e.target.matches('[data-rsel]')) { range = e.target.value; draw(); } });
+/* Pointing at a period (or a payment block) puts its figures in the panel's read-out line. */
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest('[data-tip]'); if (!el) return;
+  const out = el.closest('.pn')?.querySelector('[data-read]'); if (!out) return;
+  if (out.dataset.saved === undefined) out.dataset.saved = out.innerHTML;
+  out.innerHTML = `<span class="cap fg tab">${el.dataset.tip}</span>`;
+});
+document.addEventListener('mouseout', (e) => {
+  const el = e.target.closest('[data-tip]'); if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+  const out = el.closest('.pn')?.querySelector('[data-read]');
+  if (out && out.dataset.saved !== undefined) { out.innerHTML = out.dataset.saved; delete out.dataset.saved; }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('select')) return;
+  if (e.key === 'ArrowRight') { cur = (cur + 1) % V.length; draw(); }
+  if (e.key === 'ArrowLeft') { cur = (cur - 1 + V.length) % V.length; draw(); }
+});
+draw();
+</script>
+</body>
+</html>

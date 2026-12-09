@@ -13,16 +13,17 @@ import { Fragment, Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BusinessHero } from "@/components/corporate/home/hero";
 import { homeLayout, type HomeContext } from "@/components/corporate/home/modules";
+import { TasksRow } from "@/components/corporate/home/tasks-row";
 import { HeroStack } from "@/components/hero/hero-frame";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { ListErrorState } from "@/components/states/ListStates";
 import { DashboardSkeleton } from "@/components/states/PageSkeletons";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
-import { latestDay, waitingPayments } from "@/lib/corporate/analytics";
-import { companyUserFor, paymentLimitFor, useControlsVersion } from "@/lib/corporate/controls";
+import { latestDay } from "@/lib/corporate/analytics";
+import { companyUserFor, useControlsVersion } from "@/lib/corporate/controls";
 import { canInitiate, isApprover } from "@/lib/corporate/roles";
-import { canHaveTasks, tasksFor } from "@/lib/corporate/tasks";
+import { filterFor, taskKindsFor, tasksFor } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
 
 /** Dev Mode: the person's real home, everything done, loading and failed. Switch the user type to see each role. */
@@ -92,7 +93,6 @@ function BusinessHome() {
   const approver = isApprover(actor);
   const clear = state === "clear";
   const tasks = clear ? [] : tasksFor(actor);
-  const waiting = account && !clear ? waitingPayments(account.id) : [];
 
   const home: HomeContext | undefined = account && {
     account,
@@ -100,12 +100,9 @@ function BusinessHome() {
     // The graphs end on the last day money moved: a payment still waiting doesn't move the window.
     today: latestDay(records.filter((t) => t.state === "completed")),
     tasks,
-    waiting: initiator && !approver ? waiting.filter((i) => i.submittedBy === actor.name) : waiting,
-    hasTasks: canHaveTasks(actor),
     approver,
     initiator,
     sole,
-    limit: approver ? paymentLimitFor(actor) : undefined,
     showAmounts,
   };
 
@@ -159,10 +156,13 @@ function BusinessHome() {
               />
             </div>
           ) : (
-            <div className="dash-grid relative items-stretch gap-2 sm:gap-4">
-              {homeLayout(home).map(({ module, className }) => (
-                <Fragment key={module.id}>{module.render(home, className)}</Fragment>
-              ))}
+            <div className="relative flex flex-col gap-2 sm:gap-4">
+              <TasksRow tasks={home.tasks} kinds={taskKindsFor(actor).map((k) => filterFor({ kind: k }))} showAmounts={showAmounts} />
+              <div className="dash-grid items-stretch gap-2 sm:gap-4">
+                {homeLayout(home).map(({ module, className }) => (
+                  <Fragment key={module.id}>{module.render(home, className)}</Fragment>
+                ))}
+              </div>
             </div>
           )}
         </HeroStack>
