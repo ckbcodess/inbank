@@ -4,15 +4,18 @@
  * Bulk Transfer (BRD v2 §13 portal bulk payment, BRL-21, SEC-19). An initiator builds a batch from one account: they
  * upload a CSV in the template's columns, or add payments on screen (`BulkLineDialog`, the single transfer's own
  * fields). On Check Payments every cell is changed where it is (`SheetCells`), never in a pop-up, or both. Lines can go to GCB, another bank or mobile money. A line that needs attention says why under it.
- * Setup takes the account, the batch name and the file; the file then gets its own step, Check Payments (designer),
- * with the total and the way forward docked. Then Review, the code and success.
+ * It runs as one linear flow in four steps, the way the business request does (designer, 2026-12-09: "like the
+ * onboarding", as the old portal's file workflow did): Details (the account and the batch name), Payments (the file or
+ * lines on screen), Check (every line, the total and the way forward docked) and Review, then the code and success.
+ * On a wide screen the steps run down the left (`StepRail`); narrower, the header carries `StepBar`. A done step can
+ * be reopened, and Previous sits beside each step's button. Then Review, the code and success.
  * An upload with problems says how many in a toast. Each is fixed here, or "Fix in a spreadsheet" downloads just those
  * and takes the corrected file in their place. They can also go on without them: the button says how many are
  * left out, Review warns how many and how much, and the batch names them and keeps them to send later (`?from=`). Review and success are the single
  * transfer's. Model: `lib/corporate/bulk.ts`.
  */
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, Bell, CircleMinus, FileSpreadsheet, Plus, ReceiptText, Upload } from "@/components/ui/icons";
@@ -25,13 +28,15 @@ import { RowBones } from "@/components/states/PageSkeletons";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
-import { BANKS, FromAccountSelector, NETWORKS, ProceedButton } from "@/components/payments/flows/shared";
+import { BANKS, FromAccountSelector, NETWORKS } from "@/components/payments/flows/shared";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { StepBar } from "@/components/ui/step-bar";
+import { StepRail } from "@/components/ui/step-rail";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ReviewSummary } from "@/components/ui/review-summary";
 import { businessAccounts } from "@/lib/corporate/accounts";
@@ -90,6 +95,16 @@ const SEARCH_FROM = 8;
 
 const count = (n: number) => `${n} ${n === 1 ? "payment" : "payments"}`;
 
+/** The four steps, in order. Success sits outside them, as the business request's does. */
+const STEPS = [
+  { id: "details", nav: "Details", title: "Batch Details" },
+  { id: "payments", nav: "Payments", title: "Add Payments" },
+  { id: "check", nav: "Check", title: "Check Payments" },
+  { id: "review", nav: "Review", title: "Review Batch" },
+] as const;
+type Step = (typeof STEPS)[number]["id"] | "submitted";
+const ORDER: Step[] = STEPS.map((s) => s.id);
+
 export default function BulkPaymentPage() {
   return (
     <Suspense fallback={null}>
@@ -112,7 +127,11 @@ function BulkPayment() {
   const accounts = useMemo(() => (actor ? businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS") : []), [actor]);
   const limit = paymentLimitFor(actor);
 
-  const [step, setStep] = useState<"setup" | "check" | "review" | "submitted">(() => (source ? "check" : "setup"));
+  const [step, setStep] = useState<Step>(() => (source ? "check" : "details"));
+  // The furthest step opened; any step before it can be reopened from the list.
+  const [reached, setReached] = useState(0);
+  const at = ORDER.indexOf(step);
+  if (at > reached) setReached(at);
   const [fromId, setFromId] = useState(() => (accounts.find((a) => a.id === source?.accountId) ?? accounts[0])?.id ?? "");
   const [batchName, setBatchName] = useState(source ? `${source.name} (left out)` : (group?.name ?? ""));
   const [lines, setLines] = useState<BulkLine[]>(() => (source?.leftOut ? toDrafts(source.leftOut) : groupLines(group)));
@@ -200,6 +219,7 @@ function BulkPayment() {
           : null,
       );
       setStep(next.step);
+      setReached(Math.max(0, ORDER.indexOf(next.step)));
     },
     [accounts, limit],
   );
@@ -244,6 +264,49 @@ function BulkPayment() {
             : overBalance
               ? "More than the account has available."
               : "";
+
+  /* ── The steps ───────────────────────────────────────────────────────────── */
+  const detailsReady = Boolean(from && batchName.trim());
+  // How far the answers so far allow: a step opens only once every step before it is complete.
+  const open = !detailsReady ? 0 : lines.length === 0 ? 1 : blocked || ready.length === 0 ? 2 : 3;
+  const reachable = Math.max(Math.min(reached, open), at);
+  const goTo = (i: number) => {
+    if (i <= reachable) setStep(ORDER[i]);
+  };
+  const previous = at > 0 ? () => setStep(ORDER[at - 1]) : undefined;
+  const previousButton = previous && (
+    <Button variant="outline" size="xl" onClick={previous} className="flex-1 sm:min-w-40 sm:flex-none">
+      Previous
+    </Button>
+  );
+
+  /**
+   * One step: the list down the left on a wide screen, the page header with the step bar beside the content. The
+   * column is narrow for the forms and wide for the sheet, which needs every column of the file.
+   */
+  const frame = (content: ReactNode, wide = false) => {
+    const head = STEPS[at];
+    return (
+      <div className="w-full xl:grid xl:grid-cols-[128px_minmax(0,1fr)] xl:gap-10">
+        <div className="hidden xl:block">
+          <StepRail steps={STEPS.map((s) => s.nav)} current={at} reached={reachable} onGoTo={goTo} className="sticky top-0 pt-1.5" />
+        </div>
+        <div className={cn("mx-auto flex w-full min-w-0 flex-col gap-5 xl:mx-0", !wide && "max-w-[560px]")}>
+          {dev}
+          <PageHeader
+            title={head.title}
+            backTo={
+              previous
+                ? { href: "/business/payments/bulk", label: STEPS[at - 1].title, onClick: previous }
+                : { href: "/business/payments", label: "Send & Pay" }
+            }
+            actions={<StepBar current={at + 1} total={STEPS.length} compact className="xl:hidden" />}
+          />
+          {content}
+        </div>
+      </div>
+    );
+  };
 
   if (actor && !canInitiate(actor)) {
     return (
@@ -322,7 +385,8 @@ function BulkPayment() {
           setLines([]);
           setBatchName("");
           setFile(null);
-          setStep("setup");
+          setReached(0);
+          setStep("details");
         }}
         secondaryActionLabel="Send another"
         onPrimaryAction={() => router.push("/business/overview")}
@@ -335,10 +399,8 @@ function BulkPayment() {
   /* ── Review ───────────────────────────────────────────────────────────────── */
   if (step === "review" && from) {
     const byRail = BULK_RAILS.map((r) => ({ r, n: ready.filter((l) => l.rail === r).length })).filter((x) => x.n > 0);
-    return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
-        {dev}
-        <PageHeader title="Review Batch" backTo={{ href: "/business/payments/bulk", label: "Check Payments", onClick: () => setStep("check") }} />
+    return frame(
+      <>
         <ReviewSummary
           details={[
             { label: "From", value: `${from.name} (•••• ${from.number.replace(/\s/g, "").slice(-4)})` },
@@ -360,14 +422,15 @@ function BulkPayment() {
           </p>
         )}
         {ownRelease && <p className="px-3 text-center text-caption text-muted-foreground">You are also authorising this batch.</p>}
-        <div className="flex w-full items-center gap-3">
-          <Button size="xl" variant="outline" className="flex-1" onClick={() => setStep("check")}>
-            Back
-          </Button>
-          <Button size="xl" className="flex-1" onClick={() => setOtpOpen(true)}>
-            {ownRelease ? "Pay Batch" : "Submit for Approval"}
-          </Button>
-        </div>
+        <ActionDock
+          width="max-w-none"
+          start={previousButton}
+          end={
+            <Button size="xl" className="flex-1 sm:min-w-40 sm:flex-none" onClick={() => setOtpOpen(true)}>
+              {ownRelease ? "Pay Batch" : "Submit for Approval"}
+            </Button>
+          }
+        />
         <TransactionOtpModal
           open={otpOpen}
           onOpenChange={setOtpOpen}
@@ -381,11 +444,11 @@ function BulkPayment() {
             setStep("submitted");
           }}
         />
-      </div>
+      </>,
     );
   }
 
-  /* ── Setup and Check Payments ─────────────────────────────────────────────── */
+  /* ── Payments and Check ───────────────────────────────────────────────────── */
   const upload = () => {
     replacing.current = false;
     fileInput.current?.click();
@@ -407,6 +470,8 @@ function BulkPayment() {
       ((!filtering || c.errors.length > 0) && (!query || c.line.name.toLowerCase().includes(query) || c.line.account.includes(query))),
   );
   const checking = step === "check" && lines.length > 0;
+  // Removing the last line leaves nothing to check, so the flow goes back to adding payments.
+  if (step === "check" && lines.length === 0 && !reading) setStep("payments");
 
   function clearPayments() {
     const before = { lines, file };
@@ -490,21 +555,17 @@ function BulkPayment() {
   );
 
   if (checking) {
-    return (
-      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5">
-        {dev}
-        <PageHeader
-          title="Check Payments"
-          description={file?.name}
-          backTo={{ href: "/business/payments/bulk", label: "Bulk Transfer", onClick: () => setStep("setup") }}
-        />
-
+    return frame(
+      <>
         <div className="flex flex-col">
           {/* The count, actions, filter and search stay under the top bar while the rows scroll, on the bar's own glass. */}
           <div ref={sentinelRef} aria-hidden="true" className="h-px" />
           <div ref={toolbarRef} className={cn("sticky top-0 z-10 -mx-2 flex flex-col gap-3 px-2 py-3", stuck && "bg-[var(--shell-header)] backdrop-blur-xl backdrop-saturate-150")}>
           <div className="flex items-center justify-between gap-3">
-            <span className="tabular text-body font-medium text-foreground">{count(lines.length)}</span>
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="tabular shrink-0 text-body font-medium text-foreground">{count(lines.length)}</span>
+              {file && <span className="truncate text-caption text-muted-foreground">{file.name}</span>}
+            </span>
             <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
               {needAttention > 0 && (
                 <button type="button" onClick={() => setFixing(true)} className={`${quietLink} text-caption`}>
@@ -671,7 +732,8 @@ function BulkPayment() {
         {/* The total and the way forward stay on screen however long the file is. */}
         <ActionDock
           docked
-          width="max-w-[960px]"
+          // The shell's content box, less the step list's column on a wide screen, so the dock lines up with the sheet.
+          width="max-w-[960px] xl:pl-52"
           lead={
             <div className="flex flex-col">
               <span className="tabular text-body-lg text-foreground">{formatMoney(sum.amount, "GHS", true)}</span>
@@ -681,6 +743,7 @@ function BulkPayment() {
               </span>
             </div>
           }
+          start={previousButton}
           end={
             // Leaving out more than goes is allowed, but it isn't the thing to nudge towards.
             <Button size="xl" variant={needAttention > ready.length ? "outline" : "default"} disabled={Boolean(blocked) || reading} onClick={() => setStep("review")}>
@@ -691,69 +754,96 @@ function BulkPayment() {
         />
         <div aria-hidden="true" className="h-40 shrink-0 sm:h-28" />
         {overlays}
-      </div>
+      </>,
+      true,
     );
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
-      {dev}
-      <PageHeader title="Bulk Transfer" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
-
-      <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
-      <Field label="Batch Name" htmlFor="batch-name">
-        <Input id="batch-name" placeholder="For example, October payroll" value={batchName} onChange={(e) => setBatchName(e.target.value)} />
-      </Field>
-
-      {reading ? (
-        <Field label="Payments">{skeleton}</Field>
-      ) : lines.length === 0 ? (
-        <Field label="Payments" error={fileProblem || undefined}>
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="outline" size="xl" onClick={upload}>
-                <Upload size={16} aria-hidden="true" />
-                Upload a CSV
-              </Button>
-              <Button variant="outline" size="xl" onClick={add}>
-                <Plus size={16} aria-hidden="true" />
-                Add Payment
-              </Button>
-            </div>
-            <button type="button" onClick={template} className={`${quietLink} self-start text-body`}>
-              Download the CSV template
-            </button>
-          </div>
+  /* 1. Details: the account the batch leaves from, and the name approvers will see. A batch that already has its
+     payments (a saved group, or a left-out batch to send) goes straight on to Check. */
+  if (step === "details") {
+    return frame(
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (detailsReady) setStep(lines.length > 0 ? "check" : "payments");
+        }}
+        className="flex flex-col gap-5"
+      >
+        <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
+        <Field label="Batch Name" htmlFor="batch-name">
+          <Input id="batch-name" placeholder="For example, October payroll" value={batchName} onChange={(e) => setBatchName(e.target.value)} />
         </Field>
-      ) : (
-        <>
-          <Field label="Payments">
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
-              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                {file ? <FileSpreadsheet size={18} /> : <ReceiptText size={18} />}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="tabular text-body font-medium text-foreground">{`${count(lines.length)}, ${formatMoney(totals(lines).amount, "GHS", true)}`}</span>
-                {(file || needAttention > 0) && (
-                  <span className="flex min-w-0 gap-2 text-caption text-muted-foreground">
-                    {file && <span className="truncate">{file.name}</span>}
-                    {needAttention > 0 && <span className="tabular shrink-0 text-destructive-text">{`${needAttention} to fix`}</span>}
-                  </span>
-                )}
-              </span>
-              <button type="button" onClick={clearPayments} className={`${quietLink} shrink-0 text-caption`}>
-                Remove
-              </button>
-            </div>
-          </Field>
-          <div className="flex flex-col gap-2">
-            <ProceedButton disabled={!from || !batchName.trim()} onClick={() => setStep("check")} label="Check Payments" />
-            {(!from || !batchName.trim()) && <p className="text-caption text-muted-foreground">{blocked}</p>}
+        <ActionDock
+          width="max-w-none"
+          end={
+            // Until the step is done, the button says what is still needed, as the business request's does.
+            <Button type="submit" size="xl" disabled={!detailsReady} className="flex-1 sm:min-w-40 sm:flex-none">
+              {!from ? "Choose an Account" : !batchName.trim() ? "Name the Batch" : "Continue"}
+            </Button>
+          }
+        />
+      </form>,
+    );
+  }
+
+  /* 2. Payments: a file in the template's columns, or payments added on screen. A good file opens Check by itself. */
+  return frame(
+    <>
+      {reading ? (
+        skeleton
+      ) : lines.length === 0 ? (
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="outline" size="xl" onClick={upload}>
+              <Upload size={16} aria-hidden="true" />
+              Upload a CSV
+            </Button>
+            <Button variant="outline" size="xl" onClick={add}>
+              <Plus size={16} aria-hidden="true" />
+              Add Payment
+            </Button>
           </div>
-        </>
+          {fileProblem && (
+            <p role="alert" className="text-body text-destructive-text">
+              {fileProblem}
+            </p>
+          )}
+          <button type="button" onClick={template} className={`${quietLink} self-start text-body`}>
+            Download the CSV template
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+            {file ? <FileSpreadsheet size={18} /> : <ReceiptText size={18} />}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="tabular text-body font-medium text-foreground">{`${count(lines.length)}, ${formatMoney(totals(lines).amount, "GHS", true)}`}</span>
+            {(file || needAttention > 0) && (
+              <span className="flex min-w-0 gap-2 text-caption text-muted-foreground">
+                {file && <span className="truncate">{file.name}</span>}
+                {needAttention > 0 && <span className="tabular shrink-0 text-destructive-text">{`${needAttention} to fix`}</span>}
+              </span>
+            )}
+          </span>
+          <button type="button" onClick={clearPayments} className={`${quietLink} shrink-0 text-caption`}>
+            Remove
+          </button>
+        </div>
       )}
 
+      <ActionDock
+        width="max-w-none"
+        start={previousButton}
+        end={
+          <Button size="xl" disabled={lines.length === 0 || reading} onClick={() => setStep("check")} className="flex-1 sm:min-w-40 sm:flex-none">
+            {lines.length === 0 ? "Upload or Add Payments" : "Check Payments"}
+          </Button>
+        }
+      />
+
       {overlays}
-    </div>
+    </>,
   );
 }

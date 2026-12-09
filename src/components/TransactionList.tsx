@@ -231,40 +231,57 @@ interface TransactionListProps {
 /** When it happened, for ordering: the date, then the time where the ledger has one. */
 const sortKey = (t: Transaction) => `${t.date} ${t.time ?? ""}`;
 
-/** The ledger as columns. Also what its loading state is measured from, so the two can't drift apart. */
-function TransactionTable({
+/**
+ * The ledger as columns. Also what its loading state is measured from, and what the business home's Recent
+ * Transactions draws, so the three can't drift apart. Without `onToggleSort` the Date heading is plain text; without
+ * `status` the Status column goes, for a list where every row has the same status. `minRows` pads a short page with
+ * empty rows of the same height, so a pager's last page doesn't shrink the box and move what sits below it.
+ */
+export function TransactionTable({
   rows,
   onSelect,
   receiptHref,
   statusLabel,
-  newestFirst,
+  newestFirst = true,
   onToggleSort,
+  status = true,
+  minRows = 0,
 }: {
   rows: Transaction[];
   onSelect: (t: Transaction) => void;
   receiptHref: (t: Transaction) => string;
   statusLabel?: (t: Transaction) => string | undefined;
-  newestFirst: boolean;
-  onToggleSort: () => void;
+  newestFirst?: boolean;
+  onToggleSort?: () => void;
+  status?: boolean;
+  minRows?: number;
 }) {
   const SortIcon = newestFirst ? ArrowDown : ArrowUp;
   const head = "px-2 text-caption font-normal";
+  // The space Status would take goes to the name, which is what gets cut short first.
+  const w = status
+    ? { date: "w-[10%]", name: "w-[24%]", amount: "w-[17%]", account: "w-[19%]", method: "w-[14%]" }
+    : { date: "w-[11%]", name: "w-[34%]", amount: "w-[18%]", account: "w-[21%]", method: "w-[16%]" };
 
   return (
     <Table className="table-fixed">
       <TableHeader className="bg-transparent">
         <TableRow className="hover:bg-transparent">
-          <TableHead className={cn(head, "w-[10%]")} aria-sort={newestFirst ? "descending" : "ascending"}>
-            <button type="button" onClick={onToggleSort} className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground">
-              <span>Date</span>
-              <SortIcon size={15} />
-            </button>
+          <TableHead className={cn(head, w.date)} aria-sort={newestFirst ? "descending" : "ascending"}>
+            {onToggleSort ? (
+              <button type="button" onClick={onToggleSort} className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground">
+                <span>Date</span>
+                <SortIcon size={15} />
+              </button>
+            ) : (
+              "Date"
+            )}
           </TableHead>
-          <TableHead className={cn(head, "w-[24%]")}>To / From</TableHead>
-          <TableHead className={cn(head, "w-[17%] text-right")}>Amount</TableHead>
-          <TableHead className={cn(head, "w-[19%] pl-6")}>Account</TableHead>
-          <TableHead className={cn(head, "w-[14%]")}>Method</TableHead>
-          <TableHead className={cn(head, "w-[16%]")}>Status</TableHead>
+          <TableHead className={cn(head, w.name)}>To / From</TableHead>
+          <TableHead className={cn(head, w.amount, "text-right")}>Amount</TableHead>
+          <TableHead className={cn(head, w.account, "pl-6")}>Account</TableHead>
+          <TableHead className={cn(head, w.method)}>Method</TableHead>
+          {status && <TableHead className={cn(head, "w-[16%]")}>Status</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -298,12 +315,22 @@ function TransactionTable({
               <TableCell className="truncate px-2 py-3 text-muted-foreground" title={method}>
                 {method}
               </TableCell>
-              <TableCell className="px-2 py-3">
-                <TransactionStatusBadge state={t.state} label={statusLabel?.(t)} />
-              </TableCell>
+              {status && (
+                <TableCell className="px-2 py-3">
+                  <TransactionStatusBadge state={t.state} label={statusLabel?.(t)} />
+                </TableCell>
+              )}
             </TableRow>
           );
         })}
+        {Array.from({ length: Math.max(0, minRows - rows.length) }, (_, i) => (
+          <TableRow key={`pad-${i}`} aria-hidden="true" className="border-b-0 hover:bg-transparent">
+            {/* As tall as a real row: the same padding around a mark-sized blank */}
+            <TableCell colSpan={status ? 6 : 5} className="px-2 py-3">
+              <span className="block size-7" />
+            </TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   );

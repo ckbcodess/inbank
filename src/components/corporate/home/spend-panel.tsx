@@ -41,7 +41,8 @@ export function SpendPanel({
       byRange={byRange}
       showAmounts={showAmounts}
       href={href}
-      className={cn("min-w-0 rounded-3xl", className)}
+      // The chart is 260px tall on its own; here it stretches to the row, level with Money In and Out beside it.
+      className={cn("h-auto min-w-0 rounded-3xl", className)}
     />
   );
 }

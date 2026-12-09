@@ -40,6 +40,8 @@ const MAP: Record<string, string> = {
   ChevronDown: "chevron-down",
   ChevronLeft: "chevron-left",
   ChevronRight: "chevron-right",
+  ChevronFirst: "chevron-first",
+  ChevronLast: "chevron-last",
   ChevronsUpDown: "chevrons-up-down",
   Church: "church",
   Circle: "circle",

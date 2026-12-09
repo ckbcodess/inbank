@@ -4,11 +4,14 @@
  * lists them. Approvals are one kind among them.
  *
  *   approval      a payment, trade request or new supplier waiting for this person to authorise it
+ *   submitted     the person's own payment, waiting for someone else to authorise it (designer, 2026-12-09), so an
+ *                 initiator can see what they sent is still in the chain. Nothing for them to do: `needsYou` leaves
+ *                 it out of the nav count and of stepping through tasks.
  *   sent-back     the person's own payment, returned with a comment
  *   failed        a payment that didn't go through, for people who can pay again
  *
  * The page and the home strip group them by the same status names as the payment lists (designer, 2026-12-06):
- * Pending Approval (approvals), Returned (sent back) and Failed. `TaskFilter` is that grouping.
+ * Pending Approval (approvals and submitted), Returned (sent back) and Failed. `TaskFilter` is that grouping.
  *
  * Each kind comes from what the person can do, never from a role name, so a Viewer has none and a Super Admin
  * can have all three.
@@ -21,9 +24,14 @@ import { TRADE_FINANCE_OPEN } from "../launch";
 import { listSuppliers } from "./beneficiaries";
 import { canInitiate, isApprover, type ApprovalStepKind } from "./roles";
 
-export type TaskKind = "approval" | "sent-back" | "failed";
+export type TaskKind = "approval" | "submitted" | "sent-back" | "failed";
 
-export const TASK_KINDS: readonly TaskKind[] = ["approval", "sent-back", "failed"] as const;
+export const TASK_KINDS: readonly TaskKind[] = ["approval", "submitted", "sent-back", "failed"] as const;
+
+/** Whether the task waits on the person themself, rather than showing them where their own payment is. */
+export function needsYou(task: Pick<Task, "kind">): boolean {
+  return task.kind !== "submitted";
+}
 
 /** The status a task is filed under: the Tasks page's filter and the strip's `?kind=`, in the approval chain's order. */
 export type TaskFilter = "approval" | "returned" | "failed";
@@ -71,7 +79,8 @@ export function taskKindsFor(actor: Actor | null | undefined): TaskKind[] {
   const sole = actor?.role === "SOLE_PROPRIETOR";
   return TASK_KINDS.filter((k) => {
     if (k === "approval") return isApprover(actor);
-    if (k === "sent-back") return canInitiate(actor) && !sole;
+    // A sole proprietor's payments never wait on anyone.
+    if (k === "submitted" || k === "sent-back") return canInitiate(actor) && !sole;
     return canInitiate(actor);
   });
 }
@@ -124,6 +133,29 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         sentence: `Approve the supplier ${s.name}`,
         at: s.addedAt,
         href: `/business/beneficiaries?review=${s.id}`,
+        urgent: false,
+      });
+    }
+  }
+
+  if (kinds.has("submitted")) {
+    for (const i of APPROVAL_QUEUE.filter((x) => x.status === "open" && x.submittedBy === actor.name)) {
+      if (i.type === "trade" && !TRADE_FINANCE_OPEN) continue;
+      const record = records.find((t) => t.reference === i.reference);
+      tasks.push({
+        id: i.id,
+        kind: "submitted",
+        approvalType: i.type,
+        name: i.counterparty,
+        sentence:
+          i.type === "trade"
+            ? `Your trade request for ${i.counterparty} is waiting for approval`
+            : `Your payment to ${i.counterparty} is waiting for approval`,
+        accountId: i.accountId,
+        at: i.submittedAt,
+        amount: i.amount,
+        currency: i.currency,
+        href: record ? `/business/transactions/${record.id}` : "/business/transactions",
         urgent: false,
       });
     }

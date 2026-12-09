@@ -12,7 +12,7 @@
 import { Fragment, Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BusinessHero } from "@/components/corporate/home/hero";
-import { homeLayout, type HomeContext } from "@/components/corporate/home/modules";
+import { HOME_GRID, homeLayout, type HomeContext } from "@/components/corporate/home/modules";
 import { TasksRow } from "@/components/corporate/home/tasks-row";
 import { HeroStack } from "@/components/hero/hero-frame";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
@@ -21,7 +21,7 @@ import { DashboardSkeleton } from "@/components/states/PageSkeletons";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
 import { latestDay } from "@/lib/corporate/analytics";
-import { companyUserFor, useControlsVersion } from "@/lib/corporate/controls";
+import { companyRoleLabel, useControlsVersion } from "@/lib/corporate/controls";
 import { canInitiate, isApprover } from "@/lib/corporate/roles";
 import { filterFor, taskKindsFor, tasksFor } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
@@ -96,6 +96,7 @@ function BusinessHome() {
 
   const home: HomeContext | undefined = account && {
     account,
+    accounts,
     records,
     // The graphs end on the last day money moved: a payment still waiting doesn't move the window.
     today: latestDay(records.filter((t) => t.state === "completed")),
@@ -106,7 +107,7 @@ function BusinessHome() {
     showAmounts,
   };
 
-  const role = companyUserFor(actor)?.role ?? (sole ? "Sole Proprietor" : undefined);
+  const role = companyRoleLabel(actor);
 
   return (
     <div className="flex flex-col gap-5 sm:gap-10">
@@ -117,7 +118,8 @@ function BusinessHome() {
           <h1 className="text-h2 text-foreground" suppressHydrationWarning>
             {`${greeting(new Date().getHours())}, ${actor.name.split(" ")[0]}`}
           </h1>
-          <span className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
+          {/* From sm the header's profile shows the company and role, so this line is for phones only. */}
+          <span className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground sm:hidden">
             <span translate="no">{activeProfile?.name}</span>
             {role && <span aria-hidden="true">·</span>}
             {role && <span>{role}</span>}
@@ -158,7 +160,8 @@ function BusinessHome() {
           ) : (
             <div className="relative flex flex-col gap-2 sm:gap-4">
               <TasksRow tasks={home.tasks} kinds={taskKindsFor(actor).map((k) => filterFor({ kind: k }))} showAmounts={showAmounts} />
-              <div className="dash-grid items-stretch gap-2 sm:gap-4">
+              {/* Rows are at least 260px and grow to fit, so Recent Transactions is as tall as its rows */}
+              <div className={`${HOME_GRID} items-stretch gap-2 sm:gap-4`}>
                 {homeLayout(home).map(({ module, className }) => (
                   <Fragment key={module.id}>{module.render(home, className)}</Fragment>
                 ))}

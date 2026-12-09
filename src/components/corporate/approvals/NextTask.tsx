@@ -12,7 +12,7 @@ import Link from "next/link";
 import { ChevronRight } from "@/components/ui/icons";
 import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider";
 import { useControlsVersion } from "@/lib/corporate/controls";
-import { tasksFor } from "@/lib/corporate/tasks";
+import { needsYou, tasksFor } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
 
 export default function NextTask({ after }: { after: string }) {
@@ -20,7 +20,7 @@ export default function NextTask({ after }: { after: string }) {
   const version = useControlsVersion();
   const next = useMemo(() => {
     void version;
-    const rest = tasksFor(actor).filter((t) => t.id !== after);
+    const rest = tasksFor(actor).filter((t) => needsYou(t) && t.id !== after);
     return rest.find((t) => !t.held) ?? rest[0];
   }, [actor, after, version]);
 

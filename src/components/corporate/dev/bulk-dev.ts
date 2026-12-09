@@ -122,7 +122,7 @@ function worth(total: number): BulkLine[] {
 }
 
 export interface BulkSnapshot {
-  step: "setup" | "check" | "review" | "submitted";
+  step: "details" | "payments" | "check" | "review" | "submitted";
   fromId: string;
   batchName: string;
   lines: BulkLine[];
@@ -135,13 +135,13 @@ export interface BulkSnapshot {
 export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available: number }[], limit: number | undefined): BulkSnapshot {
   const richest = [...accounts].sort((a, b) => b.available - a.available)[0];
   const poorest = [...accounts].sort((a, b) => a.available - b.available)[0];
-  const base: BulkSnapshot = { step: "setup", fromId: accounts[0]?.id ?? "", batchName: "October payroll", lines: [], fileProblem: "", reading: false };
+  const base: BulkSnapshot = { step: "payments", fromId: accounts[0]?.id ?? "", batchName: "October payroll", lines: [], fileProblem: "", reading: false };
   const filled: BulkSnapshot = { ...base, step: "check", lines: read(GOOD) };
   const earlier = findBatch("batch-0091");
 
   switch (id) {
     case "empty":
-      return { ...base, batchName: "" };
+      return { ...base, step: "details", batchName: "" };
     case "reading":
       return { ...base, reading: true };
     case "not-csv":
@@ -169,7 +169,7 @@ export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available
     case "hundred-errors":
       return { ...filled, lines: read(HUNDRED_BROKEN) };
     case "no-name":
-      return { ...filled, step: "setup", batchName: "" };
+      return { ...filled, step: "details", batchName: "" };
     case "over-limit":
       return { ...filled, fromId: richest?.id ?? "", lines: worth((limit ?? 1_000_000) + 50_000) };
     case "short":

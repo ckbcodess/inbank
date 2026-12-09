@@ -111,6 +111,11 @@ const LEGACY_KIND: Partial<Record<string, TaskFilter>> = {
   retry: "failed",
 };
 
+/** A value from the address, kept only if it is one of the allowed ones. */
+function oneOf<T extends string>(value: string | null, allowed: T[], fallback: T): T {
+  return value !== null && (allowed as string[]).includes(value) ? (value as T) : fallback;
+}
+
 type Order = "urgent" | "newest" | "oldest";
 const ORDER_LABEL: Record<Order, string> = {
   urgent: "Most urgent first",
@@ -210,7 +215,20 @@ function Tasks() {
 
   const params = useSearchParams();
   const requested = params.get("kind");
-  const [viewChoice, setView] = useState<View | null>(null);
+  const [viewChoice, setViewState] = useState<View | null>(null);
+  // The filters live in the address too, so a filtered list can be bookmarked, shared and reloaded. `replaceState`
+  // keeps Back going to the page the person came from rather than through every filter they tried.
+  function writeParam(key: string, value: string | null) {
+    const next = new URLSearchParams(window.location.search);
+    if (value === null) next.delete(key);
+    else next.set(key, value);
+    const query = next.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }
+  const setView = (v: View) => {
+    setViewState(v);
+    writeParam("view", v === "done" ? "done" : null);
+  };
   // `?view=done` opens the Done side, as the approval page's "Back to Tasks" does after the last task.
   const view: View = viewChoice ?? (params.get("view") === "done" ? "done" : "waiting");
   // An approver lands on Pending Approval when they have one.
@@ -222,9 +240,23 @@ function Tasks() {
       : (approverDefault ?? "all");
 
   const [state, setState] = useState<ListState>("populated");
-  const [kindChoice, setKind] = useState<"all" | TaskFilter | null>(null);
-  const [order, setOrder] = useState<Order>("urgent");
-  const [groupChoice, setGrouping] = useState<Grouping>("none");
+  const [kindChoice, setKindState] = useState<"all" | TaskFilter | null>(null);
+  const setKind = (k: "all" | TaskFilter) => {
+    setKindState(k);
+    writeParam("kind", k);
+  };
+  const [order, setOrderState] = useState<Order>(() => oneOf(params.get("order"), Object.keys(ORDER_LABEL) as Order[], "urgent"));
+  const [groupChoice, setGroupingState] = useState<Grouping>(() =>
+    oneOf(params.get("group"), Object.keys(GROUPING_LABEL) as Grouping[], "none"),
+  );
+  const setOrder = (o: Order) => {
+    setOrderState(o);
+    writeParam("order", o === "urgent" ? null : o);
+  };
+  const setGrouping = (g: Grouping) => {
+    setGroupingState(g);
+    writeParam("group", g === "none" ? null : g);
+  };
   const [folded, setFolded] = useState<Set<string>>(new Set());
   // A kind settled away while chosen (its last task approved) falls back to All rather than an empty segment.
   const chosen = kindChoice ?? initialKind;
@@ -266,9 +298,28 @@ function Tasks() {
   const rows = effective === "partial-load" ? tasks : results;
 
   // Done: the outcome dropdown, its order and its grouping, kept apart from Waiting's so switching tabs keeps both.
-  const [outcomeChoice, setOutcome] = useState<"all" | DoneOutcome>("all");
-  const [doneOrder, setDoneOrder] = useState<DoneOrder>("newest");
-  const [doneGroupChoice, setDoneGrouping] = useState<DoneGrouping>("none");
+  const askedOutcome = params.get("status");
+  const [outcomeChoice, setOutcomeState] = useState<"all" | DoneOutcome>(
+    askedOutcome && (DONE_OUTCOMES as readonly string[]).includes(askedOutcome) ? (askedOutcome as DoneOutcome) : "all",
+  );
+  const setOutcome = (o: "all" | DoneOutcome) => {
+    setOutcomeState(o);
+    writeParam("status", o === "all" ? null : o);
+  };
+  const [doneOrder, setDoneOrderState] = useState<DoneOrder>(() =>
+    oneOf(params.get("done-order"), Object.keys(DONE_ORDER_LABEL) as DoneOrder[], "newest"),
+  );
+  const [doneGroupChoice, setDoneGroupingState] = useState<DoneGrouping>(() =>
+    oneOf(params.get("done-group"), Object.keys(DONE_GROUPING_LABEL) as DoneGrouping[], "none"),
+  );
+  const setDoneOrder = (o: DoneOrder) => {
+    setDoneOrderState(o);
+    writeParam("done-order", o === "newest" ? null : o);
+  };
+  const setDoneGrouping = (g: DoneGrouping) => {
+    setDoneGroupingState(g);
+    writeParam("done-group", g === "none" ? null : g);
+  };
   const outcomes = DONE_OUTCOMES.filter((o) => done.some((d) => d.outcome === o));
   const outcome = outcomeChoice === "all" || outcomes.includes(outcomeChoice) ? outcomeChoice : "all";
   const doneResults = useMemo(() => {
@@ -460,13 +511,13 @@ function Tasks() {
                         onClick={() => toggleFold(`done-${g.key}`)}
                         className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[var(--tile)] px-4 text-left text-body font-medium text-foreground transition-colors duration-hover hover:bg-[var(--tile-hover)]"
                       >
-                        {g.label}
-                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
                         <ChevronRight
                           size={16}
                           aria-hidden="true"
                           className={`text-muted-foreground transition-transform duration-hover ${open ? "rotate-90" : ""}`}
                         />
+                        {g.label}
+                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
                       </button>
                       {open && (
                         <ul className="flex flex-col divide-y divide-border">
@@ -540,13 +591,13 @@ function Tasks() {
                         onClick={() => toggleFold(g.key)}
                         className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[var(--tile)] px-4 text-left text-body font-medium text-foreground transition-colors duration-hover hover:bg-[var(--tile-hover)]"
                       >
-                        {g.label}
-                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
                         <ChevronRight
                           size={16}
                           aria-hidden="true"
                           className={`text-muted-foreground transition-transform duration-hover ${open ? "rotate-90" : ""}`}
                         />
+                        {g.label}
+                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
                       </button>
                       {open && (
                         <ul className="flex flex-col divide-y divide-border">

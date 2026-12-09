@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dialog";
 import { useDevState } from "@/components/providers/DevStateProvider";
 import { businessDevBadge } from "@/components/corporate/dev/business-dev";
+import { companyRoleLabel } from "@/lib/corporate/controls";
 import { useCaptureMode } from "@/lib/capture-mode";
 import { toggleDevToolsHidden, useDevToolsHidden } from "@/lib/dev-tools-visibility";
 import { NotificationsMenu } from "@/components/notifications/NotificationsMenu";
@@ -143,7 +144,10 @@ export default function TopHeader({
   const captureMode = useCaptureMode();
   const devToolsHidden = useDevToolsHidden();
   const simUserType = useDevUserStore((s) => s.userType);
-  const business = isBusinessProfile(useSession((s) => s.activeProfile));
+  const activeProfile = useSession((s) => s.activeProfile);
+  const business = isBusinessProfile(activeProfile);
+  // Business shows who you're acting for and as: the company, with your role under it.
+  const businessRole = business ? companyRoleLabel(actor) : undefined;
   // A business is tested as a role, not a personal demo customer.
   const simBadge = business ? businessDevBadge(actor.id) : DEMO_USER_CONFIGS[simUserType]?.badgeLabel || "Dev";
   const { t } = useTranslation();
@@ -277,7 +281,22 @@ export default function TopHeader({
               {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
             </span>
             {/* Customers get the avatar alone (the name is in the menu and the greeting, and a full name
-                pinned to every page leaks on shared screens). Staff need to see who and in what role. */}
+                pinned to every page leaks on shared screens). Staff need to see who and in what role, and a
+                business user which company they're acting for and as what. */}
+            {business && activeProfile && (
+              <span className="hidden min-w-0 text-left leading-tight sm:block">
+                <span className="block max-w-48 truncate text-caption font-medium text-foreground" translate="no">
+                  {activeProfile.name}
+                </span>
+                {businessRole && (
+                  <span className="block truncate text-caption text-muted-foreground">{businessRole}</span>
+                )}
+              </span>
+            )}
+            {/* The name reads as a label, so the arrow says it opens a menu */}
+            {business && activeProfile && (
+              <ChevronDown size={15} aria-hidden="true" className="hidden shrink-0 text-muted-foreground sm:block" />
+            )}
             {actor.shell === "admin" && (
               <span className="hidden text-left leading-tight sm:block whitespace-nowrap">
                 <span className="block text-body font-medium text-foreground whitespace-nowrap">{actor.name}</span>

@@ -4,7 +4,7 @@
  */
 
 import type { SpendRange } from "../dashboard-insights";
-import type { Transaction } from "../mock-data";
+import type { Account, Transaction } from "../mock-data";
 import { sumMoney } from "../money";
 import { APPROVAL_QUEUE, type ApprovalItem } from "./approvals";
 
@@ -99,6 +99,45 @@ export function flowDays(flow: Flow, today: string): FlowDay[] {
     days.push({ date, in: dayIn, out: dayOut, net });
   }
   return days;
+}
+
+export interface BalanceSummary {
+  currency: string;
+  /** The accounts the totals cover: the ones the person can see that hold this currency. */
+  accounts: Account[];
+  /** The ones they can see in another currency, left out rather than converted at a rate nobody chose. */
+  otherCurrency: Account[];
+  current: number;
+  available: number;
+  /** Payments out that have left the queue and not yet settled. */
+  pendingOut: number;
+  /** Payments out that are still waiting for an Authoriser: nothing has left yet. */
+  awaitingApproval: number;
+  /** Money on its way in. */
+  pendingIn: number;
+}
+
+/**
+ * Mercury's balance breakdown for a business (designer, 2026-12-09): the current and available totals of every
+ * account the person may see (UAR-05, through `businessAccounts`) in one currency, and what is pending against them.
+ * The pending lines are sums of the ledger; they are not claimed to reconcile current with available, since the
+ * bank's holds also sit between the two.
+ */
+export function balanceSummary(accounts: Account[], records: Transaction[], currency: string): BalanceSummary {
+  const covered = accounts.filter((a) => a.currency === currency);
+  const ids = new Set(covered.map((a) => a.id));
+  const mine = records.filter((t) => t.accountId && ids.has(t.accountId));
+  const sumOf = (list: Transaction[]) => sumMoney(list.map((t) => Math.abs(t.amount)));
+  return {
+    currency,
+    accounts: covered,
+    otherCurrency: accounts.filter((a) => a.currency !== currency),
+    current: sumMoney(covered.map((a) => a.balance)),
+    available: sumMoney(covered.map((a) => a.available)),
+    pendingOut: sumOf(mine.filter((t) => t.state === "pending" && t.direction === "debit")),
+    awaitingApproval: sumOf(mine.filter((t) => t.state === "awaiting-approval" && t.direction === "debit")),
+    pendingIn: sumOf(mine.filter((t) => t.state === "pending" && t.direction === "credit")),
+  };
 }
 
 /** Payments from this account still waiting for an Authoriser. */

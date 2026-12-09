@@ -130,6 +130,12 @@ export function companyUserFor(actor: Pick<Actor, "id"> | null | undefined): Com
   return COMPANY_USERS.find((u) => u.actorId === actor.id);
 }
 
+/** The role a person holds at the company, as they'd say it ("Initiator"). A sole proprietor is not a company user. */
+export function companyRoleLabel(actor: Pick<Actor, "id" | "role"> | null | undefined): string | undefined {
+  if (!actor) return undefined;
+  return companyUserFor(actor)?.role ?? (actor.role === "SOLE_PROPRIETOR" ? "Sole Proprietor" : undefined);
+}
+
 /** The person's limit for one payment: what the bank set, or the default. Zero for a role without one. */
 export function limitOf(user: CompanyUser): number {
   return roleHasLimit(user.role) ? (user.limit ?? DEFAULT_USER_LIMIT) : 0;

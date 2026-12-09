@@ -34,7 +34,7 @@ import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider
 import { businessTransactions, findBusinessAccount } from "@/lib/corporate/accounts";
 import { findBatch, totals } from "@/lib/corporate/bulk";
 import { useControlsVersion } from "@/lib/corporate/controls";
-import { tasksFor } from "@/lib/corporate/tasks";
+import { needsYou, tasksFor } from "@/lib/corporate/tasks";
 import { eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
 import { approveStep, sendBack } from "@/lib/corporate/payments";
 import { formatMoney, formatShortDate } from "@/lib/mock-data";
@@ -49,7 +49,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const version = useControlsVersion();
   const tasks = useMemo(() => {
     void version;
-    return tasksFor(actor);
+    return tasksFor(actor).filter(needsYou);
   }, [actor, version]);
 
   const [comment, setComment] = useState("");
