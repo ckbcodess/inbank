@@ -9,7 +9,7 @@
  * Prototype only: kept in this browser's local storage. [ASSUMPTION] Drafts last 30 days; the bank has not said.
  */
 
-import type { BusinessDetails, BusinessKind, CorporateEnrolmentStep, CorporateUserDraft } from "@/lib/corporate-enrolment";
+import type { BusinessDetails, BusinessKind, CorporateEnrolmentStep, CorporateService, CorporateUserDraft } from "@/lib/corporate-enrolment";
 import { getAllEnrolments } from "@/lib/enrolment-store";
 
 const STORAGE_KEY = "nibs_enrolment_drafts_v1";
@@ -24,6 +24,7 @@ export interface EnrolmentDraft {
   requester: { name: string; mobile: string; country: string; email: string };
   business: Omit<BusinessDetails, "kind">;
   businessPhoneCountry: string;
+  services?: CorporateService[];
   accountInputs: string[];
   users: CorporateUserDraft[];
 }
@@ -39,10 +40,11 @@ export interface ResumableRequest {
 }
 
 const STEP_LABEL: Record<EnrolmentDraft["step"], string> = {
-  business: "Business details, step 2 of 6",
-  address: "Business address, step 3 of 6",
-  accounts: "Accounts, step 4 of 6",
-  people: "Authorised users, step 5 of 6",
+  business: "Business details, step 2",
+  services: "Services, step 3",
+  address: "Billing address, step 4",
+  accounts: "Accounts",
+  people: "Authorised users",
 };
 
 const fresh = (d: EnrolmentDraft) => Date.now() - new Date(d.savedAt).getTime() < DRAFT_DAYS * 24 * 60 * 60 * 1000;

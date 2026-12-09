@@ -39,6 +39,7 @@ import {
   serviceCodes,
   type BusinessKind,
   type CorporateAppRole,
+  type CorporateService,
   type CorporateUserDraft,
   type EnrolledAccountSummary,
 } from "@/lib/corporate-enrolment";
@@ -102,12 +103,15 @@ export default function RequestPeople({
   onUsersChange,
   accounts,
   kind,
+  allowedServices,
 }: {
   users: CorporateUserDraft[];
   onUsersChange: (users: CorporateUserDraft[]) => void;
   /** The accounts typed on the previous screen. */
   accounts: EnrolledAccountSummary[];
   kind: BusinessKind;
+  /** Services selected for the business; per-user checkboxes are filtered to these. */
+  allowedServices?: CorporateService[];
 }) {
   const [open, setOpen] = useState<Open>(null);
   /** What a chosen file holds, shown for review before anyone is added. */
@@ -339,6 +343,7 @@ export default function RequestPeople({
           initial={open.user}
           isNew={open.isNew}
           accounts={accounts}
+          allowedServices={allowedServices}
           taken={users
             .filter((u) => u.id !== open.user.id)
             .map((u) => u.email.trim().toLowerCase())}
@@ -371,6 +376,7 @@ function PersonDialog({
   initial,
   isNew,
   accounts,
+  allowedServices,
   taken,
   onClose,
   onSave,
@@ -379,6 +385,7 @@ function PersonDialog({
   initial: CorporateUserDraft;
   isNew: boolean;
   accounts: EnrolledAccountSummary[];
+  allowedServices?: CorporateService[];
   /** Other people's emails. Email is a login, so two people can't share one. */
   taken: string[];
   onClose: () => void;
@@ -566,7 +573,7 @@ function PersonDialog({
           <>
             <Field label="Services">
               <div className="flex flex-col gap-1">
-                {CORPORATE_SERVICES.map((s) => (
+                {CORPORATE_SERVICES.filter((s) => !allowedServices || allowedServices.includes(s.id)).map((s) => (
                   <label
                     key={s.id}
                     className="-mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50"

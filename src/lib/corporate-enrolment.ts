@@ -24,6 +24,7 @@ import { COUNTRIES } from "@/lib/countries";
 export type CorporateEnrolmentStep =
   | "details"
   | "business"
+  | "services"
   | "address"
   | "accounts"
   | "people"
@@ -35,6 +36,7 @@ export type CorporateEnrolmentStep =
 export const ENROLMENT_PROGRESS_STEPS: CorporateEnrolmentStep[] = [
   "details",
   "business",
+  "services",
   "address",
   "accounts",
   "people",
@@ -54,7 +56,8 @@ export interface CorporateEnrolmentScenario {
 export const CORPORATE_ENROLMENT_SCENARIOS: readonly CorporateEnrolmentScenario[] = [
   { id: "details", label: "Your details", step: "details" },
   { id: "business", label: "Business details", step: "business" },
-  { id: "address", label: "Business address", step: "address" },
+  { id: "services", label: "Services", step: "services" },
+  { id: "address", label: "Billing address", step: "address" },
   { id: "accounts", label: "Accounts", step: "accounts" },
   { id: "people", label: "Authorised users", step: "people" },
   { id: "letter", label: "Letter of request", step: "letter" },

@@ -37,6 +37,7 @@ import {
   type RequestLetterData,
 } from "@/components/corporate/onboarding/request-letter";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SimpleTooltip } from "@/components/ui/tooltip";
 import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -51,6 +52,7 @@ import {
   cleanAccountNumber,
   COMPANY_COUNTRIES,
   CORPORATE_BANKING_TEAM,
+  CORPORATE_SERVICES,
   ENROLMENT_DEMO,
   ENROLMENT_PROGRESS_STEPS,
   findCorporateEnrolmentScenario,
@@ -65,6 +67,7 @@ import {
   type BusinessKind,
   type CompanyApplicant,
   type CorporateEnrolmentStep,
+  type CorporateService,
   type CorporateUserDraft,
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
@@ -118,6 +121,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const [businessPhoneCountry, setBusinessPhoneCountry] = useState("GH");
   const [requesterEmail, setRequesterEmail] = useState("");
   const [business, setBusiness] = useState(EMPTY_BUSINESS);
+  const [services, setServices] = useState<CorporateService[]>([]);
 
   const [accountInputs, setAccountInputs] = useState<string[]>([""]);
   const [touched, setTouched] = useState<number[]>([]);
@@ -171,6 +175,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     requester.name !== "" && requester.email.includes("@") && isCompletePhone(requesterMobile, requesterCountry);
   const businessReady =
     business.name.trim() !== "" && business.email.includes("@") && isCompletePhone(business.phone, businessPhoneCountry);
+  const needsBillingAddress = services.includes("trade");
+  const servicesReady = services.length > 0;
   const addressReady = businessAddressReady(business);
   const [postalTouched, setPostalTouched] = useState(false);
   const postalError =
@@ -227,7 +233,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     const t = window.setTimeout(() => setHeld(false), LOADER_HOLD_MS);
     return () => window.clearTimeout(t);
   }, []);
-  const progress = ENROLMENT_PROGRESS_STEPS.indexOf(step);
+  const activeSteps = useMemo(
+    () => (needsBillingAddress ? ENROLMENT_PROGRESS_STEPS : ENROLMENT_PROGRESS_STEPS.filter((s) => s !== "address")),
+    [needsBillingAddress]
+  );
+  const progress = activeSteps.indexOf(step);
   // The furthest step opened; on a wide screen any step before it can be reopened from the list.
   const [reached, setReached] = useState(0);
   if (progress > reached) setReached(progress);
@@ -313,7 +323,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   // Saved at every step once "Your Details" is done (designer, 2026-12-01), so closing the tab loses nothing. The
   // first save sends the link to carry on, once.
   const draftStep: EnrolmentDraft["step"] | null =
-    step === "business" || step === "address" || step === "accounts" || step === "people" ? step : null;
+    step === "business" || step === "services" || step === "address" || step === "accounts" || step === "people" ? step : null;
   useEffect(() => {
     if (!draftStep || !detailsReady) return;
     // A link being opened: wait until its answers are in, so they aren't overwritten by the empty form.
@@ -329,6 +339,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       requester: { name: requesterName, mobile: requesterMobile, country: requesterCountry, email: requesterEmail },
       business,
       businessPhoneCountry,
+      services,
       accountInputs,
       users,
     });
@@ -344,6 +355,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     requesterEmail,
     business,
     businessPhoneCountry,
+    services,
     accountInputs,
     users,
   ]);
@@ -354,16 +366,27 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     return users.map((u) => ({ ...u, accountIds: roleActs(u.roles) ? u.accountIds.filter((id) => ids.includes(id)) : ids }));
   }
 
-  /** Opens one of the six steps, as long as every step before it is complete. */
+  /** Opens one of the active steps, as long as every step before it is complete. */
   function goToStep(i: number) {
-    const ready = [detailsReady, businessReady, addressReady, !accountsLack, !peopleLack];
-    if (ready.slice(0, i).some((r) => !r)) return;
-    if (i >= 4) {
+    const stepReady: Record<CorporateEnrolmentStep, boolean> = {
+      details: detailsReady,
+      business: businessReady,
+      services: servicesReady,
+      address: addressReady,
+      accounts: !accountsLack,
+      people: !peopleLack,
+      letter: true,
+      submitted: true,
+      upload: true,
+    };
+    if (activeSteps.slice(0, i).some((s) => !stepReady[s])) return;
+    const target = activeSteps[i];
+    if (target === "people" || target === "letter") {
       const next = syncedUsers();
       setUsers(next);
-      if (i === 5) return goToLetter(next);
+      if (target === "letter") return goToLetter(next);
     }
-    setStep(ENROLMENT_PROGRESS_STEPS[i]);
+    setStep(target);
   }
 
   function goToLetter(list: CorporateUserDraft[] = users) {
@@ -534,10 +557,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       nav: "Business details",
       description: "Please provide the business's registered details.",
     },
+    services: {
+      title: "Services",
+      nav: "Services",
+      description: "Select the services your business needs. Trade Payments require additional billing details.",
+    },
     address: {
-      title: "Business Address",
-      nav: "Business address",
-      description: "Please provide the business's registered address.",
+      title: "Billing Address",
+      nav: "Billing address",
+      description: "Please provide the billing address required for Trade Payments.",
     },
     accounts: {
       title: "Accounts",
@@ -564,8 +592,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const BACK: Partial<Record<Step, () => void>> = {
     details: () => setLeaveOpen(true),
     business: () => setStep("details"),
-    address: () => setStep("business"),
-    accounts: () => setStep("address"),
+    services: () => setStep("business"),
+    address: () => setStep("services"),
+    accounts: () => setStep(needsBillingAddress ? "address" : "services"),
     people: () => setStep("accounts"),
     letter: () => setStep("people"),
   };
@@ -691,6 +720,51 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   );
   // Two to a line on a wide screen; stacked in the narrow card.
   const pairRow = desktop ? "grid grid-cols-2 items-start gap-4" : "contents";
+  /* 3. Services the business needs. Trade Payments unlocks the billing address step. */
+  const servicesContent = (
+    <form
+      id="enrol-step"
+      onSubmit={(e) => {
+        e.preventDefault();
+        goToStep(3);
+      }}
+      className="flex flex-col gap-3"
+    >
+      <div className="flex flex-col gap-1">
+        {CORPORATE_SERVICES.map((s) => {
+          const checked = services.includes(s.id);
+          return (
+            <label
+              key={s.id}
+              className="-mx-2 flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2.5 transition-colors duration-hover hover:bg-muted/50"
+            >
+              <Checkbox
+                className="mt-0.5"
+                checked={checked}
+                onCheckedChange={(on) => {
+                  const next = on ? [...services, s.id] : services.filter((id) => id !== s.id);
+                  setServices(next);
+                  setUsers((prev) =>
+                    prev.map((u) => ({ ...u, services: u.services.filter((id) => next.includes(id)) }))
+                  );
+                }}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-body text-foreground">{s.label}</span>
+                {s.id === "trade" && (
+                  <span className="block text-caption text-muted-foreground">
+                    Requires additional billing address details
+                  </span>
+                )}
+              </span>
+              <span className="text-caption text-muted-foreground">{s.code}</span>
+            </label>
+          );
+        })}
+      </div>
+    </form>
+  );
+
   const addressContent = (
     <form
       id="enrol-step"
@@ -844,6 +918,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       onUsersChange={setUsers}
       accounts={accounts}
       kind={kind}
+      allowedServices={services}
     />
   );
 
@@ -1099,22 +1174,32 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       ? detailsContent
       : step === "business"
         ? businessContent
-        : step === "address"
-          ? addressContent
-          : step === "accounts"
-            ? accountsContent
-            : step === "people"
-              ? peopleContent
-              : letterContent;
+        : step === "services"
+          ? servicesContent
+          : step === "address"
+            ? addressContent
+            : step === "accounts"
+              ? accountsContent
+              : step === "people"
+                ? peopleContent
+                : letterContent;
 
   // Until everything is done, the button says what is outstanding.
   const action =
-    step === "details" || step === "business" || step === "address" ? (
+    step === "details" || step === "business" || step === "services" || step === "address" ? (
       <Button
         type="submit"
         form="enrol-step"
         size="xl"
-        disabled={step === "details" ? !detailsReady : step === "business" ? !businessReady : !addressReady}
+        disabled={
+          step === "details"
+            ? !detailsReady
+            : step === "business"
+              ? !businessReady
+              : step === "services"
+                ? !servicesReady
+                : !addressReady
+        }
         className={actionWidth}
       >
         Save &amp; Continue
@@ -1148,7 +1233,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   /* ── Wide screen: the steps down the left ────────────────────────────────── */
 
   if (desktop) {
-    const shellSteps: ShellStep[] = ENROLMENT_PROGRESS_STEPS.map((s) => {
+    const shellSteps: ShellStep[] = activeSteps.map((s) => {
       const head = HEAD[s as Exclude<Step, "submitted">];
       return { nav: head.nav, title: head.title };
     });
@@ -1179,7 +1264,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       onBack={BACK[step]}
       backHref={step === "upload" ? "/login?type=business" : undefined}
       backLabel="Back to previous step"
-      stepProgress={progress >= 0 ? { current: progress + 1, total: ENROLMENT_PROGRESS_STEPS.length } : undefined}
+      stepProgress={progress >= 0 ? { current: progress + 1, total: activeSteps.length } : undefined}
       width="compact"
       animateHeight
     >
