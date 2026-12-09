@@ -30,6 +30,7 @@ import { Field } from "@/components/ui/field";
 import { InlineError } from "@/components/ui/inline-error";
 import { AppLoader } from "@/components/ui/loader";
 import AuthLayout from "@/components/auth/AuthLayout";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import NewPasswordFields, { newPasswordReady } from "@/components/auth/NewPasswordFields";
 import { isCompleteGhanaMobile } from "@/lib/phone";
@@ -348,6 +349,7 @@ export default function BusinessForgotPassword({ startStage }: { startStage?: Bu
               <span>Verifying code...</span>
             </div>
           )}
+          <StaySafeNote />
         </form>
       )}
 

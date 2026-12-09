@@ -53,7 +53,7 @@ export const INITIAL_ENROLMENTS: EnrolmentApplication[] = [
     companyAddress: "Plot 14 Industrial Area, North Kaneshie, Accra",
     accounts: [
       { id: "acc-001", name: "Corporate Current Account", number: "1001234567890", currency: "GHS", type: "Current", balance: 1284530.44 },
-      { id: "acc-002", name: "Payroll Account", number: "1001234577100", currency: "GHS", type: "Current", balance: 342118.90 },
+      { id: "acc-002", name: "Savings Account", number: "1001234577100", currency: "GHS", type: "Savings", balance: 342118.90 },
       { id: "acc-003", name: "USD Trade Account", number: "2200889100430", currency: "USD", type: "Foreign Currency", balance: 486220.15 },
     ],
     applicant: {

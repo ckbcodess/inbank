@@ -6,6 +6,7 @@
  */
 
 import { use, useState } from "react";
+import { accountLabel } from "@/lib/account-label";
 import { Download, FileText } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ export default function BusinessStatementPage({ params }: { params: Promise<{ id
 
   return (
     <div className="flex flex-col gap-10">
-      <PageHeader title="Statement" backTo={{ href: `/business/accounts/${account.id}`, label: account.name }} />
+      <PageHeader title="Statement" backTo={{ href: `/business/accounts/${account.id}`, label: accountLabel(account) }} />
 
       <StateSwitcher section="13.9" states={BASELINE_STATES} value={pageState} onChange={setPageState} />
 

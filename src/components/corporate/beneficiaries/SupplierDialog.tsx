@@ -149,7 +149,7 @@ export default function SupplierDialog({ actor, supplier, onClose }: { actor: Ac
               Change Details
             </Button>
             {supplier.status === "approved" && (
-              <Button nativeButton={false} render={<Link href={`/business/payments/supplier?supplier=${supplier.id}`} />}>
+              <Button nativeButton={false} render={<Link href={`/business/payments/${destinationOf(supplier.bank) === "momo" ? "wallet" : "bank"}?supplier=${supplier.id}`} />}>
                 Pay
               </Button>
             )}

@@ -100,9 +100,9 @@ export function settleTaskFor(original: { id: string; reference: string; state: 
   queueChanged();
 }
 
-const KIND_SERVICE = { single: "Single Transfer", bulk: "Bulk Transfer", trade: "Trade Request" } as const;
+const KIND_SERVICE = { single: "Payment", bulk: "Bulk Transfer", trade: "Trade Request" } as const;
 
-/** The service a queued request came through: a batch is a Bulk Transfer, any other payment a Single Transfer. */
+/** The service a queued request came through: a batch is a Bulk Transfer, any other payment a Payment. */
 function approvalService(i: { type: "payment" | "trade"; batchId?: string }): string {
   return i.type === "trade" ? KIND_SERVICE.trade : i.batchId ? KIND_SERVICE.bulk : KIND_SERVICE.single;
 }

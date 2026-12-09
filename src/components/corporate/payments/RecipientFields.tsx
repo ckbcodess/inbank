@@ -2,12 +2,12 @@
 
 /**
  * Who a business payment goes to: a GCB account, an account at another bank, or a mobile money wallet. The same
- * fields as personal banking's Send & Pay (number, lookup, name), behind one switch, so one screen covers every
+ * fields as personal banking's Send & Pay (number, lookup, name), behind one dropdown, so one screen covers every
  * local destination. Used by Single Transfer and by the supplier dialog in Beneficiaries, so the two can't drift.
  * The name is always looked up, never typed: bank accounts on Search, mobile money as the number completes.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BankSelect,
   detectTelcoNetwork,
@@ -17,7 +17,8 @@ import {
   OTHER_BANKS,
   resolveAccountName,
 } from "@/components/payments/flows/shared";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Field } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { destinationOf, GCB_BANK, type Destination } from "@/lib/corporate/beneficiaries";
 import { isCompleteGhanaMobile } from "@/lib/phone";
 
@@ -110,16 +111,38 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
 
 export type Recipient = ReturnType<typeof useRecipient>;
 
-export default function RecipientFields({ recipient }: { recipient: Recipient }) {
+/** `kinds` narrows the switch to the destinations a screen offers; one kind alone needs no switch (To Wallet is only wallets). */
+/**
+ * `labelled` gives every control its own label (Type, Bank or Mobile Wallet, the number), as personal banking's "Add new
+ * contact" does, for a dialog where the controls stand alone. Inside a form that already names the group it stays off.
+ */
+export default function RecipientFields({ recipient, kinds, labelled = false }: { recipient: Recipient; kinds?: Destination[]; labelled?: boolean }) {
   const { kind, bank, account, name, resolving } = recipient;
+  const options = kinds ? DESTINATIONS.filter((d) => kinds.includes(d.value)) : DESTINATIONS;
+  // Wraps a control in its label when the dialog asks for labels, and leaves it bare otherwise.
+  const named = (label: string, control: ReactNode) => (labelled ? <Field label={label}>{control}</Field> : control);
 
   return (
-    <div className="flex flex-col gap-3">
-      <SegmentedControl options={DESTINATIONS} value={kind} onChange={recipient.setKind} aria-label="Where the money goes" fullWidth />
+    <div className={labelled ? "flex flex-col gap-5" : "flex flex-col gap-3"}>
+      {options.length > 1 && named("Type", (
+        <Select value={kind} onValueChange={(v) => v && recipient.setKind(v as Destination)}>
+          <SelectTrigger aria-label="Where the money goes">
+            <span className="text-body text-foreground">{options.find((o) => o.value === kind)?.label}</span>
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ))}
 
       {kind === "momo" ? (
         <>
-          <NetworkSelect value={bank} onChange={recipient.setBank} options={NETWORKS} />
+          {named("Mobile Wallet", <NetworkSelect value={bank} onChange={recipient.setBank} options={NETWORKS} />)}
+          {named("Mobile Number", (
           <LookupInput
             phone={{}}
             value={account}
@@ -132,10 +155,12 @@ export default function RecipientFields({ recipient }: { recipient: Recipient })
             auto
             inputProps={{ "aria-label": "Mobile number" }}
           />
+          ))}
         </>
       ) : (
         <>
-          {kind === "bank" && <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} />}
+          {kind === "bank" && named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} />)}
+          {named("Account Number", (
           <LookupInput
             value={account}
             placeholder="Enter account number"
@@ -149,6 +174,7 @@ export default function RecipientFields({ recipient }: { recipient: Recipient })
             }}
             inputProps={{ "aria-label": "Account number" }}
           />
+          ))}
         </>
       )}
     </div>

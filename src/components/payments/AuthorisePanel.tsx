@@ -120,7 +120,7 @@ export function AuthorisePanel({
           <OtpPrompt
             as="span"
             open={shortcodeOpen}
-            title="Enter OTP Verification Code"
+            title="Enter Verification Code"
             description={`A 6-digit one-time code was sent to ${REGISTERED_PHONE}`}
             titleClass="text-h4 font-medium text-foreground"
             descClass="mt-2 text-body text-muted-foreground"
@@ -321,7 +321,7 @@ export function AuthorisePanel({
 
           <OtpPrompt
             open={shortcodeOpen}
-            title="Enter OTP Verification Code"
+            title="Enter Verification Code"
             description={
               <>
                 A 6-digit one-time code was sent to{" "}

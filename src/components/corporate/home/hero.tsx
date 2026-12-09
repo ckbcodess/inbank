@@ -9,6 +9,7 @@
  */
 
 import Link from "next/link";
+import { accountLabel } from "@/lib/account-label";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -58,7 +59,7 @@ function AccountSwitcher({
   if (accounts.length < 2) {
     return (
       <Link href={`/business/accounts/${account.id}`} className={TRIGGER} aria-label="Account details">
-        <span className="truncate" translate="no">{account.name}</span>
+        <span className="truncate" translate="no">{accountLabel(account)}</span>
         <ChevronRight size={16} aria-hidden="true" />
       </Link>
     );
@@ -66,7 +67,7 @@ function AccountSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(TRIGGER, "aria-expanded:bg-white/18")} aria-label="Switch account">
-        <span className="truncate" translate="no">{account.name}</span>
+        <span className="truncate" translate="no">{accountLabel(account)}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" sideOffset={6} className="w-[320px] p-2">
@@ -74,7 +75,7 @@ function AccountSwitcher({
           {accounts.map((a) => (
             <DropdownMenuRadioItem key={a.id} value={a.id} closeOnClick className="gap-2 rounded-lg py-2 pl-2 pr-8 text-body">
               <span className="flex min-w-0 flex-col" translate="no">
-                <span className="truncate text-body text-foreground">{a.name}</span>
+                <span className="truncate text-body text-foreground">{accountLabel(a)}</span>
                 <span className="tabular text-caption text-muted-foreground">
                   •••• {a.number.slice(-4)} · {formatMoney(a.available, a.currency, showAmounts)}
                 </span>
@@ -127,7 +128,7 @@ function actionsFor(accountId: string, canPay: boolean, canBulk: boolean, approv
   const statement = { label: "Statement", icon: FileText, href: `/business/accounts/${accountId}/statement`, primary: false };
   const history = { label: "Transactions", icon: ArrowLeftRight, href: `/business/transactions?account=${accountId}`, primary: false };
   if (canPay) {
-    const send = { label: "Send Money", icon: Send, href: `/business/payments/supplier?from=${accountId}`, primary: true };
+    const send = { label: "Send Money", icon: Send, href: `/business/payments/bank?from=${accountId}`, primary: true };
     const bulk = { label: "Bulk Transfer", icon: Users, href: "/business/payments/bulk", primary: false };
     return canBulk ? [send, bulk, statement] : [send, statement, history];
   }

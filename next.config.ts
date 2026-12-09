@@ -56,6 +56,7 @@ const nextConfig: NextConfig = {
       { source: "/business/signup", has: [{ type: "query", key: "type" }], destination: "/business/register/business-type", permanent: false },
       { source: "/business/signup", destination: "/business/register", permanent: false },
       { source: "/business/activate", destination: "/business/register/invitation", permanent: false },
+      { source: "/business/payments/supplier", destination: "/business/payments/bank", permanent: false },
       { source: "/business/approvals", destination: "/business/tasks", permanent: false },
       { source: "/business/approvals/:path*", destination: "/business/tasks/:path*", permanent: false },
       // Companies no longer manage their own users; GCB staff do (2026-12-07).

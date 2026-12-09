@@ -93,7 +93,17 @@ function maskEmail(email: string) {
   return email.replace(/(.{2}).*(@.*)/, "$1∗∗∗$2");
 }
 
-export default function RequestFlow({ account }: { account: Account }) {
+export default function RequestFlow({
+  account,
+  accountsPath = "/accounts",
+  statementHref,
+}: {
+  account: Account;
+  /** Where this account's page lives: `/accounts` for personal, `/business/accounts` for business. */
+  accountsPath?: string;
+  /** When the statement has its own page (business), the Statement choice goes there instead of the email form. */
+  statementHref?: string;
+}) {
   const searchParams = useSearchParams();
   const actor = useSession((s) => s.actor);
   const activeProfile = useSession((s) => s.activeProfile);
@@ -231,7 +241,7 @@ export default function RequestFlow({ account }: { account: Account }) {
     setPhase("done");
   }
 
-  const backToAccount = `/accounts/${account.id}`;
+  const backToAccount = `${accountsPath}/${account.id}`;
   // Leaving the flow pops back to Account Details (or replaces to it on a cold
   // open) — never pushes it, which would make the two pages' Backs ping-pong.
   const { handleBack: leaveFlow } = useContextualBack(backToAccount);
@@ -297,7 +307,8 @@ export default function RequestFlow({ account }: { account: Account }) {
                 title={KIND_META[k].title}
                 description={disabled ? "Only available on current accounts" : undefined}
                 disabled={disabled}
-                onClick={() => reset(k)}
+                href={k === "statement" ? statementHref : undefined}
+                onClick={k === "statement" && statementHref ? undefined : () => reset(k)}
               />
             );
           })}

@@ -8,33 +8,33 @@
  */
 
 import { use, useMemo, useState } from "react";
+import { accountLabel } from "@/lib/account-label";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeftRight, FileText, Landmark, RefreshCw, Repeat, Send, Share2 } from "@/components/ui/icons";
+import { ArrowLeftRight, Files, Landmark, RefreshCw, Repeat, Send, Share2 } from "@/components/ui/icons";
 import { toast } from "sonner";
 import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { ActionTile } from "@/components/ui/action-tile";
-import { ListCard } from "@/components/ui/list-card";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RoundAction } from "@/components/ui/round-action";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
-import { ListErrorState } from "@/components/states/ListStates";
+import { ListErrorState, TrueEmptyState } from "@/components/states/ListStates";
 import { AccountDetailBody } from "@/components/states/PageSkeletons";
 import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider";
 import { TransactionMark } from "@/components/transactions/TransactionMark";
 import { ShareDetailsDialog } from "@/components/accounts/ShareDetailsDialog";
 import { accountHolderName } from "@/lib/account-holder";
-import { explainMandate, findBusinessAccount } from "@/lib/corporate/accounts";
+import { findBusinessAccount } from "@/lib/corporate/accounts";
 import { formatDate, formatMoney, transactionsForAccount, type Account } from "@/lib/mock-data";
 import { canInitiate } from "@/lib/corporate/roles";
 import { useSession } from "@/lib/session-store";
 import { getTransactionType } from "@/lib/transaction-type";
 import type { BaselineState } from "@/lib/states";
-import { STANDING_ORDERS_OPEN } from "@/lib/launch";
 
 const BASELINE: readonly BaselineState[] = ["loading", "empty", "populated", "error"] as const;
-const RECENT = 5;
+const RECENT = 10;
 
 /** The account card, the same as personal's: the account-card tint and dot map, type and number, the available balance. */
 function BalanceCard({ account }: { account: Account }) {
@@ -81,6 +81,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
   const activeProfile = useSession((s) => s.activeProfile);
   const [state, setState] = useState<BaselineState>("populated");
   const [shareOpen, setShareOpen] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
 
   const account: Account | undefined = useMemo(() => findBusinessAccount(id), [id]);
 
@@ -95,20 +96,17 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
 
   const recent = state === "empty" ? [] : transactionsForAccount(account.id).slice(0, RECENT);
   const dormant = account.status === "Dormant";
-  const uncleared = account.balance !== account.available;
   const holder = accountHolderName(account, activeProfile, actor);
   // Authorisers don't start payments, so Pay and Standing Orders aren't theirs (BRL-04).
   const initiator = canInitiate(actor);
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-10 lg:max-w-[1000px]">
       <PageHeader
-        title={account.name}
+        title={accountLabel(account)}
         backTo={{ href: "/business/accounts", label: "Accounts" }}
         badge={dormant ? <Badge variant="warning">Dormant</Badge> : null}
       />
-
-      <StateSwitcher section="13.9 baseline" states={BASELINE} value={state} onChange={setState} />
 
       {state === "loading" && <AccountDetailBody />}
 
@@ -122,118 +120,94 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
       )}
 
       {(state === "populated" || state === "empty") && (
-        <>
-          {/* Laid out like the personal account page: the card and its round actions on the left, the options on
-              the right. A company's own facts (the mandate, its signatories, the bank contact) sit under the options. */}
-          <div className="grid w-full gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
-            <div className="flex flex-col gap-5 lg:mx-auto lg:w-[78%]">
-              <BalanceCard account={account} />
-              {uncleared && (
-                <p className="text-caption text-muted-foreground tabular">
-                  {formatMoney(account.balance, account.currency)} in the ledger. The difference is funds not yet cleared or on hold.
-                </p>
-              )}
-              <div className="flex w-full items-start justify-evenly">
-                {dormant ? (
-                  <RoundAction
-                    icon={RefreshCw}
-                    label="Reactivate"
-                    onClick={() =>
-                      toast.success("Reactivation requested", { description: `We will let you know when ${account.name} is active again.` })
-                    }
-                  />
-                ) : (
-                  initiator && <RoundAction icon={Send} label="Pay" href={`/business/payments/supplier?from=${account.id}`} />
-                )}
-                <RoundAction icon={FileText} label="Statement" href={`/business/accounts/${account.id}/statement`} />
-                <RoundAction icon={Share2} label="Share Details" onClick={() => setShareOpen(true)} />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-10">
-              <nav aria-label="Account options" className="flex flex-col gap-3">
-                <ActionTile
-                  href={`/business/transactions?account=${account.id}`}
-                  icon={ArrowLeftRight}
-                  title="Transactions"
-                  description="Everything in and out of this account"
+        // The same shape as the personal account page: the card and its round actions on the left, one list of
+        // doors on the right. The mandate and the bank contact are doors too, each opening in a dialog.
+        <div className="grid w-full gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
+          <div className="flex flex-col gap-5 lg:mx-auto lg:w-[78%]">
+            <BalanceCard account={account} />
+            <div className="flex w-full items-start justify-evenly">
+              {dormant ? (
+                <RoundAction
+                  icon={RefreshCw}
+                  label="Reactivate"
+                  onClick={() =>
+                    toast.success("Reactivation requested", { description: `We will let you know when ${accountLabel(account)} is active again.` })
+                  }
                 />
-                {STANDING_ORDERS_OPEN && initiator && <ActionTile href="/business/payments/standing" icon={Repeat} title="Standing Orders" />}
-              </nav>
-
-              {account.mandate && (
-                <section className="flex flex-col gap-3">
-                  <SectionHeading title="Mandate" />
-                  <ListCard as="div" className="gap-3 p-4">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-body text-foreground">{account.mandate}</span>
-                      <span className="text-caption text-muted-foreground">{explainMandate(account.mandate)}</span>
-                    </div>
-                    {account.signatories && account.signatories.length > 0 && (
-                      <ul className="flex flex-col gap-2 border-t border-border pt-3">
-                        {account.signatories.map((s) => (
-                          <li key={s.email} className="flex flex-col">
-                            <span className="truncate text-body text-foreground">{s.name}</span>
-                            <span className="truncate text-caption text-muted-foreground">{s.role}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </ListCard>
-                </section>
+              ) : (
+                initiator && <RoundAction icon={Send} label="Pay" href={`/business/payments/bank?from=${account.id}`} />
               )}
-
-              <section className="flex flex-col gap-3">
-                <SectionHeading title="Your Bank Contact" />
-                <ListCard as="div" className="gap-1 p-4">
-                  {account.relationshipManager ? (
-                    <>
-                      <span className="text-body text-foreground">{account.relationshipManager.name}</span>
-                      <span className="text-caption text-muted-foreground">{`Relationship Manager · ${account.relationshipManager.email}`}</span>
-                      <span className="text-caption text-muted-foreground tabular">{account.relationshipManager.phone}</span>
-                    </>
-                  ) : (
-                    <p className="text-body text-muted-foreground">
-                      This account is handled by the Corporate Banking team. Your branch can connect you with them.
-                    </p>
-                  )}
-                </ListCard>
-              </section>
+              <RoundAction icon={Share2} label="Share Details" onClick={() => setShareOpen(true)} />
             </div>
           </div>
 
-          <section className="flex flex-col gap-3">
-            <SectionHeading title="Recent Activity" />
-            {recent.length === 0 ? (
-              <p className="text-body text-muted-foreground">No activity on this account yet. Money in and out will show here.</p>
-            ) : (
-              <ListCard>
-                {recent.map((t) => {
-                  return (
-                    <li key={t.id}>
-                      <Link
-                        href={`/business/transactions/${t.id}`}
-                        className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover sm:px-3"
-                      >
-                        <TransactionMark transaction={t} />
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="truncate text-body text-foreground">{t.counterparty || t.description}</span>
-                          <span className="truncate text-caption text-muted-foreground">
-                            {getTransactionType(t)} · <span className="tabular">{formatDate(t.date)}</span>
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-body text-foreground tabular">
-                          {formatMoney(t.amount, t.currency, true)}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ListCard>
-            )}
-          </section>
-        </>
+          <nav aria-label="Account options" className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3">
+              <ActionTile onClick={() => setRecentOpen(true)} icon={ArrowLeftRight} title="Last 10 Transactions" />
+            </div>
+            <div className="flex flex-col gap-3">
+              {initiator && <ActionTile href="/business/payments/standing" icon={Repeat} title="Scheduled Payments" />}
+              <ActionTile
+                href={`/business/accounts/${account.id}/requests`}
+                icon={Files}
+                title="Place a Request"
+                description="Statements, cheque books, bank letters"
+              />
+            </div>
+          </nav>
+        </div>
       )}
+
+      <div className="pt-2 opacity-40 transition-opacity hover:opacity-100">
+        <StateSwitcher section="13.9 baseline" states={BASELINE} value={state} onChange={setState} />
+      </div>
+
+      <Dialog open={recentOpen} onOpenChange={setRecentOpen}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Last 10 Transactions</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {recent.length === 0 ? (
+              <TrueEmptyState
+                illustration="empty-activity"
+                title="No activity on this account yet"
+                description="Money in and out will show here."
+              />
+            ) : (
+              <ul className="-mx-2 flex flex-col gap-0.5">
+                {recent.map((t) => (
+                  <li key={t.id}>
+                    <Link
+                      href={`/business/transactions/${t.id}`}
+                      className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover sm:px-3"
+                    >
+                      <TransactionMark transaction={t} />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate text-body text-foreground">{t.counterparty || t.description}</span>
+                        <span className="truncate text-caption text-muted-foreground">
+                          {getTransactionType(t)} · <span className="tabular">{formatDate(t.date)}</span>
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-body text-foreground tabular">{formatMoney(t.amount, t.currency, true)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={`/business/transactions?account=${account.id}`} />}
+              className="w-full"
+            >
+              View All Transactions
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ShareDetailsDialog open={shareOpen} onOpenChange={setShareOpen} account={account} holderName={holder} />
     </div>

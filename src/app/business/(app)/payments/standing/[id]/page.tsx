@@ -6,6 +6,7 @@
  */
 
 import { toast } from "sonner";
+import { accountLabel } from "@/lib/account-label";
 import { useEffect, useReducer, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -100,7 +101,7 @@ export default function BusinessStandingOrderDetailPage() {
   const facts: Array<[string, string]> = [
     ["Payment type", orderType(si)],
     ["To", orderPayee(si)],
-    ["From", source?.name ?? "Your account"],
+    ["From", source ? accountLabel(source) : "Your account"],
     ["Start date", formatDate(si.startDate ?? si.nextRun)],
     [paused ? "Was due" : "Next payment", formatDate(si.nextRun)],
     ...(si.frequency === "Once" ? [] : ([["End date", si.endDate ? formatDate(si.endDate) : "Until cancelled"]] as Array<[string, string]>)),

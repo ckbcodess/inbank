@@ -9,6 +9,7 @@ import { InlineError } from "@/components/ui/inline-error";
 import { AppLoader } from "@/components/ui/loader";
 import AuthLayout from "@/components/auth/AuthLayout";
 import SelfieCapture from "@/components/auth/SelfieCapture";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import { OtpHelp } from "@/components/payments/OtpHelp";
 import { OTP_SHORTCODE, PIN_LENGTH, REGISTERED_PHONE, useAuthorisation } from "@/components/payments/useAuthorisation";
@@ -156,6 +157,7 @@ function VerifyContent({ newDevice }: { newDevice: boolean }) {
           ) : (
             <OtpHelp resend={auth.resend} onResend={auth.requestResend} shortcodeOpen={shortcodeOpen} onShortcodeOpenChange={setShortcodeOpen} />
           )}
+          <StaySafeNote />
         </div>
       )}
     </AuthLayout>

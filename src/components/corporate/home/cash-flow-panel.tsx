@@ -15,6 +15,7 @@
  */
 
 import { useState } from "react";
+import { accountLabel } from "@/lib/account-label";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { toast } from "sonner";
 import {
@@ -301,7 +302,7 @@ export function CashFlowPanel({
   const net = sumMoney([flow.totalIn, -flow.totalOut]);
 
   const download = () => {
-    exportCsv(flow.rows, `${account.name} ${RANGE_LABEL[range]}`);
+    exportCsv(flow.rows, `${accountLabel(account)} ${RANGE_LABEL[range]}`);
     toast.success("Export downloaded");
   };
 

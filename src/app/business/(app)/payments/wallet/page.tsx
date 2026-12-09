@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import SupplierPaymentFlow from "@/components/corporate/payments/SupplierPaymentFlow";
 
-export default function PaySupplierPage() {
+export default function PayToWalletPage() {
   return (
     <Suspense fallback={null}>
-      <SupplierPaymentFlow />
+      <SupplierPaymentFlow rail="wallet" />
     </Suspense>
   );
 }

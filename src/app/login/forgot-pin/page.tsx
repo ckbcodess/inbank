@@ -22,6 +22,7 @@ import { Field } from "@/components/ui/field";
 import { InlineError } from "@/components/ui/inline-error";
 import { AppLoader } from "@/components/ui/loader";
 import AuthLayout from "@/components/auth/AuthLayout";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import PinRequirements from "@/components/auth/PinRequirements";
 import { OtpHelp } from "@/components/payments/OtpHelp";
@@ -218,6 +219,7 @@ function ForgotPinContent() {
           ) : (
             <OtpHelp resend={auth.resend} onResend={auth.requestResend} shortcodeOpen={shortcodeOpen} onShortcodeOpenChange={setShortcodeOpen} />
           )}
+          <StaySafeNote />
         </div>
       )}
 

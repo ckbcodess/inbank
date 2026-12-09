@@ -27,7 +27,7 @@ import {
 } from "./shared";
 
 import { Field } from "@/components/ui/field";
-const PAPSS_COUNTRIES = [
+export const PAPSS_COUNTRIES = [
   { name: "Nigeria", currency: "NGN" },
   { name: "Kenya", currency: "KES" },
   { name: "South Africa", currency: "ZAR" },
@@ -79,7 +79,7 @@ interface PapssPaymentFlowProps {
   onToggleCollapsed?: (collapsed: boolean) => void;
 }
 
-const PAPSS_BANKS_BY_COUNTRY: Record<string, string[]> = {
+export const PAPSS_BANKS_BY_COUNTRY: Record<string, string[]> = {
   "Nigeria": [
     "Access Bank Nigeria",
     "Zenith Bank",

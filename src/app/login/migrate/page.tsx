@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftRight, CalendarClock, Check, KeyRound, Landmark, Users } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import NewPasswordFields, { newPasswordReady } from "@/components/auth/NewPasswordFields";
 import { AppLoader } from "@/components/ui/loader";
@@ -172,6 +173,7 @@ function MigrateContent() {
             </div>
           )}
           <InlineError message={codeError && "That code did not match. Check the latest message and try again."} />
+          <StaySafeNote />
         </div>
       )}
 

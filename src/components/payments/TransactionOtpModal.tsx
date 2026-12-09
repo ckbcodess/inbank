@@ -15,6 +15,7 @@ import { Smartphone } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import OtpInput from "@/components/auth/OtpInput";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import { AppLoader } from "@/components/ui/loader";
 import { useAuthorisation, REGISTERED_PHONE } from "./useAuthorisation";
 import { OtpHelp, OtpPrompt } from "./OtpHelp";
@@ -148,7 +149,7 @@ export default function TransactionOtpModal({
 
           <OtpPrompt
             open={shortcodeOpen}
-            title="Enter OTP Verification Code"
+            title="Enter Verification Code"
             description={
               <>
                 A 6-digit one-time code was sent to{" "}
@@ -178,6 +179,8 @@ export default function TransactionOtpModal({
           <div className="mt-6 w-full">
             <OtpHelp resend={auth.resend} onResend={auth.requestResend} shortcodeOpen={shortcodeOpen} onShortcodeOpenChange={setShortcodeOpen} />
           </div>
+
+          <StaySafeNote className="mt-8" />
         </form>
 
         <DialogFooter>

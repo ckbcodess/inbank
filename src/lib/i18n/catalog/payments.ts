@@ -112,13 +112,14 @@ const payments: Entry[] = [
 
   // ── Authorisation ──
   ["Enter Transaction PIN", "Saisissez votre code de transaction", "Introduce tu PIN de transacción", "输入交易密码"],
-  ["Enter OTP Verification Code", "Saisissez le code de vérification", "Introduce el código de verificación", "输入验证码"],
   ["Enter your 4-digit transaction PIN created during onboarding", "Saisissez le code de transaction à 4 chiffres créé lors de votre inscription", "Introduce el PIN de transacción de 4 dígitos que creaste al registrarte", "请输入开户时设置的 4 位交易密码"],
   ["A 6-digit one-time code was sent to {0}", "Un code à usage unique de 6 chiffres a été envoyé au {0}", "Se envió un código de un solo uso de 6 dígitos a {0}", "6 位一次性验证码已发送至 {0}"],
   ["The PIN entered is incorrect. Please try again.", "Le code saisi est incorrect. Veuillez réessayer.", "El PIN introducido no es correcto. Inténtalo de nuevo.", "密码不正确，请重试。"],
   ["That code is not right or has expired. Request a new one below.", "Ce code est incorrect ou a expiré. Demandez-en un nouveau ci-dessous.", "Ese código no es correcto o ha caducado. Solicita uno nuevo abajo.", "验证码错误或已过期，请在下方重新获取。"],
   ["A new 6-digit code has been sent to {0}.", "Un nouveau code de 6 chiffres a été envoyé au {0}.", "Se ha enviado un nuevo código de 6 dígitos a {0}.", "新的 6 位验证码已发送至 {0}。"],
   ["A new 6-digit code has been sent to", "Un nouveau code de 6 chiffres a été envoyé au", "Se ha enviado un nuevo código de 6 dígitos a", "新的 6 位验证码已发送至"],
+  ["Stay Safe:", "Restez vigilant :", "Mantente seguro:", "安全提示："],
+  ["Never share your verification codes, passwords or PINs with anyone, including GCB staff or agents.", "Ne communiquez jamais vos codes de vérification, mots de passe ou codes PIN à personne, y compris au personnel ou aux agents de GCB.", "Nunca compartas tus códigos de verificación, contraseñas o PIN con nadie, incluido el personal o los agentes de GCB.", "切勿向任何人透露您的验证码、密码或 PIN，包括 GCB 员工或代理人。"],
   ["Resend SMS Code", "Renvoyer le code par SMS", "Reenviar código SMS", "重新发送短信验证码"],
   ["Request OTP via SMS instead", "Recevoir plutôt un code par SMS", "Recibir un código por SMS", "改用短信验证码"],
   ["Use 6-digit Transaction PIN instead", "Utiliser plutôt le code de transaction à 6 chiffres", "Usar el PIN de transacción de 6 dígitos", "改用 6 位交易密码"],

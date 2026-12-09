@@ -116,7 +116,7 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
     },
     ["authorise"],
   ),
-  // A smaller one on the Payroll Account
+  // A smaller one on the HO Savings Account
   seed(
     {
       id: "apr-006",
@@ -280,7 +280,7 @@ APPROVAL_QUEUE.push(
     ["authorise"],
     [],
   ),
-  // The Payroll Account is short: it waits until money is moved in
+  // The HO Savings Account is short: it waits until money is moved in
   history(
     {
       id: "apr-011",

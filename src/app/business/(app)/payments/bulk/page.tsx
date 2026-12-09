@@ -2,34 +2,32 @@
 
 /**
  * Bulk Transfer (BRD v2 §13 portal bulk payment, BRL-21, SEC-19). An initiator builds a batch from one account: they
- * upload a CSV in the template's columns (payments are never added on screen, designer 2026-12-09). On Review Payments every cell is changed where it is (`SheetCells`), never in a pop-up, or both. Lines can go to GCB, another bank or mobile money. A line that needs attention says why under it.
- * It runs as one linear flow in four steps, the way the business request does (designer, 2026-12-09: "like the
- * onboarding", as the old portal's file workflow did): Details (the account and the batch name), Payments (the file or
- * lines on screen), Check (every line, the total and the way forward docked) and Review, then the code and success.
- * On a wide screen the steps run down the left (`StepRail`); narrower, the header carries `StepBar`. A done step can
- * be reopened, and Previous sits beside each step's button. Then Review, the code and success.
- * An upload with problems says how many in a toast. Each is fixed here, or "Fix in a spreadsheet" downloads just those
- * and takes the corrected file in their place. They can also go on without them: the button says how many are
- * left out, Review warns how many and how much, and the batch names them and keeps them to send later (`?from=`). Review and success are the single
+ * upload a CSV in the template's columns (payments are never added on screen, designer 2026-12-09). It runs as three
+ * steps: Upload, Review and Summary, then the code and success. On a wide screen the steps run down the left
+ * (`StepRail`); narrower, the header carries `StepBar`.
+ * Review Payments is read-only (designer, 2026-12-09): no cell is edited and no row removed. A payment with a problem
+ * says why in the Issue column and is left out; the button says how many go on and how many are left out, Summary warns
+ * how many and how much, and the batch keeps them to send later (`?from=`). Cancel clears the records, after a
+ * confirmation, and returns to Upload for a new file. Summary and success are the single
  * transfer's. Model: `lib/corporate/bulk.ts`.
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { accountLabel } from "@/lib/account-label";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { StepSwipe } from "@/components/ui/step-swipe";
 import { DURATION, EASE, type StepDirection } from "@/lib/motion";
-import { AlertTriangle, Bell, Check, CircleMinus, FileSpreadsheet, ReceiptText, Upload, X } from "@/components/ui/icons";
+import { AlertTriangle, Bell, FileSpreadsheet, ReceiptText, Upload, X } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import ActionDock from "@/components/ui/action-dock";
 import { BULK_FILE_LABELS, BULK_FILE_STATES, bulkDevGroups, bulkSnapshot, type BulkScenario } from "@/components/corporate/dev/bulk-dev";
-import { AmountCell, ChoiceCell, TextCell } from "@/components/corporate/payments/SheetCells";
 import { RowBones } from "@/components/states/PageSkeletons";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
-import { BANKS, FromAccountSelector, NETWORKS } from "@/components/payments/flows/shared";
+import { FromAccountSelector } from "@/components/payments/flows/shared";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
@@ -93,16 +91,7 @@ function groupLines(group: SupplierGroup | undefined): BulkLine[] {
 /** A long batch gets a search box above its amounts, and a way to see only the payments that need attention. */
 const SEARCH_FROM = 8;
 
-/** Where each field's cell sits in a row, counting the line number as the first. */
-const FIELD_CELL: Record<LineField, number> = { name: 1, bank: 2, account: 3, rail: 4, reference: 5, amount: 6 };
-
-/** Presses the cell a reason is about, as if it had been tapped, which opens its editor. */
-function openCell(from: HTMLElement, field: LineField) {
-  const cell = from.closest("tr")?.children[FIELD_CELL[field]];
-  cell?.querySelector<HTMLButtonElement>("button")?.click();
-}
-
-/** The column a reason belongs to, said before the reason in the Fix column. */
+/** The column a reason belongs to, said before the reason in the Issue column. */
 const FIELD_NAME: Record<LineField, string> = {
   name: "Name",
   bank: "Bank",
@@ -178,14 +167,11 @@ function BulkPayment() {
   const [otpOpen, setOtpOpen] = useState(false);
   const [submitted, setSubmitted] = useState<BulkBatch | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  // The next file is the corrected one: it takes the place of the payments that need fixing.
-  const replacing = useRef(false);
   const [search, setSearch] = useState("");
   const [reading, setReading] = useState(false);
   const [onlyBad, setOnlyBad] = useState(false);
-  // The row being worked on stays in the filtered list, so fixing an amount doesn't pull it away mid-typing.
-  const [held, setHeld] = useState<number | null>(null);
-  const [fixing, setFixing] = useState(false);
+  // Cancel on the sheet asks before the uploaded records are cleared.
+  const [cancelling, setCancelling] = useState(false);
   // The file being sent and checked on the first step, and the records of an earlier file that failed its checks and were
   // set aside when the person went on with the rest (designer, 2026-12-09). They travel with the batch as left out.
   const [intake, setIntake] = useState<Intake | null>(null);
@@ -211,20 +197,6 @@ function BulkPayment() {
     }, INTAKE_STEP_MS);
     return () => window.clearTimeout(timer);
   }, [intake]);
-  // A fix is never taken for the person (designer, 2026-12-09). A line that needed attention and now passes goes green
-  // and waits for Accept; only then does it leave Needs Attention. `flagged` remembers which lines were at fault.
-  const [flagged, setFlagged] = useState<Set<number>>(new Set());
-  const [accepted, setAccepted] = useState<Set<number>>(new Set());
-  // Remember each line that has been at fault, and forget the sets when lines are added or removed (rows renumber).
-  useEffect(() => {
-    const bad = lines.filter((l) => lineIssues(l, lines).length > 0).map((l) => l.row);
-    setFlagged((prev) => (bad.every((r) => prev.has(r)) ? prev : new Set([...prev, ...bad])));
-  }, [lines]);
-  const lineCount = lines.length;
-  useEffect(() => {
-    setFlagged(new Set());
-    setAccepted(new Set());
-  }, [lineCount]);
   // Column headings pin under the toolbar, so they need its height, and only while the table fits: a table that has to
   // scroll sideways can't also pin to the page.
   const [toolbarHeight, setToolbarHeight] = useState(0);
@@ -277,8 +249,6 @@ function BulkPayment() {
       setFile(null);
       setSearch("");
       setOnlyBad(false);
-      setHeld(null);
-      setFixing(false);
       setAside([]);
       setIntake(next.intake ? { name: "August_Salary.csv", hash: "", incoming: next.intake.lines, phase: next.intake.phase, hold: true } : null);
       setOtpOpen(false);
@@ -316,13 +286,11 @@ function BulkPayment() {
   const from = accounts.find((a) => a.id === fromId);
   const checked = lines.map((l) => {
     const issues = lineIssues(l, lines);
-    const pending = issues.length === 0 && flagged.has(l.row) && !accepted.has(l.row);
-    return { line: l, issues, errors: issues.map((i) => i.message), pending };
+    return { line: l, issues, errors: issues.map((i) => i.message) };
   });
-  // The Fix column is there as soon as anything needs fixing, and stays for the session, so it never moves the sheet.
-  const showFix = checked.some((c) => c.errors.length > 0) || flagged.size > 0;
-  const awaiting = checked.filter((c) => c.pending).length;
-  const needAttention = checked.filter((c) => c.errors.length > 0 || c.pending).length;
+  // The sheet is read-only: a payment with a problem says why, and is left out of the batch.
+  const showIssues = checked.some((c) => c.errors.length > 0);
+  const needAttention = checked.filter((c) => c.errors.length > 0).length;
   // Only the payments that pass are sent, so every figure below is theirs.
   const ready = renumber(checked.filter((c) => c.errors.length === 0).map((c) => c.line));
   const leftOut: LeftOutLine[] = [...aside, ...checked.filter((c) => c.errors.length > 0).map((c) => ({ ...c.line, problem: c.errors.join(" ") }))];
@@ -334,7 +302,7 @@ function BulkPayment() {
   const overBalance = from ? sum.debit > from.available : false;
   // What stops the sheet going on, and what stops the batch going out. The account is chosen on Summary, so the limit and
   // the balance are answered there, beside the account that can be changed.
-  const sheetBlocked = lines.length === 0 ? "" : awaiting > 0 ? "Accept your fixes to continue." : ready.length === 0 ? "Fix at least one payment to continue." : "";
+  const sheetBlocked = lines.length === 0 ? "" : ready.length === 0 ? "None of these payments can be sent. Cancel to upload a corrected file." : "";
   const payBlocked = !from
     ? "Choose the account to pay from."
     : overLimit && limit !== undefined
@@ -353,6 +321,8 @@ function BulkPayment() {
     if (i <= reachable) setStep(ORDER[i]);
   };
   const previous = at > 0 ? () => setStep(ORDER[at - 1]) : undefined;
+  // On the sheet, going back means dropping the file, so it asks first (the Cancel modal below).
+  const leaveSheet = step === "check" ? () => setCancelling(true) : previous;
   const previousButton = previous && (
     <Button variant="outline" size="xl" onClick={previous} className="flex-1 sm:min-w-40 sm:flex-none">
       Previous
@@ -392,8 +362,8 @@ function BulkPayment() {
           <PageHeader
             title={head.title}
             backTo={
-              previous
-                ? { href: "/business/payments/bulk", label: STEPS[at - 1].title, onClick: previous }
+              leaveSheet
+                ? { href: "/business/payments/bulk", label: STEPS[at - 1].title, onClick: leaveSheet }
                 : intake
                   ? // Mid-upload, back drops the file and returns to the empty drop zone rather than leaving the flow.
                     { href: "/business/payments/bulk", label: "Upload", onClick: () => setIntake(null) }
@@ -427,49 +397,20 @@ function BulkPayment() {
       setFileProblem(FILE_NOT_CSV);
       return;
     }
-    const corrected = replacing.current;
-    // On the first step the file is sent and checked on its own panel; on the sheet it is read in place.
-    const onUpload = step === "details" && !corrected;
     const stop = (problem: string) => {
       setFileProblem(problem);
       setIntake(null);
     };
-    if (onUpload) setIntake({ name: f.name, hash: "", incoming: [], phase: "uploading", hold: true });
-    else setReading(true);
+    setIntake({ name: f.name, hash: "", incoming: [], phase: "uploading", hold: true });
     const text = await f.text().catch(() => null);
-    setReading(false);
     if (text === null) return stop(FILE_UNREADABLE);
     const hash = fingerprint(text);
     const earlier = duplicateOf(hash);
     if (earlier) return stop(duplicateProblem(earlier));
     const parsed = parseCsv(text);
     if ("problem" in parsed) return stop(parsed.problem);
-    if (onUpload) {
-      setIntake({ name: f.name, hash, incoming: parsed.lines, phase: "uploading" });
-      return;
-    }
-    // A corrected file keeps the original's fingerprint, so the original still can't be submitted twice.
-    if (!corrected || !file) setFile({ name: f.name, hash });
-    setOnlyBad(false);
-    const next = renumber([...(corrected ? lines.filter((l) => lineErrors(l, lines).length === 0) : lines), ...parsed.lines]);
-    // A good file stays on this step as a card, for the person to confirm before checking it.
-    setLines(next);
-    const bad = next.filter((l) => lineErrors(l, next).length > 0).length;
-    if (bad > 0) toast.warning(`${bad} of ${next.length} payments need fixing.`, { id: "bulk-upload" });
-    if (!batchName.trim()) setBatchName(f.name.replace(/\.csv$/i, "").replace(/[-_]+/g, " "));
+    setIntake({ name: f.name, hash, incoming: parsed.lines, phase: "uploading" });
   }
-
-  /** One value on one line. Nothing else about the line moves. */
-  const accept = (row: number) => setAccepted((prev) => new Set(prev).add(row));
-  const change = (row: number, next: Partial<BulkLine>) => {
-    setAccepted((prev) => {
-      if (!prev.has(row)) return prev;
-      const n = new Set(prev);
-      n.delete(row);
-      return n;
-    });
-    setLines((prev) => prev.map((l) => (l.row === row ? { ...l, ...next } : l)));
-  };
 
   /* ── Submitted ────────────────────────────────────────────────────────────── */
   if (step === "submitted" && submitted) {
@@ -483,7 +424,7 @@ function BulkPayment() {
       {dev}
       <PaymentSuccessScreen
         title={released ? "Batch on its way" : "Submitted for approval"}
-        message={(released ? `${what} from ${from?.name ?? "your account"}.` : `${what} waiting for ${describePath(approvalPath())}.`) + notSent}
+        message={(released ? `${what} from ${from ? accountLabel(from) : "your account"}.` : `${what} waiting for ${describePath(approvalPath())}.`) + notSent}
         showSaveBeneficiary={false}
         customActionCards={[
           { id: "feedback", label: "Share Feedback", icon: Bell },
@@ -516,7 +457,7 @@ function BulkPayment() {
         <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
         <ReviewSummary
           details={[
-            { label: "From", value: `${from.name} (•••• ${from.number.replace(/\s/g, "").slice(-4)})` },
+            { label: "From", value: `${accountLabel(from)} (•••• ${from.number.replace(/\s/g, "").slice(-4)})` },
             { label: "Batch", value: name },
             { label: "Payments", value: String(ready.length), tabular: true },
             { label: "Payment Method", value: byRail.map(({ r, n }) => `${n} ${railLabel(r)}`).join(" · ") },
@@ -565,28 +506,29 @@ function BulkPayment() {
   }
 
   /* ── Payments and Check ───────────────────────────────────────────────────── */
-  const upload = () => {
-    replacing.current = false;
-    fileInput.current?.click();
-  };
-  const uploadCorrected = () => {
-    replacing.current = true;
-    fileInput.current?.click();
-  };
+  const upload = () => fileInput.current?.click();
   const template = () => download("bulk-payments-template.csv", CSV_TEMPLATE);
   const quietLink = "cursor-pointer text-foreground underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground";
   const query = search.trim().toLowerCase();
   const long = lines.length > SEARCH_FROM;
-  const filtering = onlyBad && (needAttention > 0 || held !== null);
+  const filtering = onlyBad && needAttention > 0;
   const visible = checked.filter(
-    (c) =>
-      // The row being worked on stays put, whatever it now matches.
-      c.line.row === held ||
-      ((!filtering || c.errors.length > 0 || c.pending) && (!query || c.line.name.toLowerCase().includes(query) || c.line.account.includes(query))),
+    (c) => (!filtering || c.errors.length > 0) && (!query || c.line.name.toLowerCase().includes(query) || c.line.account.includes(query)),
   );
   const checking = step === "check" && lines.length > 0;
-  // Removing the last line leaves nothing to check, so the flow goes back to adding payments.
+  // With nothing to review, the flow goes back to Upload.
   if (step === "check" && lines.length === 0 && !reading) setStep("details");
+
+  /** Cancel on the sheet: the uploaded records are cleared and the flow starts again at Upload. */
+  function cancelUpload() {
+    setCancelling(false);
+    setLines([]);
+    setFile(null);
+    setAside([]);
+    setBatchName("");
+    setReached(0);
+    setStep("details");
+  }
 
   function clearPayments() {
     const before = { lines, file, aside };
@@ -623,18 +565,6 @@ function BulkPayment() {
     setStep("check");
   }
 
-  /** One payment out, with a way back to where it was. */
-  function removeLine(line: BulkLine) {
-    setHeld(null);
-    setLines((prev) => renumber(prev.filter((l) => l.row !== line.row)));
-    toast.success(`${line.name || "Payment"} removed.`, {
-      action: {
-        label: "Undo",
-        onClick: () => setLines((prev) => renumber([...prev.slice(0, line.row - 1), line, ...prev.slice(line.row - 1)])),
-      },
-    });
-  }
-
   const skeleton = (
     <div role="status" aria-busy="true">
       <span className="sr-only">Reading the file</span>
@@ -658,31 +588,25 @@ function BulkPayment() {
       />
 
       <Modal
-        open={fixing}
-        onOpenChange={setFixing}
-        title="Fix in a Spreadsheet"
+        open={cancelling}
+        onOpenChange={setCancelling}
+        title="Cancel This Upload?"
         footer={
           <div className="flex w-full gap-3">
-            <Button size="xl" variant="outline" className="flex-1" onClick={() => download("payments-to-fix.csv", errorReportCsv(lines))}>
-              Download
+            <Button size="xl" variant="outline" className="flex-1" onClick={() => setCancelling(false)}>
+              Keep Records
             </Button>
-            <Button
-              size="xl"
-              className="flex-1"
-              onClick={() => {
-                setFixing(false);
-                uploadCorrected();
-              }}
-            >
-              Upload Fixed File
+            <Button size="xl" className="flex-1" onClick={cancelUpload}>
+              Clear Records
             </Button>
           </div>
         }
       >
         <p className="text-body leading-relaxed text-muted-foreground">
-          Download the payments with problems, fix them and save as CSV. The file you upload replaces only those.
+          The {count(lines.length)} you uploaded will be cleared so you can upload a new file. Would you like to clear the records?
         </p>
       </Modal>
+
     </>
   );
 
@@ -725,23 +649,6 @@ function BulkPayment() {
               </div>
             )}
             {long ? <SearchField value={search} onChange={setSearch} placeholder="Search name or account number" /> : <div className="hidden flex-1 sm:block" />}
-            {/* The secondary actions sit in line with the filter and search, one row for everything that acts on the list. */}
-            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 sm:shrink-0">
-              {awaiting > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setAccepted((prev) => new Set([...prev, ...checked.filter((c) => c.pending).map((c) => c.line.row)]))}
-                  className={`${quietLink} text-caption`}
-                >
-                  Accept all {awaiting}
-                </button>
-              )}
-              {needAttention > 0 && (
-                <button type="button" onClick={() => setFixing(true)} className={`${quietLink} text-caption`}>
-                  Fix in a spreadsheet
-                </button>
-              )}
-            </div>
           </div>
           </div>
 
@@ -763,7 +670,7 @@ function BulkPayment() {
               >
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    {["#", "Name", "Bank", "Account", "Type", "Reference", "Amount (GHS)", ...(showFix ? ["Fix"] : []), "Remove"].map((heading, i, all) => (
+                    {["#", "Name", "Bank", "Account", "Type", "Reference", "Amount (GHS)", ...(showIssues ? ["Issue"] : [])].map((heading, i) => (
                       <TableHead
                         key={heading}
                         style={{ top: toolbarHeight }}
@@ -774,137 +681,40 @@ function BulkPayment() {
                           i === 0 && "w-10",
                           i > 0 && "px-2",
                           i === 6 && "text-right",
-                          heading === "Fix" && "w-56 text-center",
-                          i === all.length - 1 && "w-12",
+                          heading === "Issue" && "w-56",
                         )}
                       >
-                        {i === all.length - 1 ? <span className="sr-only">{heading}</span> : heading}
+                        {heading}
                       </TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {visible.map(({ line, issues, pending }) => {
-                    const wrong = (field: LineField) => issues.filter((i) => i.field === field);
-                    const who = line.name || `line ${line.row}`;
-                    return (
-                      <TableRow
-                        key={line.row}
-                        className={cn(
-                          // Red to green is a slow cross-fade, not a snap, so a fix reads as something that happened.
-                          "transition-colors duration-reveal ease-settle",
-                          // A line that has been at fault keeps room for its reason, so fixing it doesn't shrink the row.
-                          flagged.has(line.row) && "h-[68px]",
-                          issues.length > 0 ? "bg-destructive/5 hover:bg-destructive/8" : pending ? "bg-success/10 hover:bg-success/15" : "",
-                        )}
-                        onFocus={() => setHeld(line.row)}
-                        onBlur={(e: React.FocusEvent<HTMLTableRowElement>) => {
-                          if (!e.currentTarget.contains(e.relatedTarget)) setHeld(null);
-                        }}
-                      >
-                        <TableCell className={cn("tabular text-caption", issues.length > 0 ? "font-medium text-destructive-text" : pending ? "font-medium text-success-text" : "text-muted-foreground")}>
-                          {line.row}
+                  {visible.map(({ line, issues }) => (
+                    <TableRow key={line.row} className={issues.length > 0 ? "bg-destructive/5 hover:bg-destructive/8" : ""}>
+                      <TableCell className={cn("tabular text-caption", issues.length > 0 ? "font-medium text-destructive-text" : "text-muted-foreground")}>{line.row}</TableCell>
+                      <TableCell className="max-w-[140px] min-w-[120px] px-2">{line.name}</TableCell>
+                      <TableCell className="max-w-[200px] min-w-[120px] px-2">{line.bank}</TableCell>
+                      <TableCell className="tabular min-w-[132px] px-2">{line.account}</TableCell>
+                      <TableCell className="px-2">{railLabel(line.rail)}</TableCell>
+                      <TableCell className="max-w-[130px] min-w-[110px] px-2">{line.reference}</TableCell>
+                      <TableCell className="tabular min-w-[112px] px-2 text-right">{line.amount.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                      {showIssues && (
+                        <TableCell className="px-2">
+                          <ul className="flex flex-col gap-0.5">
+                            {issues.map((i) => (
+                              <li key={i.field + i.short} title={i.message} className="truncate text-caption text-destructive-text">
+                                {FIELD_NAME[i.field]}: {i.short}
+                              </li>
+                            ))}
+                          </ul>
                         </TableCell>
-                        <TextCell
-                          className="max-w-[140px] min-w-[120px] px-2"
-                          label={`Name for ${who}`}
-                          value={line.name}
-                          issues={wrong("name")}
-                          onChange={(name) => change(line.row, { name })}
-                        />
-                        <ChoiceCell
-                          className="max-w-[200px] min-w-[120px] px-2"
-                          label={`Bank for ${who}`}
-                          value={line.bank}
-                          options={(line.rail === "momo" ? NETWORKS : BANKS).map((v) => ({ value: v, label: v }))}
-                          issues={wrong("bank")}
-                          // The bank says how the money travels, so the type follows where there is only one answer.
-                          onChange={(bank) =>
-                            change(line.row, {
-                              bank,
-                              rail: line.rail === "momo" ? "momo" : destinationOf(bank) === "gcb" ? "gcb" : line.rail === "gcb" ? "gip" : line.rail,
-                            })
-                          }
-                        />
-                        <TextCell
-                          className="min-w-[132px] px-2"
-                          inputMode="numeric"
-                          label={`Account for ${who}`}
-                          value={line.account}
-                          issues={wrong("account")}
-                          onChange={(account) => change(line.row, { account })}
-                        />
-                        <ChoiceCell
-                          className="px-2"
-                          label={`Type for ${who}`}
-                          value={line.rail}
-                          options={BULK_RAILS.map((r) => ({ value: r, label: railLabel(r) }))}
-                          issues={wrong("rail")}
-                          onChange={(rail) => change(line.row, { rail })}
-                        />
-                        <TextCell
-                          className="max-w-[130px] min-w-[110px] px-2"
-                          label={`Reference for ${who}`}
-                          value={line.reference}
-                          issues={wrong("reference")}
-                          onChange={(reference) => change(line.row, { reference })}
-                        />
-                        <AmountCell
-                          className="min-w-[112px] px-2"
-                          label={`Amount for ${who}`}
-                          amount={line.amount}
-                          issues={wrong("amount")}
-                          onChange={(amount) => change(line.row, { amount })}
-                        />
-                        {showFix && (
-                          // Its own column, always the same width, so a reason or an Accept button never moves a cell.
-                          <TableCell className="px-2">
-                            {issues.length > 0 ? (
-                              <ul className="flex flex-col items-center gap-0.5 text-center">
-                                {issues.map((i) => (
-                                  <li key={i.field + i.short} className="max-w-full">
-                                    {/* Opens the cell at fault where it is, so the fix starts in one tap. */}
-                                    <button
-                                      type="button"
-                                      title={i.message}
-                                      onClick={(e) => openCell(e.currentTarget, i.field)}
-                                      className="block max-w-full cursor-pointer truncate text-caption font-medium text-foreground underline decoration-destructive-text underline-offset-4 transition-colors duration-hover hover:text-muted-foreground"
-                                    >
-                                      {FIELD_NAME[i.field]}: {i.short}
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : pending ? (
-                              <div className="flex items-center justify-center gap-3">
-                                <span className="text-caption font-medium text-success-text">Ready</span>
-                                <Button variant="outline" size="sm" onClick={() => accept(line.row)} aria-label={`Accept the change to ${who}`}>
-                                  <Check size={14} aria-hidden="true" />
-                                  Accept
-                                </Button>
-                              </div>
-                            ) : null}
-                          </TableCell>
-                        )}
-                        <TableCell className="px-1">
-                          <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-10 text-muted-foreground"
-                            aria-label={`Remove ${who}`}
-                            onClick={() => removeLine(line)}
-                          >
-                            <CircleMinus size={16} />
-                          </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                      )}
+                    </TableRow>
+                  ))}
                   {visible.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={showFix ? 9 : 8} className="text-muted-foreground">
+                      <TableCell colSpan={showIssues ? 8 : 7} className="text-muted-foreground">
                         No payment matches that.
                       </TableCell>
                     </TableRow>
@@ -920,7 +730,11 @@ function BulkPayment() {
           docked
           // The shell's content box, less the step list's column on a wide screen, so the dock lines up with the sheet.
           width={DOCK_WIDE}
-          start={previousButton}
+          start={
+            <Button variant="outline" size="xl" onClick={() => setCancelling(true)} className="flex-1 sm:min-w-40 sm:flex-none">
+              Cancel
+            </Button>
+          }
           end={
             // Leaving out more than goes is allowed, but it isn't the thing to nudge towards.
             <Button size="xl" variant={needAttention > ready.length ? "outline" : "default"} disabled={Boolean(sheetBlocked) || reading} onClick={() => setStep("review")}>
@@ -933,10 +747,6 @@ function BulkPayment() {
         {overlays}
       </>,
       true,
-      // Another file joins the payments already here, so the way to add one stays beside the title.
-      <Button variant="outline" size="md" onClick={upload}>
-        Upload File
-      </Button>,
     );
   }
 
@@ -976,7 +786,6 @@ function BulkPayment() {
                 e.preventDefault();
                 setDragging(false);
                 const dropped = e.dataTransfer.files[0];
-                replacing.current = false;
                 if (dropped) void onFile(dropped);
               },
             })}

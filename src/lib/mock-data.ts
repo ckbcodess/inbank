@@ -219,6 +219,8 @@ export interface Account {
   jointHolders?: string[];
   mandate?: "Either to sign" | "Both to sign" | "Any two to sign" | string;
   companyName?: string;
+  /** Business accounts only: where the account is held (HO, Kumasi). Shown beside the product name; see `lib/account-label.ts`. */
+  zone?: string;
   relationshipManager?: { name: string; email: string; phone: string } | null;
   signatories?: AccountSignatory[];
   /**

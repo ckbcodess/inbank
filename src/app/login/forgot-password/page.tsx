@@ -34,6 +34,7 @@ import { KeyboardDock } from "@/components/ui/keyboard-dock";
 import { PhoneInput } from "@/components/ui/phone-input";
 import AuthLayout from "@/components/auth/AuthLayout";
 import SelfieCapture from "@/components/auth/SelfieCapture";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import { AppLoader } from "@/components/ui/loader";
 import NewPasswordFields, { newPasswordReady } from "@/components/auth/NewPasswordFields";
@@ -300,6 +301,7 @@ function ForgotPasswordFlow() {
               <span>Verifying code...</span>
             </div>
           )}
+          <StaySafeNote />
         </form>
       )}
 

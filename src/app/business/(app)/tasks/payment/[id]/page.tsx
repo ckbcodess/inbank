@@ -19,6 +19,7 @@
  */
 
 import { use, useMemo, useState, type ReactNode } from "react";
+import { accountLabel as labelOf } from "@/lib/account-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -68,7 +69,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const mine = inQueueFor(actor, item);
   const can = eligibility(actor, item);
   const account = item.accountId ? findBusinessAccount(item.accountId) : undefined;
-  const accountLabel = account ? `${account.name} · •••• ${account.number.replace(/\s/g, "").slice(-4)}` : "";
+  const accountLabel = account ? `${labelOf(account)} · •••• ${account.number.replace(/\s/g, "").slice(-4)}` : "";
   const record = businessTransactions().find((t) => t.reference === item.reference);
   const initiator = item.submittedBy.split(" ")[0];
   const recipientLine = record?.counterpartyBank
@@ -126,7 +127,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
       : can.reason === "short-funds"
         ? `${can.accountName} has ${formatMoney(can.available, item.currency, true)} available, which is not enough for this payment. Move money into it, or return the payment.`
         : can.scope === "account"
-        ? `${account?.name ?? "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
+        ? `${account ? labelOf(account) : "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
         : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
 
