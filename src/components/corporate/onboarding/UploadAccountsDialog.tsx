@@ -99,10 +99,8 @@ export function UploadAccountsDialog({
             <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-muted text-foreground">
               <FileSpreadsheet size={18} aria-hidden="true" />
             </span>
-            <span className="text-body font-medium text-foreground">Drop your Excel or CSV file here</span>
-            <span className="text-caption text-muted-foreground">
-              or <span className="text-foreground underline underline-offset-4">choose a file</span>
-            </span>
+            <span className="text-body font-medium text-foreground">Upload Excel or CSV</span>
+            <span className="text-caption text-muted-foreground">Drag a file here or click to browse</span>
             <input
               type="file"
               accept={ACCOUNT_LIST_ACCEPT}

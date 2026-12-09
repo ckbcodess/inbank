@@ -430,7 +430,9 @@
   /* Dashboard panels (Recent activity, Cards, Accounts...). Follows the page background; tune on its own. */
   --panel: var(--background);
   --panel-top: var(--panel);
-  --panel-bottom: var(--panel);
+  --panel-bottom: #fafafa;
+  /* Direction of the panel gradient, top to bottom at 180deg. Tunable in the colour tuner. */
+  --panel-angle: 160deg;
   /* Card surface for auth & onboarding screens (distinct from in-app --card). */
   --card-auth: var(--white);
   /* Nested card items inside containers (such as onboarding option cards). */
@@ -746,8 +748,9 @@
   --foreground: var(--gray-50);
   --card: var(--gray-900);
   --panel: var(--gray-875);
-  --panel-top: #1c1c1c;
-  --panel-bottom: var(--panel);
+  --panel-angle: 160deg;
+  --panel-top: #1a1a1a;
+  --panel-bottom: #0f0f0f;
   --card-auth: var(--gray-950);
   --card-item: var(--gray-900);
   --card-item-hover: var(--gray-850);
@@ -1184,7 +1187,7 @@ a,
   --shell-header: color-mix(in srgb, var(--shell-top) 88%, transparent);
 }
 .bg-panel {
-  background: linear-gradient(to bottom, var(--panel-top) 0%, var(--panel-bottom) 100%);
+  background: linear-gradient(var(--panel-angle), var(--panel-top) 0%, var(--panel-bottom) 70%);
 }
 
 /* Every scrollbar in the app is this one: thin, quiet, the track invisible. It applies to every element, so a new

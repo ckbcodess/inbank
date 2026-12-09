@@ -18,6 +18,7 @@ export const SPLASH_MAX_MS = 2500;
 // Module state: survives client-side navigation, resets on a full reload.
 let booted = false;
 const holds: Promise<unknown>[] = [];
+const bootListeners = new Set<() => void>();
 
 export function isAppBooted(): boolean {
   return booted;
@@ -26,6 +27,20 @@ export function isAppBooted(): boolean {
 export function markAppBooted() {
   booted = true;
   holds.length = 0;
+  bootListeners.forEach((l) => l());
+  bootListeners.clear();
+}
+
+/** Calls `cb` once the splash starts leaving (straight away if it already has). Returns a way to cancel. */
+export function whenAppBooted(cb: () => void): () => void {
+  if (booted) {
+    cb();
+    return () => {};
+  }
+  bootListeners.add(cb);
+  return () => {
+    bootListeners.delete(cb);
+  };
 }
 
 /** Ask the first-load splash to wait for `work` (ignored once the app has booted). */

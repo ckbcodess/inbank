@@ -867,10 +867,8 @@ function BulkPayment() {
                     <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-muted text-foreground">
                       <Upload size={18} aria-hidden="true" />
                     </span>
-                    <span className="text-body font-medium text-foreground">Drop your CSV file here</span>
-                    <span className="text-caption text-muted-foreground">
-                      or <span className="text-foreground underline underline-offset-4">choose a file</span>
-                    </span>
+                    <span className="text-body font-medium text-foreground">Upload CSV</span>
+                    <span className="text-caption text-muted-foreground">Drag a file here or click to browse</span>
                   </button>
                 </motion.div>
               ) : (

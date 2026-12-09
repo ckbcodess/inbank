@@ -683,13 +683,10 @@ function UploadListDialog({
           <FileSpreadsheet size={18} aria-hidden="true" />
         </span>
         <span className="text-body font-medium text-foreground">
-          Drop your Excel or CSV file here
+          Upload Excel or CSV
         </span>
         <span className="text-caption text-muted-foreground">
-          or{" "}
-          <span className="text-foreground underline underline-offset-4">
-            choose a file
-          </span>
+          Drag a file here or click to browse
         </span>
         <input
           type="file"

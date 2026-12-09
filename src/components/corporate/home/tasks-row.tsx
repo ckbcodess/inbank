@@ -17,6 +17,7 @@
 import Link from "next/link";
 import { AlertTriangle, ClipboardCheck, Clock, Undo2 } from "@/components/ui/icons";
 import { filterFor, needsYou, TASK_FILTERS, type Task, type TaskFilter } from "@/lib/corporate/tasks";
+import { RollingNumber } from "@/components/ui/rolling-number";
 import { cn } from "@/lib/utils";
 
 const KIND: Record<TaskFilter, { label: string; icon: typeof ClipboardCheck; badgeClass: string }> = {
@@ -78,9 +79,16 @@ export function TasksRow({
         <li key={key} className="flex min-w-0 flex-1">
           <Link
             href={href}
-            className="flex min-w-0 flex-1 flex-col justify-between gap-3 rounded-3xl border border-border bg-panel p-3 transition-colors duration-hover ease-settle hover:bg-[var(--item-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:p-4"
+            className="group/tile relative flex min-w-0 flex-1 flex-col justify-between gap-3 overflow-hidden rounded-3xl border border-border bg-background p-3 transition-colors duration-reveal ease-settle dark:bg-card focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:p-4"
           >
-            <span className="flex items-center justify-between gap-2 text-caption text-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-x-0 bottom-0 h-16 opacity-0 transition-opacity duration-reveal ease-settle [mask-image:radial-gradient(ellipse_70%_100%_at_50%_100%,#000_0%,rgb(0_0_0/0.7)_20%,rgb(0_0_0/0.4)_40%,rgb(0_0_0/0.18)_60%,rgb(0_0_0/0.05)_80%,transparent_100%)] group-hover/tile:opacity-20 dark:group-hover/tile:opacity-40",
+                total > 0 ? badgeClass : "hidden",
+              )}
+            />
+            <span className="relative flex items-center justify-between gap-2 text-caption text-foreground">
               <span>{label}</span>
               <span
                 aria-hidden="true"
@@ -92,7 +100,7 @@ export function TasksRow({
                 <Icon size={15} />
               </span>
             </span>
-            <span className="tabular text-body-lg text-foreground">{total}</span>
+            <RollingNumber value={total} className="tabular relative text-body-lg text-foreground" />
           </Link>
         </li>
       ))}

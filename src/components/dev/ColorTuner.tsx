@@ -31,6 +31,7 @@ import {
   hydrateColorTuner,
   locateToken,
   readTunerDefaults,
+  readTunerRaw,
   resetTunerAll,
   resetTunerColor,
   setTunerColor,
@@ -205,6 +206,15 @@ function TunerPanel() {
         />
       </label>
 
+      {(!q || "panel gradient angle".includes(q)) && (
+        <AngleRow
+          label="Panel gradient angle"
+          token="panel-angle"
+          theme={theme}
+          mine={mine}
+        />
+      )}
+
       {groups.map((group) => {
         const tokens = q
           ? group.tokens.filter(
@@ -267,6 +277,79 @@ function TunerPanel() {
           Copy CSS
         </button>
       </div>
+    </div>
+  );
+}
+
+/** A direction in degrees: 180 runs top to bottom, 90 left to right, 135 corner to corner. */
+function AngleRow({
+  label,
+  token,
+  theme,
+  mine,
+}: {
+  label: string;
+  token: string;
+  theme: TunerTheme;
+  mine: Record<string, string>;
+}) {
+  const fallback = useMemo(
+    () => parseInt(readTunerRaw(token), 10) || 180,
+    [token, theme], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const changed = token in mine;
+  const deg = changed ? parseInt(mine[token], 10) || 0 : fallback;
+  return (
+    <div className="flex flex-col gap-2 border-b border-border pb-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-col">
+          <span
+            className={cn(
+              "truncate text-[12px]",
+              changed ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {label}
+          </span>
+          <span className="truncate text-[11px] text-muted-foreground/70">
+            --{token}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          {changed && (
+            <button
+              type="button"
+              onClick={() => resetTunerColor(theme, token)}
+              aria-label={`Reset ${label}`}
+              className="flex size-5 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+            </button>
+          )}
+          <input
+            type="number"
+            min={0}
+            max={360}
+            value={deg}
+            aria-label={`${label} in degrees`}
+            onChange={(e) => {
+              const n = Math.min(360, Math.max(0, Number(e.target.value) || 0));
+              setTunerColor(theme, token, `${n}deg`);
+            }}
+            className="tabular h-6 w-[60px] rounded-lg border border-field-border bg-field px-2 text-[12px] text-foreground outline-none focus:border-field-border-focus"
+          />
+        </span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={360}
+        step={5}
+        value={deg}
+        onChange={(e) => setTunerColor(theme, token, `${e.target.value}deg`)}
+        aria-label={label}
+        className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
+      />
     </div>
   );
 }

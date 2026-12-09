@@ -328,6 +328,15 @@ export function readTunerDefaults(ids: string[]): Record<string, string> {
   return out;
 }
 
+/** A non-colour token's value (an angle) as the stylesheet defines it, with the overrides switched off. */
+export function readTunerRaw(id: string): string {
+  const el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (el) el.disabled = true;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(`--${id}`).trim();
+  if (el) el.disabled = false;
+  return value;
+}
+
 /** Any CSS colour (hex, oklch, rgb, color-mix) to #rrggbb, or #rrggbbaa when it is see-through. Null if unreadable. */
 export function parseColor(css: string): string | null {
   if (!css) return null;
