@@ -31,6 +31,7 @@ import { canInitiate } from "@/lib/corporate/roles";
 import { useSession } from "@/lib/session-store";
 import { getTransactionType } from "@/lib/transaction-type";
 import type { BaselineState } from "@/lib/states";
+import { STANDING_ORDERS_OPEN } from "@/lib/launch";
 
 const BASELINE: readonly BaselineState[] = ["loading", "empty", "populated", "error"] as const;
 const RECENT = 5;
@@ -157,7 +158,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
                   title="Transactions"
                   description="Everything in and out of this account"
                 />
-                {initiator && <ActionTile href="/business/payments/standing" icon={Repeat} title="Standing Orders" />}
+                {STANDING_ORDERS_OPEN && initiator && <ActionTile href="/business/payments/standing" icon={Repeat} title="Standing Orders" />}
               </nav>
 
               {account.mandate && (

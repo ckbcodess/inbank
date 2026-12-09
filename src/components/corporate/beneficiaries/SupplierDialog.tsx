@@ -8,11 +8,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { AccountVerificationStatus, BankSelect, resolveAccountName } from "@/components/payments/flows/shared";
+import { formatGhPhone } from "@/components/payments/flows/shared";
+import RecipientFields, { useRecipient } from "@/components/corporate/payments/RecipientFields";
 import { DialogFrame } from "./BusinessBeneficiaries";
 import {
   approvesOwnSuppliers,
   decideSupplier,
+  destinationOf,
   removeSupplier,
   saveSupplier,
   supplierWith,
@@ -25,18 +27,17 @@ type Mode = "view" | "edit" | "remove" | "return";
 
 export default function SupplierDialog({ actor, supplier, onClose }: { actor: Actor; supplier?: Supplier; onClose: () => void }) {
   const [mode, setMode] = useState<Mode>(supplier ? "view" : "edit");
-  const [bank, setBank] = useState(supplier?.bank ?? "");
-  const [account, setAccount] = useState(supplier?.account ?? "");
+  const recipient = useRecipient(supplier && { bank: supplier.bank, account: supplier.account, name: supplier.name });
   const [comment, setComment] = useState("");
 
   if (mode === "edit") {
-    const name = bank && account.length >= 10 ? resolveAccountName(account, bank === supplier?.bank && account === supplier?.account ? supplier.name : "") : "";
+    const { bank, account, name } = recipient;
     const twin = name ? supplierWith(bank, account, supplier?.id) : undefined;
     const unchanged = Boolean(supplier && bank === supplier.bank && account === supplier.account && supplier.status !== "returned");
     const own = approvesOwnSuppliers(actor);
     return (
       <DialogFrame
-        title={supplier ? "Change Bank Details" : "Add Supplier"}
+        title={supplier ? "Change Details" : "Add Supplier"}
         footer={
           <Button
             disabled={!name || Boolean(twin) || unchanged}
@@ -50,19 +51,9 @@ export default function SupplierDialog({ actor, supplier, onClose }: { actor: Ac
           </Button>
         }
       >
-        <Field label="Bank">
-          <BankSelect value={bank} onChange={setBank} />
+        <Field label="Beneficiary Details" error={twin ? `Already saved as ${twin.name}.` : recipient.error}>
+          <RecipientFields recipient={recipient} />
         </Field>
-        <Field label="Account Number" htmlFor="supplier-account" error={twin ? `Already saved as ${twin.name}.` : undefined}>
-          <Input
-            id="supplier-account"
-            inputMode="numeric"
-            className="tabular"
-            value={account}
-            onChange={(e) => setAccount(e.target.value.replace(/\D/g, "").slice(0, 16))}
-          />
-        </Field>
-        <AccountVerificationStatus resolving={false} name={name || null} />
         {!own && <p className="text-body text-muted-foreground">An Authoriser approves this before the supplier can be picked from your list.</p>}
       </DialogFrame>
     );
@@ -168,8 +159,9 @@ export default function SupplierDialog({ actor, supplier, onClose }: { actor: Ac
     >
       <dl className="flex flex-col gap-3">
         {[
-          ["Bank", supplier.bank],
-          ["Account", supplier.account],
+          ...(destinationOf(supplier.bank) === "momo"
+            ? [["Wallet", supplier.bank], ["Mobile number", formatGhPhone(supplier.account)]]
+            : [["Bank", supplier.bank], ["Account", supplier.account]]),
           ["Added by", supplier.addedBy],
           ...(supplier.status === "pending" ? [["Status", "Waiting for approval"]] : []),
           ...(supplier.status === "returned" ? [["Returned", supplier.comment ?? ""]] : []),

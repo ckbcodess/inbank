@@ -562,6 +562,10 @@
   --info-text: var(--blue-700);
   /* Input fields, text areas, selects and the PIN boxes. */
   --field: var(--gray-50);
+  /* Every table: a white body on the light page (the card in dark) under a quiet grey heading row. The heading is a
+     solid mix, so a pinned one doesn't let rows show through. */
+  --table: var(--white);
+  --table-head: color-mix(in srgb, var(--muted) 50%, var(--table));
   /* Fields on a modal, sheet or the onboarding card. Light keeps the page fill; dark lifts it so the box still reads. */
   --field-raised: var(--gray-50);
   --field-focus: var(--white);
@@ -832,6 +836,8 @@
   --destructive-text: #b72a38;
   --info-text: var(--blue-300);
   --field: var(--gray-875);
+  --table: var(--gray-900);
+  --table-head: color-mix(in srgb, var(--muted) 50%, var(--table));
   --field-raised: var(--gray-850);
   --field-focus: var(--gray-875);
   --field-border: var(--gray-825);

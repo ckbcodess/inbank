@@ -218,6 +218,9 @@ export function DevModePanel() {
           </PanelSection>
         )}
 
+        {/* Business lists many users and flows, so this screen's own states come first. */}
+        {business && devState && <ScreenStates devState={devState} />}
+
         {business ? (
           <>
             <PanelSection title="Business user">
@@ -273,7 +276,7 @@ export function DevModePanel() {
         )}
 
         {devState ? (
-          <ScreenStates devState={devState} />
+          !business && <ScreenStates devState={devState} />
         ) : (
           <PanelSection title="Screen states">
             <p className="px-2 text-[13px] text-muted-foreground">This screen has no states.</p>

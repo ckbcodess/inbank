@@ -36,6 +36,7 @@ import { LIST_STATE_LABEL, type ListState } from "@/lib/states";
 import { formatDate, formatMoney, transactionsForProfile } from "@/lib/mock-data";
 
 import { Field } from "@/components/ui/field";
+import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 const LIST_STATES: readonly ListState[] = [
   "loading",
   "empty",
@@ -238,44 +239,42 @@ export default function ReportsPage() {
 
       {(effective === "populated" || (effective === "loading" && rowCount > 0)) && (
       <Skeleton loading={effective === "loading"}>
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-body">
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-normal">Reference</th>
-                  <th className="px-3 py-2 font-normal">Date</th>
-                  <th className="px-3 py-2 font-normal">Description</th>
-                  <th className="px-3 py-2 text-right font-normal">Amount</th>
-                  <th className="px-3 py-2 font-normal">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {txRows.map((t) => (
-                  <tr key={t.id} className="transition-colors hover:bg-muted/50">
-                    <td className="px-3 py-3">
-                      {/* NFR-25 drill-down to transaction level */}
-                      <Link
-                        href={`/transactions?open=${encodeURIComponent(t.id)}`}
-                        className="text-foreground underline-offset-4 hover:underline tabular"
-                      >
-                        {t.reference}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-3 text-muted-foreground tabular">{formatDate(t.date)}</td>
-                    <td className="px-3 py-3 text-foreground">{t.description}</td>
-                    <td className="px-3 py-3 text-right text-foreground tabular">
-                      {formatMoney(t.amount, t.currency)}
-                    </td>
-                    <td className="px-3 py-3">
-                      <TransactionStatusBadge state={t.state} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <TableCard>
+          <Table className="min-w-[720px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Reference</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {txRows.map((t) => (
+                <TableRow key={t.id}>
+                  <TableCell>
+                    {/* NFR-25 drill-down to transaction level */}
+                    <Link
+                      href={`/transactions?open=${encodeURIComponent(t.id)}`}
+                      className="text-foreground underline-offset-4 hover:underline tabular"
+                    >
+                      {t.reference}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground tabular">{formatDate(t.date)}</TableCell>
+                  <TableCell className="text-foreground">{t.description}</TableCell>
+                  <TableCell className="text-right text-foreground tabular">
+                    {formatMoney(t.amount, t.currency)}
+                  </TableCell>
+                  <TableCell>
+                    <TransactionStatusBadge state={t.state} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableCard>
       </Skeleton>
       )}
     </div>

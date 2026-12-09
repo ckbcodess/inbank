@@ -1702,8 +1702,18 @@ export function BankSelect({
 }
 
 /** Payment method picker for other-bank transfers: name and description on the left, fee and speed on the right. */
-export function PaymentMethodSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const selected = PAYMENT_METHODS.find((m) => m.id === value);
+export function PaymentMethodSelect({
+  value,
+  onChange,
+  only,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** The ids on offer, when a surface doesn't carry every rail. */
+  only?: readonly string[];
+}) {
+  const methods = only ? PAYMENT_METHODS.filter((m) => only.includes(m.id)) : PAYMENT_METHODS;
+  const selected = methods.find((m) => m.id === value);
   return (
     <Select value={value} onValueChange={(val) => val && onChange(val)}>
       <SelectTrigger>
@@ -1712,7 +1722,7 @@ export function PaymentMethodSelect({ value, onChange }: { value: string; onChan
         </span>
       </SelectTrigger>
       <SelectContent>
-        {PAYMENT_METHODS.map((m) => (
+        {methods.map((m) => (
           <SelectItem key={m.id} value={m.id} label={m.name}>
             <div className="flex w-full items-center justify-between gap-3 py-0.5">
               <div className="flex flex-col text-left">

@@ -156,10 +156,11 @@ Open questions live in [WORKING_LOG.md](WORKING_LOG.md), not here.
 **Business view** (screen spec §12.4, without the profile switcher), as it stands in
 `lib/corporate/navigation.ts`:
 - Home (`/business/overview`): total available cash, what is waiting for the person's approval
-  (approvers only), the company's accounts, and the two payment doors (Send a Payment, Pay in Bulk)
+  (approvers only), the company's accounts, and the two payment doors (Single Transfer, Pay in Bulk)
 - Accounts (`/business/accounts`): the company's accounts with balances; details show the available balance,
   recent activity, the mandate explained in place, signatories and the bank contact; statement
 - Send & Pay (`/business/payments`): Pay a Supplier, Pay in Bulk, Standing Orders (becoming Scheduled, below)
+  - `[DECIDED 2026-12-09]` **Send a Payment is now Single Transfer** (designer), the pair to Bulk Transfer.
   - `[DECIDED 2026-12-06]` **Pay a Supplier becomes Send a Payment**, the name the Home button already uses, and widens
     to every local rail: GCB account, GIP, ACH, NRT, Express and mobile money (FR-COR-25). One label on Home, in Send &
     Pay and on the page. The route may stay `/business/payments/supplier` for now.

@@ -7,29 +7,43 @@
  * a single payment (an Authoriser releases it with a code), against the initiator's limit for its
  * total. On release each line goes out on its own payment type and reports its own status.
  *
- * Payment types are the ones with fees in the shared table (PAYMENT_METHODS: GIP, ACH, ACH NRT), so a fee reads the
- * same here as on a single payment. Mobile money, GCB-to-GCB, Express, GhanaPay and OBVAM need their fees from the
- * bank first (see WORKING_LOG).
+ * A batch may go without the lines that fail. They are kept on it as "left out", with why, for the initiator and the
+ * approver to see, and can be fixed and sent as a follow-up batch. A line already in a batch (same account, amount and
+ * reference) is refused, so sending an edited file again can't pay anyone twice.
+ *
+ * Payment types are the single transfer's: GCB, GIP, ACH, ACH NRT and mobile money, with fees from the shared table, so
+ * a fee reads the same here as on a single payment. A mobile money line carries the network in the bank column and the
+ * number in the account column. Express, GhanaPay rules and OBVAM wait on the bank (see WORKING_LOG).
  *
  * Mock data, in memory, like the rest of the prototype's store.
  */
 
-import { PAYMENT_METHODS } from "@/components/payments/flows/shared";
+import { detectTelcoNetwork, getDetailedFeeBreakdown, NETWORKS, PAYMENT_METHODS } from "@/components/payments/flows/shared";
 import { csvRows, splitCsvRow } from "../csv";
 import { recordTransaction, type Transaction } from "../mock-data";
+import { operatorFromName } from "../operators";
+import { isCompleteGhanaMobile, toLocalMobile } from "../phone";
 import { roundMoney, sumMoney } from "../money";
 import { APPROVAL_QUEUE, type ApprovalItem } from "./approvals";
+import { destinationOf, GCB_BANK } from "./beneficiaries";
 import { approvalPath, queueChanged } from "./controls";
 
-export type BulkRail = "gip" | "ach" | "ach-nrt";
-export const BULK_RAILS: BulkRail[] = ["gip", "ach", "ach-nrt"];
+/** The ways money reaches an account at another bank. */
+export const BANK_RAILS = ["gip", "ach", "ach-nrt"] as const;
+export const BULK_RAILS = ["gcb", ...BANK_RAILS, "momo"] as const;
+export type BulkRail = (typeof BULK_RAILS)[number];
 
-export function railFor(id: string) {
-  return PAYMENT_METHODS.find((m) => m.id === id);
+export function railLabel(id: string): string {
+  if (id === "gcb") return "GCB";
+  if (id === "momo") return "Mobile money";
+  return PAYMENT_METHODS.find((m) => m.id === id)?.shortName ?? id.toUpperCase();
 }
 
 export function feeFor(rail: string): number {
-  return railFor(rail)?.fee ?? 0;
+  if (rail === "gcb" || rail === "momo") {
+    return getDetailedFeeBreakdown({ rail: rail === "momo" ? "momo" : "bank", bankCategory: "gcb" }).feeAmount;
+  }
+  return PAYMENT_METHODS.find((m) => m.id === rail)?.fee ?? 0;
 }
 
 export interface BulkLine {
@@ -51,6 +65,11 @@ export interface BatchLine extends BulkLine {
   failure?: string;
 }
 
+/** A payment the batch went without, and why. `row` is its line in what was uploaded. */
+export interface LeftOutLine extends BulkLine {
+  problem: string;
+}
+
 export interface BulkBatch {
   id: string;
   name: string;
@@ -62,6 +81,9 @@ export interface BulkBatch {
   submittedAt: string;
   status: "awaiting-approval" | "returned" | "released";
   lines: BatchLine[];
+  leftOut?: LeftOutLine[];
+  /** The follow-up batch that took the left-out payments on. */
+  leftOutSentAs?: string;
   /** The ledger entry and the approval item it created. */
   transactionId?: string;
   approvalId?: string;
@@ -71,16 +93,36 @@ export interface BulkBatch {
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
-/** What's wrong with a line, if anything. Duplicates are found across the whole batch. */
-export function lineErrors(line: BulkLine, all: BulkLine[]): string[] {
-  const errors: string[] = [];
-  if (!line.name.trim()) errors.push("Add the recipient's name.");
-  if (!line.bank.trim()) errors.push("Add the recipient's bank.");
+export type LineField = "name" | "bank" | "account" | "rail" | "reference" | "amount";
+
+export interface LineIssue {
+  /** The column at fault. A repeat sits with the reference: changing it, or removing the line, is the way out. */
+  field: LineField;
+  /** Said inside the cell, in a few words. */
+  short: string;
+  /** The full sentence, for the error report and Left Out. */
+  message: string;
+}
+
+/** What's wrong with a line, if anything, and where. Duplicates are found across the whole batch. */
+export function lineIssues(line: BulkLine, all: BulkLine[]): LineIssue[] {
+  const issues: LineIssue[] = [];
+  const add = (field: LineField, short: string, message: string) => issues.push({ field, short, message });
+  if (!line.name.trim()) add("name", "Add name", "Add the recipient's name.");
   const n = digits(line.account).length;
-  if (n === 0) errors.push("Add the account number.");
-  else if (n < 10 || n > 16 || /[^\d\s-]/.test(line.account)) errors.push("The account number should be 10 to 16 digits.");
-  if (!BULK_RAILS.includes(line.rail as BulkRail)) errors.push("Use GIP, ACH or ACH NRT as the payment type.");
-  if (!(line.amount > 0)) errors.push("The amount should be more than zero.");
+  if (line.rail === "momo") {
+    if (!NETWORKS.includes(line.bank)) add("bank", "Add network", "Add the mobile network.");
+    if (!isCompleteGhanaMobile(line.account)) add("account", "Needs 10 digits", "The mobile number should be 10 digits.");
+  } else {
+    if (!line.bank.trim()) add("bank", "Add bank", "Add the recipient's bank.");
+    if (n === 0) add("account", "Add number", "Add the account number.");
+    else if (line.rail === "gcb" && n !== 10 && n !== 13) add("account", "Needs 10 or 13 digits", "A GCB account number is 10 or 13 digits.");
+    else if (n < 10 || n > 16 || /[^\d\s-]/.test(line.account)) add("account", "Needs 10 to 16 digits", "The account number should be 10 to 16 digits.");
+    if (line.rail !== "gcb" && line.bank && destinationOf(line.bank) === "gcb") add("rail", "Use GCB", "Use GCB as the payment type for a GCB account.");
+  }
+  if (line.rail === "gcb" && line.bank && destinationOf(line.bank) !== "gcb") add("rail", "Bank isn't GCB", "GCB is only for GCB accounts.");
+  if (!BULK_RAILS.includes(line.rail as BulkRail)) add("rail", "Unknown type", "Use GCB, GIP, ACH, ACH NRT or MOMO as the payment type.");
+  if (!(line.amount > 0)) add("amount", "Add amount", "The amount should be more than zero.");
   const twin = all.find(
     (o) =>
       o.row < line.row &&
@@ -88,8 +130,39 @@ export function lineErrors(line: BulkLine, all: BulkLine[]): string[] {
       o.amount === line.amount &&
       o.reference.trim().toLowerCase() === line.reference.trim().toLowerCase(),
   );
-  if (twin && n > 0) errors.push(`Same as line ${twin.row}: same account, amount and reference.`);
-  return errors;
+  if (twin && n > 0) add("reference", `Repeats line ${twin.row}`, `Same as line ${twin.row}: same account, amount and reference.`);
+  const sent = n > 0 ? alreadyIn(line) : undefined;
+  if (sent) add("reference", `Already in ${sent.id}`, `Already in ${sent.id}. Change the reference to pay again.`);
+  return issues;
+}
+
+export function lineErrors(line: BulkLine, all: BulkLine[]): string[] {
+  return lineIssues(line, all).map((i) => i.message);
+}
+
+/**
+ * A batch that already carries this payment. A failed or returned one doesn't count, as nothing was paid. A line with
+ * no reference isn't matched: the same amount to the same person again is ordinary.
+ */
+function alreadyIn(line: BulkLine): BulkBatch | undefined {
+  const reference = line.reference.trim().toLowerCase();
+  if (!reference) return undefined;
+  return BULK_BATCHES.find(
+    (b) =>
+      b.status !== "returned" &&
+      b.lines.some(
+        (o) =>
+          o.status !== "failed" &&
+          digits(o.account) === digits(line.account) &&
+          o.amount === line.amount &&
+          o.reference.trim().toLowerCase() === reference,
+      ),
+  );
+}
+
+/** Left-out payments as lines to work on again. */
+export function toDrafts(leftOut: LeftOutLine[]): BulkLine[] {
+  return renumber(leftOut.map(({ row, name, bank, account, rail, amount, reference }) => ({ row, name, bank, account, rail, amount, reference })));
 }
 
 export function renumber(lines: BulkLine[]): BulkLine[] {
@@ -109,8 +182,25 @@ export const CSV_HEADER = "name,bank,account_number,payment_type,amount,referenc
 /** A template with two example lines, so the first upload has the right columns. */
 export const CSV_TEMPLATE = `${CSV_HEADER}
 Ama Darko,Absa Bank Ghana Limited,0119223477120,ACH,3800.00,October salary
-Yaw Mensah,Ecobank Ghana Limited,1441009873311,GIP,4100.00,October salary
+Yaw Mensah,Ecobank Ghana Ltd,1441009873311,GIP,4100.00,October salary
+Akua Boakye,GCB Bank PLC,1001223477990,GCB,3950.00,October salary
+Kofi Boateng,AT Money,0277456789,MOMO,1200.00,October salary
 `;
+
+/** Fills what the payment type already says: GCB's name, a wallet's network, a number's leading zero. */
+function normaliseLine(line: BulkLine): BulkLine {
+  if (line.rail === "gcb") return { ...line, bank: line.bank || GCB_BANK };
+  if (line.rail !== "momo") return line;
+  const account = toLocalMobile(line.account) || line.account;
+  const operator = operatorFromName(line.bank);
+  const network = NETWORKS.find((w) => operator && operatorFromName(w) === operator) ?? detectTelcoNetwork(account)?.walletName;
+  return { ...line, account, bank: network ?? line.bank };
+}
+
+/** Why a file can't be taken at all, before its lines are read. */
+export const FILE_NOT_CSV = "That isn't a CSV file. Save it as CSV, then upload it.";
+export const FILE_UNREADABLE = "We couldn't read the file. Try again.";
+export const duplicateProblem = (b: BulkBatch) => `Already submitted as ${b.id} on ${b.submittedAt.slice(0, 10)}.`;
 
 /** Reads a CSV in the template's columns. Returns the lines, or why the file can't be read at all. */
 export function parseCsv(text: string): { lines: BulkLine[] } | { problem: string } {
@@ -127,15 +217,15 @@ export function parseCsv(text: string): { lines: BulkLine[] } | { problem: strin
   const lines = rows.slice(1).map((r, i) => {
     const c = splitCsvRow(r);
     const type = (c[col("payment_type")] ?? "").toLowerCase().replace(/\s+/g, "-");
-    return {
+    return normaliseLine({
       row: i + 1,
       name: c[col("name")] ?? "",
       bank: c[col("bank")] ?? "",
       account: c[col("account_number")] ?? "",
-      rail: type === "ach-nrt" || type === "nrt" ? "ach-nrt" : type,
+      rail: type === "nrt" ? "ach-nrt" : type === "mobile-money" ? "momo" : type,
       amount: Number((c[col("amount")] ?? "").replace(/[^0-9.]/g, "")) || 0,
       reference: col("reference") >= 0 ? (c[col("reference")] ?? "") : "",
-    };
+    });
   });
   return { lines };
 }
@@ -180,7 +270,7 @@ export const BULK_BATCHES: BulkBatch[] = [
     lines: seedLines([
       { name: "Ama Darko", bank: "Absa Bank Ghana Limited", account: "0119223477120", rail: "ach", amount: 3_800, reference: "August salary", status: "paid" },
       { name: "Yaw Mensah", bank: "Ecobank Ghana Limited", account: "1441009873311", rail: "gip", amount: 4_100, reference: "August salary", status: "paid" },
-      { name: "Akua Boakye", bank: "GCB Bank PLC", account: "1001223477990", rail: "gip", amount: 3_950, reference: "August salary", status: "paid" },
+      { name: "Akua Boakye", bank: "GCB Bank PLC", account: "1001223477990", rail: "gcb", amount: 3_950, reference: "August salary", status: "paid" },
       { name: "Kofi Nyarko", bank: "Stanbic Bank Ghana Limited", account: "9040007712345", rail: "ach", amount: 4_400, reference: "August salary", status: "processing" },
       { name: "Efua Owusu", bank: "Fidelity Bank Ghana Limited", account: "2400118856001", rail: "ach-nrt", amount: 3_650, reference: "August salary", status: "paid" },
     ]),
@@ -194,6 +284,18 @@ export const BULK_BATCHES: BulkBatch[] = [
     submittedBy: "Ransford Gyasi",
     submittedAt: "2026-08-08 09:05",
     status: "released",
+    leftOut: [
+      {
+        row: 4,
+        name: "Efua Owusu",
+        bank: "Fidelity Bank Limited",
+        account: "24001188",
+        rail: "gip",
+        amount: 3_650,
+        reference: "July salary",
+        problem: "The account number should be 10 to 16 digits.",
+      },
+    ],
     lines: seedLines([
       { name: "Ama Darko", bank: "Absa Bank Ghana Limited", account: "0119223477120", rail: "ach", amount: 3_800, reference: "July salary", status: "paid" },
       { name: "Yaw Mensah", bank: "Ecobank Ghana Limited", account: "1441009873311", rail: "gip", amount: 4_100, reference: "July salary", status: "paid" },
@@ -229,12 +331,15 @@ function stampNow() {
 
 /**
  * Submit a checked batch for approval: one ledger entry for the total (awaiting approval) and one approval item
- * that carries the batch ID. Only lines without errors are submitted.
+ * that carries the batch ID. `lines` are the ones that passed; `leftOut` are kept on the batch, not paid. `follows` is
+ * the batch whose left-out payments these are.
  */
 export function submitBatch(input: {
   name: string;
   accountId: string;
   lines: BulkLine[];
+  leftOut?: LeftOutLine[];
+  follows?: string;
   submittedBy: string;
   fileName?: string;
   fileHash?: string;
@@ -300,17 +405,20 @@ export function submitBatch(input: {
     submittedAt,
     status: "awaiting-approval",
     lines: input.lines.map((l) => ({ ...l, status: "waiting" })),
+    leftOut: input.leftOut?.length ? input.leftOut : undefined,
     transactionId: transaction.id,
     approvalId: approval.id,
   };
   BULK_BATCHES.unshift(batch);
+  const source = input.follows ? findBatch(input.follows) : undefined;
+  if (source) source.leftOutSentAs = id;
   queueChanged();
   return batch;
 }
 
 /**
  * Release an authorised batch: each line goes out on its own payment type. In the prototype GIP lines are paid at
- * once, ACH and ACH NRT lines are processing, and an account number ending 0000 fails at the receiving bank, so the
+ * once (as are GCB and mobile money), ACH and ACH NRT lines are processing, and an account number ending 0000 fails at the receiving bank, so the
  * per-line statuses and a failed line can be seen.
  */
 export function releaseBatch(id: string): void {
@@ -321,11 +429,13 @@ export function releaseBatch(id: string): void {
     if (digits(line.account).endsWith("0000")) {
       line.status = "failed";
       line.failure = "The receiving bank could not find this account. Nothing was debited for this line.";
-    } else line.status = line.rail === "gip" ? "paid" : "processing";
+    } else line.status = line.rail === "ach" || line.rail === "ach-nrt" ? "processing" : "paid";
   }
 }
 
 export function returnBatch(id: string): void {
   const batch = findBatch(id);
   if (batch) batch.status = "returned";
+  // A returned follow-up paid nobody, so the batch it came from can send those again.
+  for (const b of BULK_BATCHES) if (b.leftOutSentAs === id) b.leftOutSentAs = undefined;
 }

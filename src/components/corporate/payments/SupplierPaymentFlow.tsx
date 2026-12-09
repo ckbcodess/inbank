@@ -1,67 +1,70 @@
 "use client";
 
 /**
- * Send a Payment (was Pay a Supplier; renamed 2026-12-06) — the business payment an initiator prepares, or a sole proprietor sends directly.
+ * Single Transfer (was Send a Payment, before that Pay a Supplier; renamed 2026-12-09) — the business payment an initiator prepares, or a sole proprietor sends directly.
  * An initiator prepares a payment within their limit and submits it down its approval path (review if the amount
  * needs it, then authorise); a sole proprietor's payment goes straight out after the code. Someone who can also
  * authorise (a Super Admin) releases their own payment with the code, when their limit and today's room allow
  * (RTM FR-COR-07); otherwise it goes for approval like anyone's.
- * One bank transfer to one supplier, in four quiet steps: where it comes from, who it goes to (the name is looked
- * up from the account number, never typed), how much and what for, then a review that says plainly what leaves
- * the account, what it costs and whether an approver sees it first.
+ * One payment to one recipient: where it comes from, who it goes to (a GCB account, another bank over GIP, ACH or
+ * ACH NRT, or a mobile money wallet; the name is looked up, never typed), how much and what for, then a review that
+ * says plainly what leaves the account, what it costs and whether an approver sees it first.
  *
- * Reuses the shared field widgets (`flows/shared`) and the shared one-time-code gate (`TransactionOtpModal`); the
- * screen, the copy and every link are business's own. The form offers the company's approved suppliers
- * (`lib/corporate/beneficiaries.ts`) and takes a new one by bank and account number, which can be saved from here.
+ * It reads like personal banking's Send & Pay: the same fields (`flows/shared`), saved recipients behind
+ * "Select beneficiary" (the company's approved suppliers and its own other accounts), and the shared one-time-code
+ * gate. The screen, the copy and every link are business's own.
  */
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { CheckCircle2 } from "@/components/ui/icons";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Bell, ReceiptText } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
+import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import {
-  AccountVerificationStatus,
   AmountInput,
   BANKS,
-  BankSelect,
   CollapsedDetailsBadge,
+  formatGhPhone,
   FromAccountSelector,
   InsufficientFundsAlert,
   NarrationInput,
+  NETWORKS,
+  operatorBadgeIcon,
   PAYMENT_METHODS,
   PaymentMethodSelect,
   ProceedButton,
-  resolveAccountName,
 } from "@/components/payments/flows/shared";
+import { SavedRecipientLink, SavedRecipientsProvider, type SavedRecipient } from "@/components/payments/flows/SavedRecipients";
+import RecipientFields, { useRecipient } from "./RecipientFields";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import {
   approvesOwnSuppliers,
   findSupplier,
+  GCB_BANK,
   listSuppliers,
   saveSupplier,
   supplierWith,
-  type Supplier,
 } from "@/lib/corporate/beneficiaries";
 import { Checkbox } from "@/components/ui/checkbox";
 import { authoriseOwn, releasesOnSubmit, sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
+import { BANK_RAILS, feeFor } from "@/lib/corporate/bulk";
 import { findTransaction, formatMoney } from "@/lib/mock-data";
 import { roundMoney } from "@/lib/money";
 import { useSession } from "@/lib/session-store";
 
-import { ReviewSummary } from "@/components/ui/review-summary";
+import { ReviewSummary, type ReviewRow } from "@/components/ui/review-summary";
 
 type Step = "details" | "review" | "submitted";
 
 /** "Absa Bank Ghana" on a ledger line is "Absa Bank Ghana Limited" in the bank list. */
 function bankFromLedger(name: string | undefined): string {
   if (!name) return "";
+  if (NETWORKS.includes(name)) return name;
   const first = name.toLowerCase().split(" ")[0];
   return BANKS.find((b) => b.toLowerCase().startsWith(first)) ?? "";
 }
@@ -70,8 +73,17 @@ function digits(value: string) {
   return value.replace(/[^0-9]/g, "");
 }
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export default function SupplierPaymentFlow() {
   const search = useSearchParams();
+  const router = useRouter();
   const actor = useSession((s) => s.actor);
   const soleTrader = actor ? paysWithoutApproval(actor.role) : false;
   // The initiator's limit for one payment (BRL-06). A sole proprietor has none.
@@ -93,26 +105,51 @@ export default function SupplierPaymentFlow() {
   }, [search]);
   const fromParam = search.get("from");
 
+  // A saved supplier or a repeated payment arrives already named.
+  const initialRecipient = useMemo(() => {
+    if (picked) return { bank: picked.bank, account: picked.account, name: picked.name };
+    const bank = bankFromLedger(copy?.counterpartyBank);
+    if (!copy || !bank) return undefined;
+    return { bank, account: digits(copy.counterpartyAccount), name: copy.counterparty };
+  }, [picked, copy]);
+
   const [step, setStep] = useState<Step>("details");
   const [fromId, setFromId] = useState(
     () => (copy && accounts.some((a) => a.id === copy.accountId) ? copy.accountId : accounts.find((a) => a.id === fromParam)?.id ?? accounts[0]?.id ?? ""),
   );
-  const [bank, setBank] = useState(() => picked?.bank ?? bankFromLedger(copy?.counterpartyBank));
-  const [account, setAccount] = useState(() => picked?.account ?? digits(copy?.counterpartyAccount ?? ""));
-  const [knownName, setKnownName] = useState(picked?.name ?? copy?.counterparty ?? "");
+  const recipient = useRecipient(initialRecipient, copy ? "bank" : "gcb");
   const [amount, setAmount] = useState(copy ? String(copy.amount) : "");
-  const [method, setMethod] = useState("gip");
+  const [rail, setRail] = useState<string>(() => BANK_RAILS.find((r) => r === copy?.paymentMethod) ?? "gip");
   const [reference, setReference] = useState(copy?.description ?? "");
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(Boolean(initialRecipient));
   const [otpOpen, setOtpOpen] = useState(false);
   const [submitted, setSubmitted] = useState<{ transactionId: string; reference: string; released: boolean } | null>(null);
 
   const fromAccount = accounts.find((a) => a.id === fromId);
-  const supplierName = bank && account.length >= 8 ? resolveAccountName(account, knownName) : "";
+  const { kind, bank, account } = recipient;
+
+  // The company's own accounts, other than the one paying, then its approved suppliers.
+  const saved = useMemo<SavedRecipient[]>(
+    () => [
+      ...accounts
+        .filter((a) => a.id !== fromId && a.currency === "GHS")
+        .map((a) => ({ id: a.id, name: a.name, bank: GCB_BANK, acct: digits(a.number), subtitle: "Your account", initials: initials(a.name) })),
+      ...suppliers.map((s) => ({ id: s.id, name: s.name, bank: s.bank, acct: s.account, initials: initials(s.name) })),
+    ],
+    [accounts, suppliers, fromId],
+  );
+
+  const ownAccount = kind === "gcb" ? accounts.find((a) => digits(a.number) === account) : undefined;
+  const sameAccount = Boolean(ownAccount && ownAccount.id === fromId);
+  const supplierName = sameAccount || !recipient.name ? "" : (ownAccount?.name ?? recipient.name);
   const verified = Boolean(supplierName);
+  const shownAccount = kind === "momo" ? formatGhPhone(account) : account;
+
   const numAmount = Number(amount.replace(/[^0-9.]/g, "")) || 0;
-  const methodOption = PAYMENT_METHODS.find((m) => m.id === method) ?? PAYMENT_METHODS[0];
-  const fee = methodOption.fee;
+  // GCB and mobile money have one way to travel; another bank asks which.
+  const method = kind === "bank" ? rail : kind;
+  const railOption = PAYMENT_METHODS.find((m) => m.id === rail) ?? PAYMENT_METHODS[0];
+  const fee = feeFor(method);
   const total = roundMoney(numAmount + fee);
   const overBalance = total > (fromAccount?.available ?? 0);
   const overLimit = limit !== undefined && numAmount > limit;
@@ -123,27 +160,25 @@ export default function SupplierPaymentFlow() {
   const direct = soleTrader || ownRelease;
   // A Super Admin whose payment still goes for approval, because today's room on the account is too small.
   const heldByDailyLimit = !direct && can(actor, "straight-through") && !overLimit;
+  const canSave = verified && !ownAccount && !supplierWith(bank, account);
 
-  function pick(supplier: Supplier) {
-    setBank(supplier.bank);
-    setAccount(supplier.account);
-    setKnownName(supplier.name);
-    setCollapsed(false);
-  }
-
-  function summaryRows(): Array<[string, string]> {
+  // The same rows, in the same order, as personal banking's review.
+  function reviewRows(): ReviewRow[] {
+    const sentAs = kind === "bank" ? railOption.name : kind === "momo" ? "Mobile Money" : "GCB Transfer";
     return [
-      ["From", fromAccount ? `${fromAccount.name} (•••• ${fromAccount.number.replace(/\s/g, "").slice(-4)})` : ""],
-      ["To", supplierName],
-      ["Supplier's bank", `${bank} · ${account}`],
-      ["Sent by", `${methodOption.name} · ${methodOption.speed.toLowerCase()}`],
-      ...(reference ? ([["Invoice or reference", reference]] as Array<[string, string]>) : []),
+      { label: "From", value: fromAccount ? `${fromAccount.name} (•••• ${digits(fromAccount.number).slice(-4)})` : "" },
+      { label: "To", value: supplierName },
+      { label: kind === "momo" ? "Mobile Number" : "Account Number", value: shownAccount, tabular: true },
+      { label: kind === "momo" ? "Network" : "Bank", value: bank },
+      { label: "Payment Method", value: sentAs },
+      ...(reference ? [{ label: "Reference", value: reference }] : []),
+      { label: direct ? "Arrives" : "Arrives Once Approved", value: kind === "bank" ? railOption.speed : "Instantly" },
     ];
   }
 
   function confirm() {
     if (!fromAccount) return;
-    if (save && actor && !supplierWith(bank, account)) saveSupplier(actor, { name: supplierName, bank, account });
+    if (save && actor && canSave) saveSupplier(actor, { name: supplierName, bank, account });
     const request = {
       fromAccountId: fromAccount.id,
       supplierName,
@@ -172,7 +207,7 @@ export default function SupplierPaymentFlow() {
   if (actor && !canInitiate(actor)) {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-        <PageHeader title="Send a Payment" backTo={{ href: "/business/overview", label: "Home" }} />
+        <PageHeader title="Single Transfer" backTo={{ href: "/business/overview", label: "Home" }} />
         <p className="text-body leading-relaxed text-muted-foreground">
           Payments are prepared by initiators. You authorise them in Tasks.
         </p>
@@ -181,97 +216,75 @@ export default function SupplierPaymentFlow() {
   }
 
   if (step === "submitted" && submitted && fromAccount) {
+    const sent = formatMoney(numAmount, "GHS", true);
+    const open = () => router.push(`/business/transactions/${submitted.transactionId}?from=success`);
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 pt-6">
-        <div className="flex flex-col items-start gap-3">
-          <CheckCircle2 size={24} className="text-success-text" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">
-              {submitted.released ? "Payment on its way" : "Submitted for approval"}
-            </h1>
-            <p className="text-body leading-relaxed text-muted-foreground">
-              {submitted.released ? (
-                <>
-                  <span className="tabular">{formatMoney(numAmount, "GHS", true)}</span> to {supplierName} has left{" "}
-                  {fromAccount.name}. You will see it settle in Transactions.
-                </>
-              ) : (
-                <>
-                  <span className="tabular">{formatMoney(numAmount, "GHS", true)}</span> to {supplierName} goes to {describePath(path)}.
-                  Nothing leaves {fromAccount.name} until it is authorised. You can follow it in Transactions.
-                </>
-              )}
-            </p>
-            <p className="tabular text-caption text-muted-foreground">Reference {submitted.reference}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button nativeButton={false} render={<Link href={`/business/transactions/${submitted.transactionId}?from=success`} />}>
-            View Payment
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setSubmitted(null);
-              setBank("");
-              setAccount("");
-              setKnownName("");
-              setAmount("");
-              setReference("");
-              setSave(false);
-              setCollapsed(false);
-              setStep("details");
-            }}
-          >
-            Send Another Payment
-          </Button>
-          <Button variant="ghost" nativeButton={false} render={<Link href="/business/payments" />}>
-            Back to Send &amp; Pay
-          </Button>
-        </div>
-      </div>
+      <PaymentSuccessScreen
+        title={submitted.released ? "Payment on its way" : "Submitted for approval"}
+        message={
+          submitted.released
+            ? `${sent} to ${supplierName} from ${fromAccount.name}.`
+            : `${sent} to ${supplierName} is waiting for ${describePath(path)}.`
+        }
+        beneficiaryName={supplierName}
+        transactionId={submitted.transactionId}
+        // Saving a supplier is asked on the form, because it can need an Authoriser's approval.
+        showSaveBeneficiary={false}
+        customActionCards={[
+          { id: "feedback", label: "Share Feedback", icon: Bell },
+          // Nothing has been paid while it waits, so it is the payment that opens, not a receipt.
+          submitted.released
+            ? { id: "receipt", label: "View Receipt", icon: ReceiptText, onClick: open }
+            : { id: "view", label: "View Payment", icon: ReceiptText, onClick: open },
+        ]}
+        onSecondaryAction={() => {
+          setSubmitted(null);
+          recipient.reset();
+          setAmount("");
+          setReference("");
+          setSave(false);
+          setCollapsed(false);
+          setStep("details");
+        }}
+        secondaryActionLabel="Send another"
+        onPrimaryAction={() => router.push("/business/overview")}
+        primaryActionLabel="Back to Home"
+      />
     );
   }
 
   if (step === "review" && fromAccount) {
+    // Only what the total's label and the button don't already say.
+    const note = ownRelease
+      ? "You are also authorising this payment."
+      : heldByDailyLimit
+        ? `${fromAccount.name} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
+        : null;
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
+      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <PageHeader
           title="Review Payment"
           backTo={{ href: "/business/payments/supplier", label: "Edit Payment", onClick: () => setStep("details") }}
         />
 
         <ReviewSummary
-          details={summaryRows().map(([label, value]) => ({ label, value }))}
+          details={reviewRows()}
           breakdown={[
-            { label: "Amount", value: formatMoney(numAmount, "GHS", true), tabular: true },
-            { label: "Fee", value: formatMoney(fee, "GHS", true), tabular: true },
+            { label: "Transfer Amount", value: formatMoney(numAmount, "GHS", true), tabular: true },
+            ...(fee > 0 ? [{ label: "Fee", value: formatMoney(fee, "GHS", true), tabular: true }] : []),
           ]}
           total={formatMoney(total, "GHS", true)}
           totalLabel={direct ? "Total Debit" : "Total Once Approved"}
         />
 
-        {ownRelease ? (
-          <p className="text-body leading-relaxed text-muted-foreground">
-            You can authorise this yourself. It leaves when you enter the code, and the approval history records that you did both.
-          </p>
-        ) : heldByDailyLimit ? (
-          <p className="text-body leading-relaxed text-muted-foreground">
-            {fromAccount.name} can release <span className="tabular">{formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)}</span> more
-            today, so this goes to {describePath(path)} and can be authorised when there is room. Nothing is debited until then.
-          </p>
-        ) : (
-          !direct && (
-            <p className="text-body leading-relaxed text-muted-foreground">
-              {`This goes to ${describePath(path)}. The Authoriser can return it to you with a comment. Nothing is sent, and nothing is debited, until it is authorised.`}
-            </p>
-          )
-        )}
+        {note && <p className="px-3 text-center text-caption text-muted-foreground">{note}</p>}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => setOtpOpen(true)}>{direct ? "Send Payment" : "Submit for Approval"}</Button>
-          <Button variant="ghost" onClick={() => setStep("details")}>
-            Edit
+        <div className="flex w-full items-center gap-3 pt-1">
+          <Button size="xl" variant="outline" className="flex-1" onClick={() => setStep("details")}>
+            Back
+          </Button>
+          <Button size="xl" className="flex-1" onClick={() => setOtpOpen(true)}>
+            {direct ? "Send Payment" : "Submit for Approval"}
           </Button>
         </div>
 
@@ -290,7 +303,7 @@ export default function SupplierPaymentFlow() {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
-      <PageHeader title="Send a Payment" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
+      <PageHeader title="Single Transfer" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
 
       {accounts.length === 0 ? (
         <p className="text-body text-muted-foreground">There is no active account to pay from. Contact your bank if this looks wrong.</p>
@@ -298,52 +311,34 @@ export default function SupplierPaymentFlow() {
         <div className="flex flex-col gap-5">
           <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
 
-          <Field label="Supplier">
-            {verified && collapsed ? (
-              <CollapsedDetailsBadge
-                title={supplierName}
-                subtitle={`${bank} · ${account}`}
-                nameCheck={{ confirmed: true, by: bank }}
-                onChange={() => setCollapsed(false)}
-              />
-            ) : (
-              <div className="flex flex-col gap-3">
-                {suppliers.length > 0 && !verified && (
-                  <div className="flex flex-col gap-1">
-                    <span className="text-caption text-muted-foreground">Saved suppliers</span>
-                    <ul className="custom-scrollbar scroll-fade flex max-h-48 flex-col overflow-y-auto px-2 -mx-2">
-                      {suppliers.map((s) => (
-                        <li key={s.id}>
-                          <button
-                            type="button"
-                            onClick={() => pick(s)}
-                            className="-mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/60"
-                          >
-                            <span className="truncate text-body text-foreground">{s.name}</span>
-                            <span className="shrink-0 text-caption text-muted-foreground">{s.bank}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <BankSelect value={bank} onChange={setBank} />
-                <Input
-                  inputMode="numeric"
-                  value={account}
-                  onChange={(e) => {
-                    setAccount(digits(e.target.value));
-                    setKnownName("");
-                  }}
-                  placeholder="Supplier's account number"
-                  className="numorainput tabular"
+          <SavedRecipientsProvider
+            items={saved}
+            onSelect={(item) => {
+              recipient.fill({ bank: item.bank, account: item.acct, name: item.name });
+              setCollapsed(true);
+            }}
+          >
+            <Field
+              label="Beneficiary Details"
+              action={!(verified && collapsed) && <SavedRecipientLink provider={bank} value={account} />}
+              error={sameAccount ? "This is the account you are paying from. Choose another one." : recipient.error}
+            >
+              {verified && collapsed ? (
+                <CollapsedDetailsBadge
+                  title={supplierName}
+                  subtitle={`${ownAccount ? "Your account" : bank} · ${shownAccount}`}
+                  icon={operatorBadgeIcon(bank)}
+                  provider={bank}
+                  nameCheck={ownAccount ? undefined : { confirmed: true, by: bank }}
+                  onChange={() => setCollapsed(false)}
                 />
-                <AccountVerificationStatus resolving={false} name={verified ? supplierName : null} />
-              </div>
-            )}
-          </Field>
+              ) : (
+                <RecipientFields recipient={recipient} />
+              )}
+            </Field>
+          </SavedRecipientsProvider>
 
-          {verified && !supplierWith(bank, account) && (
+          {canSave && (
             <label className="flex cursor-pointer items-center gap-3 text-body text-foreground">
               <Checkbox checked={save} onCheckedChange={(c) => setSave(c === true)} />
               {approvesOwnSuppliers(actor) ? "Save to suppliers" : "Save to suppliers, once an Authoriser approves it"}
@@ -352,6 +347,12 @@ export default function SupplierPaymentFlow() {
 
           {verified && (
             <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+              {kind === "bank" && (
+                <Field label="Payment Method">
+                  <PaymentMethodSelect value={rail} onChange={setRail} only={BANK_RAILS} />
+                </Field>
+              )}
+
               <AmountInput
                 value={amount}
                 onChange={setAmount}
@@ -368,10 +369,6 @@ export default function SupplierPaymentFlow() {
                   ) : undefined
                 }
               />
-
-              <Field label="How It Is Sent">
-                <PaymentMethodSelect value={method} onChange={setMethod} />
-              </Field>
 
               <NarrationInput
                 value={reference}

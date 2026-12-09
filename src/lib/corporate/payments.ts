@@ -26,7 +26,7 @@ export interface SupplierPaymentRequest {
   supplierAccount: string;
   amount: number;
   fee: number;
-  /** GIP, ACH, ACH NRT or RTGS: the id of the rail the payment travels on. */
+  /** How it travels: gcb, gip, ach, ach-nrt or momo. */
   method: string;
   /** What the invoice or reference says; it becomes the payment's narration. */
   reference: string;

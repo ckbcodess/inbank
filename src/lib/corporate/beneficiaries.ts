@@ -1,6 +1,6 @@
 /**
  * Business beneficiaries: the company's saved suppliers and groups of them (BRD v2 corporate "beneficiaries and
- * groups under maker-checker"; BRL-17, BRL-19). One store for the Beneficiaries page, Send a Payment and Bulk Transfer.
+ * groups under maker-checker"; BRL-17, BRL-19). One store for the Beneficiaries page, Single Transfer and Bulk Transfer.
  *
  * A supplier's name is looked up from the bank and account number, never typed. A new supplier, or new bank details
  * on an old one, waits for an Authoriser before it can be paid from the list: changed account details are how
@@ -12,6 +12,7 @@
  * Mock data, in memory, like the rest of the prototype's store.
  */
 
+import { operatorFromName } from "../operators";
 import type { Actor } from "../roles";
 import { queueChanged } from "./controls";
 import { can } from "./roles";
@@ -43,6 +44,16 @@ export interface SupplierGroup {
   members: GroupMember[];
 }
 
+export const GCB_BANK = "GCB Bank PLC";
+
+/** Where a payment goes. A saved supplier says it by its provider: GCB, another bank, or a wallet network. */
+export type Destination = "gcb" | "bank" | "momo";
+
+export function destinationOf(bank: string): Destination {
+  if (operatorFromName(bank)) return "momo";
+  return /\bGCB\b/i.test(bank) ? "gcb" : "bank";
+}
+
 const seed = (id: string, name: string, bank: string, account: string): Supplier => ({
   id,
   name,
@@ -54,10 +65,12 @@ const seed = (id: string, name: string, bank: string, account: string): Supplier
 });
 
 const suppliers: Supplier[] = [
-  seed("sup-1", "Accra Fabrics Ltd", "Ecobank Ghana Limited", "1441002219087"),
+  seed("sup-1", "Accra Fabrics Ltd", "Ecobank Ghana Ltd", "1441002219087"),
   seed("sup-2", "Tema Dye Works", "Absa Bank Ghana Limited", "0119220045518"),
-  seed("sup-3", "Kumasi Threads Enterprise", "Fidelity Bank Ghana Limited", "2400110032764"),
-  { ...seed("sup-4", "Volta Packaging Co", "Stanbic Bank Ghana Limited", "9040003318820"), status: "pending", addedAt: "2026-08-11 14:20" },
+  seed("sup-3", "Kumasi Threads Enterprise", "Fidelity Bank Limited", "2400110032764"),
+  { ...seed("sup-4", "Volta Packaging Co", "Stanbic Bank", "9040003318820"), status: "pending", addedAt: "2026-08-11 14:20" },
+  seed("sup-5", "Madina Haulage Services", GCB_BANK, "1001223478011"),
+  seed("sup-6", "Kofi Boateng", "AT Money", "0277456789"),
 ];
 
 const groups: SupplierGroup[] = [

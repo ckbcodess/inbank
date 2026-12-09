@@ -8,6 +8,7 @@
 
 import type { Account, AppNotification, CardTransaction, PaymentCard, StandingInstruction, Transaction } from "../mock-data";
 import type { Actor, Profile } from "../roles";
+import { CORPORATE_HISTORY } from "./history";
 
 export const CORPORATE_PROFILE: Profile = {
   id: "prof-corp",
@@ -802,6 +803,8 @@ CORPORATE_TRANSACTIONS.push(
   approvalEntry({ id: "txn-apr-016", reference: "NIB-2026-884311", at: "2026-08-11 16:50", description: "Canteen supplies — Makola Wholesale", counterparty: "Makola Wholesale", counterpartyAccount: "0042188765410", counterpartyBank: "Access Bank Ghana", accountId: "acc-002", amount: 12_400, state: "pending", fee: 2.5 }),
   approvalEntry({ id: "txn-apr-017", reference: "NIB-2026-884229", at: "2026-08-10 11:35", description: "Loom spare parts — Takoradi Machine Works", counterparty: "Takoradi Machine Works", counterpartyAccount: "5501228734001", counterpartyBank: "Prudential Bank", accountId: "acc-001", amount: 41_800, state: "returned", failureReason: "The supplier changed banks last month. Please confirm the new account number with them before resubmitting." }),
 );
+
+CORPORATE_TRANSACTIONS.push(...CORPORATE_HISTORY);
 
 export const CORPORATE_CARDS: PaymentCard[] = [
   {

@@ -82,6 +82,9 @@ here. Never fall back to dense, boxed layouts.
 - **Space is the main material.** Generous padding and gaps carry the hierarchy. Don't fill white space.
 - **Separate with whitespace first, a hairline second, a box last.** Never put a card inside a card.
   Lists separate rows with whitespace and a rounded hover inset. Tables keep hairline dividers.
+- **Every table looks like the rates table** (designer, 2026-12-08): `TableCard` around the parts in
+  `components/ui/table.tsx` (white body, quiet grey heading row, hairlines, 16 × 12px cells). Never write a raw `<table>` or
+  style one by hand. A dense sheet may tighten its cells' sides to 8px so it fits.
 - **The loud thing is a balance, and most pages have none.** A page is a title, then label-and-value rows. Only a
   balance (money held or owed: an account, wallet, loan, deposit, portfolio) gets a large figure: large, thin,
   `.tabular`, with a short lead-in phrase above it ("You owe") that does the job of the label. Any other page has

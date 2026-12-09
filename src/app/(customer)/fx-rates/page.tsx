@@ -19,10 +19,8 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, RefreshCw, TrendingDown, TrendingUp } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { CurrencyLogo } from "@/components/ui/currency-logo";
-import { LIST_CARD_CLASS } from "@/components/ui/list-card";
 import { ActionTile } from "@/components/ui/action-tile";
 import { NetworkLogo } from "@/components/cards/NetworkLogo";
-import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -37,6 +35,7 @@ import type { BaselineState } from "@/lib/states";
 import { roundMoney } from "@/lib/money";
 import { FX_PUBLISHED_AT, FX_RATES, formatDateTime } from "@/lib/mock-data";
 import { DEPOSIT_RATE_SHEET, DEPOSIT_RATE_SHEET_MONTHS } from "@/lib/term-deposits";
+import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const BASELINE_STATES: readonly BaselineState[] = ["loading", "empty", "populated", "error"] as const;
 
@@ -260,7 +259,7 @@ function FxRatesTab() {
 
             {/* Rates board */}
             <section className="flex flex-col gap-2">
-              <div className={cn(LIST_CARD_CLASS, "gap-0 p-0")}>
+              <TableCard>
                 {/* Phone: one row per pair */}
                 <div className="divide-y divide-border sm:hidden">
                   {FX_RATES.map((r) => {
@@ -295,29 +294,29 @@ function FxRatesTab() {
 
                 {/* Tablet and up: the pair table */}
                 <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full min-w-[440px] text-body">
-                    <thead>
-                      <tr className="border-b border-border bg-muted/50 text-left text-muted-foreground">
-                        <th className="px-4 py-3 font-normal">Currency</th>
-                        <th className="px-4 py-3 text-right font-normal">Bank buys</th>
-                        <th className="px-4 py-3 text-right font-normal">Bank sells</th>
-                        <th className="px-4 py-3 text-right font-normal">Change</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                  <Table className="min-w-[440px]">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Currency</TableHead>
+                        <TableHead className="text-right">Bank buys</TableHead>
+                        <TableHead className="text-right">Bank sells</TableHead>
+                        <TableHead className="text-right">Change</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {FX_RATES.map((r) => {
                         const up = r.changePct >= 0;
                         return (
-                          <tr key={r.pair} className="transition-colors hover:bg-muted/50">
-                            <td className="px-4 py-3">
+                          <TableRow key={r.pair}>
+                            <TableCell>
                               <div className="flex items-center gap-3">
                                 <CurrencyLogo currency={r.base} size={28} />
                                 <span className="font-medium text-foreground tabular">{r.base}</span>
                               </div>
-                            </td>
-                            <td className="px-4 py-3 text-right font-medium text-foreground tabular">{formatRate(r.buy)}</td>
-                            <td className="px-4 py-3 text-right font-medium text-foreground tabular">{formatRate(r.sell)}</td>
-                            <td className="px-4 py-3 text-right">
+                            </TableCell>
+                            <TableCell className="text-right font-medium text-foreground tabular">{formatRate(r.buy)}</TableCell>
+                            <TableCell className="text-right font-medium text-foreground tabular">{formatRate(r.sell)}</TableCell>
+                            <TableCell className="text-right">
                               <span
                                 className={`inline-flex items-center justify-end gap-1 font-medium tabular ${
                                   up ? "text-success-text" : "text-destructive"
@@ -327,14 +326,14 @@ function FxRatesTab() {
                                 {up ? "+" : ""}
                                 {r.changePct.toFixed(2)}%
                               </span>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
-              </div>
+              </TableCard>
             </section>
           </div>
         </Skeleton>
@@ -346,26 +345,26 @@ function FxRatesTab() {
 function CardRatesTab() {
   return (
     <section className="flex flex-col gap-2">
-      <div className={cn(LIST_CARD_CLASS, "gap-0 p-0")}>
-        <table className="w-full text-body">
-          <thead>
-            <tr className="border-b border-border bg-muted/50 text-left text-muted-foreground">
-              <th className="px-4 py-3 font-normal">Currency</th>
-              <th className="px-4 py-3 text-right font-normal">Selling</th>
-              <th className="px-4 py-3 text-right font-normal">Markup on rate</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+      <TableCard>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Currency</TableHead>
+              <TableHead className="text-right">Selling</TableHead>
+              <TableHead className="text-right">Markup on rate</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {CARD_RATES.map((row) => (
-              <tr key={row.currency} className="transition-colors hover:bg-muted/50">
-                <td className="px-4 py-3 font-medium text-foreground">{row.currency}</td>
-                <td className="px-4 py-3 text-right text-foreground tabular">{formatRate(row.selling)}</td>
-                <td className="px-4 py-3 text-right text-foreground tabular">{row.markup}</td>
-              </tr>
+              <TableRow key={row.currency}>
+                <TableCell className="font-medium text-foreground">{row.currency}</TableCell>
+                <TableCell className="text-right text-foreground tabular">{formatRate(row.selling)}</TableCell>
+                <TableCell className="text-right text-foreground tabular">{row.markup}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableCard>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <ActionTile
@@ -388,32 +387,32 @@ function CardRatesTab() {
 function FixedDepositsTab() {
   return (
     <section className="flex flex-col gap-2">
-      <div className={cn(LIST_CARD_CLASS, "gap-0 overflow-x-auto p-0")}>
-        <table className="w-full min-w-[560px] text-body">
-          <thead>
-            <tr className="border-b border-border bg-muted/50 text-left text-muted-foreground">
-              <th className="px-4 py-3 font-normal">Amount (GHS)</th>
+      <TableCard>
+        <Table className="min-w-[560px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Amount (GHS)</TableHead>
               {DEPOSIT_RATE_SHEET_MONTHS.map((m) => (
-                <th key={m} className="px-4 py-3 text-right font-normal tabular">
+                <TableHead key={m} className="text-right tabular">
                   {m} {m === 1 ? "month" : "months"}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {DEPOSIT_RATE_SHEET.map((row) => (
-              <tr key={row.band} className="transition-colors hover:bg-muted/50">
-                <td className="px-4 py-3 text-foreground tabular">{row.band}</td>
+              <TableRow key={row.band}>
+                <TableCell className="text-foreground tabular">{row.band}</TableCell>
                 {row.rates.map((rate, i) => (
-                  <td key={DEPOSIT_RATE_SHEET_MONTHS[i]} className="px-4 py-3 text-right font-medium text-foreground tabular">
+                  <TableCell key={DEPOSIT_RATE_SHEET_MONTHS[i]} className="text-right font-medium text-foreground tabular">
                     {rate.toFixed(2)}%
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableCard>
     </section>
   );
 }

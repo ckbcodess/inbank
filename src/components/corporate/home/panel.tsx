@@ -7,23 +7,44 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
+export const PANEL_LINK =
+  "-my-2 cursor-pointer py-2 text-caption text-muted-foreground transition-colors duration-hover hover:text-foreground";
+
 export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex flex-col gap-2 overflow-hidden rounded-3xl border border-border bg-panel p-3 sm:h-[260px] sm:p-4", className)}>
+    <section className={cn("flex min-w-0 flex-col gap-2 overflow-hidden rounded-3xl border border-border bg-panel p-3 sm:p-4", className)}>
       {children}
-    </div>
+    </section>
   );
 }
 
-export function PanelHeader({ title, href, cta = "View all" }: { title: string; href?: string; cta?: string }) {
+export function PanelHeader({
+  title,
+  count,
+  href,
+  cta = "View all",
+  action,
+}: {
+  title: string;
+  /** How many things the panel holds, beside its title. Left out at zero. */
+  count?: number;
+  href?: string;
+  cta?: string;
+  /** In place of the link, for a panel whose action isn't a page. */
+  action?: React.ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-body font-medium leading-none text-foreground sm:text-h4">{title}</span>
-      {href && (
-        <Link href={href} className="-my-2 py-2 text-caption text-muted-foreground transition-colors duration-hover hover:text-foreground">
-          {cta}
-        </Link>
-      )}
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="flex min-w-0 items-center gap-2 text-body font-medium leading-none text-foreground sm:text-h4">
+        <span className="truncate">{title}</span>
+        {!!count && <span className="tabular text-caption text-muted-foreground">{count}</span>}
+      </h2>
+      {action ??
+        (href && (
+          <Link href={href} className={cn(PANEL_LINK, "shrink-0")}>
+            {cta}
+          </Link>
+        ))}
     </div>
   );
 }
@@ -33,24 +54,26 @@ export function PanelRow({
   href,
   title,
   meta,
+  metaClassName,
   figure,
 }: {
   href: string;
   title: string;
   meta?: React.ReactNode;
+  metaClassName?: string;
   figure?: React.ReactNode;
 }) {
   return (
     <li>
       <Link
         href={href}
-        className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors duration-hover ease-settle hover:bg-[var(--item-hover)]"
+        className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-1 transition-colors duration-hover ease-settle hover:bg-[var(--item-hover)]"
       >
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-body text-foreground">{title}</span>
-          {meta && <span className="truncate text-caption text-muted-foreground">{meta}</span>}
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-body text-foreground" translate="no">{title}</span>
+          {meta && <span className={cn("truncate text-caption text-muted-foreground", metaClassName)}>{meta}</span>}
         </span>
-        {figure && <span className="tabular shrink-0 text-body text-foreground">{figure}</span>}
+        {figure && <span className="shrink-0 text-body">{figure}</span>}
       </Link>
     </li>
   );

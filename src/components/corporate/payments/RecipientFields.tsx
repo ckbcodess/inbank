@@ -1,0 +1,151 @@
+"use client";
+
+/**
+ * Who a business payment goes to: a GCB account, an account at another bank, or a mobile money wallet. The same
+ * fields as personal banking's Send & Pay (number, lookup, name), behind one switch, so one screen covers every
+ * local destination. Used by Single Transfer and by the supplier dialog in Beneficiaries, so the two can't drift.
+ * The name is always looked up, never typed: bank accounts on Search, mobile money as the number completes.
+ */
+
+import { useEffect, useState } from "react";
+import {
+  BankSelect,
+  detectTelcoNetwork,
+  LookupInput,
+  NETWORKS,
+  NetworkSelect,
+  OTHER_BANKS,
+  resolveAccountName,
+} from "@/components/payments/flows/shared";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { destinationOf, GCB_BANK, type Destination } from "@/lib/corporate/beneficiaries";
+import { isCompleteGhanaMobile } from "@/lib/phone";
+
+const DESTINATIONS: { value: Destination; label: string }[] = [
+  { value: "gcb", label: "GCB Account" },
+  { value: "bank", label: "Other Bank" },
+  { value: "momo", label: "Mobile Money" },
+];
+
+export interface RecipientValue {
+  bank: string;
+  account: string;
+  /** Already known (a saved recipient, an own account, a repeated payment), so it isn't looked up again (BRL-18). */
+  name: string;
+}
+
+const emptyFor = (kind: Destination): RecipientValue => ({ bank: kind === "gcb" ? GCB_BANK : "", account: "", name: "" });
+
+export function useRecipient(initial?: RecipientValue, initialKind?: Destination) {
+  const [kind, setKind] = useState<Destination>(() => (initial?.bank ? destinationOf(initial.bank) : initialKind ?? "gcb"));
+  const [value, setValue] = useState<RecipientValue>(() => initial ?? emptyFor(initialKind ?? "gcb"));
+  const [resolving, setResolving] = useState(false);
+  // A searched number that matched no account. Editing it clears the message.
+  const [notFound, setNotFound] = useState("");
+  const { bank, account } = value;
+
+  useEffect(() => {
+    if (!resolving) return;
+    const timer = setTimeout(() => {
+      // GCB accounts have 13 digits and virtual accounts 10; no other length exists at GCB.
+      if (kind === "gcb" && account.length !== 10 && account.length !== 13) setNotFound(account);
+      else setValue((v) => ({ ...v, name: resolveAccountName(v.account) }));
+      setResolving(false);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [resolving, account, kind]);
+
+  const name =
+    kind === "momo"
+      ? bank && isCompleteGhanaMobile(account)
+        ? resolveAccountName(account, value.name)
+        : ""
+      : bank && !resolving
+        ? value.name
+        : "";
+
+  const change = (next: Partial<RecipientValue>) => {
+    setResolving(false);
+    setNotFound("");
+    setValue((v) => ({ ...v, name: "", ...next }));
+  };
+
+  return {
+    kind,
+    bank,
+    account,
+    /** Empty until the recipient is confirmed. */
+    name,
+    resolving,
+    error: notFound !== "" && notFound === account ? `No account has ${account.length} digits. Check the number.` : undefined,
+    canSearch: kind !== "momo" && Boolean(bank) && account.length >= 10,
+    search: () => setResolving(true),
+    setKind: (next: Destination) => {
+      if (next === kind) return;
+      setKind(next);
+      change(emptyFor(next));
+    },
+    /** The number belongs to the bank it was typed for. A wallet's number stays when only the network changes. */
+    setBank: (next: string) => {
+      if (next !== bank) change(kind === "momo" ? { bank: next } : { bank: next, account: "" });
+    },
+    setAccount: (next: string) => change({ account: next }),
+    /** A number on a known network moves the network to match it. */
+    setWalletNumber: (next: string) => change({ account: next, bank: detectTelcoNetwork(next)?.walletName ?? bank }),
+    fill: (next: RecipientValue) => {
+      setKind(destinationOf(next.bank));
+      change(next);
+    },
+    reset: () => {
+      setKind("gcb");
+      change(emptyFor("gcb"));
+    },
+  };
+}
+
+export type Recipient = ReturnType<typeof useRecipient>;
+
+export default function RecipientFields({ recipient }: { recipient: Recipient }) {
+  const { kind, bank, account, name, resolving } = recipient;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <SegmentedControl options={DESTINATIONS} value={kind} onChange={recipient.setKind} aria-label="Where the money goes" fullWidth />
+
+      {kind === "momo" ? (
+        <>
+          <LookupInput
+            phone={{}}
+            value={account}
+            placeholder="Enter mobile number"
+            onChange={recipient.setWalletNumber}
+            canVerify={Boolean(bank) && isCompleteGhanaMobile(account)}
+            verified={Boolean(name)}
+            resolving={false}
+            verifiedName={name}
+            auto
+            inputProps={{ "aria-label": "Mobile number" }}
+          />
+          <NetworkSelect value={bank} onChange={recipient.setBank} options={NETWORKS} />
+        </>
+      ) : (
+        <>
+          {kind === "bank" && <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} />}
+          <LookupInput
+            value={account}
+            placeholder="Enter account number"
+            onChange={(raw) => recipient.setAccount(raw.replace(/\D/g, "").slice(0, kind === "gcb" ? 13 : 16))}
+            canVerify={recipient.canSearch}
+            verified={Boolean(name)}
+            resolving={resolving}
+            verifiedName={name}
+            onVerify={() => {
+              if (recipient.canSearch && !name) recipient.search();
+            }}
+            inputProps={{ "aria-label": "Account number" }}
+          />
+        </>
+      )}
+    </div>
+  );
+}

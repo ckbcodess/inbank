@@ -19,8 +19,8 @@ const RANGE_LABEL: Record<SpendRange, string> = {
   "1y": "past year",
 };
 
-function fmtAmount(amount: number): string {
-  return `GHS ${amount.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function fmtAmount(amount: number, currency: string): string {
+  return `${currency} ${amount.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 interface CategoryItem {
@@ -58,6 +58,11 @@ export interface SpendsRadialChartProps {
   defaultRange?: SpendRange;
   /** Where the card's link goes — the My Spends page of the account these figures belong to. */
   href?: string;
+  title?: string;
+  /** The words over the total, when no category is picked. */
+  lead?: string;
+  /** The currency of the account being charted. */
+  currency?: string;
 }
 
 export function SpendsRadialChart({
@@ -66,6 +71,9 @@ export function SpendsRadialChart({
   className,
   defaultRange = "1m",
   href = "/reports",
+  title = "My Spends",
+  lead = "You have spent",
+  currency = "GHS",
 }: SpendsRadialChartProps) {
   const [selectedRange, setSelectedRange] = useState<SpendRange>(defaultRange);
   const { showAmounts: contextShowAmounts } = useAmountVisibility();
@@ -154,7 +162,7 @@ export function SpendsRadialChart({
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-body font-medium leading-none text-foreground sm:text-h4">
-          My Spends
+          {title}
         </h2>
         <Link
           href={href}
@@ -256,7 +264,7 @@ export function SpendsRadialChart({
                   className="fill-muted-foreground font-sans"
                   style={{ fontSize: "16px" }}
                 >
-                  {hoveredCategory ? hoveredCategory.label : "You have spent"}
+                  {hoveredCategory ? hoveredCategory.label : lead}
                 </text>
                 <text
                   x={cx}
@@ -265,7 +273,7 @@ export function SpendsRadialChart({
                   className="fill-foreground font-sans tabular"
                   style={{ fontSize: "24px", letterSpacing: "-0.02em" }}
                 >
-                  {showEffectiveAmounts ? fmtAmount(displayedAmount) : "GHS ∗∗∗∗"}
+                  {showEffectiveAmounts ? fmtAmount(displayedAmount, currency) : `${currency} ∗∗∗∗`}
                 </text>
               </>
             )}

@@ -2,7 +2,7 @@
 
 /**
  * New business standing order — a payment to one supplier that repeats on a schedule (rent, a retainer, a lease).
- * Same shape as Send a Payment: where it comes from, who it goes to (the name is looked up from the account
+ * Same shape as Single Transfer: where it comes from, who it goes to (the name is looked up from the account
  * number), how much and how often, then a review that says what runs and when, and a one-time code to start it.
  * It can be paused or cancelled from its own page at any time, with no more steps than it took to set up.
  */

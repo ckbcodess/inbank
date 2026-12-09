@@ -182,6 +182,17 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+- Decision (designer, 2026-12-08): business home is rebuilt from retail's hero split: one account in the gradient hero, then at most five panels: To Do, Money In and Out (with export), Pending Approval, Spend by Category, Recent Transactions. No tabs, banner or total across accounts. This replaces the stashed Overview/Analytics looks.
+- Candidate pattern: the home is a module list (`corporate/home/modules.tsx`: phase, width, who sees it, render). A later feature is one panel file and one entry. Pages pass capabilities, never role names.
+- Decision: trade tasks are hidden behind `TRADE_FINANCE_OPEN` (`lib/launch.ts`), as trade is after MVP 1. Demo ledger gained a year of settled rows (`lib/corporate/history.ts`) so graphs have a shape.
+- Gap: business home's Bulk Transfer can't preselect the account; the sidebar offers Bulk Transfer to a sole proprietor though Send & Pay doesn't; account balances don't reconcile against the generated history.
+- Gap: `stash@{0}` still holds view-only access, payment expiry and the Tasks page redesign, none of which are on `dashboard-2`.
+- Decision (designer, 2026-12-08, from the team kick-off slide): corporate MVP 1 is registration, bank account setup, authentication, single transfer, bulk upload, multiple approval levels, statements, transaction history, balances, analytics dashboard, plus 4 languages, themes and message codes. After MVP 1: trade finance, company admin view of the approval chain, standing orders.
+- Decision: the business sidebar shows Home, Tasks, Accounts, Send & Pay, Bulk Transfer, Beneficiaries, Transaction History (routes of hidden items kept; personal unchanged). Replaces the 2026-12-07 list below.
+- Conflict: this is narrower than BRD v2 Phase 1 (no cards, cardless, Ghana.gov, SSNIT, PAPSS or host-to-host on the slide).
+- Decision (designer, 2026-12-08): business standing orders are hidden behind `STANDING_ORDERS_OPEN` (`lib/launch.ts`); routes still open by URL.
+- Gap: Beneficiaries is not on the slide and was kept by an agent.
+
 - Decision (designer, 2026-12-07): business Beneficiaries holds Suppliers and Groups (`lib/corporate/beneficiaries.ts`). A new supplier or new bank details need an Authoriser (listed in Tasks); a Super Admin or sole proprietor saves it approved. Pay Group opens Bulk Transfer filled in. Employees and payroll wait until we know who may see salaries. This replaces the "no business Beneficiaries" gaps.
 - Conflict: BRD puts beneficiaries and groups under maker-checker; groups have no approval of their own here (they only hold approved suppliers, and paying one is an approved batch). Supplier approval asks for no one-time code. Both need the bank's answer.
 
@@ -1553,6 +1564,16 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Decision (designer): Forgot PIN (business only) is mobile → code on that mobile → emailed link → new PIN. It replaced the selfie flow on `/login/forgot-pin`.
 - Decision (designer): business password reset has Forgot PIN? on the PIN step: a code to the mobile, then an emailed link, then new password and new PIN.
 - Question: how long the emailed PIN link lasts, and whether resets lock after wrong codes.
+- Decision (designer, 2026-12-08): Send a Payment follows the personal pattern: one "Beneficiary Details" field with GCB Account / Other Bank / Mobile Money, saved recipients behind "Select beneficiary" (never an inline list). Fields are `corporate/payments/RecipientFields`, shared with the supplier dialog. Suppliers can now be wallets.
+- Gap (Send a Payment): Express is in FR-COR-25 but has no fee or cut-off rule (OI-08); the When step (FR-COR-31) is not built; RTGS is left out as it isn't in v2. No per-transaction wallet limit is known.
+- Decision (designer, 2026-12-08): Send a Payment's review and success screens are the personal ones (`ReviewSummary` with Back beside the action, `PaymentSuccessScreen`).
+- Gap (every payment): `TransactionOtpModal` doesn't restate amount, payee and source above the code boxes (CONSTITUTION §2).
+- Decision (2026-12-08): Bulk Transfer takes the single transfer's destinations (GCB, GIP, ACH, ACH NRT, MoMo), edits a line in `BulkLineDialog` (same recipient fields, name looked up), and uses its review and success screens. Replaces the bulk gaps about GCB and MoMo.
+- Gap (bulk): no name check on uploaded lines (BRL-17), no size limit (OI-09), no When step, no Express or OBVAM; a sole proprietor's batch still goes to approval.
+- Decision (bulk): Dev Mode has every upload state (`components/corporate/dev/bulk-dev.ts`). On business screens the panel lists Screen states first. Uploads now refuse a non-CSV file and show rows loading while reading.
+- Decision (bulk): past 8 payments, search covers name and account number, and an All / Needs Attention switch appears when lines have errors. A batch's own page lists failed payments first.
+- Decision (bulk): "Error report" is gone. A "Fix in a spreadsheet" link opens a dialog: Download, then Upload Fixed File (replaces only the bad lines). No block above the list (designer: crowded); a toast says the count on upload.\n- Decision (bulk, designer): the file gets its own step. Setup (account, name, file) → Check Payments (list, filter, fixes; total and button docked) → Review. Check Payments is a spreadsheet-style table (designer): file columns and line numbers, rows with problems tinted red, good rows plain. The cell at fault is filled and says why in a few words (`lineIssues` in `lib/corporate/bulk.ts`); no sentence rows.\n- Decision (bulk, designer): fixes are made in the cell (`SheetCells`), not in a pop-up, which cleared fields. The pop-up only adds. Gap: an account changed in a cell isn't name-checked (same as uploaded lines, BRL-17).\n- Gap (bulk): the file and fixes aren't saved as a draft; leaving by an in-app link loses them (closing or reloading the tab warns).
+- Decision (designer): every table uses `TableCard` and `components/ui/table.tsx`, styled as the FX rates table (rule added to CONSTITUTION §3). Reports, fee concessions, rates and the bulk sheet are on it. Plain Upload still adds to the list.\n- Decision (bulk, designer): a batch can go without its bad lines. The button says how many are left out; Review shows one amber card (designer: no list there), the approver's task and the batch page show them; they can be sent later (`?from=`). A line already in a batch (account, amount, reference) is refused. Question for the bank: BRD §13 doesn't say whether good lines may go ahead alone.
 
 ## 2026-10-13
 

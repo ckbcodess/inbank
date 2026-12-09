@@ -31,10 +31,12 @@ export function findBusinessAccount(id: string): Account | undefined {
   return businessAccounts().find((a) => a.id === id);
 }
 
-/** Transactions for the logged-in business's accounts. */
+/** Transactions for the logged-in business's accounts, newest first (the lists show them in this order). */
 export function businessTransactions(): Transaction[] {
   const accountIds = new Set(businessAccounts().map((a) => a.id));
-  return transactionsForProfile("CORPORATE").filter((t) => t.accountId && accountIds.has(t.accountId));
+  return transactionsForProfile("CORPORATE")
+    .filter((t) => t.accountId && accountIds.has(t.accountId))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? "").localeCompare(a.time ?? ""));
 }
 
 /** What a mandate means, in place, wherever it is named. */

@@ -32,6 +32,7 @@ import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider";
 import { businessTransactions, findBusinessAccount } from "@/lib/corporate/accounts";
+import { findBatch, totals } from "@/lib/corporate/bulk";
 import { useControlsVersion } from "@/lib/corporate/controls";
 import { tasksFor } from "@/lib/corporate/tasks";
 import { eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
@@ -128,6 +129,9 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
         ? `${account?.name ?? "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
         : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
+
+  // A batch that goes without some payments says so before it is authorised.
+  const leftOut = item.batchId ? findBatch(item.batchId)?.leftOut : undefined;
 
   const recordHref = item.batchId
     ? `/business/payments/bulk/${item.batchId}`
@@ -229,6 +233,17 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
               )
             }
           />
+          {leftOut && recordHref && (
+            <Row
+              label="Left Out"
+              attention
+              value={
+                <Link href={recordHref} className="underline underline-offset-4">
+                  {`${leftOut.length} not being paid, ${formatMoney(totals(leftOut).amount, "GHS", true)}`}
+                </Link>
+              }
+            />
+          )}
           <Row label="Submitted" value={`${item.submittedBy} · ${submittedWhen}`} />
         </Group>
 

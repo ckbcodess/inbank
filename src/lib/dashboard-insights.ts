@@ -92,8 +92,8 @@ function daysBefore(iso: string, days: number): string {
  * on one account. The window stays anchored on the profile's latest entry so
  * every account shares the same calendar.
  */
-function spendingDebits(kind: ProfileKind, days?: number, accountId?: string): Transaction[] {
-  const all = transactionsForProfile(kind);
+function spendingDebits(kind: ProfileKind, days?: number, accountId?: string, ledger?: Transaction[]): Transaction[] {
+  const all = ledger ?? transactionsForProfile(kind);
   const latest = latestLedgerDate(all);
   const from = days && latest ? daysBefore(latest, days) : null;
   return all.filter(
@@ -115,8 +115,9 @@ export function spendBreakdownForProfile(
   kind: ProfileKind = "RETAIL",
   days?: number,
   accountId?: string,
+  ledger?: Transaction[],
 ): SpendBreakdown {
-  const debits = spendingDebits(kind, days, accountId);
+  const debits = spendingDebits(kind, days, accountId, ledger);
   const byCategory = new Map<string, number>();
   for (const t of debits) {
     const label = t.category as string;
@@ -153,18 +154,20 @@ const SPEND_RANGE_DAYS: Record<SpendRange, number> = {
 export function spendByRangeForProfile(
   kind: ProfileKind = "RETAIL",
   accountId?: string,
+  /** The rows to read, where the profile's whole ledger would mix companies. */
+  ledger?: Transaction[],
 ): Record<SpendRange, SpendBreakdown> {
   // Windows are nested, so every shorter range's categories fit this set.
-  const widest = spendBreakdownForProfile(kind, SPEND_RANGE_DAYS["1y"], accountId);
+  const widest = spendBreakdownForProfile(kind, SPEND_RANGE_DAYS["1y"], accountId, ledger);
   const labels = widest.slices.map((s) => s.label);
   const named = labels.filter((l) => l !== "Other");
 
   return Object.fromEntries(
     SPEND_RANGES.map((r) => {
-      const b = spendBreakdownForProfile(kind, SPEND_RANGE_DAYS[r], accountId);
+      const b = spendBreakdownForProfile(kind, SPEND_RANGE_DAYS[r], accountId, ledger);
       // Re-bucket this range's categories onto the shared named set.
       const byLabel = new Map<string, number>();
-      for (const t of spendingDebits(kind, SPEND_RANGE_DAYS[r], accountId)) {
+      for (const t of spendingDebits(kind, SPEND_RANGE_DAYS[r], accountId, ledger)) {
         const label = named.includes(t.category as string) ? (t.category as string) : "Other";
         byLabel.set(label, sumMoney([byLabel.get(label) ?? 0, Math.abs(t.amount)]));
       }

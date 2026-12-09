@@ -17,6 +17,7 @@
 import type { Actor } from "../roles";
 import { APPROVAL_QUEUE, currentStep, eligibility, queueFor } from "./approvals";
 import { businessTransactions } from "./accounts";
+import { TRADE_FINANCE_OPEN } from "../launch";
 import { listSuppliers } from "./beneficiaries";
 import { canInitiate, isApprover, type ApprovalStepKind } from "./roles";
 
@@ -42,6 +43,8 @@ export interface Task {
   step?: ApprovalStepKind;
   /** For an approval: what is being approved, which decides the icon and the screen it opens. */
   approvalType?: "payment" | "trade" | "supplier";
+  /** Who it is to, or the supplier waiting: the short form of the sentence. */
+  name: string;
   /** What to do, as one sentence: "Authorise a payment to Accra Fabrics Ltd". */
   sentence: string;
   /** The account it leaves or left, for the page's Account filter. */
@@ -85,6 +88,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
 
   if (kinds.has("approval")) {
     for (const i of queueFor(actor)) {
+      if (i.type === "trade" && !TRADE_FINANCE_OPEN) continue;
       const step = currentStep(i)?.kind;
       const e = eligibility(actor, i);
       tasks.push({
@@ -92,6 +96,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         kind: "approval",
         step,
         approvalType: i.type,
+        name: i.counterparty,
         sentence:
           i.type === "trade" ? `Authorise a trade request for ${i.counterparty}` : `Authorise a payment to ${i.counterparty}`,
         accountId: i.accountId,
@@ -115,6 +120,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         kind: "approval",
         step: "authorise",
         approvalType: "supplier",
+        name: s.name,
         sentence: `Approve the supplier ${s.name}`,
         at: s.addedAt,
         href: `/business/beneficiaries?review=${s.id}`,
@@ -130,6 +136,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
       tasks.push({
         id: i.id,
         kind: "sent-back",
+        name: i.counterparty,
         sentence: `Edit your payment to ${i.counterparty}`,
         accountId: i.accountId,
         at: returned?.at ?? i.submittedAt,
@@ -144,10 +151,11 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
   if (kinds.has("failed")) {
     for (const t of records) {
       if (!t.state.startsWith("failed-")) continue;
-      if (t.kind === "trade" && !actor.tradeEligible) continue;
+      if (t.kind === "trade" && !(TRADE_FINANCE_OPEN && actor.tradeEligible)) continue;
       tasks.push({
         id: t.id,
         kind: "failed",
+        name: t.counterparty,
         sentence: `Resolve your payment to ${t.counterparty}`,
         accountId: t.accountId,
         at: t.date,
@@ -202,6 +210,7 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
   const done: DoneTask[] = [];
 
   for (const i of APPROVAL_QUEUE) {
+    if (i.type === "trade" && !TRADE_FINANCE_OPEN) continue;
     const mine = [...i.trail].reverse().find((e) => e.by === actor.name && e.action !== "submitted");
     if (!mine) continue;
     const outcome: DoneOutcome = mine.action === "authorised" ? "authorised" : "returned";

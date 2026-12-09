@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { glassOf, rectRegion } from "@/components/ui/glass-icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { can, paysWithoutApproval } from "@/lib/corporate/roles";
+import { STANDING_ORDERS_OPEN } from "@/lib/launch";
 import { useSession } from "@/lib/session-store";
 
 // Built once, so the icon components stay stable between renders.
@@ -32,10 +33,12 @@ export default function BusinessPaymentsPage() {
       <PageHeader
         title="Send & Pay"
         actions={
-          <Button nativeButton={false} render={<Link href="/business/payments/standing" />} variant="tile">
-            <Repeat size={15} aria-hidden="true" className="size-[15px]" />
-            Standing Orders
-          </Button>
+          STANDING_ORDERS_OPEN && (
+            <Button nativeButton={false} render={<Link href="/business/payments/standing" />} variant="tile">
+              <Repeat size={15} aria-hidden="true" className="size-[15px]" />
+              Standing Orders
+            </Button>
+          )
         }
       />
 
@@ -45,7 +48,7 @@ export default function BusinessPaymentsPage() {
           <ActionTile
             href="/business/payments/supplier"
             icon={SUPPLIER_ICON}
-            title="Send a Payment"
+            title="Single Transfer"
             description={ownRelease ? "One bank transfer" : "One transfer, sent for approval"}
             compactOnMobile
             bareIcon
@@ -54,7 +57,7 @@ export default function BusinessPaymentsPage() {
             <ActionTile
               href="/business/payments/bulk"
               icon={BULK_ICON}
-              title="Pay in Bulk"
+              title="Bulk Transfer"
               description="Salaries or suppliers from a file"
               compactOnMobile
               bareIcon

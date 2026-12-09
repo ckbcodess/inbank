@@ -29,6 +29,7 @@ const COUNTRY_BY_CODE: Record<string, string> = {
 const TRANSFER_RAIL: Record<string, string> = {
   gip: "GhIPSS Instant Pay",
   ach: "ACH Direct Credit",
+  "ach-nrt": "ACH Near Real Time",
   rtgs: "RTGS",
 };
 
@@ -62,7 +63,7 @@ export function receiptFields(t: Transaction): ReceiptField[] {
     case "momo":
     case "wallet-to-bank": {
       add(who, name);
-      add("Provider", (mobile && detectTelcoNetwork(mobile)?.walletName) || "Mobile Money");
+      add("Provider", t.counterpartyBank || (mobile && detectTelcoNetwork(mobile)?.walletName) || "Mobile Money");
       add("Mobile Number", mobile ? formatMobile(mobile) : acct);
       break;
     }

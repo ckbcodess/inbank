@@ -53,7 +53,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RecentTransactions, CardsMini, FxRatesMini, fxPeek } from "./MinimalKit";
-import { SpendsRadialChart } from "@/components/dashboard/SpendsRadialChart";
+import { SpendsRadialChart } from "@/components/charts/SpendsRadialChart";
 import { withFrom } from "@/lib/payment-options";
 import { payeeKey, type PayAgainPayee } from "@/lib/payees";
 import { usePayAgainStore } from "@/lib/pay-again-store";

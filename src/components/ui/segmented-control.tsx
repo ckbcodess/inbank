@@ -12,7 +12,7 @@
 import { cn } from "@/lib/utils";
 
 interface SegmentedControlProps<T extends string> {
-  options: readonly { value: T; label: string; /** A small figure beside the label, such as how many are in that segment. */ count?: number }[];
+  options: readonly { value: T; label: string; /** A small figure beside the label, such as how many are in that segment. */ count?: number; /** The count is of things that are wrong: a red badge. */ alert?: boolean }[];
   value: T;
   onChange: (value: T) => void;
   /** Names the group for assistive tech. */
@@ -58,7 +58,18 @@ export function SegmentedControl<T extends string>({
             )}
           >
             {o.label}
-            {o.count !== undefined && <span className="text-caption font-normal text-muted-foreground tabular">{o.count}</span>}
+            {o.count !== undefined && (
+              <span
+                className={cn(
+                  "text-caption tabular",
+                  o.alert
+                    ? "flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 font-medium text-destructive-foreground"
+                    : "font-normal text-muted-foreground",
+                )}
+              >
+                {o.count}
+              </span>
+            )}
           </button>
         );
       })}

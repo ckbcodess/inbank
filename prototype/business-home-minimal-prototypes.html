@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Business home: 6 minimal ways to show the same figures</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* Page chrome (not a contestant) */
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--tile:#f4f4f5;--am:#FFC423;--shadow:0 30px 80px -30px rgba(0,0,0,.35)}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;--tile:#1b1b1b;--shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+  /* App tokens (NIBS web) */
+  :root{--bg:#fff;--fg:#0a0a0a;--m:#737373;--t:#f7f7f7;--th:#f0f0f0;--b:#ebebeb;--card:#f7f7f7;--in:#c9c9c9;--out:#FFC423;--ok:#15803d;--at:#b45309;--warn:#f59e0b;--c1:#FFC423;--c2:#38434c;--c3:#5fa8a0;--c4:#8ea2b8;--c5:#d4d4d4}
+  [data-theme=dark]{--bg:#0a0a0a;--fg:#fafafa;--m:#a1a1a1;--t:#161616;--th:#1f1f1f;--b:#212121;--card:#111;--in:#4a4a4a;--out:#FFC423;--ok:#4ade80;--at:#fbbf24;--warn:#fbbf24;--c1:#FFC423;--c2:#9fb0bf;--c3:#5fa8a0;--c4:#6b7d93;--c5:#3a3a3a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .bar .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:10px;padding:4px}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .seg.num button{min-width:36px;text-align:center;padding:8px 0}
+  .tog{height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd)}
+  .tog:hover{color:var(--tx)}
+  .brief{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px}
+  .brief b{font-weight:500}
+  .brief span{color:var(--mu)}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+  .frame{width:100%;max-width:1180px;border-radius:12px;box-shadow:var(--shadow),0 0 0 1px var(--bd);background:var(--bg);color:var(--fg);padding:40px;container-type:inline-size}
+  .frame.phone{max-width:390px;padding:20px 12px;border-radius:44px;box-shadow:var(--shadow),0 0 0 10px #0b0b0b}
+
+  /* Atoms */
+  .cap{font-size:12px;color:var(--m)}
+  .md{font-weight:500}
+  .mu{color:var(--m)}
+  .disp{font-size:32px;line-height:1.15;letter-spacing:-.02em}
+  .lead{font-size:20px;line-height:1.2}
+  .h4{font-size:16px;font-weight:500}
+  .amber{color:var(--at)}
+  .lnk{font-size:12px;color:var(--m);text-decoration:underline;text-underline-offset:3px}
+  .lnk:hover{color:var(--fg)}
+  .hair{border-top:1px solid var(--b)}
+  .sw{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+  .stack{display:flex;flex-direction:column}
+  .g8{gap:8px}.g12{gap:12px}.g16{gap:16px}.g24{gap:24px}.g40{gap:40px}
+  .cols{display:grid;gap:40px}
+  .c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .c2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  .c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @container (max-width:760px){.c4,.c2,.c3{grid-template-columns:minmax(0,1fr);gap:32px}}
+  .panel{background:var(--card);border-radius:10px;padding:20px}
+  .eyebrow{display:flex;justify-content:space-between;align-items:center;min-height:24px}
+  .eyebrow h3{font-size:14px;font-weight:500}
+
+  /* Charts */
+  .bars{display:flex;align-items:flex-end;gap:8px;height:var(--h,96px)}
+  .bars .m{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;cursor:default}
+  .bars .pair{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+  .bars .pair i{display:block;width:40%;max-width:14px;border-radius:3px 3px 0 0;transition:opacity .14s}
+  .bars:hover .m:not(:hover) .pair i{opacity:.35}
+  .lab{font-size:11px;color:var(--m)}
+  .track{height:8px;border-radius:999px;background:var(--th);position:relative;overflow:hidden}
+  .track>i{position:absolute;top:0;bottom:0;left:0;border-radius:999px}
+  .split{display:flex;height:10px;gap:2px;border-radius:999px;overflow:hidden}
+  .split i{display:block;min-width:3px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--m)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dots{display:flex;gap:6px}
+  .dots i{width:10px;height:10px;border-radius:50%;background:var(--warn)}
+  .dots i.ret{background:transparent;box-shadow:inset 0 0 0 2px var(--warn)}
+  .read{min-height:20px;font-size:12px;color:var(--m)}
+  .read b{font-weight:500;color:var(--fg)}
+  svg{display:block;overflow:visible}
+  .pill{height:28px;padding:0 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--b);font-size:12px;color:var(--m)}
+  .pill.on{background:var(--fg);color:var(--bg);box-shadow:none}
+  .rng{display:flex;gap:6px}
+  .tx .n{display:flex;flex-direction:column;min-width:0}
+  .tx .n span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .arrow{width:16px;color:var(--m);flex:none}
+  .ring text{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="top">
+    <h1>Business home: the same five figures, six minimal ways</h1>
+    <div class="ctrls">
+      <div class="seg num" id="pills"></div>
+      <div class="seg" id="view"><button data-v="desk" class="on">Desktop</button><button data-v="phone">Phone</button></div>
+      <button class="tog" id="theme">Dark</button>
+    </div>
+  </div>
+  <div class="brief" id="brief"></div>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+/* ── Data (Adinkra Textiles, Current ∗∗∗4821) ───────────────────────────── */
+const M = ['Mar','Apr','May','Jun','Jul','Aug'];
+const OUT = [410200,436500,449800,402100,462300,384577];   // sums to 2,545,477
+const INN = [590400,612300,640100,598760,705500,697000];   // sums to 3,844,060
+const SPEND = [
+  ['Suppliers',168400,'--c1'],['Payroll',96000,'--c2'],['Utilities',54247,'--c3'],['Bank charges',31300,'--c4'],['Other',33000,'--c5']
+];                                                         // sums to 382,947
+const HOLDS = 1190000, PENDING = 1648500, MINE = 6;
+const TODO = [
+  ['Kwesi Amoah',4200,'Payment failed','f'],['Tema Logistics',15750,'Payment failed','f'],
+  ['Tema Chem Supplies',135000,'Returned to you','r'],['Ofori Packaging',8900,'Returned to you','r']
+];
+const WAITING = [['Volta Machinery Ltd',96000],['Accra Fabrics Ltd',480000]];
+const RECENT = [['GCB Bank Charges','Aug 11',45,0],['Accra Fabrics Ltd','Aug 10',48500,0],['Shell Ghana Ltd','Aug 10',2400,0],['MTN Mobile Money Merchant','Aug 9',14500,1]];
+
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const f = (n) => 'GHS ' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const k = (n) => n >= 1e6 ? 'GHS ' + (n / 1e6).toFixed(2) + 'M' : 'GHS ' + Math.round(n / 1e3) + 'k';
+const TOT_IN = sum(INN), TOT_OUT = sum(OUT), NET = TOT_IN - TOT_OUT, SPENT = sum(SPEND.map((s) => s[1]));
+const SHORT = PENDING - HOLDS;
+const ARR = '<svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">';
+const upA = ARR + '<path d="M17 7 7 17"/><path d="M17 17H7V7"/></svg>', dnA = ARR + '<path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
+
+/* ── Shared small parts ─────────────────────────────────────────────────── */
+const head = (t, link) => `<div class="eyebrow"><h3>${t}</h3>${link ? `<a class="lnk">${link}</a>` : ''}</div>`;
+const recent = (n = 4) => `<div class="stack">${RECENT.slice(0, n).map((r) => `<div class="row tx"><span class="n"><span>${r[0]}</span><span class="cap">${r[1]}</span></span><span class="tab" style="display:flex;gap:8px;align-items:center">${f(r[2])}${r[3] ? upA : dnA}</span></div>`).join('')}</div>`;
+const todoDots = () => `<span class="dots">${TODO.map((t) => `<i class="${t[3] === 'r' ? 'ret' : ''}"></i>`).join('')}</span>`;
+const stackedSpend = (h = 10) => `<div class="split" style="height:${h}px">${SPEND.map((s) => `<i title="${s[0]} ${f(s[1])}" style="flex:${s[1]};background:var(${s[2]})"></i>`).join('')}</div>`;
+const spendLegend = () => `<div class="legend">${SPEND.map((s) => `<span><i class="sw" style="background:var(${s[2]})"></i>${s[0]}</span>`).join('')}</div>`;
+const bullet = () => {
+  // One scale: the account balance and what is waiting, with the gap marked.
+  const max = PENDING * 1.04, p = (n) => (n / max * 100).toFixed(2) + '%';
+  return `<div class="track" style="height:10px"><i style="width:${p(PENDING)};background:var(--warn);opacity:.35"></i><i style="width:${p(HOLDS)};background:var(--fg)"></i></div>`;
+};
+
+/* ── Variations ─────────────────────────────────────────────────────────── */
+let range = 6, pick = null;
+const sl = (a) => a.slice(a.length - range);
+
+const V = [];
+
+/* 1 · Four numbers. Each figure carries one tiny picture. No boxes, hairlines between. */
+V.push({
+  name: 'Four numbers',
+  brief: 'A row of four figures, each with one tiny picture. Detail sits below, only for what needs you.',
+  render() {
+    const sp = (arr, c) => {
+      const mx = Math.max(...arr), mn = Math.min(...arr), pts = arr.map((v, i) => `${(i / (arr.length - 1) * 100).toFixed(1)},${(30 - (v - mn) / (mx - mn || 1) * 28).toFixed(1)}`).join(' ');
+      return `<svg viewBox="0 0 100 32" preserveAspectRatio="none" width="100%" height="32"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    };
+    const net = INN.map((v, i) => v - OUT[i]);
+    const col = (label, big, sub, pic) => `<div class="stack g12"><span class="cap">${label}</span><span class="lead tab">${big}</span>${pic}<span class="cap ${sub[1] || ''}">${sub[0]}</span></div>`;
+    return `<div class="stack g40">
+      <div class="cols c4">
+        ${col('To do', '4', ['2 failed, 2 returned', 'amber'], todoDots())}
+        ${col('Kept, last 6 months', k(NET), ['In ' + k(TOT_IN) + ', out ' + k(TOT_OUT)], sp(net, 'var(--fg)'))}
+        ${col('Waiting for approval', k(PENDING), [k(SHORT) + ' more than the account holds', 'amber'], bullet())}
+        ${col('Spent this month', k(SPENT), ['Suppliers is the most'], stackedSpend())}
+      </div>
+      <div class="hair"></div>
+      <div class="cols c2">
+        <div class="stack g8">${head('Needs you', 'View all')}${TODO.map((t) => `<div class="row"><span class="stack"><span>${t[0]}</span><span class="cap amber">${t[2]}</span></span><span class="tab">${f(t[1])}</span></div>`).join('')}</div>
+        <div class="stack g8">${head('Recent', 'View all')}${recent(4)}</div>
+      </div></div>`;
+  }
+});
+
+/* 2 · Gap. One chart, in against out as two lines with the difference shaded. */
+V.push({
+  name: 'The gap',
+  brief: 'One line chart: money in, money out, and the shaded gap between them says how you are doing. One sentence, no legend.',
+  render() {
+    const a = sl(INN), b = sl(OUT), mx = Math.max(...a, ...b) * 1.08, W = 600, H = 170;
+    const x = (i) => (i / (a.length - 1) * W).toFixed(1), y = (v) => (H - v / mx * H).toFixed(1);
+    const up = a.map((v, i) => `${x(i)},${y(v)}`), dn = b.map((v, i) => `${x(i)},${y(v)}`);
+    const area = up.join(' ') + ' ' + dn.slice().reverse().join(' ');
+    const last = a.length - 1;
+    return `<div class="cols c2">
+      <div class="stack g16">
+        <div class="stack g8"><span class="disp tab">${k(sum(a) - sum(b))}</span><span class="cap">more in than out, last ${range} months</span></div>
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="190">
+          <polygon points="${area}" fill="var(--ok)" opacity=".12"/>
+          <polyline points="${up.join(' ')}" fill="none" stroke="var(--in)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+          <polyline points="${dn.join(' ')}" fill="none" stroke="var(--out)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+        </svg>
+        <div style="display:flex;justify-content:space-between" class="lab">${M.slice(6 - range).map((m) => `<span>${m}</span>`).join('')}</div>
+        <div class="rng">${[3, 6].map((r) => `<button class="pill ${r === range ? 'on' : ''}" data-range="${r}">${r}m</button>`).join('')}<span class="legend" style="margin-left:8px"><span><i class="sw" style="background:var(--in)"></i>In</span><span><i class="sw" style="background:var(--out)"></i>Out</span></span></div>
+      </div>
+      <div class="stack g24">
+        <div class="stack g12">${head('Waiting for approval')}<span class="lead tab">${f(PENDING)}</span>${bullet()}<span class="cap amber">${f(SHORT)} more than the account holds</span></div>
+        <div class="hair"></div>
+        <div class="stack g12">${head('Spent this month')}<span class="lead tab">${f(SPENT)}</span>${stackedSpend(12)}${spendLegend()}</div>
+        <div class="hair"></div>
+        <div class="row" style="padding:0"><span>4 need you</span>${todoDots()}</div>
+      </div></div>`;
+  }
+});
+
+/* 3 · Both ways. Money in grows up, money out grows down, from one line. */
+V.push({
+  name: 'Up and down',
+  brief: 'In above the line, out below it. Direction does the explaining, so there is no legend. Point at a month for its figures.',
+  render() {
+    const a = sl(INN), b = sl(OUT), mx = Math.max(...a, ...b), H = 92;
+    const names = M.slice(6 - range);
+    const p = pick !== null && pick < a.length ? pick : null;
+    return `<div class="cols c2">
+      <div class="stack g16">
+        <div class="eyebrow"><h3>Money in and out</h3><span class="rng">${[3, 6].map((r) => `<button class="pill ${r === range ? 'on' : ''}" data-range="${r}">${r}m</button>`).join('')}</span></div>
+        <div class="read" id="read">${p === null ? `<b>${k(sum(a))}</b> in &nbsp; <b>${k(sum(b))}</b> out` : `${names[p]}: <b>${k(a[p])}</b> in &nbsp; <b>${k(b[p])}</b> out`}</div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <div class="bars" style="--h:${H}px">${a.map((v, i) => `<div class="m" data-m="${i}" style="justify-content:flex-end"><div class="pair" style="align-items:flex-end;height:100%"><i style="height:${v / mx * 100}%;width:56%;max-width:28px;background:var(--in)"></i></div></div>`).join('')}</div>
+          <div style="height:1px;background:var(--fg);opacity:.5"></div>
+          <div class="bars" style="--h:${H * .8}px;align-items:flex-start">${b.map((v, i) => `<div class="m" data-m="${i}" style="justify-content:flex-start"><div class="pair" style="align-items:flex-start;height:100%"><i style="height:${v / mx * 100}%;width:56%;max-width:28px;background:var(--out);border-radius:0 0 3px 3px"></i></div></div>`).join('')}</div>
+          <div class="bars" style="--h:18px;margin-top:4px">${names.map((m) => `<div class="m"><span class="lab">${m}</span></div>`).join('')}</div>
+        </div>
+      </div>
+      <div class="stack g24">
+        <div class="stack g8">${head('Needs you', 'View all')}${TODO.slice(0, 3).map((t) => `<div class="row" style="padding:6px 0"><span class="stack"><span>${t[0]}</span><span class="cap amber">${t[2]}</span></span><span class="tab">${f(t[1])}</span></div>`).join('')}</div>
+        <div class="hair"></div>
+        <div class="stack g8">${head('Recent', 'View all')}${recent(3)}</div>
+      </div></div>`;
+  }
+});
+
+/* 4 · Against the balance. Everything is read against what the account holds. */
+V.push({
+  name: 'Against the balance',
+  brief: 'One scale: what the account holds, what is waiting to go out, and the shortfall. Spend is one bar. Nothing else competes.',
+  render() {
+    const max = PENDING * 1.04, p = (n) => (n / max * 100).toFixed(2) + '%';
+    return `<div class="stack g40" style="max-width:760px;margin:0 auto;width:100%">
+      <div class="stack g16">
+        <span class="cap">Account holds</span>
+        <span class="disp tab">${f(HOLDS)}</span>
+        <div style="position:relative;padding-top:4px">
+          <div class="track" style="height:14px"><i style="width:${p(PENDING)};background:var(--warn);opacity:.3"></i><i style="width:${p(HOLDS)};background:var(--fg)"></i></div>
+          <div style="position:absolute;left:${p(HOLDS)};top:-4px;height:28px;width:2px;background:var(--bg);box-shadow:0 0 0 1px var(--fg);transform:translateX(-1px)"></div>
+        </div>
+        <div class="row" style="padding:0"><span class="amber">${f(PENDING)} waiting for approval, ${MINE} of yours</span><a class="lnk">View all</a></div>
+        <span class="cap amber">${f(SHORT)} short if all were approved today</span>
+      </div>
+      <div class="hair"></div>
+      <div class="cols c2" style="gap:40px">
+        <div class="stack g12">${head('Spent this month')}<span class="lead tab">${f(SPENT)}</span>${stackedSpend(14)}${spendLegend()}</div>
+        <div class="stack g12">${head('Last 6 months')}
+          ${[['In', TOT_IN, 'var(--in)'], ['Out', TOT_OUT, 'var(--out)']].map((r) => `<div class="stack g8"><div class="row" style="padding:0"><span class="cap">${r[0]}</span><span class="tab">${k(r[1])}</span></div><div class="track"><i style="width:${r[1] / TOT_IN * 100}%;background:${r[2]}"></i></div></div>`).join('')}
+        </div>
+      </div>
+      <div class="hair"></div>
+      <div class="row" style="padding:0"><span>4 need you</span>${todoDots()}<a class="lnk">View all</a></div>
+    </div>`;
+  }
+});
+
+/* 5 · The ledger. One list, each line a figure with its own mini chart. */
+V.push({
+  name: 'The ledger',
+  brief: 'A single list. Label, picture, figure on each line, so a glance reads top to bottom like a statement. Recent sits underneath.',
+  render() {
+    const mini = (arr, c) => { const mx = Math.max(...INN); return `<span class="bars" style="--h:28px;gap:3px;width:120px">${arr.map((v) => `<span class="m" style="gap:0"><i style="display:block;width:100%;height:${v / mx * 100}%;background:${c};border-radius:2px"></i></span>`).join('')}</span>`; };
+    const line = (label, pic, fig, sub) => `<div class="row" style="padding:16px 0;border-bottom:1px solid var(--b);display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,1.2fr) auto;gap:16px;align-items:center"><span class="stack"><span>${label}</span>${sub ? `<span class="cap ${sub[1] || ''}">${sub[0]}</span>` : ''}</span><span>${pic}</span><span class="tab" style="text-align:right">${fig}</span></div>`;
+    return `<div class="stack g40" style="max-width:820px;margin:0 auto;width:100%">
+      <div class="stack">
+        ${line('Money in', mini(INN, 'var(--in)'), k(TOT_IN), ['6 months'])}
+        ${line('Money out', mini(OUT, 'var(--out)'), k(TOT_OUT))}
+        ${line('Spent this month', stackedSpend(10), k(SPENT))}
+        ${line('Waiting for approval', bullet(), k(PENDING), [k(SHORT) + ' over the balance', 'amber'])}
+        ${line('Needs you', todoDots(), '4', ['2 failed, 2 returned', 'amber'])}
+      </div>
+      <div class="stack g8">${head('Recent', 'View all')}${recent(4)}</div>
+    </div>`;
+  }
+});
+
+/* 6 · Small multiples. Each spend category gets its own tiny trend; one ring says how much of the queue the balance covers. */
+V.push({
+  name: 'Small multiples',
+  brief: 'Spend as ranked bars (the order is the message), cash flow as paired columns with the net beneath, and a ring for how much of the queue the balance covers.',
+  render() {
+    const mx = Math.max(...INN), top = SPEND[0][1];
+    const covered = HOLDS / PENDING, R = 44, C = 2 * Math.PI * R;
+    return `<div class="cols c3">
+      <div class="stack g16">${head('Spent this month')}<span class="lead tab">${k(SPENT)}</span>
+        <div class="stack g12">${SPEND.map((s) => `<div class="stack g8"><div class="row" style="padding:0"><span class="cap">${s[0]}</span><span class="tab cap" style="color:var(--fg)">${k(s[1])}</span></div><div class="track" style="height:6px"><i style="width:${s[1] / top * 100}%;background:var(${s[2]})"></i></div></div>`).join('')}</div>
+      </div>
+      <div class="stack g16">${head('In and out')}<span class="lead tab">${k(NET)} <span class="cap">kept</span></span>
+        <div class="bars" style="--h:110px">${M.map((m, i) => `<div class="m"><div class="pair"><i style="height:${INN[i] / mx * 100}%;background:var(--in)"></i><i style="height:${OUT[i] / mx * 100}%;background:var(--out)"></i></div><span class="lab">${m}</span></div>`).join('')}</div>
+        <div class="legend"><span><i class="sw" style="background:var(--in)"></i>In ${k(TOT_IN)}</span><span><i class="sw" style="background:var(--out)"></i>Out ${k(TOT_OUT)}</span></div>
+      </div>
+      <div class="stack g16">${head('Waiting for approval', 'View all')}
+        <div style="display:flex;align-items:center;gap:20px">
+          <svg class="ring" width="108" height="108" viewBox="0 0 108 108"><circle cx="54" cy="54" r="${R}" fill="none" stroke="var(--th)" stroke-width="10"/><circle cx="54" cy="54" r="${R}" fill="none" stroke="var(--fg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * covered).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 54 54)"/><text x="54" y="59" text-anchor="middle" font-size="18" fill="var(--fg)">${Math.round(covered * 100)}%</text></svg>
+          <div class="stack g8"><span class="tab">${k(PENDING)}</span><span class="cap amber">${k(SHORT)} more than the account holds</span></div>
+        </div>
+        <div class="hair"></div>
+        <div class="row" style="padding:0"><span>4 need you</span>${todoDots()}</div>
+        <div class="hair"></div>
+        ${head('Recent')}${recent(2)}
+      </div>
+    </div>`;
+  }
+});
+
+/* ── Shell ──────────────────────────────────────────────────────────────── */
+let cur = 0;
+const $ = (s) => document.querySelector(s);
+function draw() {
+  $('#pills').innerHTML = V.map((v, i) => `<button data-i="${i}" class="${i === cur ? 'on' : ''}" title="${v.name}">${i + 1}</button>`).join('');
+  $('#brief').innerHTML = `<b>${cur + 1}. ${V[cur].name}</b><span>${V[cur].brief}</span>`;
+  $('#frame').innerHTML = V[cur].render();
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.i) { cur = +t.dataset.i; pick = null; draw(); }
+  else if (t.dataset.range) { range = +t.dataset.range; pick = null; draw(); }
+  else if (t.dataset.v) { $('#frame').classList.toggle('phone', t.dataset.v === 'phone'); document.querySelectorAll('#view button').forEach((b) => b.classList.toggle('on', b === t)); }
+  else if (t.id === 'theme') { const d = document.documentElement.dataset.theme === 'dark'; document.documentElement.dataset.theme = d ? 'light' : 'dark'; t.textContent = d ? 'Dark' : 'Light'; }
+});
+document.addEventListener('mouseover', (e) => {
+  const m = e.target.closest('[data-m]'); if (!m || cur !== 2) return;
+  const i = +m.dataset.m, a = sl(INN), b = sl(OUT), names = M.slice(6 - range);
+  $('#read').innerHTML = `${names[i]}: <b>${k(a[i])}</b> in &nbsp; <b>${k(b[i])}</b> out`;
+});
+document.addEventListener('mouseout', (e) => {
+  if (cur !== 2 || !e.target.closest('[data-m]')) return;
+  $('#read').innerHTML = `<b>${k(sum(sl(INN)))}</b> in &nbsp; <b>${k(sum(sl(OUT)))}</b> out`;
+});
+draw();
+</script>
+</body>
+</html>

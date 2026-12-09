@@ -22,3 +22,9 @@ export function signInOpenFor(actor: Actor): boolean {
   if (actor.role.startsWith("CORPORATE_") || actor.role === "SOLE_PROPRIETOR") return BUSINESS_SIGN_IN_OPEN;
   return true;
 }
+
+/** Business standing orders. After MVP 1, so nothing links to them; the routes remain (designer, 2026-12-08). */
+export const STANDING_ORDERS_OPEN: boolean = false;
+
+/** Business trade finance requests and their tasks. After MVP 1 (designer, 2026-12-08). */
+export const TRADE_FINANCE_OPEN: boolean = false;

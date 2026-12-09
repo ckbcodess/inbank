@@ -29,6 +29,7 @@ import {
 } from "@/components/states/ListStates";
 import { LIST_STATE_LABEL, type ListState } from "@/lib/states";
 import { FEE_CONCESSIONS, formatDate, type FeeConcession } from "@/lib/mock-data";
+import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const LIST_STATES: readonly ListState[] = [
   "loading",
@@ -136,42 +137,40 @@ export default function FeeConcessionsPage() {
 
       {(effective === "populated" || effective === "partial-load" || (effective === "loading" && rows.length > 0)) && (
       <Skeleton loading={effective === "loading"}>
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-body">
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-normal">Customer</th>
-                  <th className="px-3 py-2 font-normal">Fee type</th>
-                  <th className="px-3 py-2 text-right font-normal">Concession</th>
-                  <th className="px-3 py-2 font-normal">Effective</th>
-                  <th className="px-3 py-2 font-normal">Status</th>
-                  <th className="px-3 py-2 font-normal">Approved by</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((fee) => (
-                  <tr key={fee.id} className="transition-colors hover:bg-muted/50">
-                    <td className="px-3 py-3 text-foreground">{fee.customer}</td>
-                    <td className="px-3 py-3 text-muted-foreground">{fee.feeType}</td>
-                    <td className="px-3 py-3 text-right text-foreground tabular">
-                      {fee.concessionPct}%
-                    </td>
-                    <td className="px-3 py-3 text-muted-foreground tabular">
-                      {formatDate(fee.effectiveFrom)} — {formatDate(fee.effectiveTo)}
-                    </td>
-                    <td className="px-3 py-3">
-                      <Badge variant={STATUS_VARIANT[fee.status]}>{fee.status}</Badge>
-                    </td>
-                    <td className="px-3 py-3 text-muted-foreground">{fee.approvedBy}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <TableCard>
+          <Table className="min-w-[720px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Customer</TableHead>
+                <TableHead>Fee type</TableHead>
+                <TableHead className="text-right">Concession</TableHead>
+                <TableHead>Effective</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Approved by</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((fee) => (
+                <TableRow key={fee.id}>
+                  <TableCell className="text-foreground">{fee.customer}</TableCell>
+                  <TableCell className="text-muted-foreground">{fee.feeType}</TableCell>
+                  <TableCell className="text-right text-foreground tabular">
+                    {fee.concessionPct}%
+                  </TableCell>
+                  <TableCell className="text-muted-foreground tabular">
+                    {formatDate(fee.effectiveFrom)} — {formatDate(fee.effectiveTo)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={STATUS_VARIANT[fee.status]}>{fee.status}</Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{fee.approvedBy}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
 
           {effective === "partial-load" && <PartialLoadFooter />}
-        </div>
+        </TableCard>
       </Skeleton>
       )}
     </div>
