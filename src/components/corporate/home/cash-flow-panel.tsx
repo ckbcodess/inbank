@@ -18,9 +18,8 @@ import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { toast } from "sonner";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   ChevronDown,
+  Download,
   BarChart3,
   Table as TableIcon,
 } from "@/components/ui/icons";
@@ -37,6 +36,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SimpleTooltip } from "@/components/ui/tooltip";
 import { SPEND_RANGES, type SpendRange } from "@/lib/dashboard-insights";
 import {
   balanceSummary,
@@ -48,7 +48,7 @@ import { formatMoney, type Account, type Transaction } from "@/lib/mock-data";
 import { sumMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { BalanceBreakdown } from "./balance-breakdown";
-import { Panel, PanelEmpty, PANEL_LINK } from "./panel";
+import { Panel, PanelEmpty } from "./panel";
 
 export const RANGE_LABEL: Record<SpendRange, string> = {
   "1w": "Last 7 days",
@@ -66,56 +66,10 @@ const utc = (iso: string, options: Intl.DateTimeFormatOptions) =>
     timeZone: "UTC",
   });
 
-/** What came in and what went out, each behind an arrow in its own colour. */
-function Totals({ moneyIn, moneyOut }: { moneyIn: string; moneyOut: string }) {
-  return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 text-body text-foreground">
-      <span className="tabular flex items-center gap-1" title="Money in">
-        <ArrowUpRight
-          size={16}
-          aria-hidden="true"
-          style={{ color: "var(--flow-in)" }}
-        />
-        <span className="sr-only">Money in</span>
-        {moneyIn}
-      </span>
-      <span className="tabular flex items-center gap-1" title="Money out">
-        <ArrowDownRight
-          size={16}
-          aria-hidden="true"
-          style={{ color: "var(--flow-out)" }}
-        />
-        <span className="sr-only">Money out</span>
-        {moneyOut}
-      </span>
-    </span>
-  );
-}
-
-/** Which colour is which, for the bars below. */
-function Legend() {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex shrink-0 items-center gap-4 text-body text-foreground"
-    >
-      {(["in", "out"] as const).map((key) => (
-        <span key={key} className="flex items-center gap-2">
-          <span
-            className="size-2 rounded-full"
-            style={{ backgroundColor: CHART_CONFIG[key].color }}
-          />
-          {CHART_CONFIG[key].label}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** Money in is smoke and money out is amber (designer, 2026-12-09): a pair, and neither is a status (CONSTITUTION §4). */
 const CHART_CONFIG = {
-  in: { label: "Money In", color: "var(--flow-in)" },
-  out: { label: "Money Out", color: "var(--flow-out)" },
+  in: { label: "Money In", color: "var(--flow-out)" },
+  out: { label: "Money Out", color: "var(--flow-in)" },
 } satisfies ChartConfig;
 
 /** The name of one bar's period, for the tooltip. */
@@ -185,6 +139,12 @@ function FlowBars({
 }) {
   return (
     <div className="relative h-48 min-h-48 flex-1">
+      <style>{`
+        @keyframes flowBarGrow {
+          from { transform: scaleY(0); opacity: 0.4; }
+          to { transform: scaleY(1); opacity: 1; }
+        }
+      `}</style>
       <ChartContainer
         config={CHART_CONFIG}
         className="absolute inset-0 aspect-auto size-full"
@@ -193,12 +153,24 @@ function FlowBars({
           accessibilityLayer
           data={bars}
           margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
-          barGap={8}
         >
+          <defs>
+            <linearGradient id="flowInGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="color-mix(in srgb, var(--color-in) 65%, white)" stopOpacity={1} />
+              <stop offset="50%" stopColor="var(--color-in)" stopOpacity={1} />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--color-in) 80%, #fde047)" stopOpacity={1} />
+            </linearGradient>
+            <linearGradient id="flowOutGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="color-mix(in srgb, var(--color-out) 65%, white)" stopOpacity={1} />
+              <stop offset="50%" stopColor="var(--color-out)" stopOpacity={1} />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--color-out) 80%, #60a5fa)" stopOpacity={1} />
+            </linearGradient>
+          </defs>
           <CartesianGrid
             vertical={false}
             stroke="var(--border)"
             strokeWidth={1}
+            strokeDasharray="4 4"
           />
           <XAxis
             dataKey="label"
@@ -218,16 +190,75 @@ function FlowBars({
             }
           />
           <Bar
-            dataKey="in"
-            fill="var(--color-in)"
-            radius={[4, 4, 0, 0]}
-            maxBarSize={40}
+            dataKey="out"
+            stackId="flow"
+            fill="var(--color-out)"
+            maxBarSize={44}
+            isAnimationActive={false}
+            shape={(props: unknown) => {
+              const { x, y, width, height, index, payload } = props as {
+                x: number;
+                y: number;
+                width: number;
+                height: number;
+                index: number;
+                payload?: FlowBar;
+              };
+              if (!height || height <= 0) return <g />;
+              const gap = payload && payload.in > 0 ? 3 : 0;
+              const h = Math.max(0, height - gap);
+              const r = Math.min(6, width / 2, h / 2);
+              return (
+                <rect
+                  x={x}
+                  y={y + gap}
+                  width={width}
+                  height={h}
+                  rx={r}
+                  ry={r}
+                  fill="url(#flowOutGrad)"
+                  style={{
+                    transformBox: "fill-box",
+                    transformOrigin: "center bottom",
+                    animation: `flowBarGrow 480ms cubic-bezier(0.22, 1, 0.36, 1) ${index * 45}ms both`,
+                  }}
+                />
+              );
+            }}
           />
           <Bar
-            dataKey="out"
-            fill="var(--color-out)"
-            radius={[4, 4, 0, 0]}
-            maxBarSize={40}
+            dataKey="in"
+            stackId="flow"
+            fill="var(--color-in)"
+            maxBarSize={44}
+            isAnimationActive={false}
+            shape={(props: unknown) => {
+              const { x, y, width, height, index } = props as {
+                x: number;
+                y: number;
+                width: number;
+                height: number;
+                index: number;
+              };
+              if (!height || height <= 0) return <g />;
+              const r = Math.min(6, width / 2, height / 2);
+              return (
+                <rect
+                  x={x}
+                  y={y}
+                  width={width}
+                  height={height}
+                  rx={r}
+                  ry={r}
+                  fill="url(#flowInGrad)"
+                  style={{
+                    transformBox: "fill-box",
+                    transformOrigin: "center bottom",
+                    animation: `flowBarGrow 480ms cubic-bezier(0.22, 1, 0.36, 1) ${index * 45}ms both`,
+                  }}
+                />
+              );
+            }}
           />
         </BarChart>
       </ChartContainer>
@@ -280,51 +311,19 @@ export function CashFlowPanel({
         <h2 className="truncate text-body font-medium leading-none text-foreground sm:text-h4">
           Money Movement
         </h2>
-        <div className="flex shrink-0 items-center gap-4">
-          {moved && view === "chart" && (
-            <button type="button" onClick={download} className={PANEL_LINK}>
-              Export
-            </button>
-          )}
-          <SegmentedControl
-            aria-label="View"
-            value={view}
-            onChange={setView}
-            options={[
-              {
-                value: "chart",
-                label: "Chart",
-                icon: <BarChart3 size={16} aria-hidden="true" />,
-              },
-              {
-                value: "table",
-                label: "Balances",
-                icon: <TableIcon size={16} aria-hidden="true" />,
-              },
-            ]}
-          />
-        </div>
-      </div>
-
-      {view === "chart" && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            {moved ? (
-              <span className="tabular truncate text-body-lg text-foreground">
-                {signed(net)}
-              </span>
-            ) : (
-              <span />
-            )}
+        <div className="flex shrink-0 items-center gap-2">
+          {view === "chart" && (
             <DropdownMenu>
-              <DropdownMenuTrigger className="-mx-1 flex cursor-pointer items-center gap-1 rounded-lg px-1 text-body text-foreground outline-none transition-colors duration-hover hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring">
-                {RANGE_LABEL[range]}
-                <ChevronDown
-                  size={16}
-                  aria-hidden="true"
-                  className="text-muted-foreground"
-                />
-              </DropdownMenuTrigger>
+              <SimpleTooltip label="Change date range">
+                <DropdownMenuTrigger className="flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-body text-foreground outline-none transition-colors duration-hover hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring">
+                  {RANGE_LABEL[range]}
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    className="text-muted-foreground"
+                  />
+                </DropdownMenuTrigger>
+              </SimpleTooltip>
               <DropdownMenuContent
                 align="end"
                 sideOffset={6}
@@ -347,17 +346,68 @@ export function CashFlowPanel({
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-          {moved && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <Totals
-                moneyIn={money(flow.totalIn)}
-                moneyOut={money(flow.totalOut)}
-              />
-              <Legend />
-            </div>
           )}
-        </>
+          {moved && view === "chart" && (
+            <SimpleTooltip label="Export CSV">
+              <button
+                type="button"
+                onClick={download}
+                aria-label="Export CSV"
+                className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-hover hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <Download size={16} aria-hidden="true" />
+              </button>
+            </SimpleTooltip>
+          )}
+          <SegmentedControl
+            aria-label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              {
+                value: "chart",
+                label: "Chart",
+                icon: <BarChart3 size={16} aria-hidden="true" />,
+              },
+              {
+                value: "table",
+                label: "Balances",
+                icon: <TableIcon size={16} aria-hidden="true" />,
+              },
+            ]}
+          />
+        </div>
+      </div>
+
+      {view === "chart" && moved && (
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+          <div className="flex items-baseline gap-2 whitespace-nowrap">
+            <span className="text-caption text-muted-foreground">Net</span>
+            <span className="tabular truncate text-body-lg text-foreground">
+              {signed(net)}
+            </span>
+          </div>
+          <div className="flex items-center gap-x-3 text-caption">
+            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: CHART_CONFIG.in.color }}
+                aria-hidden="true"
+              />
+              <span className="text-muted-foreground">In</span>
+              <span className="tabular text-foreground">{money(flow.totalIn)}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: CHART_CONFIG.out.color }}
+                aria-hidden="true"
+              />
+              <span className="text-muted-foreground">Out</span>
+              <span className="tabular text-foreground">{money(flow.totalOut)}</span>
+            </span>
+          </div>
+        </div>
       )}
 
       {view === "table" ? (
@@ -368,7 +418,7 @@ export function CashFlowPanel({
       ) : !moved ? (
         <PanelEmpty text="Nothing moved on this account in this period." />
       ) : (
-        <FlowBars bars={flow.bars} monthly={monthly} money={money} />
+        <FlowBars key={`${account.id}-${range}`} bars={flow.bars} monthly={monthly} money={money} />
       )}
     </Panel>
   );
