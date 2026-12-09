@@ -36,6 +36,7 @@ function icon(name: string, node: IconNode): Icon {
 export const AlertCircle = icon("AlertCircle", [["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"12","x2":"12","y1":"8","y2":"12"}],["line",{"x1":"12","x2":"12.01","y1":"16","y2":"16"}]]);
 export const AlertTriangle = icon("AlertTriangle", [["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{"d":"M12 9v4"}],["path",{"d":"M12 17h.01"}]]);
 export const Archive = icon("Archive", [["rect",{"width":"20","height":"5","x":"2","y":"3","rx":"1"}],["path",{"d":"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"}],["path",{"d":"M10 12h4"}]]);
+export const ArrowDown = icon("ArrowDown", [["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]]);
 export const ArrowDownLeft = icon("ArrowDownLeft", [["path",{"d":"M17 7 7 17"}],["path",{"d":"M17 17H7V7"}]]);
 export const ArrowDownRight = icon("ArrowDownRight", [["path",{"d":"m7 7 10 10"}],["path",{"d":"M17 7v10H7"}]]);
 export const ArrowDownToLine = icon("ArrowDownToLine", [["path",{"d":"M12 17V3"}],["path",{"d":"m6 11 6 6 6-6"}],["path",{"d":"M19 21H5"}]]);

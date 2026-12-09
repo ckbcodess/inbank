@@ -182,6 +182,7 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+- Discovery: `stash@{0}` ("corp-dashboard WIP before reverting f762db4") held work that never reached a branch. Ported to `dashboard-v4`: the business Transactions table (`TransactionList layout="table"`) and the coloured Tasks icons (`--task-*` tokens). Still only in the stash: the Expired task and payment state, Group by Task Type, the Tasks clear-filter triggers and the untracked home files (`analytics-tab`, `work-panels`, `tasks-banner`…). Don't drop the stash until those are decided.
 - Decision (designer, 2026-12-09): business Money In and Out follows Mercury's balance card: one figure (the signed difference for the period, not the balance, which the hero already shows), a period menu with ↗ in / ↘ out totals, one area line of the running difference, and a chart/table toggle. Arrows stay muted, not green and red (§4). Day-by-day data is `flowDays` in `lib/corporate/analytics.ts`.
 - Reuse: `SegmentedControl` options take an `icon` (the label becomes its accessible name). Personal's balance card or Reports could use the same chart/table toggle.
 - Question: should Spend by Category drop its range pills for the same period menu, so the two home panels choose a period the same way?

@@ -560,6 +560,12 @@
   --warning-text: var(--amber-700);
   --destructive-text: #b72a38;
   --info-text: var(--blue-700);
+  /* Business task icons: one hue per kind of work. */
+  --task-payment: var(--blue-600);
+  --task-trade: var(--violet-600);
+  --task-supplier: var(--teal-600);
+  --task-returned: var(--pink-600);
+  --task-failed: var(--amber-700);
   /* Input fields, text areas, selects and the PIN boxes. */
   --field: var(--gray-50);
   /* Every table: a white body on the light page (the card in dark) under a quiet grey heading row. The heading is a
@@ -835,6 +841,12 @@
   --warning-text: var(--amber-400);
   --destructive-text: #b72a38;
   --info-text: var(--blue-300);
+  /* Business task icons: one hue per kind of work. */
+  --task-payment: var(--blue-400);
+  --task-trade: var(--violet-400);
+  --task-supplier: var(--teal-400);
+  --task-returned: var(--pink-400);
+  --task-failed: var(--amber-400);
   --field: var(--gray-875);
   --table: var(--gray-900);
   --table-head: color-mix(in srgb, var(--muted) 50%, var(--table));

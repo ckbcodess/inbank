@@ -7,7 +7,8 @@
  * - Header: "Transactions" title + "Export Transactions" button with download icon.
  * - Search: Full-width search bar with placeholder "Search by reference ID,  recipient ...."
  * - Filters: one Filters button beside the search (status, date, account, method, category), with the applied filters shown as chips.
- * - Data Table: Date, Recipient, Account (e.g. Current ***4561), Method, Amount (with status/direction color formatting and privacy toggle), Category, Status (Completed, Failed, Pending pill badges).
+ * - Rows: one list by default (personal). `layout="table"` (business) draws Date, To / From, Amount, Account,
+ *   Method and Status as columns from `md` up, newest first; a phone keeps the list.
  * - Pagination: "Showing 1–10 of X payments" + Previous / page numbers / Next.
  */
 
@@ -23,13 +24,16 @@ import { TransactionMark } from "@/components/transactions/TransactionMark";
 import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowDown,
   ArrowDownToLine,
+  ArrowUp,
   ChevronLeft,
   ChevronRight,
 } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -220,6 +224,89 @@ interface TransactionListProps {
   initialAccountId?: string;
   /** A more exact status name than the state alone gives (business: Pending Approval). */
   statusLabel?: (t: Transaction) => string | undefined;
+  /** "table" gives each fact its own column from `md` up (business). */
+  layout?: "list" | "table";
+}
+
+/** When it happened, for ordering: the date, then the time where the ledger has one. */
+const sortKey = (t: Transaction) => `${t.date} ${t.time ?? ""}`;
+
+/** The ledger as columns. Also what its loading state is measured from, so the two can't drift apart. */
+function TransactionTable({
+  rows,
+  onSelect,
+  receiptHref,
+  statusLabel,
+  newestFirst,
+  onToggleSort,
+}: {
+  rows: Transaction[];
+  onSelect: (t: Transaction) => void;
+  receiptHref: (t: Transaction) => string;
+  statusLabel?: (t: Transaction) => string | undefined;
+  newestFirst: boolean;
+  onToggleSort: () => void;
+}) {
+  const SortIcon = newestFirst ? ArrowDown : ArrowUp;
+  const head = "px-2 text-caption font-normal";
+
+  return (
+    <Table className="table-fixed">
+      <TableHeader className="bg-transparent">
+        <TableRow className="hover:bg-transparent">
+          <TableHead className={cn(head, "w-[10%]")} aria-sort={newestFirst ? "descending" : "ascending"}>
+            <button type="button" onClick={onToggleSort} className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground">
+              <span>Date</span>
+              <SortIcon size={15} />
+            </button>
+          </TableHead>
+          <TableHead className={cn(head, "w-[24%]")}>To / From</TableHead>
+          <TableHead className={cn(head, "w-[17%] text-right")}>Amount</TableHead>
+          <TableHead className={cn(head, "w-[19%] pl-6")}>Account</TableHead>
+          <TableHead className={cn(head, "w-[14%]")}>Method</TableHead>
+          <TableHead className={cn(head, "w-[16%]")}>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((t) => {
+          const { colorClass, prefix } = amountStyling(t);
+          const name = t.counterparty || t.description;
+          const account = formatAccountDisplay(t.accountId);
+          const method = getPaymentMethodDisplay(t);
+
+          return (
+            <TableRow key={t.id} onClick={() => onSelect(t)}>
+              <TableCell className="tabular px-2 py-3">{formatTableDate(t.date)}</TableCell>
+              <TableCell className="px-2 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {/* Smaller than the list's mark: a table row is one line tall */}
+                  <TransactionMark transaction={t} className="size-7 [&>img:not(.rounded-full)]:size-4 [&>svg]:size-3.5" />
+                  {/* The link is what a keyboard reaches; the rest of the row is the same target for a pointer */}
+                  <Link href={receiptHref(t)} onClick={(e) => e.stopPropagation()} className="truncate" title={name}>
+                    {name}
+                  </Link>
+                </div>
+              </TableCell>
+              <TableCell className={cn("tabular px-2 py-3 text-right", colorClass)}>
+                {prefix}
+                {t.currency}{" "}
+                {t.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </TableCell>
+              <TableCell className="tabular truncate py-3 pr-2 pl-6 text-muted-foreground" title={account}>
+                {account}
+              </TableCell>
+              <TableCell className="truncate px-2 py-3 text-muted-foreground" title={method}>
+                {method}
+              </TableCell>
+              <TableCell className="px-2 py-3">
+                <TransactionStatusBadge state={t.state} label={statusLabel?.(t)} />
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
 }
 
 /**
@@ -283,7 +370,10 @@ export default function TransactionList({
   emptyTitle = "No transactions yet",
   initialAccountId,
   statusLabel,
+  layout = "list",
 }: TransactionListProps) {
+  const isTable = layout === "table";
+  const [newestFirst, setNewestFirst] = useState(true);
 
   const [state, setState] = useState<ListState>("populated");
   // Pull down at the top of the page: the list redraws from its skeleton, as a reload would.
@@ -637,7 +727,11 @@ export default function TransactionList({
         ? "filtered-empty"
         : state;
 
-  const rows = effective === "partial-load" ? transactions : results;
+  const found = effective === "partial-load" ? transactions : results;
+  // A table has a Date column, so its order has to be true; the ledger isn't stored in date order.
+  const rows = isTable
+    ? [...found].sort((a, b) => (newestFirst ? 1 : -1) * sortKey(b).localeCompare(sortKey(a)))
+    : found;
 
   // Pagination calculations
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -765,7 +859,18 @@ export default function TransactionList({
       {/* List States Handling */}
       {effective === "loading" && (
         <Skeleton loading>
-          <ListCard as="div">
+          {isTable && (
+            <div className="hidden md:block">
+              <TransactionTable
+                rows={ACTIVITY_SAMPLE}
+                onSelect={() => {}}
+                receiptHref={receiptHref}
+                newestFirst
+                onToggleSort={() => {}}
+              />
+            </div>
+          )}
+          <ListCard as="div" className={cn(isTable && "md:hidden")}>
             {ACTIVITY_SAMPLE.map((t) => (
               <TransactionRow key={t.id} t={t} onSelect={() => {}} />
             ))}
@@ -816,8 +921,24 @@ export default function TransactionList({
             transition={{ duration: 0.18 }}
             className="flex flex-col gap-3"
           >
-          {/* One list at every breakpoint, in the same white box as Beneficiaries and Accounts. */}
-          <ListCard as="div">
+          {isTable && (
+            <div className="hidden md:block">
+              <TransactionTable
+                rows={paginatedRows}
+                onSelect={openReceipt}
+                receiptHref={receiptHref}
+                statusLabel={statusLabel}
+                newestFirst={newestFirst}
+                onToggleSort={() => {
+                  setNewestFirst((v) => !v);
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
+          )}
+
+          {/* The list, in the same white box as Beneficiaries and Accounts. A table layout keeps it for phones. */}
+          <ListCard as="div" className={cn(isTable && "md:hidden")}>
             {paginatedRows.map((t) => (
               <TransactionRow key={t.id} t={t} onSelect={openReceipt} statusLabel={statusLabel} />
             ))}

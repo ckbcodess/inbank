@@ -488,7 +488,7 @@ function SettingsPageSkeletonBody() {
 }
 
 /** Transactions: header with Export, the search field, the filter row, then the rows. */
-function TransactionsPageSkeletonBody() {
+function TransactionsPageSkeletonBody({ table }: { table?: boolean }) {
   return (
     <Frame>
       <HeaderBones />
@@ -498,9 +498,26 @@ function TransactionsPageSkeletonBody() {
         <Bone className="h-8 w-[145px] rounded-lg" />
         <Bone className="h-8 w-[115px] rounded-lg" />
       </div>
-      <ListPanel>
-        <RowBones rows={9} />
-      </ListPanel>
+      {table && (
+        <div className="hidden flex-col md:flex">
+          {Array.from({ length: 10 }, (_, i) => (
+            <div key={i} className="flex items-center gap-6 border-b px-2 py-3">
+              <Bone className="h-4 w-12 rounded-lg" />
+              <Bone className="size-7 rounded-full" />
+              <Bone className="h-4 flex-1 rounded-lg" />
+              <Bone className="h-4 w-24 rounded-lg" />
+              <Bone className="h-4 w-32 rounded-lg" />
+              <Bone className="h-4 w-24 rounded-lg" />
+              <Bone className="h-4 w-20 rounded-lg" />
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={table ? "md:hidden" : undefined}>
+        <ListPanel>
+          <RowBones rows={9} />
+        </ListPanel>
+      </div>
     </Frame>
   );
 }
@@ -788,10 +805,10 @@ export function SettingsPageSkeleton() {
   );
 }
 
-export function TransactionsPageSkeleton() {
+export function TransactionsPageSkeleton({ table }: { table?: boolean }) {
   return (
     <Skeleton loading label="Loading">
-      <TransactionsPageSkeletonBody />
+      <TransactionsPageSkeletonBody table={table} />
     </Skeleton>
   );
 }

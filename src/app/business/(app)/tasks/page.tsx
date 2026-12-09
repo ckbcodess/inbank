@@ -156,18 +156,29 @@ function groupTasks(list: Task[], by: Grouping, accounts: { id: string; name: st
   return [{ key: "all", label: "", tasks: list }];
 }
 
+type IconKind = "payment" | "trade" | "supplier" | "returned" | "failed";
+
+/**
+ * One shape and one hue per kind of work, so a mixed list scans by kind (designer, from the 2026-12-08 Tasks work in
+ * stash@{0}). The row's sentence says it in words too, so colour is never the only carrier.
+ */
+const KIND_ICON = {
+  payment: { Icon: Send, tone: "text-[var(--task-payment)]" },
+  trade: { Icon: FileText, tone: "text-[var(--task-trade)]" },
+  supplier: { Icon: UserCheck, tone: "text-[var(--task-supplier)]" },
+  returned: { Icon: Undo2, tone: "text-[var(--task-returned)]" },
+  failed: { Icon: AlertTriangle, tone: "text-[var(--task-failed)]" },
+} as const;
+
+function KindIcon({ kind }: { kind: IconKind }) {
+  const { Icon, tone } = KIND_ICON[kind];
+  return <Icon size={16} aria-hidden="true" className={`shrink-0 ${tone}`} />;
+}
+
 function TaskIcon({ task }: { task: Task }) {
-  const props = {
-    size: 16,
-    "aria-hidden": true,
-    className: "shrink-0 text-muted-foreground",
-  } as const;
-  if (task.kind === "approval") {
-    if (task.approvalType === "supplier") return <UserCheck {...props} />;
-    return task.approvalType === "trade" ? <FileText {...props} /> : <Send {...props} />;
-  }
-  if (task.kind === "sent-back") return <Undo2 {...props} />;
-  return <AlertTriangle {...props} />;
+  if (task.kind === "sent-back") return <KindIcon kind="returned" />;
+  if (task.kind === "failed") return <KindIcon kind="failed" />;
+  return <KindIcon kind={task.approvalType ?? "payment"} />;
 }
 
 export default function TasksPage() {
@@ -631,22 +642,13 @@ function groupDone(
 
 /** One decided task: what it was, and on a second line what happened, then the amount and when it was decided. */
 function DoneRow({ task, grouped = false }: { task: DoneTask; grouped?: boolean }) {
-  const props = { size: 16, "aria-hidden": true, className: "shrink-0 text-muted-foreground" } as const;
   return (
     <li>
       <Link
         href={task.href}
         className={`group flex items-center gap-4 rounded-xl px-4 py-4 transition-colors duration-hover hover:bg-item-hover ${grouped ? "" : "-mx-4"}`}
       >
-        {task.outcome === "returned" ? (
-          <Undo2 {...props} />
-        ) : task.approvalType === "supplier" ? (
-          <UserCheck {...props} />
-        ) : task.approvalType === "trade" ? (
-          <FileText {...props} />
-        ) : (
-          <Send {...props} />
-        )}
+        <KindIcon kind={task.outcome === "returned" ? "returned" : (task.approvalType ?? "payment")} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="min-w-0 truncate text-body text-foreground">{task.subject}</span>
           <span className="min-w-0 truncate text-caption text-muted-foreground">{task.line}</span>

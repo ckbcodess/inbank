@@ -18,6 +18,7 @@ function BusinessTransactionsContent() {
     <div className="flex flex-col">
       <TransactionList
         key={accountId ?? "all"}
+        layout="table"
         transactions={businessTransactions()}
         accounts={businessAccounts()}
         startHref="/business/payments"

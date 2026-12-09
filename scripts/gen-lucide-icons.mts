@@ -11,6 +11,7 @@ const MAP: Record<string, string> = {
   AlertTriangle: "triangle-exclamation-point",
   ArrowDownLeft: "arrow-down-left",
   ArrowDownRight: "arrow-down-right",
+  ArrowDown: "arrow-down",
   ArrowDownToLine: "arrow-down-to-line",
   ArrowLeft: "arrow-left",
   ArrowLeftRight: "arrow-left-right",
