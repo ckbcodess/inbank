@@ -14,6 +14,8 @@
  * - toast     toast notifications sliding into view
  */
 
+import type { Variants } from "framer-motion";
+
 /** Base duration speeds in seconds. */
 export const SPEED = {
   fast: 0.2,
@@ -59,3 +61,31 @@ export const SPRING = {
   snappy: { type: "spring", stiffness: 400, damping: 32, mass: 1 },
   gentle: { type: "spring", stiffness: 180, damping: 24, mass: 1 },
 } as const;
+
+/** Which way a step was reached from: forward (1) or back (-1). */
+export type StepDirection = 1 | -1;
+
+/** How far a step travels sideways as it swaps in. */
+const SWIPE_PX = 28;
+
+/**
+ * The step swipe, shared by every step-by-step flow (the business request, Bulk Transfer, the first-run welcome): a step
+ * arrives from the side it was reached from and leaves the other way. Use it through `StepSwipe`
+ * (`components/ui/step-swipe.tsx`), or with `AnimatePresence mode="wait"` and `custom={direction}`.
+ *
+ * A tween, not a spring: a spring's long tail keeps moving the text by fractions of a pixel after the eye has
+ * stopped following it, which reads as a shimmer at the end. `settle` lands exactly on the final pixel.
+ */
+export const stepSwipe: Variants = {
+  enter: (dir: StepDirection) => ({ x: dir * SWIPE_PX, opacity: 0 }),
+  center: {
+    x: 0,
+    opacity: 1,
+    transition: { x: { duration: DURATION.move, ease: EASE.settle }, opacity: { duration: DURATION.entrance, ease: EASE.settle } },
+  },
+  exit: (dir: StepDirection) => ({
+    x: -dir * SWIPE_PX,
+    opacity: 0,
+    transition: { x: { duration: DURATION.hover, ease: EASE.settle }, opacity: { duration: DURATION.hover } },
+  }),
+};

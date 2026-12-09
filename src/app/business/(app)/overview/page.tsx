@@ -159,8 +159,13 @@ function BusinessHome() {
             </div>
           ) : (
             <div className="relative flex flex-col gap-2 sm:gap-4">
-              <TasksRow tasks={home.tasks} kinds={taskKindsFor(actor).map((k) => filterFor({ kind: k }))} showAmounts={showAmounts} />
-              {/* Rows are at least 260px and grow to fit, so Recent Transactions is as tall as its rows */}
+              <TasksRow
+                tasks={home.tasks}
+                kinds={taskKindsFor(actor).map((k) => filterFor({ kind: k }))}
+                approver={approver}
+                showAmounts={showAmounts}
+              />
+              {/* The panels stretch to each other, so the columns end on the same line */}
               <div className={`${HOME_GRID} items-stretch gap-2 sm:gap-4`}>
                 {homeLayout(home).map(({ module, className }) => (
                   <Fragment key={module.id}>{module.render(home, className)}</Fragment>

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Money In and Out's second view (designer, 2026-12-09, after Mercury's balance card): the current and available
+ * Money Movement's second view (designer, 2026-12-09, after Mercury's balance card): the current and available
  * totals across every account the person may see in one currency, then what is pending against them. Label and value
  * rows, no table. The lines under Total available are what hasn't left yet; Pending deposits is what is coming in.
  */

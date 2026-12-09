@@ -179,7 +179,10 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
                 className={cn(
                   splash !== "off" && "splash-hold",
                   "@container mx-auto w-full px-3 pt-5 pb-28 transition-[padding] duration-move ease-settle sm:px-6 sm:pt-10 sm:pb-12 lg:px-10 lg:pt-10 lg:pb-12 xl:px-10",
-                  pathname === "/overview" || pathname === "/business/overview" ? "max-w-[1440px]" : "max-w-[960px]",
+                  // The home and the bulk payment flow, whose sheet needs every column of the file, get the wide page.
+                  pathname === "/overview" || pathname === "/business/overview" || pathname === "/business/payments/bulk"
+                    ? "max-w-[1440px]"
+                    : "max-w-[960px]",
                 )}
               >
                 {children}

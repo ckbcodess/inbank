@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * The latest money to actually move on the chosen account, drawn with the Transactions page's own table (designer,
+ * The latest money to actually move across all the person's accounts, drawn with the Transactions page's own table (designer,
  * 2026-12-09), so a payment reads the same here as on the page "View all" opens. Every row here is completed, so the
  * Status column is left out. A phone keeps the page's list, as the page does. What is still waiting is counted by the
  * task tiles above the grid, not listed here.
  *
- * Five at a time, with a pager under them to step through the rest. The panel is as tall as five rows, and a short
+ * Ten at a time, with a pager under them to step through the rest. The panel is as tall as ten rows, and a short
  * last page is padded to that height, so stepping never moves the panels below. A step loads like a fetch would: the
  * spinner over the rows it is replacing (designer, 2026-12-09), the pager held until the new page lands.
  */
@@ -22,11 +22,11 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "@/components/ui/icons";
-import type { Account, Transaction } from "@/lib/mock-data";
+import type { Transaction } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { Panel, PanelEmpty, PanelHeader } from "./panel";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 /** Stands in for the request a real page of transactions would make. */
 const FETCH_MS = 600;
 
@@ -101,11 +101,9 @@ function Pager({
 }
 
 export function RecentPanel({
-  account,
   records,
   className,
 }: {
-  account: Account;
   records: Transaction[];
   className?: string;
 }) {
@@ -133,18 +131,21 @@ export function RecentPanel({
   return (
     <Panel className={className}>
       <PanelHeader
+        className="min-h-10"
         title="Recent Transactions"
-        href={`/business/transactions?account=${account.id}`}
+        href="/business/transactions"
       />
       {settled.length === 0 ? (
-        <PanelEmpty text="No transactions on this account yet." />
+        <PanelEmpty text="No transactions yet." />
       ) : (
         <>
-          <div aria-busy={loading} className="relative flex flex-col">
+          <div aria-busy={loading} className="relative flex flex-1 flex-col">
             {/* The cells' own 8px inset lines their text up with the panel title */}
             <div
               className={cn(
-                "-mx-2 hidden transition-opacity duration-hover md:block",
+                // The table takes whatever height the grid gives the panel, so its rows share it rather than leaving a gap
+                // above the pager.
+                "-mx-2 hidden transition-opacity duration-hover md:block md:flex-1 [&_[data-slot=table-container]]:h-full [&_table]:h-full",
                 loading && "opacity-40",
               )}
             >
@@ -153,6 +154,7 @@ export function RecentPanel({
                 onSelect={open}
                 receiptHref={receiptHref}
                 status={false}
+                method={false}
                 minRows={pages > 1 ? PAGE_SIZE : 0}
               />
             </div>

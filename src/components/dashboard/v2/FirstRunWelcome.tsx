@@ -19,7 +19,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -54,7 +54,7 @@ import {
 import { requestProductTour } from "@/lib/product-tour";
 import ReferralStep from "@/components/auth/ReferralStep";
 import { SourceSummary, sourceFromFunding, useSaveSource } from "./SaveSourcePrompt";
-import { SPRING } from "@/lib/motion";
+import { stepSwipe } from "@/lib/motion";
 import { cardNetwork, formatCardCvv, formatCardExpiry, formatCardNumber, isCardReady } from "@/lib/card-link";
 import { useCardPayment, useCardPaymentReturn } from "@/lib/card-payment";
 import { AmountInput, OperatorSelect } from "@/components/payments/flows/shared";
@@ -80,28 +80,8 @@ type FlowStep =
 const BUTTON =
   "h-9 w-full text-body font-medium transition-transform duration-hover cursor-pointer";
 
-const slideVariants: Variants = {
-  enter: (dir: "forward" | "backward") => ({
-    x: dir === "forward" ? 28 : -28,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-    transition: {
-      x: SPRING.snappy,
-      opacity: { duration: 0.18, ease: "easeOut" as const },
-    },
-  },
-  exit: (dir: "forward" | "backward") => ({
-    x: dir === "forward" ? -28 : 28,
-    opacity: 0,
-    transition: {
-      x: { duration: 0.14, ease: "easeIn" as const },
-      opacity: { duration: 0.1 },
-    },
-  }),
-};
+/** The same swipe as every other step-by-step flow (`stepSwipe`): forward is 1, back is -1. */
+const direction = (d: "forward" | "backward") => (d === "forward" ? 1 : -1);
 
 import { type Operator } from "@/lib/operators";
 
@@ -426,11 +406,12 @@ export function FirstRunWelcome({
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] min-h-[440px] max-h-[calc(92vh-2rem)] overflow-hidden">
           {/* Left Column: Interactive sliding view */}
           <div className="relative flex flex-col justify-between overflow-hidden p-4 sm:px-5 sm:py-6 min-h-[440px] min-w-0">
-            <AnimatePresence mode="wait" custom={slideDirection} initial={false}>
+            <AnimatePresence mode="wait" custom={direction(slideDirection)} initial={false}>
               <motion.div
                 key={step}
-                custom={slideDirection}
-                variants={slideVariants}
+                custom={direction(slideDirection)}
+                variants={stepSwipe}
+                style={{ willChange: "transform, opacity" }}
                 initial="enter"
                 animate="center"
                 exit="exit"

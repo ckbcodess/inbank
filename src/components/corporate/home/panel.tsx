@@ -24,6 +24,7 @@ export function PanelHeader({
   href,
   cta = "View all",
   action,
+  className,
 }: {
   title: string;
   /** How many things the panel holds, beside its title. Left out at zero. */
@@ -32,9 +33,10 @@ export function PanelHeader({
   cta?: string;
   /** In place of the link, for a panel whose action isn't a page. */
   action?: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className={cn("flex items-center justify-between gap-3", className)}>
       <h2 className="flex min-w-0 items-center gap-2 text-body font-medium leading-none text-foreground sm:text-h4">
         <span className="truncate">{title}</span>
         {!!count && <span className="tabular text-caption text-muted-foreground">{count}</span>}

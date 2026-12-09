@@ -76,31 +76,6 @@ export function flowFor(records: Transaction[], today: string, range: SpendRange
   };
 }
 
-export interface FlowDay {
-  date: string;
-  in: number;
-  out: number;
-  /** What came in less what went out, from the first day of the period to the end of this one. */
-  net: number;
-}
-
-/** The period one day at a time, for the line: each day's money in and out, and the running difference. */
-export function flowDays(flow: Flow, today: string): FlowDay[] {
-  if (!flow.bars.length || !today) return [];
-  const byDay = new Map<string, Transaction[]>();
-  flow.rows.forEach((t) => byDay.set(t.date, [...(byDay.get(t.date) ?? []), t]));
-  const days: FlowDay[] = [];
-  let net = 0;
-  for (let date = flow.bars[0].from; date <= today; date = addDays(date, 1)) {
-    const inside = byDay.get(date) ?? [];
-    const dayIn = credit(inside);
-    const dayOut = debit(inside);
-    net = sumMoney([net, dayIn, -dayOut]);
-    days.push({ date, in: dayIn, out: dayOut, net });
-  }
-  return days;
-}
-
 export interface BalanceSummary {
   currency: string;
   /** The accounts the totals cover: the ones the person can see that hold this currency. */

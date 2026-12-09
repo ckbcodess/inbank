@@ -245,6 +245,7 @@ export function TransactionTable({
   newestFirst = true,
   onToggleSort,
   status = true,
+  method: showMethod = true,
   minRows = 0,
 }: {
   rows: Transaction[];
@@ -254,12 +255,16 @@ export function TransactionTable({
   newestFirst?: boolean;
   onToggleSort?: () => void;
   status?: boolean;
+  /** Left out where the table is narrow (the home panel, at half width). */
+  method?: boolean;
   minRows?: number;
 }) {
   const SortIcon = newestFirst ? ArrowDown : ArrowUp;
   const head = "px-2 text-caption font-normal";
   // The space Status would take goes to the name, which is what gets cut short first.
-  const w = status
+  const w = !showMethod
+    ? { date: "w-[15%]", name: "w-[32%]", amount: "w-[23%]", account: "w-[30%]", method: "" }
+    : status
     ? { date: "w-[10%]", name: "w-[24%]", amount: "w-[17%]", account: "w-[19%]", method: "w-[14%]" }
     : { date: "w-[11%]", name: "w-[34%]", amount: "w-[18%]", account: "w-[21%]", method: "w-[16%]" };
 
@@ -280,7 +285,7 @@ export function TransactionTable({
           <TableHead className={cn(head, w.name)}>To / From</TableHead>
           <TableHead className={cn(head, w.amount, "text-right")}>Amount</TableHead>
           <TableHead className={cn(head, w.account, "pl-6")}>Account</TableHead>
-          <TableHead className={cn(head, w.method)}>Method</TableHead>
+          {showMethod && <TableHead className={cn(head, w.method)}>Method</TableHead>}
           {status && <TableHead className={cn(head, "w-[16%]")}>Status</TableHead>}
         </TableRow>
       </TableHeader>
@@ -312,9 +317,11 @@ export function TransactionTable({
               <TableCell className="tabular truncate py-3 pr-2 pl-6 text-muted-foreground" title={account}>
                 {account}
               </TableCell>
-              <TableCell className="truncate px-2 py-3 text-muted-foreground" title={method}>
-                {method}
-              </TableCell>
+              {showMethod && (
+                <TableCell className="truncate px-2 py-3 text-muted-foreground" title={method}>
+                  {method}
+                </TableCell>
+              )}
               {status && (
                 <TableCell className="px-2 py-3">
                   <TransactionStatusBadge state={t.state} label={statusLabel?.(t)} />
@@ -326,7 +333,7 @@ export function TransactionTable({
         {Array.from({ length: Math.max(0, minRows - rows.length) }, (_, i) => (
           <TableRow key={`pad-${i}`} aria-hidden="true" className="border-b-0 hover:bg-transparent">
             {/* As tall as a real row: the same padding around a mark-sized blank */}
-            <TableCell colSpan={status ? 6 : 5} className="px-2 py-3">
+            <TableCell colSpan={(status ? 6 : 5) - (showMethod ? 0 : 1)} className="px-2 py-3">
               <span className="block size-7" />
             </TableCell>
           </TableRow>

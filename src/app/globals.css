@@ -652,6 +652,10 @@
   --cat-4: var(--amber-500);
   --cat-5: var(--pink-400);
   --cat-other: var(--gray-400);
+  /* Money in and money out on the business home's Money Movement chart: a quiet smoke and GCB amber (designer, 2026-12-09).
+     A pair, not categories, so they sit outside the --cat ramp. */
+  --flow-in: var(--smoke-500);
+  --flow-out: var(--amber-400);
   /* Spend-by-category charts (dashboard My Spends, the account's My Spends, Insights):
      one palette so a category keeps its colour wherever it appears. */
   --spend-1: #86efac;
@@ -885,6 +889,8 @@
   --cat-4: var(--amber-600);
   --cat-5: var(--pink-600);
   --cat-other: var(--gray-600);
+  --flow-in: var(--smoke-400);
+  --flow-out: var(--amber-400);
   --spend-1: #8ef574;
   --spend-2: #54c5f8;
   --spend-3: #ffd343;

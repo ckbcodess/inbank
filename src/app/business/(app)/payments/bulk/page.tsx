@@ -18,7 +18,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Bell, CircleMinus, FileSpreadsheet, Plus, ReceiptText, Upload } from "@/components/ui/icons";
+import { AnimatePresence, motion } from "framer-motion";
+import { StepSwipe } from "@/components/ui/step-swipe";
+import { DURATION, EASE, type StepDirection } from "@/lib/motion";
+import { AlertTriangle, Bell, CircleMinus, FileSpreadsheet, ReceiptText, Upload, X } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import ActionDock from "@/components/ui/action-dock";
 import { BULK_FILE_LABELS, BULK_FILE_STATES, bulkDevGroups, bulkSnapshot, type BulkScenario } from "@/components/corporate/dev/bulk-dev";
@@ -130,7 +133,12 @@ function BulkPayment() {
   const [step, setStep] = useState<Step>(() => (source ? "check" : "details"));
   // The furthest step opened; any step before it can be reopened from the list.
   const [reached, setReached] = useState(0);
+  // A file is over the drop zone on the empty Payments step.
+  const [dragging, setDragging] = useState(false);
   const at = ORDER.indexOf(step);
+  // Forward or back, from the step before: set while rendering, so the swap uses the new direction on its first frame.
+  const [swipe, setSwipe] = useState<{ at: number; dir: StepDirection }>({ at, dir: 1 });
+  if (swipe.at !== at) setSwipe({ at, dir: at > swipe.at ? 1 : -1 });
   if (at > reached) setReached(at);
   const [fromId, setFromId] = useState(() => (accounts.find((a) => a.id === source?.accountId) ?? accounts[0])?.id ?? "");
   const [batchName, setBatchName] = useState(source ? `${source.name} (left out)` : (group?.name ?? ""));
@@ -281,18 +289,35 @@ function BulkPayment() {
   );
 
   /**
+   * Every step's way forward is docked at the bottom (`ActionDock docked`), as Check's always was, so the buttons sit in
+   * one place however long the step is. The dock repeats the page's column: the whole width for the sheet, and for the
+   * narrow steps the centred 560px column (plus the page's side padding), so the buttons line up with the form above.
+   */
+  const DOCK_WIDE = "max-w-[1440px] xl:pl-52";
+  const DOCK_NARROW = "max-w-[584px] sm:max-w-[608px] lg:max-w-[640px]";
+  const dockSpacer = <div aria-hidden="true" className="h-40 shrink-0 sm:h-28" />;
+
+  /**
    * One step: the list down the left on a wide screen, the page header with the step bar beside the content. The
-   * column is narrow for the forms and wide for the sheet, which needs every column of the file.
+   * column is narrow for the forms and wide for the sheet, which needs every column of the file (the shell is 1440px wide
+   * on this route for it). The step list is at the left edge on every step, and a narrow step is centred..
    */
   const frame = (content: ReactNode, wide = false) => {
     const head = STEPS[at];
     return (
-      <div className="w-full xl:grid xl:grid-cols-[128px_minmax(0,1fr)] xl:gap-10">
-        <div className="hidden xl:block">
-          <StepRail steps={STEPS.map((s) => s.nav)} current={at} reached={reachable} onGoTo={goTo} className="sticky top-0 pt-1.5" />
+      // The step list stays at the shell's left edge on every step, drawn outside the swipe. The width each step takes
+      // belongs to the step itself (the swiped box below), not to this frame: if the frame changed width the moment the
+      // step changed, the step still leaving would be stretched to the new one's width mid-swipe. The sheet takes
+      // the width beside the list; a narrow step sits in the middle of the page.
+      <div className="relative w-full">
+        {/* Starts level with the content: past the page header (a 36px row) and the gap under it. */}
+        <div className="absolute inset-y-0 left-0 hidden w-32 xl:block">
+          <StepRail steps={STEPS.map((s) => s.nav)} current={at} reached={reachable} onGoTo={goTo} className="sticky top-0 pt-[calc(var(--spacing)*9+var(--page-header-gap)+var(--spacing)*1.5)]" />
         </div>
-        <div className={cn("mx-auto flex w-full min-w-0 flex-col gap-5 xl:mx-0", !wide && "max-w-[560px]")}>
-          {dev}
+        {dev}
+        {/* The step's header and content swipe together, as the business request's steps do (`stepSwipe`). `mode="wait"`
+            mounts one step at a time. */}
+        <StepSwipe stepKey={step} direction={swipe.dir} className={cn("mx-auto flex w-full min-w-0 flex-col gap-5", wide ? "xl:pl-[168px]" : "max-w-[560px]")}>
           <PageHeader
             title={head.title}
             backTo={
@@ -303,7 +328,7 @@ function BulkPayment() {
             actions={<StepBar current={at + 1} total={STEPS.length} compact className="xl:hidden" />}
           />
           {content}
-        </div>
+        </StepSwipe>
       </div>
     );
   };
@@ -346,8 +371,8 @@ function BulkPayment() {
     if (!corrected || !file) setFile({ name: f.name, hash });
     setOnlyBad(false);
     const next = renumber([...(corrected ? lines.filter((l) => lineErrors(l, lines).length === 0) : lines), ...parsed.lines]);
+    // A good file stays on this step as a card, for the person to confirm before checking it.
     setLines(next);
-    setStep("check");
     const bad = next.filter((l) => lineErrors(l, next).length > 0).length;
     if (bad > 0) toast.warning(`${bad} of ${next.length} payments need fixing.`, { id: "bulk-upload" });
     if (!batchName.trim()) setBatchName(f.name.replace(/\.csv$/i, "").replace(/[-_]+/g, " "));
@@ -356,7 +381,6 @@ function BulkPayment() {
   function addLine(draft: LineDraft) {
     setLines((prev) => renumber([...prev, { ...draft, row: prev.length + 1 }]));
     setAdding(false);
-    if (batchName.trim()) setStep("check");
   }
 
   /** One value on one line. Nothing else about the line moves. */
@@ -423,7 +447,8 @@ function BulkPayment() {
         )}
         {ownRelease && <p className="px-3 text-center text-caption text-muted-foreground">You are also authorising this batch.</p>}
         <ActionDock
-          width="max-w-none"
+          docked
+          width={DOCK_NARROW}
           start={previousButton}
           end={
             <Button size="xl" className="flex-1 sm:min-w-40 sm:flex-none" onClick={() => setOtpOpen(true)}>
@@ -431,6 +456,7 @@ function BulkPayment() {
             </Button>
           }
         />
+        {dockSpacer}
         <TransactionOtpModal
           open={otpOpen}
           onOpenChange={setOtpOpen}
@@ -576,7 +602,7 @@ function BulkPayment() {
                 Upload a CSV
               </button>
               <button type="button" onClick={add} className={`${quietLink} text-caption`}>
-                Add payment
+                Add payment manually
               </button>
             </div>
           </div>
@@ -733,7 +759,7 @@ function BulkPayment() {
         <ActionDock
           docked
           // The shell's content box, less the step list's column on a wide screen, so the dock lines up with the sheet.
-          width="max-w-[960px] xl:pl-52"
+          width={DOCK_WIDE}
           lead={
             <div className="flex flex-col">
               <span className="tabular text-body-lg text-foreground">{formatMoney(sum.amount, "GHS", true)}</span>
@@ -752,7 +778,7 @@ function BulkPayment() {
           }
           below={blocked && <p className="text-caption text-muted-foreground">{blocked}</p>}
         />
-        <div aria-hidden="true" className="h-40 shrink-0 sm:h-28" />
+        {dockSpacer}
         {overlays}
       </>,
       true,
@@ -768,6 +794,7 @@ function BulkPayment() {
           e.preventDefault();
           if (detailsReady) setStep(lines.length > 0 ? "check" : "payments");
         }}
+        id="bulk-details"
         className="flex flex-col gap-5"
       >
         <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
@@ -775,10 +802,12 @@ function BulkPayment() {
           <Input id="batch-name" placeholder="For example, October payroll" value={batchName} onChange={(e) => setBatchName(e.target.value)} />
         </Field>
         <ActionDock
-          width="max-w-none"
+          docked
+          width={DOCK_NARROW}
           end={
-            // Until the step is done, the button says what is still needed, as the business request's does.
-            <Button type="submit" size="xl" disabled={!detailsReady} className="flex-1 sm:min-w-40 sm:flex-none">
+            // Until the step is done, the button says what is still needed, as the business request's does. The dock is
+            // outside the form in the page, so the button names it.
+            <Button type="submit" form="bulk-details" size="xl" disabled={!detailsReady} className="flex-1 sm:min-w-40 sm:flex-none">
               {!from ? "Choose an Account" : !batchName.trim() ? "Name the Batch" : "Continue"}
             </Button>
           }
@@ -787,54 +816,113 @@ function BulkPayment() {
     );
   }
 
-  /* 2. Payments: a file in the template's columns, or payments added on screen. A good file opens Check by itself. */
+  /* 2. Payments: a file in the template's columns, or payments added on screen. A good file waits here as a card until the person chooses Check Payments. */
   return frame(
     <>
       {reading ? (
         skeleton
-      ) : lines.length === 0 ? (
+      ) : (
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" size="xl" onClick={upload}>
-              <Upload size={16} aria-hidden="true" />
-              Upload a CSV
-            </Button>
-            <Button variant="outline" size="xl" onClick={add}>
-              <Plus size={16} aria-hidden="true" />
-              Add Payment
-            </Button>
+          {/* One dotted field for both states: a drop zone while it is empty, the file's card sitting in it once it is not. */}
+          <div
+            className={cn(
+              "flex min-h-60 w-full rounded-2xl border border-dashed transition-colors duration-hover",
+              lines.length === 0
+                ? dragging
+                  ? "border-primary bg-primary/10"
+                  : "border-muted-foreground/60 bg-muted/30 hover:border-foreground hover:bg-muted/50"
+                : "border-muted-foreground/60 bg-muted/30",
+            )}
+            {...(lines.length === 0 && {
+              onDragOver: (e: React.DragEvent) => {
+                e.preventDefault();
+                setDragging(true);
+              },
+              onDragLeave: () => setDragging(false),
+              onDrop: (e: React.DragEvent) => {
+                e.preventDefault();
+                setDragging(false);
+                const dropped = e.dataTransfer.files[0];
+                replacing.current = false;
+                if (dropped) void onFile(dropped);
+              },
+            })}
+          >
+            {/* The card grows in when a file lands and shrinks out when it is removed; the prompt gives way to it. */}
+            <AnimatePresence mode="wait">
+              {lines.length === 0 ? (
+                <motion.div
+                  key="empty"
+                  className="flex w-full"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: DURATION.hover, ease: EASE.standard }}
+                >
+                  <button
+                    type="button"
+                    onClick={upload}
+                    className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-6 py-14 text-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-muted text-foreground">
+                      <Upload size={18} aria-hidden="true" />
+                    </span>
+                    <span className="text-body font-medium text-foreground">Drop your CSV file here</span>
+                    <span className="text-caption text-muted-foreground">
+                      or <span className="text-foreground underline underline-offset-4">choose a file</span>
+                    </span>
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="card"
+                  className="flex w-full items-center p-6"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: DURATION.reveal, ease: EASE.settle }}
+                >
+                  <div className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--black)_5%,transparent),0_6px_14px_-4px_color-mix(in_srgb,var(--black)_8%,transparent),0_16px_32px_-8px_color-mix(in_srgb,var(--black)_8%,transparent)]">
+                    <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                      {file ? <FileSpreadsheet size={18} /> : <ReceiptText size={18} />}
+                    </span>
+                    {/* A file is named by its name and nothing more; payments added by hand have no file, so they are counted. */}
+                    <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground" title={file?.name}>
+                      {file ? file.name : `${count(lines.length)}, ${formatMoney(totals(lines).amount, "GHS", true)}`}
+                    </span>
+                    <Button variant="ghost" size="md" aria-label="Remove" title="Remove" onClick={clearPayments} className="aspect-square shrink-0 px-0">
+                      <X size={16} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-          {fileProblem && (
+          {lines.length === 0 && fileProblem && (
             <p role="alert" className="text-body text-destructive-text">
               {fileProblem}
             </p>
           )}
-          <button type="button" onClick={template} className={`${quietLink} self-start text-body`}>
-            Download the CSV template
-          </button>
-        </div>
-      ) : (
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
-          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-            {file ? <FileSpreadsheet size={18} /> : <ReceiptText size={18} />}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="tabular text-body font-medium text-foreground">{`${count(lines.length)}, ${formatMoney(totals(lines).amount, "GHS", true)}`}</span>
-            {(file || needAttention > 0) && (
-              <span className="flex min-w-0 gap-2 text-caption text-muted-foreground">
-                {file && <span className="truncate">{file.name}</span>}
-                {needAttention > 0 && <span className="tabular shrink-0 text-destructive-text">{`${needAttention} to fix`}</span>}
-              </span>
+          {/* The ways round the file, quiet: the field above is the one action on this step. The template is only
+              useful before there is a file; adding a payment by hand is useful after one, too. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {lines.length === 0 ? (
+              <button type="button" onClick={template} className={`${quietLink} text-body`}>
+                Download the CSV template
+              </button>
+            ) : (
+              <span />
             )}
-          </span>
-          <button type="button" onClick={clearPayments} className={`${quietLink} shrink-0 text-caption`}>
-            Remove
-          </button>
+            <button type="button" onClick={add} className={`${quietLink} text-body`}>
+              Add payment manually
+            </button>
+          </div>
         </div>
       )}
 
       <ActionDock
-        width="max-w-none"
+        docked
+        width={DOCK_NARROW}
         start={previousButton}
         end={
           <Button size="xl" disabled={lines.length === 0 || reading} onClick={() => setStep("check")} className="flex-1 sm:min-w-40 sm:flex-none">
@@ -842,6 +930,7 @@ function BulkPayment() {
           </Button>
         }
       />
+      {dockSpacer}
 
       {overlays}
     </>,

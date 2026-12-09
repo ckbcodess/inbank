@@ -12,13 +12,13 @@
  */
 
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, motion, type Variants } from "framer-motion";
+import { StepSwipe } from "@/components/ui/step-swipe";
 import { ChevronLeft } from "@/components/ui/icons";
 import AuthHeader from "@/components/auth/AuthHeader";
 import ActionDock from "@/components/ui/action-dock";
 import { Button } from "@/components/ui/button";
 import { StepRail } from "@/components/ui/step-rail";
-import { DURATION, EASE, SPRING } from "@/lib/motion";
+import { type StepDirection } from "@/lib/motion";
 
 export interface ShellStep {
   /** Short name in the step list: "Accounts". */
@@ -29,25 +29,6 @@ export interface ShellStep {
 
 /** Places an element in the entrance stagger (`enter-rise` in globals.css): 0 rises first, then 1, and so on. */
 const enterAt = (i: number) => ({ "--enter-index": i }) as CSSProperties;
-
-type Direction = 1 | -1;
-/** How far a step travels sideways as it swaps in. */
-const SWIPE_PX = 28;
-
-/** The step swipe, the same as the welcome steps: a step arrives from the side it was reached from and leaves the other way. */
-const stepSwipe: Variants = {
-  enter: (dir: Direction) => ({ x: dir * SWIPE_PX, opacity: 0 }),
-  center: {
-    x: 0,
-    opacity: 1,
-    transition: { x: SPRING.snappy, opacity: { duration: DURATION.entrance, ease: EASE.settle } },
-  },
-  exit: (dir: Direction) => ({
-    x: -dir * SWIPE_PX,
-    opacity: 0,
-    transition: { x: { duration: DURATION.hover, ease: EASE.settle }, opacity: { duration: DURATION.hover } },
-  }),
-};
 
 export default function EnrolmentDesktopShell({
   steps,
@@ -80,7 +61,7 @@ export default function EnrolmentDesktopShell({
 }) {
   const step = steps[current];
   // Forward or back, from the step before: set while rendering, so the swap uses the new direction on its first frame.
-  const [swipe, setSwipe] = useState<{ at: number; dir: Direction }>({ at: current, dir: 1 });
+  const [swipe, setSwipe] = useState<{ at: number; dir: StepDirection }>({ at: current, dir: 1 });
   if (swipe.at !== current) setSwipe({ at: current, dir: current > swipe.at ? 1 : -1 });
   const pane = useRef<HTMLDivElement>(null);
 
@@ -127,29 +108,19 @@ export default function EnrolmentDesktopShell({
                   inside the swipe, so it moves with the content. `mode="wait"` mounts one step at a time, so the footer
                   button (which submits by form id) never meets two forms. */}
               <div className="enter-rise" style={enterAt(1)}>
-                <AnimatePresence
-                  mode="wait"
-                  custom={swipe.dir}
-                  initial={false}
+                <StepSwipe
+                  stepKey={current}
+                  direction={swipe.dir}
                   // A long step left scrolled would otherwise open the next one part-way down.
                   onExitComplete={() => pane.current?.scrollTo({ top: 0 })}
+                  className="flex flex-col gap-8"
                 >
-                  <motion.div
-                    key={current}
-                    custom={swipe.dir}
-                    variants={stepSwipe}
-                    initial="enter"
-                    animate="center"
-                    exit="exit"
-                    className="flex flex-col gap-8"
-                  >
-                    <div className="flex flex-col gap-2">
-                      <h1 className="text-h2 text-foreground">{step.title}</h1>
-                      {description && <p className="text-body text-muted-foreground">{description}</p>}
-                    </div>
-                    {children}
-                  </motion.div>
-                </AnimatePresence>
+                  <div className="flex flex-col gap-2">
+                    <h1 className="text-h2 text-foreground">{step.title}</h1>
+                    {description && <p className="text-body text-muted-foreground">{description}</p>}
+                  </div>
+                  {children}
+                </StepSwipe>
               </div>
             </div>
           </div>

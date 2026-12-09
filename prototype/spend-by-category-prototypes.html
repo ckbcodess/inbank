@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Business home: Spend by Category, four ways</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* Page chrome (not a contestant) */
+  :root{--page:#e6e6e4;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--tile:#f4f4f5;--am:#FFC423;--shadow:0 30px 80px -30px rgba(0,0,0,.35)}
+  [data-theme=dark]{--page:#000;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;--tile:#1b1b1b;--shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+  /* App tokens (NIBS business home). The spend ramp is the one the half-ring uses today. */
+  :root{--app:#f5f5f5;--fg:#0a0a0a;--m:#737373;--b:#ebebeb;--card:#fff;--hover:#f4f4f5;--track:#efefef;
+    --s1:#86efac;--s2:#38bdf8;--s3:#facc15;--s4:#fb7185;--s5:#a78bfa;--so:#cbd5e1}
+  [data-theme=dark]{--app:#0a0a0a;--fg:#fafafa;--m:#a1a1a1;--b:#262626;--card:#1a1a1a;--hover:#222;--track:#262626;
+    --s1:#8ef574;--s2:#54c5f8;--s3:#ffd343;--s4:#ff3366;--s5:#b794f6;--so:#4d5055}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,select{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .bar .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:inline-flex;gap:4px;background:var(--tile);border-radius:10px;padding:4px}
+  .seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .seg.num button{min-width:36px;text-align:center;padding:8px 0}
+  .seg.num button:first-child{padding:8px 12px}
+  .tog{height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd)}
+  .tog:hover{color:var(--tx)}
+  .brief{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px;max-width:1180px}
+  .brief b{font-weight:500}
+  .brief span{color:var(--mu)}
+  .stage{display:flex;justify-content:center;padding:32px 24px 80px}
+  .frame{width:100%;max-width:1180px;border-radius:12px;box-shadow:var(--shadow),0 0 0 1px var(--bd);background:var(--app);color:var(--fg);padding:16px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .grid.one{grid-template-columns:minmax(0,560px);justify-content:center}
+  @media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .cell{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .cell>.tag{font-size:12px;color:var(--mu);display:flex;gap:8px;align-items:baseline}
+  .cell>.tag b{font-weight:500;color:var(--tx)}
+
+  /* The panel, as on /business/overview */
+  .pn{background:var(--card);border:1px solid var(--b);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:16px;min-height:340px;min-width:0}
+  .ph{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:24px}
+  .ph h3{font-size:16px;font-weight:500}
+  .lnk{font-size:12px;color:var(--m);cursor:pointer}
+  .lnk:hover{color:var(--fg)}
+  .cap{font-size:12px;color:var(--m)}
+  .mu{color:var(--m)}
+  .lead{font-size:20px;line-height:1.2}
+  .sw{display:inline-block;width:8px;height:8px;border-radius:2px;flex:none}
+  .auto{margin-top:auto}
+
+  /* Range controls */
+  .pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:auto}
+  .pills button{height:34px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--b);text-align:center;font-size:13px;color:var(--m)}
+  .pills button.on{background:var(--am);color:#111;box-shadow:none}
+  .menu{position:relative;display:inline-flex;align-items:center;gap:4px;font-size:14px;margin:0 -4px;padding:0 4px;border-radius:8px}
+  .menu:hover{background:var(--hover)}
+  .menu select{appearance:none;-webkit-appearance:none;padding:2px 14px 2px 0;font-size:14px}
+  .menu select option{color:#111}
+  .menu:after{content:"";position:absolute;right:6px;top:50%;width:5px;height:5px;border-right:1.5px solid var(--m);border-bottom:1.5px solid var(--m);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+
+  /* 1 Ranked bars */
+  .rk{display:flex;flex-direction:column;gap:12px}
+  .rk .r{display:flex;flex-direction:column;gap:4px;cursor:default;border-radius:8px;transition:opacity .14s}
+  .rk .r .l{display:flex;justify-content:space-between;gap:12px}
+  .rk .trk{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+  .rk .trk i{display:block;height:100%;border-radius:4px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+  .dim{opacity:.4}
+
+  /* 2 One bar, then rows */
+  .one-bar{display:flex;gap:2px;height:12px}
+  .one-bar i{display:block;height:100%;border-radius:3px;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1),opacity .14s}
+  .ls .r{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0 -8px;border-radius:8px;transition:background .14s,opacity .14s}
+  .ls .r:hover{background:var(--hover)}
+  .ls .r .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ls .r .p{width:40px;text-align:right;color:var(--m)}
+
+  /* 3 Ring */
+  .ringwrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+  .ring{position:relative;width:176px;height:176px;flex:none}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:16;transition:stroke-dasharray .4s cubic-bezier(.2,.8,.2,1),opacity .14s}
+  .ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:0 28px}
+  .ring .mid .v{font-size:14px}
+  .key{flex:1;min-width:150px;display:flex;flex-direction:column}
+  .key .r{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0 -8px;border-radius:8px;transition:background .14s,opacity .14s}
+  .key .r:hover{background:var(--hover)}
+  .key .r .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* 4 Blocks */
+  .tm{display:flex;gap:4px;height:216px}
+  .tm .col{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .tm .b{position:relative;border-radius:8px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;min-height:30px;min-width:0;color:#0a0a0a;transition:opacity .14s,flex-grow .4s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+  .tm .b .t{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+  .tm .b .a{font-size:12px;opacity:.75}
+  .tm .b.tiny .a{display:none}
+  .tm .b.so{color:var(--fg)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="top">
+    <h1>Business home: Spend by Category, four ways</h1>
+    <div class="ctrls">
+      <div class="seg num" id="pick"></div>
+      <button class="tog" id="theme">Light / dark</button>
+    </div>
+  </div>
+  <div class="brief" id="brief"></div>
+</div>
+
+<div class="stage"><div class="frame"><div class="grid" id="grid"></div></div></div>
+
+<script>
+const RANGES = [["1w","1w","Last 7 days"],["1m","1m","Last 30 days"],["3m","3m","Last 3 months"],["6m","6m","Last 6 months"],["1y","1y","Last 12 months"]];
+const CATS = [
+  {id:"sup",n:"Supplier Payments"},
+  {id:"pay",n:"Payroll"},
+  {id:"fuel",n:"Fuel and Transport"},
+  {id:"util",n:"Utilities"},
+  {id:"fees",n:"Bank Charges"},
+  {id:"oth",n:"Other"}
+];
+/* What the ledger would give per range: a total, and each category's share of it. */
+const DATA = {
+  "1w":{total:94200,share:[.42,.31,.12,.07,.04,.04]},
+  "1m":{total:402800,share:[.44,.29,.12,.07,.04,.04]},
+  "3m":{total:1317500,share:[.46,.27,.11,.08,.04,.04]},
+  "6m":{total:2846300,share:[.47,.27,.1,.08,.04,.04]},
+  "1y":{total:5318021,share:[.48,.26,.1,.08,.04,.04]}
+};
+const COL = ["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--so)"];
+const money = v => "GHS " + v.toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = s => Math.round(s*100) + "%";
+function rows(range){
+  const d = DATA[range]; let left = d.total;
+  return CATS.map((c,i)=>{
+    const amount = i === CATS.length-1 ? Math.round(left*100)/100 : Math.round(d.total*d.share[i]*100)/100;
+    left -= amount;
+    return {...c, amount, share:d.share[i], color:COL[i], i};
+  });
+}
+
+const BRIEFS = {
+  all:["Compare:","<span>Same data in all four. The question each answers is different.</span>"],
+  1:["1 Ranked bars","<span>Which category is biggest, and by how much. Every bar starts at zero, so lengths compare honestly.</span>"],
+  2:["2 One bar, then rows","<span>How the whole splits, as one stacked bar, with the list under it doing the reading.</span>"],
+  3:["3 Ring","<span>Closest to today's half-ring, but a full ring with the total inside, and the key beside it. The period is a menu, as on Money In and Out.</span>"],
+  4:["4 Blocks","<span>Area is the amount, so the largest spend is physically the largest thing. No axis or legend to read.</span>"]
+};
+
+let state = {view:"all", range:{1:"1y",2:"1y",3:"1y",4:"1y"}, hot:{1:null,2:null,3:null,4:null}};
+
+const rangePills = (v)=>`<div class="pills">${RANGES.map(r=>`<button class="${state.range[v]===r[0]?"on":""}" data-v="${v}" data-r="${r[0]}">${r[1]}</button>`).join("")}</div>`;
+const rangeMenu = (v)=>`<label class="menu"><select data-v="${v}" aria-label="Period">${RANGES.map(r=>`<option value="${r[0]}" ${state.range[v]===r[0]?"selected":""}>${r[2]}</option>`).join("")}</select></label>`;
+const head = ()=>`<div class="ph"><h3>Spend by Category</h3><span class="lnk">Details</span></div>`;
+const hot = (v,i)=> state.hot[v]!==null && state.hot[v]!==i ? " dim" : "";
+const hh = v => `data-v="${v}"`;
+
+function v1(){
+  const R = rows(state.range[1]), max = Math.max(...R.map(r=>r.amount));
+  return `<div class="pn">${head()}
+    <div><div class="cap">Spent</div><div class="lead tab">${money(DATA[state.range[1]].total)}</div></div>
+    <div class="rk">${R.map(r=>`<div class="r${hot(1,r.i)}" ${hh(1)} data-i="${r.i}">
+      <div class="l"><span>${r.n}</span><span class="tab">${money(r.amount)}</span></div>
+      <div class="trk"><i style="width:${r.amount/max*100}%;background:${r.color}"></i></div></div>`).join("")}</div>
+    ${rangePills(1)}</div>`;
+}
+function v2(){
+  const R = rows(state.range[2]);
+  return `<div class="pn">${head()}
+    <div><div class="cap">Spent</div><div class="lead tab">${money(DATA[state.range[2]].total)}</div></div>
+    <div class="one-bar">${R.map(r=>`<i class="${hot(2,r.i).trim()}" ${hh(2)} data-i="${r.i}" style="flex-grow:${r.share*100};background:${r.color}"></i>`).join("")}</div>
+    <div class="ls">${R.map(r=>`<div class="r${hot(2,r.i)}" ${hh(2)} data-i="${r.i}"><span class="sw" style="background:${r.color}"></span><span class="n">${r.n}</span><span class="tab">${money(r.amount)}</span><span class="p tab">${pct(r.share)}</span></div>`).join("")}</div>
+    ${rangePills(2)}</div>`;
+}
+function v3(){
+  const R = rows(state.range[3]), C = 2*Math.PI*72;
+  let off = 0, gap = 3;
+  const arcs = R.map(r=>{
+    const len = Math.max(0, r.share*C - gap), el = `<circle ${hh(3)} data-i="${r.i}" class="${hot(3,r.i).trim()}" cx="88" cy="88" r="72" stroke="${r.color}" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"/>`;
+    off += r.share*C; return el;
+  }).join("");
+  const h = state.hot[3] === null ? null : R[state.hot[3]];
+  return `<div class="pn"><div class="ph"><h3>Spend by Category</h3>${rangeMenu(3)}</div>
+    <div class="ringwrap">
+      <div class="ring"><svg viewBox="0 0 176 176"><circle cx="88" cy="88" r="72" stroke="var(--track)"/>${arcs}</svg>
+        <div class="mid"><span class="cap">${h?h.n:"Spent"}</span><span class="v tab">${money(h?h.amount:DATA[state.range[3]].total)}</span></div></div>
+      <div class="key">${R.map(r=>`<div class="r${hot(3,r.i)}" ${hh(3)} data-i="${r.i}"><span class="sw" style="background:${r.color}"></span><span class="n">${r.n}</span><span class="tab mu">${pct(r.share)}</span></div>`).join("")}</div>
+    </div>
+    <span class="lnk auto">Details</span></div>`;
+}
+function v4(){
+  const R = rows(state.range[4]);
+  const first = R[0], rest = R.slice(1), restSum = rest.reduce((s,r)=>s+r.share,0);
+  const block = r=>`<div class="b${r.i===5?" so":""}${r.share<.06?" tiny":""}${hot(4,r.i)}" ${hh(4)} data-i="${r.i}" style="flex-grow:${r.share*100};background:${r.color}"><div class="t"><span>${r.n}</span><span class="tab">${pct(r.share)}</span></div><div class="a tab">${money(r.amount)}</div></div>`;
+  return `<div class="pn"><div class="ph"><h3>Spend by Category</h3>${rangeMenu(4)}</div>
+    <div><div class="cap">Spent</div><div class="lead tab">${money(DATA[state.range[4]].total)}</div></div>
+    <div class="tm"><div class="col" style="flex:${first.share*100} 1 0">${block(first)}</div><div class="col" style="flex:${restSum*100} 1 0">${rest.map(block).join("")}</div></div>
+    <span class="lnk auto">Details</span></div>`;
+}
+const VIEWS = {1:v1,2:v2,3:v3,4:v4};
+const TAGS = {1:"Ranked bars",2:"One bar, then rows",3:"Ring",4:"Blocks"};
+
+function render(){
+  const g = document.getElementById("grid");
+  const list = state.view==="all" ? [1,2,3,4] : [state.view];
+  g.className = "grid" + (state.view==="all" ? "" : " one");
+  g.innerHTML = list.map(n=>`<div class="cell"><div class="tag"><b>${n}</b>${TAGS[n]}</div>${VIEWS[n]()}</div>`).join("");
+  document.getElementById("pick").innerHTML = ["all",1,2,3,4].map(k=>`<button class="${String(state.view)===String(k)?"on":""}" data-k="${k}">${k==="all"?"All":k}</button>`).join("");
+  const b = BRIEFS[state.view];
+  document.getElementById("brief").innerHTML = `<b>${b[0]}</b>${b[1]}`;
+}
+document.addEventListener("click",e=>{
+  const k = e.target.closest("[data-k]"); if(k){ state.view = k.dataset.k==="all"?"all":+k.dataset.k; render(); return; }
+  const r = e.target.closest("button[data-r]"); if(r){ state.range[r.dataset.v] = r.dataset.r; render(); }
+});
+document.addEventListener("change",e=>{
+  const s = e.target.closest("select[data-v]"); if(s){ state.range[s.dataset.v] = s.value; render(); }
+});
+/* Pointing at a category lights it everywhere in that panel */
+document.addEventListener("pointerover",e=>{
+  const t = e.target.closest("[data-i][data-v]"); if(!t) return;
+  const v = +t.dataset.v, i = +t.dataset.i; if(state.hot[v]===i) return; state.hot[v]=i; render();
+});
+document.addEventListener("pointerout",e=>{
+  const t = e.target.closest("[data-i][data-v]"); if(!t || t.contains(e.relatedTarget)) return;
+  const v = +t.dataset.v; if(state.hot[v]===null) return; state.hot[v]=null; render();
+});
+document.getElementById("theme").onclick = ()=>{
+  const h = document.documentElement; h.dataset.theme = h.dataset.theme==="dark"?"light":"dark";
+};
+render();
+</script>
+</body>
+</html>
