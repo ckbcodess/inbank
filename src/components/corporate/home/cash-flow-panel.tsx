@@ -314,7 +314,7 @@ export function CashFlowPanel({
         <div className="flex shrink-0 items-center gap-2">
           {view === "chart" && (
             <DropdownMenu>
-              <SimpleTooltip label="Change date range">
+              <SimpleTooltip content="Change date range">
                 <DropdownMenuTrigger className="flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-body text-foreground outline-none transition-colors duration-hover hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring">
                   {RANGE_LABEL[range]}
                   <ChevronDown
@@ -348,7 +348,7 @@ export function CashFlowPanel({
             </DropdownMenu>
           )}
           {moved && view === "chart" && (
-            <SimpleTooltip label="Export CSV">
+            <SimpleTooltip content="Export CSV">
               <button
                 type="button"
                 onClick={download}
