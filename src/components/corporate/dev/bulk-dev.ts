@@ -8,7 +8,10 @@ import { CSV_HEADER, duplicateProblem, FILE_NOT_CSV, FILE_UNREADABLE, findBatch,
 
 const FILE_STATES = [
   { id: "empty", label: "Nothing uploaded" },
-  { id: "reading", label: "Reading the file" },
+  { id: "uploading", label: "Uploading the file" },
+  { id: "checking", label: "Running checks" },
+  { id: "checks-failed", label: "Some records failed checks" },
+  { id: "checks-all-failed", label: "Every record failed checks" },
   { id: "not-csv", label: "Not a CSV file" },
   { id: "unreadable", label: "Couldn't be read" },
   { id: "file-empty", label: "Empty file" },
@@ -27,7 +30,6 @@ const LINE_STATES = [
 ] as const;
 
 const BATCH_STATES = [
-  { id: "no-name", label: "Batch not named" },
   { id: "over-limit", label: "Above your limit" },
   { id: "short", label: "Not enough in the account" },
 ] as const;
@@ -122,12 +124,14 @@ function worth(total: number): BulkLine[] {
 }
 
 export interface BulkSnapshot {
-  step: "details" | "payments" | "check" | "review" | "submitted";
+  step: "details" | "check" | "review" | "submitted";
   fromId: string;
   batchName: string;
   lines: BulkLine[];
   fileProblem: string;
   reading: boolean;
+  /** A file part-way through being sent and checked, held still: its lines and where it has got to. */
+  intake?: { phase: "uploading" | "checking" | "result"; lines: BulkLine[] };
   /** For the success screen: whether the batch left or is waiting. */
   outcome?: "awaiting-approval" | "released";
 }
@@ -135,15 +139,21 @@ export interface BulkSnapshot {
 export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available: number }[], limit: number | undefined): BulkSnapshot {
   const richest = [...accounts].sort((a, b) => b.available - a.available)[0];
   const poorest = [...accounts].sort((a, b) => a.available - b.available)[0];
-  const base: BulkSnapshot = { step: "payments", fromId: accounts[0]?.id ?? "", batchName: "October payroll", lines: [], fileProblem: "", reading: false };
+  const base: BulkSnapshot = { step: "details", fromId: accounts[0]?.id ?? "", batchName: "October payroll", lines: [], fileProblem: "", reading: false };
   const filled: BulkSnapshot = { ...base, step: "check", lines: read(GOOD) };
   const earlier = findBatch("batch-0091");
 
   switch (id) {
     case "empty":
       return { ...base, step: "details", batchName: "" };
-    case "reading":
-      return { ...base, reading: true };
+    case "uploading":
+      return { ...base, intake: { phase: "uploading", lines: read(GOOD) } };
+    case "checking":
+      return { ...base, intake: { phase: "checking", lines: read(GOOD) } };
+    case "checks-failed":
+      return { ...base, intake: { phase: "result", lines: read(HUNDRED_BROKEN) } };
+    case "checks-all-failed":
+      return { ...base, intake: { phase: "result", lines: read(BROKEN.slice(1, 5)) } };
     case "not-csv":
       return { ...base, fileProblem: FILE_NOT_CSV };
     case "unreadable":
@@ -168,8 +178,6 @@ export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available
       return { ...filled, lines: read(HUNDRED) };
     case "hundred-errors":
       return { ...filled, lines: read(HUNDRED_BROKEN) };
-    case "no-name":
-      return { ...filled, step: "details", batchName: "" };
     case "over-limit":
       return { ...filled, fromId: richest?.id ?? "", lines: worth((limit ?? 1_000_000) + 50_000) };
     case "short":

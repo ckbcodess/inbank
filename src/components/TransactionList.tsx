@@ -106,6 +106,12 @@ function formatAccountDisplay(accountId: string): string {
   return `${cleanName} ∗∗∗${last4}`;
 }
 
+/** The table's Account column: the number itself, which is what is checked against a statement, not the account's name. */
+function accountNumberOf(accountId: string): string {
+  const acc = findAccount(accountId);
+  return acc ? acc.number.replace(/\s+/g, "") : formatAccountDisplay(accountId);
+}
+
 function getPaymentMethodDisplay(t: Transaction): string {
   if (t.paymentMethod === "papss") return "PAPSS Payment";
   if (t.paymentMethod === "airtime") return "Airtime";
@@ -293,7 +299,7 @@ export function TransactionTable({
         {rows.map((t) => {
           const { colorClass, prefix } = amountStyling(t);
           const name = t.counterparty || t.description;
-          const account = formatAccountDisplay(t.accountId);
+          const account = accountNumberOf(t.accountId);
           const method = getPaymentMethodDisplay(t);
 
           return (
@@ -484,7 +490,7 @@ export default function TransactionList({
       // 1. Text Search Query (reference, counterparty, description, method, category, account)
       if (query.trim()) {
         const q = query.toLowerCase();
-        const accountStr = formatAccountDisplay(t.accountId).toLowerCase();
+        const accountStr = `${formatAccountDisplay(t.accountId)} ${accountNumberOf(t.accountId)}`.toLowerCase();
         const methodStr = getPaymentMethodDisplay(t).toLowerCase();
         const match =
           t.description.toLowerCase().includes(q) ||

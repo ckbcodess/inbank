@@ -42,6 +42,7 @@ import {
   Wallet,
 } from "@/components/ui/icons";
 import { SimpleTooltip } from "@/components/ui/tooltip";
+import { RollingNumber } from "@/components/ui/rolling-number";
 import { GCBLogo } from "@/components/ui/GCBLogo";
 import type { NavItem } from "@/lib/navigation";
 import type { Shell } from "@/lib/roles";
@@ -173,7 +174,7 @@ export default function Sidebar({
     return (
       <SimpleTooltip
         key={item.key}
-        content={count ? `${label} · ${count}` : label}
+        content={count ? `${label} · ${count} ${count === 1 ? "needs" : "need"} you` : label}
         side="right"
         sideOffset={12}
         disabled={!collapsed}
@@ -207,7 +208,8 @@ export default function Sidebar({
               } ${collapsed ? "opacity-0" : "opacity-100"}`}
               aria-label={`${count} waiting`}
             >
-              {count}
+              {/* The digits roll when the count moves, so a change is seen. Past 99 it stops counting. */}
+              {count > 99 ? "99+" : <RollingNumber value={count} />}
             </span>
           )}
           {shell === "customer" && !item.path.startsWith("/business") && alertTones[item.key as keyof typeof alertTones] === "act" && <NavAlertDot label={`${label}: needs you`} />}

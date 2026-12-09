@@ -2,9 +2,9 @@
 
 /**
  * Cells of the bulk sheet, changed where they are, as in a spreadsheet: a cell reads as text until it is pressed, then
- * it is that one control. Only that value changes; nothing else on the line is cleared. A cell at fault says why, and
- * the reason opens it too. Escape puts a typed value back. Enter and Escape leave the cursor on the cell, so the next
- * Tab carries on from there.
+ * it is that one control. Only that value changes; nothing else on the line is cleared. A cell at fault is tinted; why is said in the sheet's Fix column, so nothing in a cell changes height. Escape puts a typed value back. Enter and Escape leave the cursor on the cell, so the next
+ * Tab carries on from there. Opening a cell changes nothing around it: the editor has the shown cell's height and
+ * sits over its text, so no row or column moves (designer, 2026-12-09).
  */
 
 import { useRef, useState, type Ref } from "react";
@@ -24,20 +24,6 @@ interface CellProps {
   className?: string;
 }
 
-function Reasons({ issues, onPress, end }: { issues: LineIssue[]; onPress: () => void; end?: boolean }) {
-  return issues.map((i) => (
-    <button
-      key={i.short}
-      type="button"
-      onClick={onPress}
-      title={i.message}
-      className={cn("block cursor-pointer text-caption font-medium text-destructive-text underline underline-offset-4", end ? "ml-auto" : "text-left")}
-    >
-      {i.short}
-    </button>
-  ));
-}
-
 function Shown({ text, label, onPress, buttonRef, className }: { text: string; label: string; onPress: () => void; buttonRef?: Ref<HTMLButtonElement>; className?: string }) {
   return (
     <button
@@ -47,7 +33,7 @@ function Shown({ text, label, onPress, buttonRef, className }: { text: string; l
       onClick={onPress}
       aria-label={`${label}: ${text || "empty"}. Change`}
       // The soft fill on hover is what says a cell can be changed.
-      className={cn("-mx-1 box-content block min-h-6 w-full cursor-text truncate rounded-sm px-1 text-left text-foreground hover:bg-muted", className)}
+      className={cn("-mx-1 box-content flex min-h-(--control-sm) w-full cursor-text items-center truncate rounded-sm px-1 text-left text-foreground hover:bg-muted", className)}
     >
       {text || <span className="text-muted-foreground">—</span>}
     </button>
@@ -63,7 +49,7 @@ export function TextCell({ value, label, issues, onChange, className, inputMode 
     setEditing(true);
   };
   return (
-    <TableCell className={cn(issues.length > 0 && "bg-destructive/15", className)}>
+    <TableCell className={cn("transition-colors duration-reveal ease-settle", issues.length > 0 && "bg-destructive/15", className)}>
       {editing ? (
         <Input
           autoFocus
@@ -80,14 +66,13 @@ export function TextCell({ value, label, issues, onChange, className, inputMode 
               requestAnimationFrame(() => button.current?.focus());
             }
           }}
-          className={cn("h-(--control-md) px-2", inputMode === "numeric" && "tabular")}
+          className={cn("-mx-2 h-(--control-sm) w-[calc(100%+16px)] min-w-0 px-2", inputMode === "numeric" && "tabular")}
         />
       ) : (
         <span className={cn(inputMode === "numeric" && "tabular")}>
           <Shown text={value} label={label} onPress={start} buttonRef={button} />
         </span>
       )}
-      <Reasons issues={issues} onPress={start} />
     </TableCell>
   );
 }
@@ -96,7 +81,7 @@ export function ChoiceCell({ value, label, issues, onChange, className, options 
   const [editing, setEditing] = useState(false);
   const text = options.find((o) => o.value === value)?.label ?? value;
   return (
-    <TableCell className={cn(issues.length > 0 && "bg-destructive/15", className)}>
+    <TableCell className={cn("transition-colors duration-reveal ease-settle", issues.length > 0 && "bg-destructive/15", className)}>
       {editing ? (
         <Select
           defaultOpen
@@ -106,7 +91,7 @@ export function ChoiceCell({ value, label, issues, onChange, className, options 
           }}
           onOpenChange={(open) => !open && setEditing(false)}
         >
-          <SelectTrigger size="md" aria-label={label} className="w-full">
+          <SelectTrigger size="sm" aria-label={label} className="-mx-2 w-[calc(100%+16px)] min-w-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -120,7 +105,6 @@ export function ChoiceCell({ value, label, issues, onChange, className, options 
       ) : (
         <Shown text={text} label={label} onPress={() => setEditing(true)} />
       )}
-      <Reasons issues={issues} onPress={() => setEditing(true)} />
     </TableCell>
   );
 }
@@ -136,9 +120,9 @@ export function AmountCell({ amount, label, issues, onChange, className }: Omit<
   };
   const shown = amount ? amount.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
   return (
-    <TableCell className={cn("tabular text-right", issues.length > 0 && "bg-destructive/15", className)}>
+    <TableCell className={cn("tabular text-right transition-colors duration-reveal ease-settle", issues.length > 0 && "bg-destructive/15", className)}>
       {typed === null ? (
-        <Shown text={shown} label={label} onPress={start} buttonRef={button} className="text-right" />
+        <Shown text={shown} label={label} onPress={start} buttonRef={button} className="justify-end text-right" />
       ) : (
         <Input
           autoFocus
@@ -161,10 +145,9 @@ export function AmountCell({ amount, label, issues, onChange, className }: Omit<
               requestAnimationFrame(() => button.current?.focus());
             }
           }}
-          className="tabular h-(--control-md) px-2 text-right"
+          className="tabular -mx-2 h-(--control-sm) w-[calc(100%+16px)] min-w-0 px-2 text-right"
         />
       )}
-      <Reasons issues={issues} onPress={start} end />
     </TableCell>
   );
 }

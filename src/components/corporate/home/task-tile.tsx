@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /**
  * One task tile: the kind, its icon badge and how many (designer, 2026-12-09). On the home sheet it links to Tasks;
  * on the Tasks page it is the status filter (`onSelect`, pressed when chosen). Hover glows up from the bottom edge in
- * the badge's colour. A count of 0 has no glow and does not roll.
+ * the badge's colour. A count of 0 keeps its colour and its glow (designer, 2026-12-09), but does not roll.
  */
 export function TaskTile({
   label,
@@ -19,6 +19,7 @@ export function TaskTile({
   onSelect,
   selected = false,
   roll = false,
+  className: extra,
 }: {
   label: string;
   icon: ComponentType<{ size?: number }>;
@@ -29,12 +30,15 @@ export function TaskTile({
   selected?: boolean;
   /** Roll the count up from zero when it appears. Only the home sheet does; on Tasks the number is just there. */
   roll?: boolean;
+  /** Extra classes on the tile, for its place in a grid. */
+  className?: string;
 }) {
   const className = cn(
     "group/tile relative flex min-w-0 flex-1 cursor-pointer flex-col justify-between gap-3 overflow-hidden rounded-3xl border p-3 text-left transition-colors duration-reveal ease-settle focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:p-4",
     selected
       ? "border-[var(--active-border)] bg-[var(--active-bg)]"
       : "border-border bg-background dark:bg-card",
+    extra,
   );
   const body = (
     <>
@@ -42,17 +46,14 @@ export function TaskTile({
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-0 h-16 opacity-0 transition-opacity duration-reveal ease-settle [mask-image:radial-gradient(ellipse_70%_100%_at_50%_100%,#000_0%,rgb(0_0_0/0.7)_20%,rgb(0_0_0/0.4)_40%,rgb(0_0_0/0.18)_60%,rgb(0_0_0/0.05)_80%,transparent_100%)] group-hover/tile:opacity-20 dark:group-hover/tile:opacity-40",
-          count > 0 ? badgeClass : "hidden",
+          badgeClass,
         )}
       />
       <span className="relative flex items-center justify-between gap-2 text-caption text-foreground">
         <span>{label}</span>
         <span
           aria-hidden="true"
-          className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-md",
-            count > 0 ? badgeClass : "bg-muted text-muted-foreground",
-          )}
+          className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", badgeClass)}
         >
           <Icon size={15} />
         </span>

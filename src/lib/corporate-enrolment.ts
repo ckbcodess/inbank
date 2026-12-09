@@ -114,10 +114,11 @@ export type CorporateService = "transfers" | "bulk" | "trade" | "statutory";
  * in WORKING_LOG). Term deposits (TD) are on the form but not offered.
  */
 export const CORPORATE_SERVICES: readonly { id: CorporateService; code: string; label: string }[] = [
-  { id: "transfers", code: "FT", label: "Funds Transfer" },
-  { id: "trade", code: "TI", label: "Trade Payments" },
+  // Alphabetical, with Trade Transactions & Payments last because it adds a step (designer, 2026-12-09).
   { id: "bulk", code: "BU", label: "Bulk Uploads" },
+  { id: "transfers", code: "FT", label: "Funds Transfer" },
   { id: "statutory", code: "SP", label: "Statutory Payments" },
+  { id: "trade", code: "TI", label: "Trade Transactions & Payments" },
 ];
 
 /** A user's services as the letter's codes, in the form's order: "FT, TI, BU". */
@@ -274,7 +275,15 @@ export interface BusinessDetails {
   street: string;
   postBox: string;
   postalCode: string;
+  /** Asked as "City" on the business-details step (designer, 2026-12-09). */
   town: string;
+  suburb: string;
+  /** A place people know it by, for staff who visit or post to the business. */
+  landmark: string;
+  /** Optional: where the business receives post, when that is not the street address. */
+  postalAddress: string;
+  /** Optional. */
+  website: string;
   /** The country's first subdivision: a region in Ghana. */
   region: string;
   /** An ISO code from `COMPANY_COUNTRIES`. Ghana until they choose otherwise. */
@@ -321,7 +330,10 @@ export function ghanaPostalCode(raw: string): string {
 
 export const isGhanaPostalCode = (code: string) => /^[A-Z]{2}\d{3}$/.test(code);
 
-type AddressParts = Pick<BusinessDetails, "buildingNumber" | "street" | "postBox" | "postalCode" | "town" | "region" | "country">;
+type AddressParts = Pick<
+  BusinessDetails,
+  "buildingNumber" | "street" | "postBox" | "postalCode" | "town" | "suburb" | "landmark" | "postalAddress" | "region" | "country"
+>;
 
 /** The address as one line, as the letter and staff records carry it. Empty parts are left out. */
 export function businessAddressLine(d: AddressParts): string {
@@ -333,7 +345,10 @@ export function businessAddressLine(d: AddressParts): string {
       .filter(Boolean)
       .join(/^[A-Z]{2}-?\d{3,4}-?\d{4}$/i.test(d.buildingNumber.trim()) ? ", " : " "),
     box ? `P.O. Box ${box}` : "",
+    d.postalAddress,
+    d.suburb,
     d.town,
+    d.landmark.trim() ? `Near ${d.landmark.trim()}` : "",
     d.region,
     d.postalCode,
     d.country ? countryName(d.country) : "",
@@ -397,6 +412,10 @@ export const ENROLMENT_DEMO = {
     postBox: "KN 1520",
     postalCode: "GA245",
     town: "Accra",
+    suburb: "North Kaneshie",
+    landmark: "Kaneshie Market",
+    postalAddress: "",
+    website: "",
     region: "Greater Accra",
     country: "GH",
   },

@@ -34,7 +34,12 @@ export interface RecipientValue {
   name: string;
 }
 
-const emptyFor = (kind: Destination): RecipientValue => ({ bank: kind === "gcb" ? GCB_BANK : "", account: "", name: "" });
+/** A wallet starts on MTN (designer, 2026-12-09), the network most recipients use; a number on another network moves it. */
+const emptyFor = (kind: Destination): RecipientValue => ({
+  bank: kind === "gcb" ? GCB_BANK : kind === "momo" ? "MTN Mobile Money" : "",
+  account: "",
+  name: "",
+});
 
 export function useRecipient(initial?: RecipientValue, initialKind?: Destination) {
   const [kind, setKind] = useState<Destination>(() => (initial?.bank ? destinationOf(initial.bank) : initialKind ?? "gcb"));
@@ -114,6 +119,7 @@ export default function RecipientFields({ recipient }: { recipient: Recipient })
 
       {kind === "momo" ? (
         <>
+          <NetworkSelect value={bank} onChange={recipient.setBank} options={NETWORKS} />
           <LookupInput
             phone={{}}
             value={account}
@@ -126,7 +132,6 @@ export default function RecipientFields({ recipient }: { recipient: Recipient })
             auto
             inputProps={{ "aria-label": "Mobile number" }}
           />
-          <NetworkSelect value={bank} onChange={recipient.setBank} options={NETWORKS} />
         </>
       ) : (
         <>

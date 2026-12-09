@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Task tiles: 6 ways to colour them</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+    --bg:#f4f4f4;--panel:#fff;--fg:#0a0a0a;--m:#8a8a8a;--b:#ebebeb;--hover:rgba(0,0,0,.04);--zsolid:#a3a3a3;--zbg:#f7f7f7;
+    /* kind colours: text, tint, border, solid */
+    --pe-c:#1d4ed8;--pe-bg:#eff6ff;--pe-bd:#bfdbfe;--pe-s:#2563eb;
+    --ur-c:#c2410c;--ur-bg:#fff7ed;--ur-bd:#fed7aa;--ur-s:#ea580c;
+    --ho-c:#6d28d9;--ho-bg:#f5f3ff;--ho-bd:#ddd6fe;--ho-s:#7c3aed;
+    --re-c:#b45309;--re-bg:#fffbeb;--re-bd:#fde68a;--re-s:#f59e0b;
+    --fa-c:#b72a38;--fa-bg:#fef2f2;--fa-bd:#fecaca;--fa-s:#dc2626}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+    --bg:#0a0a0a;--panel:#161616;--fg:#fafafa;--m:#a1a1a1;--b:#262626;--hover:rgba(255,255,255,.05);--zsolid:#404040;--zbg:#1c1c1c;
+    --pe-c:#93c5fd;--pe-bg:#0f1a2e;--pe-bd:#1e3a5f;--pe-s:#2563eb;
+    --ur-c:#fdba74;--ur-bg:#261608;--ur-bd:#4a2a10;--ur-s:#ea580c;
+    --ho-c:#c4b5fd;--ho-bg:#1a1430;--ho-bd:#3b2a6b;--ho-s:#7c3aed;
+    --re-c:#fbbf24;--re-bg:#211c0b;--re-bd:#3d3210;--re-s:#d97706;
+    --fa-c:#f87171;--fa-bg:#261012;--fa-bd:#4a1a1e;--fa-s:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  svg.i{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tab{font-variant-numeric:tabular-nums}
+
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:color-mix(in srgb,var(--tx) 7%,transparent);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:6px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:32px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .lab{font-size:12px;color:var(--mu)}
+  .note{font-size:12px;color:var(--mu);line-height:1.5;max-width:900px}
+
+  .stage{display:flex;flex-direction:column;gap:40px;align-items:center;padding:32px 24px 80px}
+  .block{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:12px}
+  .block h2{font-size:14px;font-weight:500;display:flex;gap:8px;align-items:baseline}
+  .block h2 span{font-weight:400;color:var(--mu);font-size:12px}
+  .frame{border-radius:12px;background:var(--bg);box-shadow:0 0 0 1px var(--bd);padding:24px;color:var(--fg);transition:max-width .2s}
+  .frame.phone{max-width:390px;padding:12px}
+  .empty{color:var(--m);font-size:12px;padding:16px 4px}
+
+  /* the row */
+  .tiles{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .frame.phone .tiles{grid-template-columns:1fr;gap:8px}
+  .tiles li{display:flex;min-width:0}
+
+  .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;border-radius:10px;border:1px solid var(--b);background:var(--panel);padding:16px;text-decoration:none;color:inherit;transition:background .14s,border-color .14s;cursor:pointer;position:relative}
+  .t:hover{background:color-mix(in srgb,var(--panel) 94%,var(--fg))}
+  .frame.phone .t{padding:12px}
+  .top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--m)}
+  .ic{display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .n{font-size:20px;font-variant-numeric:tabular-nums;color:var(--fg);line-height:1.2}
+  .cp{font-size:12px;color:var(--m);font-variant-numeric:tabular-nums}
+
+  /* kind -> variables; zero goes quiet */
+  .t[data-k=pe]{--c:var(--pe-c);--k:var(--pe-bg);--kb:var(--pe-bd);--s:var(--pe-s)}
+  .t[data-k=ur]{--c:var(--ur-c);--k:var(--ur-bg);--kb:var(--ur-bd);--s:var(--ur-s)}
+  .t[data-k=ho]{--c:var(--ho-c);--k:var(--ho-bg);--kb:var(--ho-bd);--s:var(--ho-s)}
+  .t[data-k=re]{--c:var(--re-c);--k:var(--re-bg);--kb:var(--re-bd);--s:var(--re-s)}
+  .t[data-k=fa]{--c:var(--fa-c);--k:var(--fa-bg);--kb:var(--fa-bd);--s:var(--fa-s)}
+  .t.z{--c:var(--m);--k:var(--zbg);--kb:var(--b);--s:var(--zsolid)}
+
+  /* 1 · tinted icon chip */
+  .v1 .ic{width:28px;height:28px;border-radius:8px;background:var(--k);color:var(--c)}
+  .v1 .cp{color:var(--c)}
+
+  /* 2 · tinted card */
+  .v2 .t{background:var(--k);border-color:var(--kb)}
+  .v2 .t:hover{background:color-mix(in srgb,var(--k) 92%,var(--fg))}
+  .v2 .ic{color:var(--c)}
+  .v2 .top{color:var(--c)}
+  .v2 .cp{color:var(--c)}
+
+  /* 3 · coloured top edge */
+  .v3 .t{overflow:hidden}
+  .v3 .t::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--s)}
+  .v3 .ic{color:var(--c)}
+  .v3 .cp{color:var(--c)}
+
+  /* 4 · coloured number */
+  .v4 .n{color:var(--c)}
+  .v4 .ic{color:var(--c)}
+
+  /* 5 · caption as a tinted pill */
+  .v5 .ic{color:var(--c)}
+  .v5 .cp{align-self:flex-start;background:var(--k);color:var(--c);padding:2px 8px;border-radius:999px;border:1px solid var(--kb)}
+  .v5 .t.z .cp{background:none;border-color:transparent;padding-left:0}
+
+  /* 6 · solid icon disc */
+  .v6 .ic{width:28px;height:28px;border-radius:999px;background:var(--s);color:#fff}
+  .v6 .t{border-color:var(--kb)}
+  .v6 .cp{color:var(--c)}
+  .v6 .t.z .ic{color:var(--bg)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Task tiles: 6 ways to colour them</h1>
+    <div class="seg" id="vars"></div>
+    <div class="seg"><button id="theme">Light / dark</button></div>
+  </div>
+  <div class="row">
+    <span class="lab">Role</span><div class="seg" id="roles"></div>
+    <span class="lab">Day</span><div class="seg" id="days"></div>
+    <span class="lab">Width</span><div class="seg" id="widths"></div>
+  </div>
+  <p class="note">Colour says what kind, never how bad: a count of zero goes grey on every variation, so the row is quiet when nothing needs you. Icon and label always stay, so colour is never the only carrier. Red is only on Failed (a real error). Returned and Urgent use amber and orange, which the house rules keep for "needs you".</p>
+</div>
+<div class="stage" id="stage"></div>
+
+<script>
+const I={
+  pe:'<svg class="i" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+  ur:'<svg class="i" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  ho:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  re:'<svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
+  fa:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
+};
+const VARS=[
+ ['1','Tinted icon chip','Card stays calm. The icon sits in a soft coloured square and the caption picks up the colour.'],
+ ['2','Tinted card','The whole tile takes a pale wash of its colour. Strongest at a glance, loudest when several are lit.'],
+ ['3','Coloured top edge','A thin colour line across the top of a white card. Quiet, reads like a status strip.'],
+ ['4','Coloured number','Only the icon and the count carry colour. The lightest touch.'],
+ ['5','Caption pill','The line under the count becomes a small tinted pill, so the colour sits on the words that explain it.'],
+ ['6','Solid icon disc','A filled colour disc with a white icon and a tinted border. Most playful, closest to a status badge.']
+];
+const ROLES={
+ initiator:{name:'Initiator',tiles:[
+   ['pe','Pending Approval',8,'GHS 2,046,950.00 waiting on an approver',0],
+   ['re','Returned',2,'Sent back for changes',0],
+   ['fa','Failed',2,"Didn't go through",0]]},
+ approver:{name:'Approver',tiles:[
+   ['pe','Pending Approval',5,'',0],
+   ['ur','Urgent',2,'',0],
+   ['ho','On hold',1,'',0]]},
+ both:{name:'Initiator and approver',tiles:[
+   ['pe','Pending Approval',5,'',0],
+   ['ur','Urgent',2,'',0],
+   ['ho','On hold',1,'',0],
+   ['re','Returned',2,'Sent back for changes',0],
+   ['fa','Failed',2,"Didn't go through",0]]},
+ viewer:{name:'Viewer',tiles:[]}
+};
+const S={v:'all',role:'initiator',day:'busy',w:'desktop'};
+const seg=(id,items,key)=>{const el=document.getElementById(id);el.innerHTML='';items.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]===k?'on':'';b.onclick=()=>{S[key]=k;draw()};el.appendChild(b)})};
+function tiles(){
+  const r=ROLES[S.role];
+  if(!r.tiles.length) return '<p class="empty">A Viewer has no tasks, so there is no row and nothing to colour.</p>';
+  return '<ul class="tiles" aria-label="Tasks">'+r.tiles.map(([k,l,n,cp])=>{
+    const q=S.day==='quiet';const c=q?0:n;
+    const cap=q?'Nothing waiting':cp;
+    return `<li><a class="t${c===0?' z':''}" data-k="${k}"><span class="top"><span class="ic">${I[k]}</span>${l}</span><span class="n tab">${c}</span>${cap?`<span class="cp">${cap}</span>`:''}</a></li>`}).join('')+'</ul>';
+}
+function draw(){
+  seg('vars',[['all','All 6'],...VARS.map(v=>[v[0],v[0]])],'v');
+  seg('roles',Object.entries(ROLES).map(([k,r])=>[k,r.name]),'role');
+  seg('days',[['busy','Busy day'],['quiet','Nothing waiting']],'day');
+  seg('widths',[['desktop','Desktop'],['phone','Phone']],'w');
+  const list=S.v==='all'?VARS:VARS.filter(v=>v[0]===S.v);
+  document.getElementById('stage').innerHTML=list.map(([n,t,d])=>`<section class="block"><h2>${n} · ${t}<span>${d}</span></h2><div class="frame v${n}${S.w==='phone'?' phone':''}">${tiles()}</div></section>`).join('');
+}
+document.getElementById('theme').onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'};
+draw();
+</script>
+</body>
+</html>

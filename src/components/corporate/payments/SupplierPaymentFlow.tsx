@@ -49,6 +49,7 @@ import {
   supplierWith,
 } from "@/lib/corporate/beneficiaries";
 import { Checkbox } from "@/components/ui/checkbox";
+import { settleTaskFor } from "@/lib/corporate/tasks";
 import { authoriseOwn, releasesOnSubmit, sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
@@ -200,6 +201,8 @@ export default function SupplierPaymentFlow() {
       const { transaction } = submitSupplierPayment(request, actor?.name ?? "An initiator");
       setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: false });
     }
+    // Paying again from a returned or failed payment closes that task, so the count falls with it.
+    if (copy) settleTaskFor(copy);
     setStep("submitted");
   }
 

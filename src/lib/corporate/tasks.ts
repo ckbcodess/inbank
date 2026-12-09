@@ -18,7 +18,8 @@
  */
 
 import type { Actor } from "../roles";
-import { APPROVAL_QUEUE, currentStep, eligibility, queueFor } from "./approvals";
+import { APPROVAL_QUEUE, currentStep, eligibility, findApprovalByReference, queueFor } from "./approvals";
+import { canSeeAccount, queueChanged } from "./controls";
 import { businessTransactions } from "./accounts";
 import { TRADE_FINANCE_OPEN } from "../launch";
 import { listSuppliers } from "./beneficiaries";
@@ -31,6 +32,15 @@ export const TASK_KINDS: readonly TaskKind[] = ["approval", "submitted", "sent-b
 /** Whether the task waits on the person themself, rather than showing them where their own payment is. */
 export function needsYou(task: Pick<Task, "kind">): boolean {
   return task.kind !== "submitted";
+}
+
+/**
+ * The number on the sidebar's Tasks item: what is waiting on this person now. Payments they sent that wait on someone
+ * else are not in it (nothing for them to do), and a payment they paid again has left it. One source, so the nav, the
+ * home and the approval screens never disagree.
+ */
+export function needsYouCount(actor: Actor | null | undefined): number {
+  return tasksFor(actor).filter(needsYou).length;
 }
 
 /** The status a task is filed under: the Tasks page's filter and the strip's `?kind=`, in the approval chain's order. */
@@ -57,8 +67,12 @@ export interface Task {
   sentence: string;
   /** The account it leaves or left, for the page's Account filter. */
   accountId?: string;
+  /** The service it came through, as the sidebar names it: Single Transfer, Bulk Transfer, Trade Request, New Supplier. */
+  service: string;
   /** When it reached the person, sortable ("2026-08-11 10:02" or "2026-08-09"). */
   at: string;
+  /** When the request was first submitted, where that differs from `at` (a returned one reached the person later). */
+  requestedAt?: string;
   amount?: number;
   currency?: string;
   href: string;
@@ -67,6 +81,30 @@ export interface Task {
   held?: "over-limit" | "over-daily-limit" | "short-funds";
   /** For a short account: its name, so the row can say "Not enough in Payroll". */
   heldAccount?: string;
+}
+
+/**
+ * Returned and failed payments the person has paid again, so they no longer wait on them. The ledger keeps the record as
+ * it was (it did fail, it was returned); only the task closes, keyed by approval id (returned) or transaction id (failed).
+ */
+const SETTLED = new Set<string>();
+
+/** The payment was edited and sent again: its returned or failed task is done, and the counts move at once. */
+export function settleTaskFor(original: { id: string; reference: string; state: string }): void {
+  if (original.state === "returned") {
+    const approval = findApprovalByReference(original.reference);
+    if (approval) SETTLED.add(approval.id);
+  } else if (original.state.startsWith("failed-")) {
+    SETTLED.add(original.id);
+  } else return;
+  queueChanged();
+}
+
+const KIND_SERVICE = { single: "Single Transfer", bulk: "Bulk Transfer", trade: "Trade Request" } as const;
+
+/** The service a queued request came through: a batch is a Bulk Transfer, any other payment a Single Transfer. */
+function approvalService(i: { type: "payment" | "trade"; batchId?: string }): string {
+  return i.type === "trade" ? KIND_SERVICE.trade : i.batchId ? KIND_SERVICE.bulk : KIND_SERVICE.single;
 }
 
 /** Who has a Tasks page at all: anyone who can start or approve. A Viewer never has a task. */
@@ -105,6 +143,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         kind: "approval",
         step,
         approvalType: i.type,
+        service: approvalService(i),
         name: i.counterparty,
         sentence:
           i.type === "trade" ? `Authorise a trade request for ${i.counterparty}` : `Authorise a payment to ${i.counterparty}`,
@@ -129,6 +168,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         kind: "approval",
         step: "authorise",
         approvalType: "supplier",
+        service: "New Supplier",
         name: s.name,
         sentence: `Approve the supplier ${s.name}`,
         at: s.addedAt,
@@ -146,6 +186,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         id: i.id,
         kind: "submitted",
         approvalType: i.type,
+        service: approvalService(i),
         name: i.counterparty,
         sentence:
           i.type === "trade"
@@ -162,16 +203,18 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
   }
 
   if (kinds.has("sent-back")) {
-    for (const i of APPROVAL_QUEUE.filter((x) => x.status === "returned" && x.submittedBy === actor.name)) {
+    for (const i of APPROVAL_QUEUE.filter((x) => x.status === "returned" && x.submittedBy === actor.name && !SETTLED.has(x.id))) {
       const returned = [...i.trail].reverse().find((e) => e.action === "returned");
       const record = records.find((t) => t.reference === i.reference);
       tasks.push({
         id: i.id,
         kind: "sent-back",
+        service: approvalService(i),
         name: i.counterparty,
         sentence: `Edit your payment to ${i.counterparty}`,
         accountId: i.accountId,
         at: returned?.at ?? i.submittedAt,
+        requestedAt: i.submittedAt,
         amount: i.amount,
         currency: i.currency,
         href: record ? `/business/transactions/${record.id}` : "/business/transactions",
@@ -182,11 +225,12 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
 
   if (kinds.has("failed")) {
     for (const t of records) {
-      if (!t.state.startsWith("failed-")) continue;
+      if (!t.state.startsWith("failed-") || SETTLED.has(t.id)) continue;
       if (t.kind === "trade" && !(TRADE_FINANCE_OPEN && actor.tradeEligible)) continue;
       tasks.push({
         id: t.id,
         kind: "failed",
+        service: KIND_SERVICE[t.kind],
         name: t.counterparty,
         sentence: `Resolve your payment to ${t.counterparty}`,
         accountId: t.accountId,
@@ -207,29 +251,32 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
 /* ── Done: what the person decided ──────────────────────────────────────────── */
 
 /** What became of a task the person decided: the Done side's filter and grouping. */
-export type DoneOutcome = "authorised" | "returned";
+export type DoneOutcome = "authorised" | "returned" | "waiting";
 
-export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned"] as const;
+export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned", "waiting"] as const;
 
 export interface DoneTask {
   id: string;
   kind: "approval";
   approvalType?: "payment" | "trade" | "supplier";
   outcome: DoneOutcome;
+  /** Who it is for: the payee, supplier or trade counterparty, as the Tasks table's Customer. */
+  name: string;
   /** What it was, without the verb: "Payment to Accra Fabrics Ltd". */
   subject: string;
   /** What happened, as the row's second line: "Returned to Ransford Gyasi". */
   line: string;
   accountId?: string;
+  /** The service it came through (see `Task.service`). */
+  service: string;
   /** When the person decided it. */
   at: string;
+  /** When the request was submitted, which is the day the home's tiles and the date filter count it on. */
+  requestedAt?: string;
   amount?: number;
   currency?: string;
   href: string;
 }
-
-/** How long Done keeps a decision. Older ones are in Transaction History. */
-export const DONE_DAYS = 30;
 
 /**
  * Everything this person decided, newest first (designer, 2026-12-07, the Waiting and Done sides of Tasks). An
@@ -251,11 +298,14 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
       id: i.id,
       kind: "approval",
       approvalType: i.type,
+      service: approvalService(i),
       outcome,
+      name: i.counterparty,
       subject: i.type === "trade" ? `Trade request for ${i.counterparty}` : `Payment to ${i.counterparty}`,
       line,
       accountId: i.accountId,
       at: mine.at,
+      requestedAt: i.submittedAt,
       amount: i.amount,
       currency: i.currency,
       href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
@@ -270,18 +320,126 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
       id: s.id,
       kind: "approval",
       approvalType: "supplier",
+      service: "New Supplier",
       outcome,
+      name: s.name,
       subject: `Supplier ${s.name}`,
       line: outcome === "authorised" ? "Approved" : `Returned to ${s.addedBy}`,
       at: s.decidedAt,
+      requestedAt: s.addedAt,
       href: `/business/beneficiaries?review=${s.id}`,
     });
   }
 
-  done.sort((a, b) => b.at.localeCompare(a.at));
-  if (!done.length) return done;
-  const newest = new Date(done[0].at.slice(0, 10));
-  newest.setDate(newest.getDate() - DONE_DAYS);
-  const cutoff = newest.toISOString().slice(0, 10);
-  return done.filter((d) => d.at.slice(0, 10) >= cutoff);
+  return done.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+
+/* ── One status for everything: Approved, Pending, Rejected (designer, 2026-12-09) ──────────────────────────── */
+
+export type RequestStatus = "approved" | "pending" | "returned" | "rejected";
+
+/** The cards' order, and the order sections take when the page is grouped by status. */
+export const REQUEST_STATUSES: readonly RequestStatus[] = ["approved", "pending", "returned", "rejected"] as const;
+
+/**
+ * One request in the person's Tasks list, whatever became of it. `task` is something still waiting on them or a
+ * payment of theirs that came back or failed; `done` is a row that only shows where a request went (their own
+ * decision, someone else's, or a request still waiting on another person).
+ */
+export interface RequestEntry {
+  key: string;
+  status: RequestStatus;
+  /** The day it was submitted, `yyyy-MM-dd`: what the home's tiles and the date filter count it on. */
+  day: string;
+  /** For sorting: when it last moved. */
+  at: string;
+  accountId?: string;
+  urgent: boolean;
+  task?: Task;
+  done?: DoneTask;
+}
+
+/**
+ * Every request this person can see, filed under one of three statuses. Returned is a request sent back to its
+ * initiator to edit; Rejected is a payment that failed (the designer treats failed as rejected). An approver sees requests on accounts they
+ * can see; an initiator the ones they submitted. Pending first (what needs them, then the rest), then the decided,
+ * newest first. The home's tiles count this same list, so a tile and the page it opens always agree.
+ */
+export function requestEntriesFor(actor: Actor | null | undefined): RequestEntry[] {
+  if (!actor) return [];
+  const entries: RequestEntry[] = [];
+  const seen = new Set<string>();
+
+  for (const t of tasksFor(actor)) {
+    seen.add(t.id);
+    entries.push({
+      key: `task-${t.kind}-${t.id}`,
+      status: t.kind === "sent-back" ? "returned" : t.kind === "failed" ? "rejected" : "pending",
+      day: (t.requestedAt ?? t.at).slice(0, 10),
+      at: t.at,
+      accountId: t.accountId,
+      urgent: t.urgent,
+      task: t,
+    });
+  }
+
+  for (const d of doneFor(actor)) {
+    seen.add(d.id);
+    entries.push({
+      key: `done-${d.kind}-${d.id}`,
+      status: d.outcome === "authorised" ? "approved" : d.outcome === "returned" ? "returned" : "pending",
+      day: (d.requestedAt ?? d.at).slice(0, 10),
+      at: d.at,
+      accountId: d.accountId,
+      urgent: false,
+      done: d,
+    });
+  }
+
+  const approver = isApprover(actor);
+  for (const i of APPROVAL_QUEUE) {
+    if (seen.has(i.id)) continue;
+    if (i.type === "trade" && !TRADE_FINANCE_OPEN) continue;
+    const visible = approver ? !i.accountId || canSeeAccount(actor, i.accountId) : i.submittedBy === actor.name;
+    if (!visible) continue;
+    const last = [...i.trail].reverse().find((e) => e.action !== "submitted");
+    const outcome: DoneOutcome = i.status === "authorised" ? "authorised" : i.status === "returned" ? "returned" : "waiting";
+    entries.push({
+      key: `request-${i.id}`,
+      status: outcome === "authorised" ? "approved" : outcome === "returned" ? "returned" : "pending",
+      day: i.submittedAt.slice(0, 10),
+      at: last?.at ?? i.submittedAt,
+      accountId: i.accountId,
+      urgent: false,
+      done: {
+        id: i.id,
+        kind: "approval",
+        approvalType: i.type,
+        service: approvalService(i),
+        outcome,
+        name: i.counterparty,
+      subject: i.type === "trade" ? `Trade request for ${i.counterparty}` : `Payment to ${i.counterparty}`,
+        line:
+          outcome === "authorised"
+            ? `Authorised by ${last?.by ?? "an Authoriser"}`
+            : outcome === "returned"
+              ? `Returned to ${i.submittedBy}${last ? ` by ${last.by}` : ""}`
+              : "Waiting for approval",
+        accountId: i.accountId,
+        at: last?.at ?? i.submittedAt,
+        requestedAt: i.submittedAt,
+        amount: i.amount,
+        currency: i.currency,
+        href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
+      },
+    });
+  }
+
+  // Stable: pending keeps its order (what needs the person first); the decided go newest first.
+  return entries.sort((a, b) => {
+    const rank = (e: RequestEntry) => (e.status === "pending" ? 0 : 1);
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    return rank(a) === 0 ? 0 : b.at.localeCompare(a.at);
+  });
 }

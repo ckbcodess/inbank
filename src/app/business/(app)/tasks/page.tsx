@@ -1,50 +1,44 @@
 "use client";
 
 /**
- * Tasks: section 4, state model 13.1, widened on 2026-12-06 (designer) from the approval queue to everything
- * waiting on the person (`lib/corporate/tasks.ts`). It lives at `/business/tasks`; the old `/business/approvals`
- * addresses redirect here (`next.config.ts`):
+ * Tasks: section 4, state model 13.1. It lives at `/business/tasks`; the old `/business/approvals` addresses redirect
+ * here (`next.config.ts`):
  *
  *   payment approval  -> /tasks/payment/[id]      (13.4)
  *   trade approval    -> /tasks/trade/[id]        (13.5)
  *   returned, failed  -> the transaction's receipt, where it is edited and sent again
  *
- * The look (designer, 2026-12-06):
- *   - A title, then one row of controls (designer, 2026-12-07): Incomplete and Completed as tabs with a count each,
- *     and on the right Group by and the order. Under it, Status is a row of tiles (designer, 2026-12-09; the home
- *     sheet's tile, `TaskTile`) that filter: tap one to filter, tap it again to clear. Waiting has Pending Approval,
- *     Returned and Failed; Done has Authorised and Returned. They list only what the side holds, and are left out
- *     when everything shares one status, since they would filter nothing. They replace the old Status dropdown.
- *   - Done keeps what the person decided for the last 30 days (`doneFor`), each row saying where it went after them.
- *     Opening one shows the request as decided. Older decisions are in Transaction History.
- *   - No Account filter: Group by Account does that job, and two controls for one job made the row wrap.
- *   - Groups fold, each headed by a filled row with its name and count.
- *   - One line per task: an icon, what to do as a sentence, any badge, the amount and the date; on hover "View"
- *     takes the date's place.
- *   - An approver with one step lands on it. The home's strip links here with `?kind=` for each part of its count.
+ * The look (designer, 2026-12-09, replacing the Incomplete and Completed tabs):
+ *   - A title, then five identical status cards, the same four as the home sheet (`status-tiles.ts`): Total Requests,
+ *     Approved, Pending, Returned and Rejected. Tap one to filter, tap it again (or Total) to clear. Counts follow the date
+ *     filter. Returned is a request sent back to its initiator; Rejected is a payment that failed.
+ *   - One row of controls: the date filter (All Dates by default; the home's tiles open it on their day) and, on the
+ *     right, an Account filter. There is no order control and no Urgent badge: pending first, then the decided, newest first.
+ *   - One table (`requestEntriesFor`, drawn like Transactions): Request, Account, Status, Amount, Date. Pending rows are the work: what to authorise, or your own payment waiting.
+ *     Approved and decided rows show where a request went and open it as decided. Returned and Rejected rows keep their own
+ *     sentence ("Edit your payment to…", "Resolve your payment to…") so the person knows what to do next.
+ *   - Old addresses still work: `?kind=approval|returned|failed`, `?view=done` and `?status=authorised|returned`.
  */
 
 import { Skeleton } from "skullet/react";
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
-  ArrowUpDown,
-  Check,
-  ChevronRight,
-  ClipboardCheck,
   FileText,
-  Layers,
+  Landmark,
   Send,
   Undo2,
   UserCheck,
 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
+import { STATUS_TILES, type StatusKey } from "@/components/corporate/home/status-tiles";
 import { TaskTile } from "@/components/corporate/home/task-tile";
+import { DateFilter, type DaySpan } from "@/components/corporate/tasks/date-filter";
 import { Badge } from "@/components/ui/badge";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import {
   FilteredEmptyState,
@@ -57,49 +51,13 @@ import { LIST_STATE_LABEL, type ListState } from "@/lib/states";
 import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { useControlsVersion } from "@/lib/corporate/controls";
-import { isApprover } from "@/lib/corporate/roles";
 import {
-  DONE_DAYS,
-  DONE_OUTCOMES,
-  TASK_FILTERS,
-  doneFor,
-  filterFor,
-  tasksFor,
-  type DoneOutcome,
-  type DoneTask,
+  requestEntriesFor,
+  type RequestEntry,
+  type RequestStatus,
   type Task,
-  type TaskFilter,
 } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
-
-const OUTCOME_LABEL: Record<DoneOutcome, string> = {
-  authorised: "Authorised",
-  returned: "Returned",
-};
-
-type View = "waiting" | "done";
-type DoneOrder = "newest" | "oldest";
-const DONE_ORDER_LABEL: Record<DoneOrder, string> = {
-  newest: "Completed: Newest first",
-  oldest: "Completed: Oldest first",
-};
-type DoneGrouping = "none" | "outcome" | "account";
-const DONE_GROUPING_LABEL: Record<DoneGrouping, string> = {
-  outcome: "Status",
-  account: "Origin",
-  none: "None",
-};
-
-/** Each status's tile: the same icon and colour as on the home sheet. */
-const FILTER_TILE: Record<TaskFilter, { icon: typeof Send; badgeClass: string }> = {
-  approval: { icon: ClipboardCheck, badgeClass: "bg-[var(--task-payment)] text-white" },
-  returned: { icon: Undo2, badgeClass: "bg-[var(--task-returned)] text-primary-foreground" },
-  failed: { icon: AlertTriangle, badgeClass: "bg-[var(--task-failed)] text-white" },
-};
-const OUTCOME_TILE: Record<DoneOutcome, { icon: typeof Send; badgeClass: string }> = {
-  authorised: { icon: Check, badgeClass: "bg-success text-white" },
-  returned: { icon: Undo2, badgeClass: "bg-[var(--task-returned)] text-primary-foreground" },
-};
 
 const LIST_STATES: readonly ListState[] = [
   "loading",
@@ -110,71 +68,22 @@ const LIST_STATES: readonly ListState[] = [
   "error",
 ] as const;
 
-const FILTER_LABEL: Record<TaskFilter, string> = {
-  approval: "Pending Approval",
-  returned: "Returned",
-  failed: "Failed",
-};
+const STATUS_LABEL: Record<RequestStatus, string> = { approved: "Approved", pending: "Pending", returned: "Returned", rejected: "Rejected" };
 
-/** Links written before these status names (`?kind=edit`, `?kind=sent-back`) still open the right filter. */
-const LEGACY_KIND: Partial<Record<string, TaskFilter>> = {
-  "user-change": "approval",
+/** Links written before the four cards still open the right one. */
+const LEGACY_STATUS: Record<string, StatusKey> = {
+  approval: "pending",
+  "user-change": "pending",
+  returned: "returned",
   "sent-back": "returned",
   edit: "returned",
   fix: "returned",
-  resolve: "failed",
-  retry: "failed",
+  failed: "rejected",
+  resolve: "rejected",
+  retry: "rejected",
+  authorised: "approved",
+  all: "all",
 };
-
-/** A value from the address, kept only if it is one of the allowed ones. */
-function oneOf<T extends string>(value: string | null, allowed: T[], fallback: T): T {
-  return value !== null && (allowed as string[]).includes(value) ? (value as T) : fallback;
-}
-
-type Order = "urgent" | "newest" | "oldest";
-const ORDER_LABEL: Record<Order, string> = {
-  urgent: "Most urgent first",
-  newest: "Received: Newest first",
-  oldest: "Received: Oldest first",
-};
-
-/** How the list can be split into folding sections. None is a single list, the default. */
-type Grouping = "none" | "status" | "account" | "urgency";
-const GROUPING_LABEL: Record<Grouping, string> = {
-  status: "Status",
-  account: "Origin",
-  urgency: "Urgency",
-  none: "None",
-};
-
-interface TaskGroup {
-  key: string;
-  label: string;
-  tasks: Task[];
-}
-
-/**
- * Split tasks into sections, in a fixed order: statuses in the approval chain's order, accounts as the company lists
- * them (user changes, which belong to no account, last), urgent before the rest. Empty sections never appear.
- */
-function groupTasks(list: Task[], by: Grouping, accounts: { id: string; name: string }[]): TaskGroup[] {
-  if (by === "status") {
-    return TASK_FILTERS.map((f) => ({ key: f, label: FILTER_LABEL[f], tasks: list.filter((t) => filterFor(t) === f) }));
-  }
-  if (by === "account") {
-    return [
-      ...accounts.map((a) => ({ key: a.id, label: a.name, tasks: list.filter((t) => t.accountId === a.id) })),
-      { key: "none", label: "People and Access", tasks: list.filter((t) => !t.accountId) },
-    ];
-  }
-  if (by === "urgency") {
-    return [
-      { key: "urgent", label: "Urgent", tasks: list.filter((t) => t.urgent) },
-      { key: "other", label: "Not Urgent", tasks: list.filter((t) => !t.urgent) },
-    ];
-  }
-  return [{ key: "all", label: "", tasks: list }];
-}
 
 type IconKind = "payment" | "trade" | "supplier" | "returned" | "failed";
 
@@ -212,148 +121,94 @@ export default function TasksPage() {
 function Tasks() {
   const actor = useSession((s) => s.actor);
   const version = useControlsVersion();
-  const tasks = useMemo(() => {
+  const all = useMemo(() => {
     void version;
-    return tasksFor(actor);
+    return requestEntriesFor(actor);
   }, [actor, version]);
-  // The kinds the person has right now, in the page's fixed order. Only these get a segment, so none reads 0.
-  const present = useMemo(() => TASK_FILTERS.filter((f) => tasks.some((t) => filterFor(t) === f)), [tasks]);
-  const accounts = useMemo(() => {
-    const ids = new Set(tasks.map((t) => t.accountId).filter(Boolean));
-    return actor ? businessAccounts().filter((a) => ids.has(a.id)) : [];
-  }, [actor, tasks]);
-
-  const done = useMemo(() => {
-    void version;
-    return doneFor(actor);
-  }, [actor, version]);
+  // The newest day there is stands in for today (the seeded requests are dated earlier than the clock).
+  const end = useMemo(() => all.reduce((max, e) => (e.day > max ? e.day : max), ""), [all]);
 
   const params = useSearchParams();
-  const requested = params.get("kind");
-  const [viewChoice, setViewState] = useState<View | null>(null);
   // The filters live in the address too, so a filtered list can be bookmarked, shared and reloaded. `replaceState`
   // keeps Back going to the page the person came from rather than through every filter they tried.
-  function writeParam(key: string, value: string | null) {
+  function writeParams(changes: Record<string, string | null>) {
     const next = new URLSearchParams(window.location.search);
-    if (value === null) next.delete(key);
-    else next.set(key, value);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    }
     const query = next.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
   }
-  const setView = (v: View) => {
-    setViewState(v);
-    writeParam("view", v === "done" ? "done" : null);
+
+  const asked: StatusKey | null = (() => {
+    const raw = params.get("status") ?? params.get("kind");
+    if (raw && (raw === "approved" || raw === "pending" || raw === "returned" || raw === "rejected")) return raw;
+    if (raw && LEGACY_STATUS[raw]) return LEGACY_STATUS[raw];
+    if (params.get("view") === "done") return "approved";
+    return null;
+  })();
+  // An approver lands on Pending when they have something there, as before.
+  const initialStatus: StatusKey = asked ?? (all.some((e) => e.task && e.status === "pending" && e.task.kind === "approval") ? "pending" : "all");
+  const [statusChoice, setStatusState] = useState<StatusKey>(initialStatus);
+  const setStatus = (k: StatusKey) => {
+    setStatusState(k);
+    writeParams({ status: k === "all" ? null : k, kind: null, view: null });
   };
-  // `?view=done` opens the Done side, as the approval page's "Back to Tasks" does after the last task.
-  const view: View = viewChoice ?? (params.get("view") === "done" ? "done" : "waiting");
-  // An approver lands on Pending Approval when they have one.
-  const approverDefault: TaskFilter | undefined = isApprover(actor) && present.includes("approval") ? "approval" : undefined;
-  const asked: string | null = requested ? (LEGACY_KIND[requested] ?? requested) : null;
-  const initialKind: "all" | TaskFilter =
-    asked && (asked === "all" || present.includes(asked as TaskFilter))
-      ? (asked as "all" | TaskFilter)
-      : (approverDefault ?? "all");
+
+  const [span, setSpanState] = useState<DaySpan | null>(() => {
+    const from = params.get("from");
+    const to = params.get("to");
+    return from && to ? { from, to } : null;
+  });
+  const setSpan = (next: DaySpan | null) => {
+    setSpanState(next);
+    writeParams({ from: next?.from ?? null, to: next?.to ?? null });
+  };
 
   const [state, setState] = useState<ListState>("populated");
-  const [kindChoice, setKindState] = useState<"all" | TaskFilter | null>(null);
-  const setKind = (k: "all" | TaskFilter) => {
-    setKindState(k);
-    writeParam("kind", k);
+  const [accountChoice, setAccountState] = useState<string>(() => params.get("account") ?? "all");
+  const setAccount = (id: string) => {
+    setAccountState(id);
+    writeParams({ account: id === "all" ? null : id });
   };
-  const [order, setOrderState] = useState<Order>(() => oneOf(params.get("order"), Object.keys(ORDER_LABEL) as Order[], "urgent"));
-  const [groupChoice, setGroupingState] = useState<Grouping>(() =>
-    oneOf(params.get("group"), Object.keys(GROUPING_LABEL) as Grouping[], "none"),
+
+  const accounts = useMemo(() => {
+    const ids = new Set(all.map((e) => e.accountId).filter(Boolean));
+    return actor ? businessAccounts().filter((a) => ids.has(a.id)) : [];
+  }, [actor, all]);
+
+  const accountNumber = (id?: string) => (id ? businessAccounts().find((a) => a.id === id)?.number : undefined);
+
+  // An account the person doesn't have (a shared link, a role switch) falls back to all of them.
+  const account = accounts.some((a) => a.id === accountChoice) ? accountChoice : "all";
+  // The date and account filters narrow everything, so the cards' counts always match the list under them.
+  const inSpan = useMemo(
+    () =>
+      all.filter(
+        (e) => (!span || (e.day >= span.from && e.day <= span.to)) && (account === "all" || e.accountId === account),
+      ),
+    [all, span, account],
   );
-  const setOrder = (o: Order) => {
-    setOrderState(o);
-    writeParam("order", o === "urgent" ? null : o);
-  };
-  const setGrouping = (g: Grouping) => {
-    setGroupingState(g);
-    writeParam("group", g === "none" ? null : g);
-  };
-  const [folded, setFolded] = useState<Set<string>>(new Set());
-  // A kind settled away while chosen (its last task approved) falls back to All rather than an empty segment.
-  const chosen = kindChoice ?? initialKind;
-  const kind = chosen === "all" || present.includes(chosen as TaskFilter) ? chosen : "all";
+  const count = (key: StatusKey) => (key === "all" ? inSpan.length : inSpan.filter((e) => e.status === key).length);
+  const status = statusChoice;
 
-  const results = useMemo(() => {
-    const list = tasks.filter(
-      (t) => kind === "all" || filterFor(t) === kind,
-    );
-    if (order === "oldest") return [...list].sort((a, b) => a.at.localeCompare(b.at));
-    if (order === "newest") return [...list].sort((a, b) => b.at.localeCompare(a.at));
-    return list; // tasksFor's own order: urgent, then what you can finish now, then the oldest
-  }, [tasks, kind, order]);
+  // The list's own order: pending first, then the decided, newest first.
+  const results = useMemo(() => inSpan.filter((e) => status === "all" || e.status === status), [inSpan, status]);
 
-  // Offer a grouping only when it would split the person's tasks into two sections or more. Judged on all their tasks,
-  // not the filtered list, so Group by never appears or disappears while they switch filters.
-  const groupings = (["status", "account", "urgency"] as const).filter(
-    (g) => groupTasks(tasks, g, accounts).filter((x) => x.tasks.length > 0).length > 1,
-  );
-  const grouping: Grouping = groupChoice !== "none" && groupings.includes(groupChoice) ? groupChoice : "none";
-  const groups = groupTasks(results, grouping, accounts).filter((g) => g.tasks.length > 0);
-
-  function toggleFold(key: string) {
-    setFolded((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
-
-  const filtersActive = kind !== "all";
+  const filtersActive = status !== "all" || span !== null || account !== "all";
   const effective: ListState =
-    state === "populated" && tasks.length === 0
+    state === "populated" && all.length === 0
       ? "empty"
       : state === "populated" && filtersActive && results.length === 0
         ? "filtered-empty"
         : state;
-  const rows = effective === "partial-load" ? tasks : results;
-
-  // Done: the outcome dropdown, its order and its grouping, kept apart from Waiting's so switching tabs keeps both.
-  const askedOutcome = params.get("status");
-  const [outcomeChoice, setOutcomeState] = useState<"all" | DoneOutcome>(
-    askedOutcome && (DONE_OUTCOMES as readonly string[]).includes(askedOutcome) ? (askedOutcome as DoneOutcome) : "all",
-  );
-  const setOutcome = (o: "all" | DoneOutcome) => {
-    setOutcomeState(o);
-    writeParam("status", o === "all" ? null : o);
-  };
-  const [doneOrder, setDoneOrderState] = useState<DoneOrder>(() =>
-    oneOf(params.get("done-order"), Object.keys(DONE_ORDER_LABEL) as DoneOrder[], "newest"),
-  );
-  const [doneGroupChoice, setDoneGroupingState] = useState<DoneGrouping>(() =>
-    oneOf(params.get("done-group"), Object.keys(DONE_GROUPING_LABEL) as DoneGrouping[], "none"),
-  );
-  const setDoneOrder = (o: DoneOrder) => {
-    setDoneOrderState(o);
-    writeParam("done-order", o === "newest" ? null : o);
-  };
-  const setDoneGrouping = (g: DoneGrouping) => {
-    setDoneGroupingState(g);
-    writeParam("done-group", g === "none" ? null : g);
-  };
-  const outcomes = DONE_OUTCOMES.filter((o) => done.some((d) => d.outcome === o));
-  const outcome = outcomeChoice === "all" || outcomes.includes(outcomeChoice) ? outcomeChoice : "all";
-  const doneResults = useMemo(() => {
-    const list = done.filter((d) => outcome === "all" || d.outcome === outcome);
-    return doneOrder === "oldest" ? [...list].reverse() : list;
-  }, [done, outcome, doneOrder]);
-  const doneAccounts = useMemo(() => {
-    const ids = new Set(done.map((d) => d.accountId).filter(Boolean));
-    return actor ? businessAccounts().filter((a) => ids.has(a.id)) : [];
-  }, [actor, done]);
-  const doneGroupings = (["outcome", "account"] as const).filter(
-    (g) => groupDone(done, g, doneAccounts).filter((x) => x.tasks.length > 0).length > 1,
-  );
-  const doneGrouping: DoneGrouping =
-    doneGroupChoice !== "none" && doneGroupings.includes(doneGroupChoice) ? doneGroupChoice : "none";
-  const doneGroups = groupDone(doneResults, doneGrouping, doneAccounts).filter((g) => g.tasks.length > 0);
+  const rows = effective === "partial-load" ? all : results;
 
   function resetFilters() {
-    setKind("all");
+    setStatus("all");
+    setSpan(null);
+    setAccount("all");
     setState("populated");
   }
 
@@ -363,197 +218,53 @@ function Tasks() {
       <StateSwitcher section="13.1" states={LIST_STATES} value={state} onChange={setState} labels={LIST_STATE_LABEL} />
 
       <section className="flex flex-col gap-4">
-        {/* One row, always the same four controls on both sides (designer, 2026-12-07): the tabs, Status, Group by and
-            the order. Their options follow what the side holds, but no control appears or disappears. */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* If the row runs out of width, the right-hand group wraps to a new line that starts at the left. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl
-              aria-label="Tasks"
-              value={view}
-              onChange={setView}
-              options={[
-                { value: "waiting", label: "Incomplete", count: tasks.length },
-                { value: "done", label: "Completed", count: done.length },
-              ]}
+        <div role="group" aria-label="Status" className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-5 sm:gap-4">
+          {STATUS_TILES.map(({ key, label, icon, badgeClass }, i) => (
+            <TaskTile
+              key={key}
+              className={i === STATUS_TILES.length - 1 ? "col-span-2 @min-[640px]:col-span-1" : undefined}
+              label={label}
+              icon={icon}
+              badgeClass={badgeClass}
+              count={count(key)}
+              selected={status === key}
+              onSelect={() => setStatus(status === key ? "all" : key)}
             />
-          </div>
-          {view === "waiting" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={grouping} onValueChange={(v) => v && setGrouping(v as Grouping)}>
-                <SelectTrigger size="md" aria-label="Group by" className="w-auto">
-                  <span className="flex items-center gap-2">
-                    <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
-                    {grouping === "none" ? "Group by" : `Group: ${GROUPING_LABEL[grouping]}`}
-                  </span>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {[...groupings, "none" as const].map((g) => (
-                    <SelectItem key={g} value={g} label={GROUPING_LABEL[g]}>
-                      {GROUPING_LABEL[g]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={order} onValueChange={(v) => v && setOrder(v as Order)}>
-                <SelectTrigger size="md" aria-label="Order" className="w-auto">
-                  <span className="flex items-center gap-2">
-                    <ArrowUpDown size={15} aria-hidden="true" className="text-muted-foreground" />
-                    <SelectValue />
-                  </span>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {(Object.keys(ORDER_LABEL) as Order[]).map((o) => (
-                    <SelectItem key={o} value={o} label={ORDER_LABEL[o]}>
-                      {ORDER_LABEL[o]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          {view === "done" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={doneGrouping} onValueChange={(v) => v && setDoneGrouping(v as DoneGrouping)}>
-                <SelectTrigger size="md" aria-label="Group by" className="w-auto">
-                  <span className="flex items-center gap-2">
-                    <Layers size={15} aria-hidden="true" className="text-muted-foreground" />
-                    {doneGrouping === "none" ? "Group by" : `Group: ${DONE_GROUPING_LABEL[doneGrouping]}`}
-                  </span>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {[...doneGroupings, "none" as const].map((g) => (
-                    <SelectItem key={g} value={g} label={DONE_GROUPING_LABEL[g]}>
-                      {DONE_GROUPING_LABEL[g]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={doneOrder} onValueChange={(v) => v && setDoneOrder(v as DoneOrder)}>
-                <SelectTrigger size="md" aria-label="Order" className="w-auto">
-                  <span className="flex items-center gap-2">
-                    <ArrowUpDown size={15} aria-hidden="true" className="text-muted-foreground" />
-                    <SelectValue />
-                  </span>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {(Object.keys(DONE_ORDER_LABEL) as DoneOrder[]).map((o) => (
-                    <SelectItem key={o} value={o} label={DONE_ORDER_LABEL[o]}>
-                      {DONE_ORDER_LABEL[o]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+          ))}
         </div>
 
-        {view === "waiting" && present.length > 1 && (
-          <div role="group" aria-label="Status" className="flex flex-col gap-2 @min-[640px]:flex-row sm:gap-4">
-            {present.map((f) => (
-              <TaskTile
-                key={f}
-                label={FILTER_LABEL[f]}
-                icon={FILTER_TILE[f].icon}
-                badgeClass={FILTER_TILE[f].badgeClass}
-                count={tasks.filter((t) => filterFor(t) === f).length}
-                selected={kind === f}
-                onSelect={() => setKind(kind === f ? "all" : f)}
-              />
-            ))}
-          </div>
-        )}
-        {view === "done" && outcomes.length > 1 && (
-          <div role="group" aria-label="Status" className="flex flex-col gap-2 @min-[640px]:flex-row sm:gap-4">
-            {outcomes.map((o) => (
-              <TaskTile
-                key={o}
-                label={OUTCOME_LABEL[o]}
-                icon={OUTCOME_TILE[o].icon}
-                badgeClass={OUTCOME_TILE[o].badgeClass}
-                count={done.filter((d) => d.outcome === o).length}
-                selected={outcome === o}
-                onSelect={() => setOutcome(outcome === o ? "all" : o)}
-              />
-            ))}
-          </div>
-        )}
-
-        {view === "done" && (
-          <>
-            {done.length === 0 && (
-              <TrueEmptyState
-                illustration="caught-up"
-                title="Nothing decided yet"
-                description={
-                  <>
-                    Completed keeps the last {DONE_DAYS} days. Older decisions are in{" "}
-                    <Link href="/business/transactions" className="underline underline-offset-4 transition-colors duration-hover hover:text-foreground">
-                      Transaction History
-                    </Link>
-                    .
-                  </>
-                }
-              />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <DateFilter value={span} onChange={setSpan} end={end} />
+          <div className="flex flex-wrap items-center gap-2">
+            {accounts.length > 1 && (
+              <Select value={account} onValueChange={(v) => v && setAccount(v)}>
+                <SelectTrigger size="md" aria-label="Filter by account" className="w-auto">
+                  <span className="flex items-center gap-2">
+                    <Landmark size={15} aria-hidden="true" className="text-muted-foreground" />
+                    <SelectValue />
+                  </span>
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="all" label="All Accounts">
+                    All Accounts
+                  </SelectItem>
+                  {accounts.map((a) => (
+                    <SelectItem key={a.id} value={a.id} label={a.number}>
+                      <span className="tabular">{a.number}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
-            {done.length > 0 && doneGrouping === "none" ? (
-              <ul className="flex flex-col divide-y divide-border">
-                {doneResults.map((d) => (
-                  <DoneRow key={`${d.kind}-${d.id}`} task={d} />
-                ))}
-              </ul>
-            ) : done.length > 0 ? (
-              <div className="flex flex-col gap-3">
-                {doneGroups.map((g) => {
-                  const open = !folded.has(`done-${g.key}`);
-                  return (
-                    <section key={g.key} className="flex flex-col gap-1">
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() => toggleFold(`done-${g.key}`)}
-                        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[var(--tile)] px-4 text-left text-body font-medium text-foreground transition-colors duration-hover hover:bg-[var(--tile-hover)]"
-                      >
-                        <ChevronRight
-                          size={16}
-                          aria-hidden="true"
-                          className={`text-muted-foreground transition-transform duration-hover ${open ? "rotate-90" : ""}`}
-                        />
-                        {g.label}
-                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
-                      </button>
-                      {open && (
-                        <ul className="flex flex-col divide-y divide-border">
-                          {g.tasks.map((d) => (
-                            <DoneRow key={`${d.kind}-${d.id}`} task={d} grouped />
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  );
-                })}
-              </div>
-            ) : null}
-            {done.length > 0 && (
-              <p className="text-caption text-muted-foreground">
-                Completed keeps the last {DONE_DAYS} days. Older decisions are in{" "}
-                <Link href="/business/transactions" className="underline underline-offset-4 transition-colors duration-hover hover:text-foreground">
-                Transaction History
-                </Link>
-                .
-              </p>
-            )}
-          </>
-        )}
+          </div>
+        </div>
 
-        {view === "waiting" && (
-          <>
         {effective === "loading" && !(rows.length > 0) && <ListSkeleton rows={4} />}
 
         {effective === "error" && (
           <ListErrorState
             onRetry={() => setState("populated")}
-            description="We could not load your tasks. Nothing has been approved, returned or changed. Try again."
+            description="We could not load your requests. Nothing has been approved, returned or changed. Try again."
           />
         )}
 
@@ -561,14 +272,14 @@ function Tasks() {
           <TrueEmptyState
             illustration="caught-up"
             title="Nothing needs you"
-            description="Payments and changes waiting on you show here: to approve, returned to you or failed."
+            description="Payments and changes waiting on you, and what became of them, show here."
           />
         )}
 
         {effective === "filtered-empty" && (
           <FilteredEmptyState
             onReset={resetFilters}
-            description="Nothing here matches these filters. Clear them to see all your tasks."
+            description="Nothing here matches these filters. Clear them to see all your requests."
           />
         )}
 
@@ -576,146 +287,87 @@ function Tasks() {
           effective === "partial-load" ||
           (effective === "loading" && rows.length > 0)) && (
           <Skeleton loading={effective === "loading"}>
-            {grouping === "none" || effective === "partial-load" ? (
-              <ul className="flex flex-col divide-y divide-border">
-                {rows.map((task) => (
-                  <TaskRow key={`${task.kind}-${task.id}`} task={task} />
-                ))}
-              </ul>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {groups.map((g) => {
-                  const open = !folded.has(g.key);
-                  return (
-                    <section key={g.key} className="flex flex-col gap-1">
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() => toggleFold(g.key)}
-                        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[var(--tile)] px-4 text-left text-body font-medium text-foreground transition-colors duration-hover hover:bg-[var(--tile-hover)]"
-                      >
-                        <ChevronRight
-                          size={16}
-                          aria-hidden="true"
-                          className={`text-muted-foreground transition-transform duration-hover ${open ? "rotate-90" : ""}`}
-                        />
-                        {g.label}
-                        <span className="tabular font-normal text-muted-foreground">{g.tasks.length}</span>
-                      </button>
-                      {open && (
-                        <ul className="flex flex-col divide-y divide-border">
-                          {g.tasks.map((task) => (
-                            <TaskRow key={`${task.kind}-${task.id}`} task={task} grouped />
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  );
-                })}
-              </div>
-            )}
-            {effective === "partial-load" && <PartialLoadFooter />}
+            <TableCard>
+              <Table className="min-w-[880px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>From Account</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((e) => (
+                    <EntryRow key={e.key} entry={e} accountNumber={accountNumber(e.accountId)} />
+                  ))}
+                </TableBody>
+              </Table>
+              {effective === "partial-load" && <PartialLoadFooter />}
+            </TableCard>
           </Skeleton>
-        )}
-          </>
         )}
       </section>
     </div>
   );
 }
 
+const STATUS_BADGE: Record<RequestStatus, "success" | "warning" | "info" | "destructive"> = {
+  approved: "success",
+  pending: "warning",
+  returned: "info",
+  rejected: "destructive",
+};
+
 /**
- * One task: what to do, any badge, the amount, and the date that "View" replaces on hover. In a plain list its hover
- * reaches past the text into the page margin; inside a group it stays within the group's filled header, edge to edge.
+ * One request as a table row, the same table as Transactions: what it is (an icon for the kind, the sentence, and under
+ * it where it went), the account, its status with "Above your limit" beside it when it applies, the amount and the
+ * date. The whole row opens it; the sentence is also a link, so the keyboard can reach it.
  */
-function TaskRow({ task, grouped = false }: { task: Task; grouped?: boolean }) {
-  return (
-    <li>
-      <Link
-        href={task.href}
-        className={`group flex items-center gap-4 rounded-xl px-4 py-4 transition-colors duration-hover hover:bg-item-hover ${grouped ? "" : "-mx-4"}`}
-      >
-        <TaskIcon task={task} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-body sm:flex-row sm:items-center sm:gap-2">
-          <span className="min-w-0 truncate text-foreground">{task.sentence}</span>
-          {task.urgent && (
-            <Badge variant="warning" className="w-fit">
-              Urgent
-            </Badge>
-          )}
-          {task.held && (
-            <Badge variant="warning" className="w-fit">
-              {task.held === "over-limit"
-                ? "Above your limit"
-                : task.held === "short-funds"
-                  ? `Not enough in ${task.heldAccount}`
-                  : "Over today's limit"}
-            </Badge>
-          )}
-        </span>
-        <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-10">
-          {task.amount !== undefined && (
-            <span className="tabular text-body text-foreground">{formatMoney(task.amount, task.currency, true)}</span>
-          )}
-          {/* View takes the date's place on hover or keyboard focus, in the same slot, so nothing shifts. */}
-          <span className="grid justify-items-end sm:min-w-16">
-            <span className="tabular col-start-1 row-start-1 whitespace-nowrap text-caption text-muted-foreground transition-opacity duration-hover sm:text-body sm:group-hover:opacity-0 sm:group-focus-visible:opacity-0">
-              {formatShortDate(task.at.slice(0, 10))}
-            </span>
-            <span
-              aria-hidden="true"
-              className="col-start-1 row-start-1 hidden items-center gap-1 text-body font-medium text-foreground opacity-0 transition-opacity duration-hover group-hover:opacity-100 group-focus-visible:opacity-100 sm:flex"
-            >
-              View
-              <ChevronRight size={16} />
-            </span>
-          </span>
-        </span>
-      </Link>
-    </li>
+function EntryRow({ entry, accountNumber }: { entry: RequestEntry; accountNumber?: string }) {
+  const router = useRouter();
+  const { task, done } = entry;
+  const href = task?.href ?? done?.href;
+  if (!href) return null;
+  const name = task ? task.name : done!.name;
+  const amount = task?.amount ?? done?.amount;
+  const currency = task?.currency ?? done?.currency;
+  // The service it came through, as the sidebar names it; a returned or failed one keeps its service, and its status says what happened.
+  const type = task ? task.service : done!.service;
+  const icon = task ? (
+    <TaskIcon task={task} />
+  ) : (
+    <KindIcon kind={done!.outcome === "returned" ? "returned" : (done!.approvalType ?? "payment")} />
   );
-}
+  // The day and, where the record has one, the time ("2026-08-11 10:02"): approvals do, a failed payment only has its day.
+  const time = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(entry.at) ? entry.at.slice(11, 16) : "";
 
-/** Done split into folding sections: by what happened, or by the account it left (user changes, no account, last). */
-function groupDone(
-  list: DoneTask[],
-  by: DoneGrouping,
-  accounts: { id: string; name: string }[],
-): { key: string; label: string; tasks: DoneTask[] }[] {
-  if (by === "outcome") {
-    return DONE_OUTCOMES.map((o) => ({ key: o, label: OUTCOME_LABEL[o], tasks: list.filter((d) => d.outcome === o) }));
-  }
-  if (by === "account") {
-    return [
-      ...accounts.map((a) => ({ key: a.id, label: a.name, tasks: list.filter((d) => d.accountId === a.id) })),
-      { key: "none", label: "People and Access", tasks: list.filter((d) => !d.accountId) },
-    ];
-  }
-  return [{ key: "all", label: "", tasks: list }];
-}
-
-/** One decided task: what it was, and on a second line what happened, then the amount and when it was decided. */
-function DoneRow({ task, grouped = false }: { task: DoneTask; grouped?: boolean }) {
   return (
-    <li>
-      <Link
-        href={task.href}
-        className={`group flex items-center gap-4 rounded-xl px-4 py-4 transition-colors duration-hover hover:bg-item-hover ${grouped ? "" : "-mx-4"}`}
-      >
-        <KindIcon kind={task.outcome === "returned" ? "returned" : (task.approvalType ?? "payment")} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="min-w-0 truncate text-body text-foreground">{task.subject}</span>
-          <span className="min-w-0 truncate text-caption text-muted-foreground">{task.line}</span>
+    <TableRow onClick={() => router.push(href)}>
+      <TableCell className="tabular whitespace-nowrap text-muted-foreground">
+        {formatShortDate(entry.at.slice(0, 10))}
+        {time && `, ${time}`}
+      </TableCell>
+      <TableCell className="tabular text-muted-foreground">{accountNumber ?? "—"}</TableCell>
+      <TableCell className="w-[30%] max-w-0">
+        <Link href={href} onClick={(ev) => ev.stopPropagation()} className="block truncate text-foreground outline-none focus-visible:underline">
+          {name}
+        </Link>
+      </TableCell>
+      <TableCell>
+        <span className="flex items-center gap-2 whitespace-nowrap text-foreground">
+          {icon}
+          {type}
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-10">
-          {task.amount !== undefined && (
-            <span className="tabular text-body text-foreground">{formatMoney(task.amount, task.currency, true)}</span>
-          )}
-          <span className="tabular whitespace-nowrap text-caption text-muted-foreground sm:min-w-16 sm:text-right sm:text-body">
-            {formatShortDate(task.at.slice(0, 10))}
-          </span>
-        </span>
-      </Link>
-    </li>
+      </TableCell>
+      <TableCell className="tabular text-right text-foreground">
+        {amount !== undefined ? formatMoney(amount, currency, true) : "—"}
+      </TableCell>
+      <TableCell>
+        <Badge variant={STATUS_BADGE[entry.status]}>{STATUS_LABEL[entry.status]}</Badge>
+      </TableCell>
+    </TableRow>
   );
 }

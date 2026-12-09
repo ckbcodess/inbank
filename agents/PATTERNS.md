@@ -426,6 +426,41 @@ When business needs a screen personal banking has (cards, beneficiaries, setting
 - **Mock-ups:** `prototype/product-hub-prototypes.html` (the shelf), `prototype/product-page-approaches-prototypes.html`
   (the page; direction 10).
 
+### 25. How the designer decides (distilled from the 2026-12-09 session; read before polishing any screen)
+
+These came from many small corrections in one sitting. They are the reasoning behind them, so apply them to new screens before being told.
+
+**Nothing moves unless the person moved it.**
+- Opening an editor, showing a reason, appearing a button or fixing a row must not change any size or position. Give the editor the shown cell's height and put it over its text. Put anything that appears and disappears (a reason, an Accept button) in a column reserved for it, at a fixed width, present from the first render. A row that has been flagged keeps its height after it is fixed.
+- A row leaves a list only when the person lets it go (Accept), never because an edit just made it pass.
+
+**The system never decides for the person.**
+- A fix is shown, then accepted. Do not auto-apply, auto-clear or auto-advance, and block the way forward until the person has accepted (with a reason said below the button).
+- A default is allowed when it is the most common answer and is visible as a preset (the network starts on MTN), and a smarter signal may move it (a number on another network). It is never hidden.
+
+**Order fields by what the person knows first.** Pick the network, then type the number. Put the choice that narrows the rest above the free text.
+
+**Say the rule once, where the eye already is.** A one-line hint ("Select any cell to edit it here") sits above the toolbar as plain page text, with space around it. Never squeeze it between a toolbar and a table, never pin it, never repeat it.
+
+**Selection is read from the control itself.** A filter says what it holds ("Group: Status"). If the control is the answer, it shows it. One control per job: tiles replaced a dropdown, so the dropdown went.
+
+**Reuse the same piece on every surface, and let one prop change the behaviour.** The home strip and Tasks share `TaskTile`; only the home strip rolls its numbers (`roll`). Surface-specific behaviour is a prop, not a copy.
+
+**Motion earns its place, and waits for the stage.**
+- Numbers roll only on arrival at the dashboard, never on a working page, never for 0, and wait until the first-load splash has started to leave (`whenAppBooted`).
+- Hover is eased (reveal 400ms), never instant, and a glow takes the thing's own colour. It is only on things that are tappable. No glow where the count is zero.
+- Any fix to banding or "looks terrible" starts by removing the clever thing (blur, mask) and asking what the person sees, not by adding another layer.
+
+**Solid beats translucent for cards on a grey shell.** A card must be visibly a card in both themes: white in light, the card grey in dark, never the near-black page colour.
+
+**Alignment is part of the meaning.** Amounts right-aligned with a right-aligned heading. A status column centred. If a layout change (block to flex) breaks an alignment, fix it in the same change.
+
+**Make every reason an action.** Text that names a problem must open the thing at fault when tapped. Plain red text that does nothing reads as broken.
+
+**Color follows the thing, and a surface follows its product.** Business keeps its own default (Smoke) and never inherits a personal-banking preference. Tuning values (an angle, a glow, a gradient end) are exposed in the Dev tools so the designer sets them by eye, then the values are pasted back into globals.css.
+
+**Verify by looking, and say when you could not.** The designer finds layout shift, banding and misalignment by using the screen. Agents cannot run a browser here, so say "not viewed", name the likely cause, and ask for what they see instead of guessing at a fix.
+
 ## Engineering notes (each one has already caused a bug)
 
 - **Next.js 15:** route `params` and `searchParams` are async (`await params`). `devIndicators: false`

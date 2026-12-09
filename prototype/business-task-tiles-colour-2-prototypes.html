@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Task tiles: 12 more ways to colour them</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--tx:#0a0a0a;--mu:#737373;--bd:#e5e5e5;--am:#FFC423;
+    --bg:#f4f4f4;--panel:#fff;--fg:#0a0a0a;--m:#8a8a8a;--b:#ebebeb;--zsolid:#a3a3a3;--zbg:#f7f7f7;
+    --pe-c:#1d4ed8;--pe-bg:#eff6ff;--pe-bd:#bfdbfe;--pe-s:#2563eb;
+    --ur-c:#c2410c;--ur-bg:#fff7ed;--ur-bd:#fed7aa;--ur-s:#ea580c;
+    --ho-c:#6d28d9;--ho-bg:#f5f3ff;--ho-bd:#ddd6fe;--ho-s:#7c3aed;
+    --re-c:#b45309;--re-bg:#fffbeb;--re-bd:#fde68a;--re-s:#f59e0b;
+    --fa-c:#b72a38;--fa-bg:#fef2f2;--fa-bd:#fecaca;--fa-s:#dc2626}
+  [data-theme=dark]{--page:#050505;--surf:#0c0c0c;--tx:#f5f5f5;--mu:#a1a1a1;--bd:#262626;
+    --bg:#0a0a0a;--panel:#161616;--fg:#fafafa;--m:#a1a1a1;--b:#262626;--zsolid:#404040;--zbg:#1c1c1c;
+    --pe-c:#93c5fd;--pe-bg:#0f1a2e;--pe-bd:#1e3a5f;--pe-s:#2563eb;
+    --ur-c:#fdba74;--ur-bg:#261608;--ur-bd:#4a2a10;--ur-s:#ea580c;
+    --ho-c:#c4b5fd;--ho-bg:#1a1430;--ho-bd:#3b2a6b;--ho-s:#7c3aed;
+    --re-c:#fbbf24;--re-bg:#211c0b;--re-bd:#3d3210;--re-s:#d97706;
+    --fa-c:#f87171;--fa-bg:#261012;--fa-bd:#4a1a1e;--fa-s:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  svg.i{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tab{font-variant-numeric:tabular-nums}
+
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .seg{display:inline-flex;gap:4px;background:color-mix(in srgb,var(--tx) 7%,transparent);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .seg button{padding:6px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:32px}
+  .seg button:hover{color:var(--tx)}
+  .seg button.on{background:var(--am);color:#111;font-weight:500}
+  .lab{font-size:12px;color:var(--mu)}
+  .note{font-size:12px;color:var(--mu);line-height:1.5;max-width:900px}
+
+  .stage{display:flex;flex-direction:column;gap:40px;align-items:center;padding:32px 24px 80px}
+  .block{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:12px}
+  .block h2{font-size:14px;font-weight:500;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .block h2 span{font-weight:400;color:var(--mu);font-size:12px}
+  .frame{border-radius:12px;background:var(--bg);box-shadow:0 0 0 1px var(--bd);padding:24px;color:var(--fg)}
+  .frame.phone{max-width:390px;padding:12px}
+  .empty{color:var(--m);font-size:12px;padding:16px 4px}
+
+  .tiles{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .frame.phone .tiles{grid-template-columns:1fr;gap:8px}
+  .tiles li{display:flex;min-width:0}
+
+  .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;border-radius:10px;border:1px solid var(--b);background:var(--panel);padding:16px;text-decoration:none;color:inherit;transition:background .14s,border-color .14s;cursor:pointer;position:relative}
+  .t:hover{background:color-mix(in srgb,var(--panel) 94%,var(--fg))}
+  .frame.phone .t{padding:12px}
+  .top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--m)}
+  .ic{display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .n{font-size:20px;font-variant-numeric:tabular-nums;color:var(--fg);line-height:1.2}
+  .cp{font-size:12px;color:var(--m);font-variant-numeric:tabular-nums}
+
+  .t[data-k=pe]{--c:var(--pe-c);--k:var(--pe-bg);--kb:var(--pe-bd);--s:var(--pe-s);--so:#1d4ed8;--on:#fff}
+  .t[data-k=ur]{--c:var(--ur-c);--k:var(--ur-bg);--kb:var(--ur-bd);--s:var(--ur-s);--so:#c2410c;--on:#fff}
+  .t[data-k=ho]{--c:var(--ho-c);--k:var(--ho-bg);--kb:var(--ho-bd);--s:var(--ho-s);--so:#6d28d9;--on:#fff}
+  .t[data-k=re]{--c:var(--re-c);--k:var(--re-bg);--kb:var(--re-bd);--s:var(--re-s);--so:#FFC423;--on:#111}
+  .t[data-k=fa]{--c:var(--fa-c);--k:var(--fa-bg);--kb:var(--fa-bd);--s:var(--fa-s);--so:#b72a38;--on:#fff}
+  .t.z{--c:var(--m);--k:var(--zbg);--kb:var(--b);--s:var(--zsolid)}
+
+  /* 7 · left bar */
+  .v7 .t{overflow:hidden;padding-left:20px}
+  .v7 .t::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--s)}
+  .v7 .ic{color:var(--c)}
+  .v7 .cp{color:var(--c)}
+
+  /* 8 · status dot */
+  .v8 .ic{color:var(--m)}
+  .v8 .top::after{content:"";width:8px;height:8px;border-radius:999px;background:var(--s);margin-left:auto}
+  .v8 .t.z .top::after{background:transparent;box-shadow:inset 0 0 0 1.5px var(--zsolid)}
+
+  /* 9 · count chip */
+  .v9 .ic{color:var(--m)}
+  .v9 .n{align-self:flex-start;background:var(--k);color:var(--c);border-radius:8px;padding:2px 12px}
+  .v9 .cp{color:var(--m)}
+
+  /* 10 · footer band */
+  .v10 .t{padding:0;gap:0;overflow:hidden}
+  .v10 .top{padding:16px 16px 12px}
+  .v10 .n{padding:0 16px 16px}
+  .v10 .ic{color:var(--c)}
+  .v10 .cp{background:var(--k);color:var(--c);padding:8px 16px;border-top:1px solid var(--kb);min-height:34px}
+  .v10 .t.z .cp{background:var(--zbg)}
+
+  /* 11 · coloured outline */
+  .v11 .t{border:1.5px solid var(--s)}
+  .v11 .t.z{border:1px solid var(--b)}
+  .v11 .ic{color:var(--c)}
+  .v11 .top{color:var(--fg)}
+  .v11 .cp{color:var(--c)}
+
+  /* 12 · icon on the right */
+  .v12 .top{flex-direction:row-reverse;justify-content:space-between}
+  .v12 .ic{width:32px;height:32px;border-radius:999px;background:var(--k);color:var(--c)}
+  .v12 .cp{color:var(--c)}
+
+  /* 13 · loud only when something went wrong */
+  .v13 .t[data-k=pe]{--c:var(--fg)}
+  .v13 .t[data-k=pe] .ic{color:var(--m)}
+  .v13 .t[data-k=ur]:not(.z),.v13 .t[data-k=ho]:not(.z),.v13 .t[data-k=re]:not(.z),.v13 .t[data-k=fa]:not(.z){background:var(--so);border-color:var(--so);color:var(--on)}
+  .v13 .t:not(.z):not([data-k=pe]) .top,.v13 .t:not(.z):not([data-k=pe]) .n,.v13 .t:not(.z):not([data-k=pe]) .cp{color:var(--on)}
+  .v13 .t:not(.z):not([data-k=pe]):hover{filter:brightness(1.06)}
+
+  /* 14 · coloured label */
+  .v14 .top{color:var(--c);font-weight:500}
+  .v14 .ic{color:var(--c)}
+  .v14 .t.z .top{font-weight:400}
+
+  /* 15 · brand first: Pending Approval is the amber tile, the rest are neutral with a dot */
+  .v15 .t[data-k=pe]:not(.z){background:var(--am);border-color:var(--am);color:#111}
+  .v15 .t[data-k=pe]:not(.z) .top,.v15 .t[data-k=pe]:not(.z) .n,.v15 .t[data-k=pe]:not(.z) .cp{color:#111}
+  .v15 .t:not([data-k=pe]) .top::after{content:"";width:8px;height:8px;border-radius:999px;background:var(--s);margin-left:auto}
+  .v15 .t.z .top::after{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--zsolid)}
+  .v15 .t:not([data-k=pe]) .cp{color:var(--m)}
+
+  /* 16 · ringed icon */
+  .v16 .ic{width:30px;height:30px;border-radius:999px;border:1.5px solid var(--s);color:var(--c)}
+  .v16 .t.z .ic{border-color:var(--b)}
+  .v16 .cp{color:var(--m)}
+
+  /* 17 · count block on the left */
+  .v17 .t{display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:16px;row-gap:2px;align-items:center;padding:12px}
+  .v17 .n{grid-column:1;grid-row:1/3;height:56px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--k);color:var(--c);font-size:22px}
+  .v17 .top{grid-column:2;grid-row:1;align-self:end}
+  .v17 .top .ic{order:2;color:var(--c)}
+  .v17 .cp{grid-column:2;grid-row:2;align-self:start}
+  .v17 .t:not(:has(.cp)) .top{grid-row:1/3;align-self:center}
+
+  /* 18 · header band */
+  .v18 .t{padding:0;gap:0;overflow:hidden}
+  .v18 .top{background:var(--k);color:var(--c);padding:10px 16px;border-bottom:1px solid var(--kb)}
+  .v18 .n{padding:16px 16px 4px}
+  .v18 .cp{padding:0 16px 16px}
+  .v18 .n:last-child{padding-bottom:16px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Task tiles: 12 more ways to colour them</h1>
+    <div class="seg" id="vars"></div>
+    <div class="seg"><button id="theme">Light / dark</button></div>
+  </div>
+  <div class="row">
+    <span class="lab">Role</span><div class="seg" id="roles"></div>
+    <span class="lab">Day</span><div class="seg" id="days"></div>
+    <span class="lab">Width</span><div class="seg" id="widths"></div>
+  </div>
+  <p class="note">Same rules as the first six: colour says what kind, a count of zero goes grey, icon and label always stay, and red is only on Failed. Role switch covers all four views, so check the five-tile row (initiator and approver) on each.</p>
+</div>
+<div class="stage" id="stage"></div>
+
+<script>
+const I={
+  pe:'<svg class="i" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+  ur:'<svg class="i" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  ho:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  re:'<svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
+  fa:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
+};
+const VARS=[
+ ['7','Left bar','A 4px colour bar down the left edge of a white card.'],
+ ['8','Status dot','Plain grey icon; a small colour dot at the right end. Zero becomes a hollow ring.'],
+ ['9','Count chip','The number sits in a tinted rounded box. Nothing else is coloured.'],
+ ['10','Footer band','The caption lives in a tinted strip along the bottom of the tile.'],
+ ['11','Coloured outline','White card with a 1.5px border in the kind colour. Zero drops to a hairline.'],
+ ['12','Icon on the right','Label and count on the left, a tinted round icon on the right.'],
+ ['13','Loud only when wrong','Pending Approval stays neutral. Urgent, On hold, Returned and Failed fill with solid colour while they hold anything.'],
+ ['14','Coloured label','The label text and icon take the colour in Medium weight. Quietest of the set.'],
+ ['15','Brand first','Pending Approval is the one amber GCB tile. The others are neutral with a status dot.'],
+ ['16','Ringed icon','A thin coloured ring around the icon. Nothing is filled.'],
+ ['17','Count block left','A tinted square holds the number; the label and caption stack beside it. Changes the tile shape.'],
+ ['18','Header band','A tinted strip across the top holds the icon and label; the body stays white.']
+];
+const ROLES={
+ initiator:{name:'Initiator',tiles:[
+   ['pe','Pending Approval',8,'GHS 2,046,950.00 waiting on an approver'],
+   ['re','Returned',2,'Sent back for changes'],
+   ['fa','Failed',2,"Didn't go through"]]},
+ approver:{name:'Approver',tiles:[
+   ['pe','Pending Approval',5,''],['ur','Urgent',2,''],['ho','On hold',1,'']]},
+ both:{name:'Initiator and approver',tiles:[
+   ['pe','Pending Approval',5,''],['ur','Urgent',2,''],['ho','On hold',1,''],
+   ['re','Returned',2,'Sent back for changes'],['fa','Failed',2,"Didn't go through"]]},
+ viewer:{name:'Viewer',tiles:[]}
+};
+const S={v:'all',role:'initiator',day:'busy',w:'desktop'};
+const seg=(id,items,key)=>{const el=document.getElementById(id);el.innerHTML='';items.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]===k?'on':'';b.onclick=()=>{S[key]=k;draw()};el.appendChild(b)})};
+function tiles(){
+  const r=ROLES[S.role];
+  if(!r.tiles.length) return '<p class="empty">A Viewer has no tasks, so there is no row and nothing to colour.</p>';
+  return '<ul class="tiles" aria-label="Tasks">'+r.tiles.map(([k,l,n,cp])=>{
+    const q=S.day==='quiet';const c=q?0:n;
+    const cap=q?'Nothing waiting':cp;
+    return `<li><a class="t${c===0?' z':''}" data-k="${k}"><span class="top"><span class="ic">${I[k]}</span><span class="lb">${l}</span></span><span class="n tab">${c}</span>${cap?`<span class="cp">${cap}</span>`:''}</a></li>`}).join('')+'</ul>';
+}
+function draw(){
+  seg('vars',[['all','All 12'],...VARS.map(v=>[v[0],v[0]])],'v');
+  seg('roles',Object.entries(ROLES).map(([k,r])=>[k,r.name]),'role');
+  seg('days',[['busy','Busy day'],['quiet','Nothing waiting']],'day');
+  seg('widths',[['desktop','Desktop'],['phone','Phone']],'w');
+  const list=S.v==='all'?VARS:VARS.filter(v=>v[0]===S.v);
+  document.getElementById('stage').innerHTML=list.map(([n,t,d])=>`<section class="block"><h2>${n} · ${t}<span>${d}</span></h2><div class="frame v${n}${S.w==='phone'?' phone':''}">${tiles()}</div></section>`).join('');
+}
+document.getElementById('theme').onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'};
+draw();
+</script>
+</body>
+</html>

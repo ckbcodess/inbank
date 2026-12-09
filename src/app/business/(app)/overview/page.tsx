@@ -23,7 +23,7 @@ import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts
 import { latestDay } from "@/lib/corporate/analytics";
 import { companyRoleLabel, useControlsVersion } from "@/lib/corporate/controls";
 import { canInitiate, isApprover } from "@/lib/corporate/roles";
-import { filterFor, taskKindsFor, tasksFor } from "@/lib/corporate/tasks";
+import { requestEntriesFor, tasksFor } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
 
 /** Dev Mode: the person's real home, everything done, loading and failed. Switch the user type to see each role. */
@@ -108,6 +108,8 @@ function BusinessHome() {
   };
 
   const role = companyRoleLabel(actor);
+  // The day's request tiles: a sole proprietor has no approvals and a Viewer neither makes nor settles any.
+  const requests = !sole && (approver || initiator) ? requestEntriesFor(actor) : undefined;
 
   return (
     <div className="flex flex-col gap-5 sm:gap-10">
@@ -159,12 +161,7 @@ function BusinessHome() {
             </div>
           ) : (
             <div className="relative flex flex-col gap-2 sm:gap-4">
-              <TasksRow
-                tasks={home.tasks}
-                kinds={taskKindsFor(actor).map((k) => filterFor({ kind: k }))}
-                approver={approver}
-                showAmounts={showAmounts}
-              />
+              <TasksRow entries={requests} today={home.today} />
               {/* The panels stretch to each other, so the columns end on the same line */}
               <div className={`${HOME_GRID} items-stretch gap-2 sm:gap-4`}>
                 {homeLayout(home).map(({ module, className }) => (

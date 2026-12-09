@@ -9,7 +9,7 @@
 import type { NavItem } from "../navigation";
 import type { Actor } from "../roles";
 import { canInitiate } from "./roles";
-import { canHaveTasks, needsYou, tasksFor } from "./tasks";
+import { canHaveTasks, needsYouCount } from "./tasks";
 
 export function businessNav(actor: Actor): NavItem[] {
   const initiates = canInitiate(actor);
@@ -19,7 +19,7 @@ export function businessNav(actor: Actor): NavItem[] {
     // Tasks — everything waiting on the person, approvals included, right under Home because it is what they act on
     // first (designer, 2026-12-06). A Viewer never has a task, so never sees it.
     ...(canHaveTasks(actor)
-      ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: "ClipboardCheck", group: "primary", count: tasksFor(actor).filter(needsYou).length } as NavItem]
+      ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: "ClipboardCheck", group: "primary", count: needsYouCount(actor) } as NavItem]
       : []),
     { key: "accounts", label: "Accounts", path: "/business/accounts", icon: "Wallet", group: "primary" },
     // Send & Pay and Bulk Transfer — only for people who start payments. Viewers and authorisers never initiate (BRL-04).

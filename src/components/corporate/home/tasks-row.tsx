@@ -1,81 +1,46 @@
 "use client";
 
 /**
- * What the person has to do, as one tile per kind of task across the top of the home sheet (designer, 2026-12-09, in
- * place of the To Do panel): the kind with its icon, how many, and one line under it. Each tile opens Tasks filtered
- * to that kind. The names are the Tasks page's filters, so a tile and the page it opens say the same thing.
+ * Four identical tiles across the top of the home sheet (designer, 2026-12-09): the day's requests as Total,
+ * Approved, Pending and Rejected, each a count and nothing else (`status-tiles.ts`, the same four that filter the
+ * Tasks page). Each opens Tasks at that status for the same day; the date filter lives there, not here.
  *
- * The person sees a tile for every kind they can ever have, including at zero, so the row keeps its shape from day to
- * day. Someone who can't have tasks (a Viewer) has no row. An initiator's Pending Approval counts their own payments
- * still waiting on an approver (designer, 2026-12-09), the same list Tasks shows them under that filter.
- *
- * An approver's Pending Approval is not one tile but three (designer, 2026-12-09): Total, Urgent and On hold (what
- * they can't finish today, over a limit or short of funds), each a count and nothing else. The rest of the detail is
- * on the Tasks page row by row, not crammed under one number. Someone who only initiates keeps the one tile.
+ * The counts are `requestEntriesFor`, the list Tasks shows, so a tile and the page it opens agree. "Today" is the
+ * newest day in the demo data. Someone who has no requests to show (a Viewer, a sole proprietor) has no row.
  */
 
-import { AlertTriangle, ClipboardCheck, Clock, Undo2 } from "@/components/ui/icons";
-import { filterFor, needsYou, TASK_FILTERS, type Task, type TaskFilter } from "@/lib/corporate/tasks";
+import type { RequestEntry } from "@/lib/corporate/tasks";
+import { STATUS_TILES } from "./status-tiles";
 import { TaskTile } from "./task-tile";
 
-const KIND: Record<TaskFilter, { label: string; icon: typeof ClipboardCheck; badgeClass: string }> = {
-  approval: { label: "Pending Approval", icon: ClipboardCheck, badgeClass: "bg-[var(--task-payment)] text-white" },
-  returned: { label: "Returned", icon: Undo2, badgeClass: "bg-[var(--task-returned)] text-primary-foreground" },
-  failed: { label: "Failed", icon: AlertTriangle, badgeClass: "bg-[var(--task-failed)] text-white" },
-};
-
-interface Tile {
-  key: string;
-  label: string;
-  icon: typeof ClipboardCheck;
-  href: string;
-  count: number;
-  badgeClass: string;
-}
-
 export function TasksRow({
-  tasks,
-  kinds,
-  approver,
+  entries,
+  today,
 }: {
-  tasks: Task[];
-  /** The kinds this person can ever have. */
-  kinds: TaskFilter[];
-  /** They approve things, so Pending Approval splits into Total, Urgent and On hold. */
-  approver: boolean;
+  /** Every request this person can see. Left out for someone with none. */
+  entries?: RequestEntry[];
+  /** The latest day in the demo data, standing in for the clock. */
+  today: string;
   showAmounts?: boolean;
 }) {
-  const tiles: Tile[] = TASK_FILTERS.filter((f) => kinds.includes(f)).flatMap((filter): Tile[] => {
-    const mine = tasks.filter((t) => filterFor(t) === filter);
-    if (filter === "approval" && approver) {
-      const yours = mine.filter(needsYou);
-      const urgent = yours.filter((t) => t.urgent).length;
-      const held = yours.filter((t) => t.held).length;
-      return [
-        { key: "total", label: "Pending Approval", icon: ClipboardCheck, href: "/business/tasks?kind=approval", count: yours.length, badgeClass: "bg-[var(--task-payment)] text-white" },
-        { key: "urgent", label: "Urgent", icon: AlertTriangle, href: "/business/tasks?kind=approval&group=urgency", count: urgent, badgeClass: "bg-warning text-primary-foreground" },
-        { key: "held", label: "On hold", icon: Clock, href: "/business/tasks?kind=approval", count: held, badgeClass: "bg-muted text-foreground" },
-      ];
-    }
-    const { label, icon, badgeClass } = KIND[filter];
-    return [
-      {
-        key: filter,
-        label,
-        icon,
-        href: `/business/tasks?kind=${filter}`,
-        count: mine.length,
-        badgeClass,
-      },
-    ];
-  });
-  if (tiles.length === 0) return null;
+  if (!entries) return null;
+
+  // The day never ends before a request that exists.
+  const day = entries.reduce((max, e) => (e.day > max ? e.day : max), today);
+  const ofDay = entries.filter((e) => e.day === day);
 
   return (
-    <ul aria-label="Tasks" className="flex flex-col gap-2 @min-[640px]:flex-row sm:gap-4">
-      {tiles.map(({ key, label, icon, href, count, badgeClass }) => (
-        <li key={key} className="flex min-w-0 flex-1">
-          <TaskTile label={label} icon={icon} href={href} count={count} badgeClass={badgeClass} roll />
+    <ul aria-label="Today's requests" className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-5 sm:gap-4">
+      {STATUS_TILES.map(({ key, label, icon, badgeClass }, i) => (
+        <li key={key} className={`flex min-w-0 ${i === STATUS_TILES.length - 1 ? "col-span-2 @min-[640px]:col-span-1" : ""}`}>
+          <TaskTile
+            label={label}
+            icon={icon}
+            href={`/business/tasks?${key === "all" ? "" : `status=${key}&`}from=${day}&to=${day}`}
+            count={key === "all" ? ofDay.length : ofDay.filter((e) => e.status === key).length}
+            badgeClass={badgeClass}
+            roll
+          />
         </li>
       ))}
     </ul>

@@ -89,6 +89,10 @@ const EMPTY_BUSINESS = {
   postBox: "",
   postalCode: "",
   town: "",
+  suburb: "",
+  landmark: "",
+  postalAddress: "",
+  website: "",
   region: "",
   country: "GH",
 };
@@ -174,7 +178,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const detailsReady =
     requester.name !== "" && requester.email.includes("@") && isCompletePhone(requesterMobile, requesterCountry);
   const businessReady =
-    business.name.trim() !== "" && business.email.includes("@") && isCompletePhone(business.phone, businessPhoneCountry);
+    business.name.trim() !== "" &&
+    business.email.includes("@") &&
+    isCompletePhone(business.phone, businessPhoneCountry) &&
+    business.town.trim() !== "" &&
+    business.suburb.trim() !== "" &&
+    business.landmark.trim() !== "";
   const needsBillingAddress = services.includes("trade");
   const servicesReady = services.length > 0;
   const addressReady = businessAddressReady(business);
@@ -379,7 +388,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       submitted: true,
       upload: true,
     };
-    if (activeSteps.slice(0, i).some((s) => !stepReady[s])) return;
+    // An earlier step is incomplete (a saved request from before a field was added): open it, never a dead button.
+    const incomplete = activeSteps.slice(0, i).find((s) => !stepReady[s]);
+    if (incomplete) {
+      setStep(incomplete);
+      return;
+    }
     const target = activeSteps[i];
     if (target === "people" || target === "letter") {
       const next = syncedUsers();
@@ -560,12 +574,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     services: {
       title: "Services",
       nav: "Services",
-      description: "Select the services your business needs. Trade Payments require additional billing details.",
+      description: "Select the services your business needs. Trade Transactions & Payments require additional billing details.",
     },
     address: {
       title: "Billing Address",
       nav: "Billing address",
-      description: "Please provide the billing address required for Trade Payments.",
+      description: "Please provide the billing address required for Trade Transactions & Payments.",
     },
     accounts: {
       title: "Accounts",
@@ -601,6 +615,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const desktop = wide && progress >= 0;
   // Under the card's narrow column the button is full width; beside Back on a wide screen it sizes to its label.
   const actionWidth = desktop ? "min-w-40" : "w-full";
+  // Two to a line on a wide screen; stacked in the narrow card.
+  const pairRow = desktop ? "grid grid-cols-2 items-start gap-4" : "contents";
 
   /* 1. Who is making the request. */
   const detailsContent = (
@@ -686,6 +702,17 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           }}
         />
       </Field>
+      <Field label="Website" htmlFor="businessWebsite" optional>
+        <Input
+          id="businessWebsite"
+          type="url"
+          inputMode="url"
+          autoComplete="url"
+          placeholder="www.company.com"
+          value={business.website}
+          onChange={(e) => setBusiness({ ...business, website: e.target.value })}
+        />
+      </Field>
       {/* Ghana until they type or choose another country. */}
       <Field label="Country" htmlFor="businessCountry">
         <CountryCombobox
@@ -696,13 +723,49 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           options={COMPANY_COUNTRIES}
         />
       </Field>
+      <div className={pairRow}>
+        <Field label="City" htmlFor="businessCity">
+          <Input
+            id="businessCity"
+            autoComplete="address-level2"
+            placeholder="For example, Accra"
+            value={business.town}
+            onChange={(e) => setBusiness({ ...business, town: e.target.value })}
+          />
+        </Field>
+        <Field label="Suburb" htmlFor="businessSuburb">
+          <Input
+            id="businessSuburb"
+            placeholder="For example, North Kaneshie"
+            value={business.suburb}
+            onChange={(e) => setBusiness({ ...business, suburb: e.target.value })}
+          />
+        </Field>
+      </div>
+      <Field label="Nearest Landmark" htmlFor="businessLandmark">
+        <Input
+          id="businessLandmark"
+          placeholder="For example, Kaneshie Market"
+          value={business.landmark}
+          onChange={(e) => setBusiness({ ...business, landmark: e.target.value })}
+        />
+      </Field>
+      <Field label="Postal Address" htmlFor="businessPostalAddress" optional>
+        <Input
+          id="businessPostalAddress"
+          autoComplete="street-address"
+          placeholder="For example, P. O. Box KN 1520, Kaneshie, Accra"
+          value={business.postalAddress}
+          onChange={(e) => setBusiness({ ...business, postalAddress: e.target.value })}
+        />
+      </Field>
     </form>
   );
 
   /* 3. The registered address: the parts the bank's form requires (designer, 2026-12-07), nothing already asked on
      the step before (the country stays with the business's details). */
   const addressField = (
-    key: "buildingNumber" | "street" | "postBox" | "postalCode" | "town" | "region",
+    key: "buildingNumber" | "street" | "postBox" | "postalCode" | "region",
     label: string,
     placeholder: string,
     autoComplete?: string,
@@ -718,9 +781,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       />
     </Field>
   );
-  // Two to a line on a wide screen; stacked in the narrow card.
-  const pairRow = desktop ? "grid grid-cols-2 items-start gap-4" : "contents";
-  /* 3. Services the business needs. Trade Payments unlocks the billing address step. */
+  /* 3. Services the business needs. Trade Transactions & Payments unlocks the billing address step. */
   const servicesContent = (
     <form
       id="enrol-step"
@@ -757,7 +818,6 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                   </span>
                 )}
               </span>
-              <span className="text-caption text-muted-foreground">{s.code}</span>
             </label>
           );
         })}
@@ -798,28 +858,25 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       ) : (
         addressField("postalCode", "Postal Code", "For example, 75008", "postal-code")
       )}
-      <div className={pairRow}>
-        {addressField("town", "Town", "For example, Accra", "address-level2")}
-        {/* In Ghana the region is one of sixteen, so it is picked; elsewhere it is typed. */}
-        {business.country === "GH" ? (
-          <Field label="Region" htmlFor="business-region">
-            <Select value={business.region || null} onValueChange={(v) => setBusiness({ ...business, region: v ?? "" })}>
-              <SelectTrigger id="business-region">
-                <SelectValue placeholder="Choose a region" />
-              </SelectTrigger>
-              <SelectContent>
-                {GHANA_REGIONS.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        ) : (
-          addressField("region", "Region", "For example, Île-de-France", "address-level1")
-        )}
-      </div>
+      {/* The town is the City already given on the business details. In Ghana the region is one of sixteen, so it is picked; elsewhere it is typed. */}
+      {business.country === "GH" ? (
+        <Field label="Region" htmlFor="business-region">
+          <Select value={business.region || null} onValueChange={(v) => setBusiness({ ...business, region: v ?? "" })}>
+            <SelectTrigger id="business-region">
+              <SelectValue placeholder="Choose a region" />
+            </SelectTrigger>
+            <SelectContent>
+              {GHANA_REGIONS.map((r) => (
+                <SelectItem key={r} value={r}>
+                  {r}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      ) : (
+        addressField("region", "Region", "For example, Île-de-France", "address-level1")
+      )}
     </form>
   );
 

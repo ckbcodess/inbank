@@ -175,7 +175,13 @@ export function MobileWalletFlow({
               />
             ) : (
               <>
-                {/* The number comes first and is ready to type into. The network is below it, preset to MTN. */}
+                {/* The network comes first, preset to MTN, then the number. A number on another network moves it. */}
+                <NetworkSelect
+                  value={state.wNetwork || ""}
+                  onChange={(val) => onChange("wNetwork", val)}
+                  options={NETWORKS}
+                />
+
                 <LookupInput
                   phone={{}}
                   value={state.wPhone}
@@ -198,12 +204,6 @@ export function MobileWalletFlow({
                   verifiedName={isVerified && !isSelf ? verifiedName : null}
                   auto
                   inputProps={{ "aria-label": "Mobile number", autoFocus: true }}
-                />
-
-                <NetworkSelect
-                  value={state.wNetwork || ""}
-                  onChange={(val) => onChange("wNetwork", val)}
-                  options={NETWORKS}
                 />
               </>
             )}

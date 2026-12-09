@@ -16,6 +16,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SimpleTooltip } from "@/components/ui/tooltip";
 import {
   SPEND_RANGES,
   spendByRangeForProfile,
@@ -95,14 +96,16 @@ export function SpendPanel({
           Spend by Category
         </h2>
         <DropdownMenu>
-          <DropdownMenuTrigger className="-mx-1 flex cursor-pointer items-center gap-1 rounded-lg px-1 text-body text-foreground outline-none transition-colors duration-hover hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring">
-            {RANGE_LABEL[range]}
-            <ChevronDown
-              size={16}
-              aria-hidden="true"
-              className="text-muted-foreground"
-            />
-          </DropdownMenuTrigger>
+          <SimpleTooltip content="Change date range">
+            <DropdownMenuTrigger className="flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-body text-foreground outline-none transition-colors duration-hover hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring">
+              {RANGE_LABEL[range]}
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="text-muted-foreground"
+              />
+            </DropdownMenuTrigger>
+          </SimpleTooltip>
           <DropdownMenuContent align="end" sideOffset={6} className="w-48 p-2">
             <DropdownMenuRadioGroup
               value={range}
