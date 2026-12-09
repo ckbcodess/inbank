@@ -135,7 +135,8 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
 
   return (
     <>
-      <DashboardColorSync />
+      {/* The colour is a personal-banking preference; business always keeps the Smoke default. */}
+      {!isBusinessProfile(activeProfile) && <DashboardColorSync />}
       <div className="shell-backdrop flex h-dvh overflow-hidden">
         <AnimatePresence>
           {sidebarOpen && (

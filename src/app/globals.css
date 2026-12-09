@@ -681,7 +681,7 @@
      Each wave has its own colour, --hero-wave-a (left) and --hero-wave-b (right); a wave's strength is the alpha in its token; same for the glow behind the sheet. */
   --hero-wave-a: color-mix(in srgb, var(--smoke-300) 59%, transparent);
   --hero-wave-b: color-mix(in srgb, var(--smoke-300) 59%, transparent);
-  --hero-glow: color-mix(in srgb, var(--white) 0%, transparent);
+  --hero-glow: #6a768026;
   --hero-border: var(--smoke-400);
   /* The border around the sheet of panels under the hero (the rim light is drawn over it). */
   --hero-sheet-border: var(--border);
@@ -907,7 +907,7 @@
   --hero-surface: var(--gray-900);
   --hero-wave-a: color-mix(in srgb, var(--smoke-600) 77%, transparent);
   --hero-wave-b: color-mix(in srgb, var(--smoke-600) 77%, transparent);
-  --hero-glow: color-mix(in srgb, var(--smoke-700) 23%, transparent);
+  --hero-glow: #6b6b6b26;
   --hero-border: var(--gray-825);
   --hero-sheet-border: var(--border);
   --hero-foreground: var(--white);
