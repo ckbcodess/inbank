@@ -219,7 +219,12 @@ export function PapssPaymentFlow({
             subtitle={`${state.wBank || "Bank"} · ${state.wIban} (${state.wCountry || "Africa"})`}
             provider={state.wBank || undefined}
             nameCheck={{ confirmed: Boolean(verifiedName), by: state.wBank || undefined }}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the beneficiary over: the country and bank stay, the account does not.
+              onChange("wIban", "");
+              onChange("wBenName", "");
+              setCollapsed(false);
+            }}
           />
         ) : (
           <div className="flex flex-col gap-2">

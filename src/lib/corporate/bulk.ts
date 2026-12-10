@@ -343,6 +343,8 @@ export function submitBatch(input: {
   submittedBy: string;
   fileName?: string;
   fileHash?: string;
+  /** A To Group payment is a batch too; it travels as "group" so Tasks and history name it, not "Bulk Payments". */
+  method?: "bulk" | "group";
 }): BulkBatch {
   seq += 1;
   const id = `batch-${String(seq).padStart(4, "0")}`;
@@ -366,7 +368,7 @@ export function submitBatch(input: {
     kind: "bulk",
     state: "awaiting-approval",
     channel: "Bulk Upload",
-    paymentMethod: "bulk",
+    paymentMethod: input.method ?? "bulk",
     fee: fees,
     batchId: id,
     category: "Suppliers",

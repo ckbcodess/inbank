@@ -22,7 +22,7 @@ function reason(task: Task): { text: string; flagged: boolean } {
   if (task.kind === "failed") return { text: "Payment failed", flagged: true };
   if (task.kind === "sent-back") return { text: "Returned to you", flagged: true };
   if (task.urgent) return { text: "Urgent approval", flagged: true };
-  return { text: task.approvalType === "supplier" ? "New supplier to approve" : "To approve", flagged: false };
+  return { text: task.approvalType === "beneficiary" ? "New beneficiary to approve" : "To approve", flagged: false };
 }
 
 function countLabel(filter: TaskFilter, count: number): string {

@@ -313,6 +313,8 @@ export interface UpcomingPayment {
   frequencyLabel: string;
   /** ISO date of the next run on or after today. */
   date: string;
+  /** What it is for (utility bill, rent, anything else). */
+  purpose: "utility" | "rent" | "other";
 }
 
 const MONTHS_PER: Partial<Record<InstructionFrequency, number>> = { Monthly: 1, Quarterly: 3, "Half Yearly": 6, Yearly: 12 };
@@ -365,6 +367,7 @@ export function upcomingPayments(accountId: string, today: string, limit = 3): U
       frequency: s.frequency,
       frequencyLabel: frequencyLabel(s),
       date: nextRunOnOrAfter(s.nextRun, s.frequency, today, s.intervalDays),
+      purpose: s.purpose ?? "other",
     }))
     .filter((p) => p.frequency !== "Once" || p.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date))

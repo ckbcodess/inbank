@@ -8,8 +8,8 @@
  * The switcher lists every balance they may see.
  */
 
+import { useState } from "react";
 import Link from "next/link";
-import { accountLabel } from "@/lib/account-label";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -35,9 +35,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CurrencyLogo } from "@/components/ui/currency-logo";
+import { FxRatesDialog } from "@/components/fx/FxRatesDialog";
 import { HeroSurface } from "@/components/hero/hero-frame";
 import { RevealingAmount, useBalanceVisibility } from "@/components/providers/AmountVisibilityProvider";
-import { formatMoney, type Account } from "@/lib/mock-data";
+import type { Account } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 const TRIGGER = cn(
@@ -49,17 +51,15 @@ function AccountSwitcher({
   accounts,
   account,
   onSelect,
-  showAmounts,
 }: {
   accounts: Account[];
   account: Account;
   onSelect: (id: string) => void;
-  showAmounts: boolean;
 }) {
   if (accounts.length < 2) {
     return (
       <Link href={`/business/accounts/${account.id}`} className={TRIGGER} aria-label="Account details">
-        <span className="truncate" translate="no">{accountLabel(account)}</span>
+        <span className="truncate" translate="no">{account.name}</span>
         <ChevronRight size={16} aria-hidden="true" />
       </Link>
     );
@@ -67,7 +67,7 @@ function AccountSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(TRIGGER, "aria-expanded:bg-white/18")} aria-label="Switch account">
-        <span className="truncate" translate="no">{accountLabel(account)}</span>
+        <span className="truncate" translate="no">{account.name}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" sideOffset={6} className="w-[320px] p-2">
@@ -75,9 +75,9 @@ function AccountSwitcher({
           {accounts.map((a) => (
             <DropdownMenuRadioItem key={a.id} value={a.id} closeOnClick className="gap-2 rounded-lg py-2 pl-2 pr-8 text-body">
               <span className="flex min-w-0 flex-col" translate="no">
-                <span className="truncate text-body text-foreground">{accountLabel(a)}</span>
+                <span className="truncate text-body text-foreground">{a.name}</span>
                 <span className="tabular text-caption text-muted-foreground">
-                  •••• {a.number.slice(-4)} · {formatMoney(a.available, a.currency, showAmounts)}
+                  {a.product ?? a.type} · {a.number}
                 </span>
               </span>
             </DropdownMenuRadioItem>
@@ -123,13 +123,13 @@ function AccountOptions({ account }: { account: Account }) {
   );
 }
 
-/** At most three actions, the one this person is most likely here for first and filled. */
+/** Up to three actions, the one this person is most likely here for first and filled. FX Rates always follows them. */
 function actionsFor(accountId: string, canPay: boolean, canBulk: boolean, approvals: number) {
   const statement = { label: "Statement", icon: FileText, href: `/business/accounts/${accountId}/statement`, primary: false };
   const history = { label: "Transactions", icon: ArrowLeftRight, href: `/business/transactions?account=${accountId}`, primary: false };
   if (canPay) {
     const send = { label: "Send Money", icon: Send, href: `/business/payments/bank?from=${accountId}`, primary: true };
-    const bulk = { label: "Bulk Transfer", icon: Users, href: "/business/payments/bulk", primary: false };
+    const bulk = { label: "Bulk Upload", icon: Users, href: "/business/payments/bulk", primary: false };
     return canBulk ? [send, bulk, statement] : [send, statement, history];
   }
   if (approvals > 0) {
@@ -139,6 +139,26 @@ function actionsFor(accountId: string, canPay: boolean, canBulk: boolean, approv
   return [statement, history];
 }
 
+const ACTION_CLASS =
+  "h-auto gap-2 rounded-xl px-4 py-2 text-body leading-none max-sm:min-w-0 max-sm:flex-1 max-sm:gap-1 max-sm:px-2 max-sm:text-caption max-sm:font-medium";
+
+/** FX Rates beside the actions, as on personal banking's hero: the same published rates, in a sheet. */
+function FxRatesButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="glass" onClick={() => setOpen(true)} aria-haspopup="dialog" className={ACTION_CLASS}>
+        <span className="relative flex shrink-0 items-center max-sm:hidden">
+          <CurrencyLogo currency="GHS" size={20} showBorder={false} />
+          <CurrencyLogo currency="USD" size={20} showBorder={false} className="-ml-2" />
+        </span>
+        <span className="truncate">FX Rates</span>
+      </Button>
+      <FxRatesDialog open={open} onOpenChange={setOpen} allRatesHref="/business/fx-rates" />
+    </>
+  );
+}
+
 export function BusinessHero({
   accounts,
   account,
@@ -146,7 +166,6 @@ export function BusinessHero({
   canPay,
   canBulk,
   approvals,
-  showAmounts,
 }: {
   accounts: Account[];
   account: Account;
@@ -154,14 +173,13 @@ export function BusinessHero({
   canPay: boolean;
   canBulk: boolean;
   approvals: number;
-  showAmounts: boolean;
 }) {
   const [showBalance, toggleBalance] = useBalanceVisibility();
 
   return (
     <HeroSurface className="flex flex-col justify-between gap-10 rounded-t-3xl px-3 pb-[56px] pt-5 sm:gap-18 sm:px-9 sm:pb-[72px] sm:pt-7">
       <div className="relative z-10 flex items-center gap-2">
-        <AccountSwitcher accounts={accounts} account={account} onSelect={onSelect} showAmounts={showAmounts} />
+        <AccountSwitcher accounts={accounts} account={account} onSelect={onSelect} />
         <AccountOptions account={account} />
       </div>
 
@@ -189,7 +207,7 @@ export function BusinessHero({
               render={<Link href={href} />}
               variant={primary ? "default" : "glass"}
               className={cn(
-                "h-auto gap-2 rounded-xl px-4 py-2 text-body leading-none max-sm:min-w-0 max-sm:flex-1 max-sm:gap-1 max-sm:px-2 max-sm:text-caption max-sm:font-medium",
+                ACTION_CLASS,
                 primary && "bg-[var(--hero-primary)] text-[var(--hero-primary-foreground)] hover:bg-[var(--hero-primary-hover)]",
               )}
             >
@@ -197,6 +215,7 @@ export function BusinessHero({
               <span className="truncate">{label}</span>
             </Button>
           ))}
+          <FxRatesButton />
         </div>
       </div>
     </HeroSurface>

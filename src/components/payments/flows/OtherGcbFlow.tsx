@@ -134,7 +134,15 @@ export function OtherGcbFlow({
             subtitle={`GCB Bank PLC · ${state.benAcct}`}
             provider="GCB Bank"
             nameCheck={{ confirmed: Boolean(verifiedName), by: "GCB" }}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the recipient over: nothing of the last one stays in the field.
+              onChange("benAcct", "");
+              onChange("benName", "");
+              setPickedAcct("");
+              setCheckedAcct("");
+              setNotFoundAcct("");
+              setCollapsed(false);
+            }}
           />
         ) : (
           // The name resolves inside the field, as every lookup does. A 13-digit number looks itself up.

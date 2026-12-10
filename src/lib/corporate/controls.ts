@@ -57,7 +57,7 @@ export const COMPANY_USERS: CompanyUser[] = [
     role: "Initiator",
     onMandate: true,
     limit: 1_000_000,
-    accountIds: ["acc-001", "acc-002"],
+    accountIds: ["acc-001", "acc-002", "acc-adk-kum", "acc-adk-sun", "acc-adk-tak"],
     status: "Active",
   },
   {
@@ -69,7 +69,7 @@ export const COMPANY_USERS: CompanyUser[] = [
     role: "Authoriser",
     onMandate: true,
     limit: 500_000,
-    accountIds: ["acc-001", "acc-002", "acc-003"],
+    accountIds: ["acc-001", "acc-002", "acc-adk-kum", "acc-adk-sun", "acc-adk-tak"],
     status: "Active",
   },
   {
@@ -81,7 +81,7 @@ export const COMPANY_USERS: CompanyUser[] = [
     role: "Super Admin",
     onMandate: true,
     limit: 1_000_000,
-    accountIds: ["acc-001", "acc-002", "acc-003"],
+    accountIds: ["acc-001", "acc-002", "acc-adk-kum", "acc-adk-sun", "acc-adk-tak"],
     status: "Active",
   },
   {
@@ -92,7 +92,7 @@ export const COMPANY_USERS: CompanyUser[] = [
     designation: "Internal Auditor",
     role: "Viewer",
     onMandate: false,
-    // Sees the cedi accounts only: per-user visibility (FR-COR-10, UAR-05).
+    // Sees two of the five accounts: per-user visibility (FR-COR-10, UAR-05).
     accountIds: ["acc-001", "acc-002"],
     status: "Active",
   },

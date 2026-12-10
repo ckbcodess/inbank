@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useDashboardColor } from "@/lib/dashboard-color";
 
-/** Puts the chosen dashboard colour on <html> while personal banking is open (the shell leaves it out for business), and takes it off when it closes. */
+/** Puts the chosen dashboard colour on <html> while the app shell is open, personal or business, and takes it off when it closes. */
 export default function DashboardColorSync() {
   const color = useDashboardColor((s) => s.color);
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * New business standing order — a payment to one supplier that repeats on a schedule (rent, a retainer, a lease).
+ * New business scheduled payment — a payment to one beneficiary that repeats on a schedule (rent, a retainer, a lease).
  * Same shape as Single Transfer: where it comes from, who it goes to (the name is looked up from the account
  * number), how much and how often, then a review that says what runs and when, and a one-time code to start it.
  * It can be paused or cancelled from its own page at any time, with no more steps than it took to set up.
@@ -9,6 +9,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ import {
   resolveAccountName,
 } from "@/components/payments/flows/shared";
 import { businessAccounts } from "@/lib/corporate/accounts";
-import { formatDate, formatMoney, saveStandingInstruction, type InstructionFrequency } from "@/lib/mock-data";
+import { formatDate, formatMoney, saveStandingInstruction, type InstructionFrequency, type StandingInstruction } from "@/lib/mock-data";
 import { FREQUENCY_OPTIONS, cadencePhrase, todayIso } from "@/lib/standing-display";
 
 import { ReviewSummary } from "@/components/ui/review-summary";
@@ -36,12 +37,20 @@ type Step = "details" | "review" | "done";
 
 const digits = (v: string) => v.replace(/[^0-9]/g, "");
 
+const PURPOSES: Array<{ id: NonNullable<StandingInstruction["purpose"]>; label: string }> = [
+  { id: "utility", label: "Utility bill" },
+  { id: "rent", label: "Rent" },
+  { id: "other", label: "Miscellaneous" },
+];
+
 export default function StandingOrderForm() {
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
+  // `?from=` opens on the account the person was looking at.
+  const fromParam = useSearchParams().get("from");
   const tomorrow = useMemo(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), []);
 
   const [step, setStep] = useState<Step>("details");
-  const [fromId, setFromId] = useState(accounts[0]?.id ?? "");
+  const [fromId, setFromId] = useState(accounts.find((a) => a.id === fromParam)?.id ?? accounts[0]?.id ?? "");
   const [bank, setBank] = useState("");
   const [account, setAccount] = useState("");
   const [amount, setAmount] = useState("");
@@ -49,27 +58,28 @@ export default function StandingOrderForm() {
   const [intervalDays, setIntervalDays] = useState("30");
   const [startDate, setStartDate] = useState(tomorrow);
   const [endDate, setEndDate] = useState("");
+  const [purpose, setPurpose] = useState<NonNullable<StandingInstruction["purpose"]>>("other");
   const [name, setName] = useState("");
   const [narration, setNarration] = useState("");
   const [otpOpen, setOtpOpen] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
 
   const fromAccount = accounts.find((a) => a.id === fromId);
-  const supplierName = bank && account.length >= 8 ? resolveAccountName(account) : "";
+  const beneficiaryName = bank && account.length >= 8 ? resolveAccountName(account) : "";
   const numAmount = Number(amount.replace(/[^0-9.]/g, "")) || 0;
   const overBalance = numAmount > (fromAccount?.available ?? 0);
   const days = Math.max(1, Number(intervalDays) || 1);
 
   const startError = startDate && startDate < todayIso() ? "The first payment cannot be in the past." : null;
   const endError = endDate && endDate < startDate ? "The last payment cannot be before the first." : null;
-  const valid = Boolean(fromAccount) && Boolean(supplierName) && numAmount > 0 && !overBalance && Boolean(startDate) && !startError && !endError;
+  const valid = Boolean(fromAccount) && Boolean(beneficiaryName) && numAmount > 0 && !overBalance && Boolean(startDate) && !startError && !endError;
 
   const preview = { frequency, intervalDays: frequency === "Custom" ? days : undefined };
 
   function save() {
     if (!fromAccount) return;
     const created = saveStandingInstruction({
-      beneficiary: narration ? `${supplierName} — ${narration}` : supplierName,
+      beneficiary: narration ? `${beneficiaryName} — ${narration}` : beneficiaryName,
       accountId: fromAccount.id,
       amount: numAmount,
       currency: "GHS",
@@ -80,6 +90,7 @@ export default function StandingOrderForm() {
       endDate: endDate || undefined,
       status: "Active",
       shortName: name.trim() || undefined,
+      purpose,
       transactionType: "To Bank",
       narration: narration || undefined,
     });
@@ -93,19 +104,19 @@ export default function StandingOrderForm() {
         <div className="flex flex-col items-start gap-3">
           <CheckCircle2 size={24} className="text-success-text" aria-hidden="true" />
           <div className="flex flex-col gap-1">
-            <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">Standing order set up</h1>
+            <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">Scheduled payment set up</h1>
             <p className="text-body leading-relaxed text-muted-foreground">
-              <span className="tabular">{formatMoney(numAmount, "GHS", true)}</span> will go to {supplierName}{" "}
+              <span className="tabular">{formatMoney(numAmount, "GHS", true)}</span> will go to {beneficiaryName}{" "}
               {cadencePhrase(preview).toLowerCase()}, starting {formatDate(startDate)}. You can pause or cancel it anytime.
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button nativeButton={false} render={<Link href={`/business/payments/standing/${savedId}`} />}>
-            View Standing Order
+            View Scheduled Payment
           </Button>
           <Button variant="ghost" nativeButton={false} render={<Link href="/business/payments/standing" />}>
-            Back to Standing Orders
+            Back to Scheduled Payments
           </Button>
         </div>
       </div>
@@ -115,8 +126,9 @@ export default function StandingOrderForm() {
   if (step === "review" && fromAccount) {
     const rows: Array<[string, string]> = [
       ["From", fromAccount.name],
-      ["To", supplierName],
-      ["Supplier's bank", `${bank} · ${account}`],
+      ["To", beneficiaryName],
+      ["Beneficiary's bank", `${bank} · ${account}`],
+      ["Purpose", PURPOSES.find((p) => p.id === purpose)?.label ?? "Miscellaneous"],
       ["How often", cadencePhrase(preview)],
       ["First payment", formatDate(startDate)],
       ["Last payment", endDate ? formatDate(endDate) : "Until you cancel it"],
@@ -126,8 +138,8 @@ export default function StandingOrderForm() {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
         <PageHeader
-          title="Review Standing Order"
-          backTo={{ href: "/business/payments/standing/new", label: "Edit Standing Order", onClick: () => setStep("details") }}
+          title="Review Scheduled Payment"
+          backTo={{ href: "/business/payments/standing/new", label: "Edit Scheduled Payment", onClick: () => setStep("details") }}
         />
         <ReviewSummary
           details={rows.map(([label, value]) => ({ label, value }))}
@@ -138,7 +150,7 @@ export default function StandingOrderForm() {
           Each payment goes out on its date without asking again, and you can pause or cancel the order from its page whenever you like.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => setOtpOpen(true)}>Set Up Standing Order</Button>
+          <Button onClick={() => setOtpOpen(true)}>Set Up Scheduled Payment</Button>
           <Button variant="ghost" onClick={() => setStep("details")}>
             Edit
           </Button>
@@ -158,7 +170,7 @@ export default function StandingOrderForm() {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
-      <PageHeader title="New Standing Order" backTo={{ href: "/business/payments/standing", label: "Standing Orders" }} />
+      <PageHeader title="New Scheduled Payment" backTo={{ href: "/business/payments/standing", label: "Scheduled Payments" }} />
 
       {accounts.length === 0 ? (
         <p className="text-body text-muted-foreground">There is no active account to pay from. Contact your bank if this looks wrong.</p>
@@ -166,21 +178,21 @@ export default function StandingOrderForm() {
         <div className="flex flex-col gap-5">
           <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
 
-          <Field label="Supplier">
+          <Field label="Beneficiary">
             <div className="flex flex-col gap-3">
               <BankSelect value={bank} onChange={setBank} />
               <Input
                 inputMode="numeric"
                 value={account}
                 onChange={(e) => setAccount(digits(e.target.value))}
-                placeholder="Supplier's account number"
+                placeholder="Beneficiary's account number"
                 className="numorainput tabular"
               />
-              <AccountVerificationStatus resolving={false} name={supplierName || null} />
+              <AccountVerificationStatus resolving={false} name={beneficiaryName || null} />
             </div>
           </Field>
 
-          {supplierName && (
+          {beneficiaryName && (
             <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
               <AmountInput value={amount} onChange={setAmount} label="Amount" error={overBalance ? <InsufficientFundsAlert /> : undefined} />
 
@@ -216,13 +228,28 @@ export default function StandingOrderForm() {
                 </Field>
               </div>
 
+              <Field label="Purpose">
+                <Select value={purpose} onValueChange={(v) => v && setPurpose(v as typeof purpose)}>
+                  <SelectTrigger>
+                    <span className="truncate text-body text-foreground">{PURPOSES.find((p) => p.id === purpose)?.label}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PURPOSES.map((p) => (
+                      <SelectItem key={p.id} value={p.id} label={p.label}>
+                        {p.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+
               <Field label="Name" htmlFor="name" optional>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Office rent" />
               </Field>
 
               <NarrationInput value={narration} onChange={setNarration} label="Narration" placeholder="Shown on each payment" />
 
-              <ProceedButton disabled={!valid} onClick={() => setStep("review")} label="Review Standing Order" />
+              <ProceedButton disabled={!valid} onClick={() => setStep("review")} label="Review Scheduled Payment" />
             </div>
           )}
         </div>

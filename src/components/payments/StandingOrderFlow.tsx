@@ -783,7 +783,14 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
                   : undefined
               }
               provider={rail === "bank" || rail === "wallet-to-bank" ? f.bank : undefined}
-              onChange={() => setDetailsCollapsed(false)}
+              onChange={() => {
+                // Change starts the recipient over.
+                setDetailsCollapsed(false);
+                set("destination", "");
+                set("proxyId", "");
+                set("groupName", "");
+                setResolvedName("");
+              }}
             />
           ) : (
             <div className="flex flex-col gap-2">

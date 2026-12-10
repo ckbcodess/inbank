@@ -139,7 +139,12 @@ export function CardTopUpFlow({
                 : `GCB ${selectedCard?.type} · ${selectedCard?.scheme} · ${selectedCard?.maskedNumber}`
             }
             icon={<CreditCard size={18} className="shrink-0" />}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the card over.
+              if (isOtherCard) setRefCode("");
+              onChange("cardId", "");
+              setCollapsed(false);
+            }}
           />
         ) : (
           <div className="flex flex-col gap-2">

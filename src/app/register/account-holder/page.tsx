@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import AuthLayout from "@/components/auth/AuthLayout";
 import { hasConsecutiveDigits, hasRepeatingDigits, maskMobile } from "@/lib/auth-shared";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import PinRequirements from "@/components/auth/PinRequirements";
 import SelfieCapture from "@/components/auth/SelfieCapture";
@@ -1120,6 +1121,7 @@ function ActivateContent() {
           )}
 
 
+          <StaySafeNote />
         </form>
       )}
 

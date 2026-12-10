@@ -45,6 +45,7 @@ import { companyRoleLabel } from "@/lib/corporate/controls";
 import { useCaptureMode } from "@/lib/capture-mode";
 import { toggleDevToolsHidden, useDevToolsHidden } from "@/lib/dev-tools-visibility";
 import { NotificationsMenu } from "@/components/notifications/NotificationsMenu";
+import { BusinessNotificationsMenu } from "@/components/corporate/notifications/BusinessNotificationsMenu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -169,9 +170,6 @@ export default function TopHeader({
     .slice(0, 2)
     .join("");
 
-  // Business banking has no notifications or settings screens yet, so it shows neither (a control that
-  // leads to the other app is worse than none).
-
   return (
     <header className="absolute inset-x-0 top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-border/60 bg-[var(--shell-header)] px-3 backdrop-blur-xl backdrop-saturate-150 sm:px-5 lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
@@ -268,7 +266,7 @@ export default function TopHeader({
         {actor.shell === "customer" && !business && <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />}
 
         {/* FR-22 — notifications open in a panel under the bell, not a page */}
-        {actor.shell === "customer" && !business && <NotificationsMenu />}
+        {actor.shell === "customer" && (business ? <BusinessNotificationsMenu /> : <NotificationsMenu />)}
 
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -319,8 +317,6 @@ export default function TopHeader({
 
             <DropdownMenuSeparator className="my-1" />
 
-            {!business && (
-              <>
             {/* Profile, security and alerts are one Settings modal for customers; staff still go to the page. */}
             <DropdownMenuItem
               onClick={() => (actor.shell === "customer" ? openSettings() : router.push("/settings"))}
@@ -331,9 +327,6 @@ export default function TopHeader({
                 <span>{t("header.settings", "Settings")}</span>
               </span>
             </DropdownMenuItem>
-
-              </>
-            )}
 
             {/* Dev Tools Visibility Toggle: shows or hides the floating dev tools in every build (also Ctrl+Shift+D) */}
             <DropdownMenuItem

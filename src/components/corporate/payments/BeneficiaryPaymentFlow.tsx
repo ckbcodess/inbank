@@ -14,12 +14,11 @@
  * says plainly what leaves the account, what it costs and whether an approver sees it first.
  *
  * It reads like personal banking's Send & Pay: the same fields (`flows/shared`), saved recipients behind
- * "Select beneficiary" (the company's approved suppliers and its own other accounts), and the shared one-time-code
+ * "Select beneficiary" (the company's approved beneficiaries and its own other accounts), and the shared one-time-code
  * gate. The screen, the copy and every link are business's own.
  */
 
 import { useMemo, useState } from "react";
-import { accountLabel } from "@/lib/account-label";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftRight, Bell, Landmark, ReceiptText } from "@/components/ui/icons";
 import { ActionTile } from "@/components/ui/action-tile";
@@ -49,17 +48,17 @@ import { SavedRecipientLink, SavedRecipientsProvider, type SavedRecipient } from
 import RecipientFields, { useRecipient } from "./RecipientFields";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import {
-  approvesOwnSuppliers,
-  findSupplier,
+  approvesOwnBeneficiaries,
+  findBeneficiary,
   GCB_BANK,
-  listSuppliers,
-  saveSupplier,
-  supplierWith,
+  listBeneficiaries,
+  removeBeneficiary,
+  saveBeneficiary,
+  beneficiaryWith,
 } from "@/lib/corporate/beneficiaries";
-import { Checkbox } from "@/components/ui/checkbox";
-import { destinationOf, type Destination, type Supplier } from "@/lib/corporate/beneficiaries";
+import { destinationOf, type Destination, type Beneficiary } from "@/lib/corporate/beneficiaries";
 import { settleTaskFor } from "@/lib/corporate/tasks";
-import { authoriseOwn, releasesOnSubmit, sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
+import { authoriseOwn, releasesOnSubmit, sendBeneficiaryPayment, submitBeneficiaryPayment } from "@/lib/corporate/payments";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
 import { BANK_RAILS, feeFor } from "@/lib/corporate/bulk";
@@ -92,11 +91,11 @@ function initials(name: string) {
     .join("");
 }
 
-function asSaved(list: Supplier[]): (SavedRecipient & { initials: string })[] {
+function asSaved(list: Beneficiary[]): (SavedRecipient & { initials: string })[] {
   return list.map((s) => ({ id: s.id, name: s.name, bank: s.bank, acct: s.account, initials: initials(s.name) }));
 }
 
-export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | "wallet" }) {
+export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank" | "wallet" }) {
   const wallet = payRail === "wallet";
   // To Wallet pays mobile money wallets only; To Bank pays a GCB account or an account at another bank.
   const title = wallet ? "To Wallet" : "To Bank";
@@ -109,13 +108,14 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
   const limit = soleTrader ? undefined : paymentLimitFor(actor);
 
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
-  const suppliers = useMemo(() => listSuppliers().filter((s) => s.status === "approved"), []);
-  // `?supplier=` arrives from Beneficiaries; only an approved one fills the form.
+  const beneficiaries = useMemo(() => listBeneficiaries().filter((s) => s.status === "approved"), []);
+  // `?beneficiary=` arrives from Beneficiaries; only an approved one fills the form.
   const picked = useMemo(() => {
-    const found = findSupplier(search.get("supplier") ?? "");
+    const found = findBeneficiary(search.get("beneficiary") ?? "");
     return found?.status === "approved" ? found : undefined;
   }, [search]);
-  const [save, setSave] = useState(false);
+  // The beneficiary saved from the success screen, so switching it off there can take it back.
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   // `?duplicate=` opens on a copy of an earlier payment; `?from=` on the account it was started from.
   const copy = useMemo(() => {
@@ -124,7 +124,7 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
   }, [search]);
   const fromParam = search.get("from");
 
-  // A saved supplier or a repeated payment arrives already named.
+  // A saved beneficiary or a repeated payment arrives already named.
   const initialRecipient = useMemo(() => {
     if (picked) return { bank: picked.bank, account: picked.account, name: picked.name };
     const bank = bankFromLedger(copy?.counterpartyBank);
@@ -149,20 +149,20 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
   });
   const kinds: Destination[] = wallet ? ["momo"] : category === "other" ? ["bank"] : ["gcb"];
   const [otpOpen, setOtpOpen] = useState(false);
-  const [submitted, setSubmitted] = useState<{ transactionId: string; reference: string; released: boolean } | null>(null);
+  const [submitted, setSubmitted] = useState<{ transactionId: string; reference: string; released: boolean; saveable: boolean } | null>(null);
 
   const fromAccount = accounts.find((a) => a.id === fromId);
   const { kind, bank, account } = recipient;
   const own = category === "own";
 
-  // The company's approved suppliers that fit this page: wallets on To Wallet; on To Bank, those at GCB or at other banks.
-  const bankSuppliers = useMemo(() => asSaved(suppliers.filter((s) => destinationOf(s.bank) !== "momo")), [suppliers]);
+  // The company's approved beneficiaries that fit this page: wallets on To Wallet; on To Bank, those at GCB or at other banks.
+  const bankBeneficiaries = useMemo(() => asSaved(beneficiaries.filter((s) => destinationOf(s.bank) !== "momo")), [beneficiaries]);
   const saved = useMemo(
     () =>
       wallet
-        ? asSaved(suppliers.filter((s) => destinationOf(s.bank) === "momo"))
-        : bankSuppliers.filter((s) => (category === "other" ? destinationOf(s.bank) === "bank" : destinationOf(s.bank) === "gcb")),
-    [suppliers, bankSuppliers, wallet, category],
+        ? asSaved(beneficiaries.filter((s) => destinationOf(s.bank) === "momo"))
+        : bankBeneficiaries.filter((s) => (category === "other" ? destinationOf(s.bank) === "bank" : destinationOf(s.bank) === "gcb")),
+    [beneficiaries, bankBeneficiaries, wallet, category],
   );
   // Between My Accounts: the company's other cedi accounts.
   const ownTargets = useMemo(() => accounts.filter((a) => a.id !== fromId && a.currency === "GHS"), [accounts, fromId]);
@@ -182,8 +182,8 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
 
   const ownAccount = kind === "gcb" ? accounts.find((a) => digits(a.number) === account) : undefined;
   const sameAccount = Boolean(ownAccount && ownAccount.id === fromId);
-  const supplierName = sameAccount || !recipient.name ? "" : (ownAccount?.name ?? recipient.name);
-  const verified = Boolean(supplierName);
+  const beneficiaryName = sameAccount || !recipient.name ? "" : (ownAccount?.name ?? recipient.name);
+  const verified = Boolean(beneficiaryName);
   const shownAccount = kind === "momo" ? formatGhPhone(account) : account;
 
   const numAmount = Number(amount.replace(/[^0-9.]/g, "")) || 0;
@@ -201,45 +201,45 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
   const direct = soleTrader || ownRelease;
   // A Super Admin whose payment still goes for approval, because today's room on the account is too small.
   const heldByDailyLimit = !direct && can(actor, "straight-through") && !overLimit;
-  const canSave = verified && !ownAccount && !supplierWith(bank, account);
+  const canSave = verified && !ownAccount && !beneficiaryWith(bank, account);
 
   // The same rows, in the same order, as personal banking's review.
   function reviewRows(): ReviewRow[] {
     const sentAs = kind === "bank" ? railOption.name : kind === "momo" ? "Mobile Money" : "GCB Transfer";
     return [
-      { label: "From", value: fromAccount ? `${accountLabel(fromAccount)} (•••• ${digits(fromAccount.number).slice(-4)})` : "" },
-      { label: "To", value: supplierName },
+      { label: "From", value: fromAccount ? `${fromAccount.name} (•••• ${digits(fromAccount.number).slice(-4)})` : "" },
+      { label: "To", value: beneficiaryName },
       { label: kind === "momo" ? "Mobile Number" : "Account Number", value: shownAccount, tabular: true },
       { label: kind === "momo" ? "Network" : "Bank", value: bank },
       { label: "Payment Method", value: sentAs },
-      ...(reference ? [{ label: "Reference", value: reference }] : []),
+      ...(reference ? [{ label: "Narration", value: reference }] : []),
       { label: direct ? "Arrives" : "Arrives Once Approved", value: kind === "bank" ? railOption.speed : "Instantly" },
     ];
   }
 
   function confirm() {
     if (!fromAccount) return;
-    if (save && actor && canSave) saveSupplier(actor, { name: supplierName, bank, account });
+    const saveable = canSave;
     const request = {
       fromAccountId: fromAccount.id,
-      supplierName,
-      supplierBank: bank,
-      supplierAccount: account,
+      beneficiaryName,
+      beneficiaryBank: bank,
+      beneficiaryAccount: account,
       amount: numAmount,
       fee,
       method,
       reference,
     };
     if (soleTrader) {
-      const { transaction } = sendSupplierPayment(request);
-      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: true });
+      const { transaction } = sendBeneficiaryPayment(request);
+      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: true, saveable });
     } else if (ownRelease && actor) {
-      const { transaction, approval } = submitSupplierPayment(request, actor.name);
+      const { transaction, approval } = submitBeneficiaryPayment(request, actor.name);
       authoriseOwn(approval.id, actor.name);
-      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: true });
+      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: true, saveable });
     } else {
-      const { transaction } = submitSupplierPayment(request, actor?.name ?? "An initiator");
-      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: false });
+      const { transaction } = submitBeneficiaryPayment(request, actor?.name ?? "An initiator");
+      setSubmitted({ transactionId: transaction.id, reference: transaction.reference, released: false, saveable });
     }
     // Paying again from a returned or failed payment closes that task, so the count falls with it.
     if (copy) settleTaskFor(copy);
@@ -266,13 +266,27 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
         title={submitted.released ? "Payment on its way" : "Submitted for approval"}
         message={
           submitted.released
-            ? `${sent} to ${supplierName} from ${accountLabel(fromAccount)}.`
-            : `${sent} to ${supplierName} is waiting for ${describePath(path)}.`
+            ? `${sent} to ${beneficiaryName} from ${fromAccount.name}.`
+            : `${sent} to ${beneficiaryName} is waiting for ${describePath(path)}.`
         }
-        beneficiaryName={supplierName}
+        beneficiaryName={beneficiaryName}
         transactionId={submitted.transactionId}
-        // Saving a supplier is asked on the form, because it can need an Authoriser's approval.
-        showSaveBeneficiary={false}
+        // As in personal banking, saving is offered once the payment is done. It can need an Authoriser's approval first.
+        showSaveBeneficiary={submitted.saveable}
+        saveBeneficiaryLabel={approvesOwnBeneficiaries(actor) ? "Save to Beneficiaries?" : "Save to Beneficiaries, once an Authoriser approves it"}
+        saveBeneficiaryToast={{
+          saved: approvesOwnBeneficiaries(actor)
+            ? `${beneficiaryName} has been added to your beneficiaries`
+            : `${beneficiaryName} will be added once an Authoriser approves it`,
+          removed: `${beneficiaryName} has been removed from your beneficiaries`,
+        }}
+        onSaveBeneficiaryChange={(saved) => {
+          if (saved && actor) setSavedId(saveBeneficiary(actor, { name: beneficiaryName, bank, account }).id);
+          else if (savedId) {
+            removeBeneficiary(savedId);
+            setSavedId(null);
+          }
+        }}
         customActionCards={[
           { id: "feedback", label: "Share Feedback", icon: Bell },
           // Nothing has been paid while it waits, so it is the payment that opens, not a receipt.
@@ -285,7 +299,7 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
           recipient.reset();
           setAmount("");
           setReference("");
-          setSave(false);
+          setSavedId(null);
           setCollapsed(false);
           setStep("details");
         }}
@@ -301,7 +315,7 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
     const note = ownRelease
       ? "You are also authorising this payment."
       : heldByDailyLimit
-        ? `${accountLabel(fromAccount)} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
+        ? `${fromAccount.name} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
         : null;
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
@@ -349,7 +363,7 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
         <PageHeader title="Select a bank to send to" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
-        <RailBeneficiaryStrip items={bankSuppliers} onSelect={pickSaved} />
+        <RailBeneficiaryStrip items={bankBeneficiaries} onSelect={pickSaved} />
         <div className="flex flex-col gap-3">
           <ActionTile icon={ArrowLeftRight} title="Between My Accounts" onClick={() => choose("own")} className="p-4" />
           <ActionTile leading={<GCBLogo className="h-6 w-auto" />} title="Other GCB Accounts" onClick={() => choose("gcb")} className="p-4" />
@@ -385,7 +399,7 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
                 value={ownAccount && ownAccount.id !== fromId ? ownAccount.id : ""}
                 onChange={(id) => {
                   const a = ownTargets.find((x) => x.id === id);
-                  if (a) recipient.fill({ bank: GCB_BANK, account: digits(a.number), name: accountLabel(a) });
+                  if (a) recipient.fill({ bank: GCB_BANK, account: digits(a.number), name: a.name });
                 }}
               />
               <InlineError message={sameAccount ? "This is the account you are paying from. Choose another one." : undefined} />
@@ -402,25 +416,22 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
             >
               {verified && collapsed ? (
                 <CollapsedDetailsBadge
-                  title={supplierName}
+                  title={beneficiaryName}
                   subtitle={`${ownAccount ? "Your account" : bank} · ${shownAccount}`}
                   icon={operatorBadgeIcon(bank)}
                   provider={bank}
                   nameCheck={ownAccount ? undefined : { confirmed: true, by: bank }}
-                  onChange={() => setCollapsed(false)}
+                  onChange={() => {
+                    // Change starts the recipient over: the bank stays, the account does not.
+                    recipient.setAccount("");
+                    setCollapsed(false);
+                  }}
                 />
               ) : (
                 <RecipientFields recipient={recipient} kinds={kinds} />
               )}
             </Field>
           </SavedRecipientsProvider>
-          )}
-
-          {canSave && (
-            <label className="flex cursor-pointer items-center gap-3 text-body text-foreground">
-              <Checkbox checked={save} onCheckedChange={(c) => setSave(c === true)} />
-              {approvesOwnSuppliers(actor) ? "Save to suppliers" : "Save to suppliers, once an Authoriser approves it"}
-            </label>
           )}
 
           {verified && (
@@ -451,7 +462,7 @@ export default function SupplierPaymentFlow({ rail: payRail }: { rail: "bank" | 
               <NarrationInput
                 value={reference}
                 onChange={setReference}
-                label="Invoice or Reference"
+                label="Narration"
                 placeholder="For example, Invoice 4471"
               />
 

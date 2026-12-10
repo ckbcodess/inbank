@@ -2,7 +2,7 @@
 
 /**
  * To Group — one business payment to a few people at once: up to ten beneficiaries, each with their own amount, from one
- * account. The same pair as personal banking's To Group, with the company's saved suppliers and its own accounts in
+ * account. The same pair as personal banking's To Group, with the company's saved beneficiaries and its own accounts in
  * place of payment groups. It goes down the approval path as one batch (the model and the task are the bulk transfer's),
  * so the code is asked once and an approver sees every line. More than ten, or a file of salaries, is Bulk Transfer.
  * A line pays on its own rail: GCB and wallets by their own, another bank over GIP.
@@ -25,12 +25,11 @@ import { MemberAmountInput } from "@/components/payments/MemberAmountInput";
 import { FromAccountSelector, InsufficientFundsAlert, NarrationInput, ProceedButton } from "@/components/payments/flows/shared";
 import RecipientFields, { useRecipient } from "./RecipientFields";
 import { businessAccounts } from "@/lib/corporate/accounts";
-import { destinationOf, GCB_BANK, listSuppliers } from "@/lib/corporate/beneficiaries";
+import { destinationOf, GCB_BANK, listBeneficiaries } from "@/lib/corporate/beneficiaries";
 import { submitBatch, totals, type BulkLine } from "@/lib/corporate/bulk";
 import { approvalPath, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { authoriseOwn, releasesOnSubmit } from "@/lib/corporate/payments";
 import { canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
-import { accountLabel } from "@/lib/account-label";
 import { formatMoney } from "@/lib/mock-data";
 import { roundMoney } from "@/lib/money";
 import { useSession } from "@/lib/session-store";
@@ -69,7 +68,7 @@ export default function GroupPaymentFlow() {
   const limit = soleTrader ? undefined : paymentLimitFor(actor);
 
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
-  const suppliers = useMemo(() => listSuppliers().filter((s) => s.status === "approved"), []);
+  const beneficiaries = useMemo(() => listBeneficiaries().filter((s) => s.status === "approved"), []);
 
   const [step, setStep] = useState<Step>("details");
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
@@ -113,6 +112,7 @@ export default function GroupPaymentFlow() {
       accountId: fromAccount.id,
       lines,
       submittedBy: actor?.name ?? "An initiator",
+      method: "group",
     });
     if (direct && actor && batch.approvalId) authoriseOwn(batch.approvalId, actor.name);
     setSubmitted({ transactionId: batch.transactionId ?? "", released: direct });
@@ -135,7 +135,7 @@ export default function GroupPaymentFlow() {
         title={submitted.released ? "Payments on their way" : "Submitted for approval"}
         message={
           submitted.released
-            ? `${formatMoney(sent, "GHS", true)} to ${members.length} people from ${accountLabel(fromAccount)}.`
+            ? `${formatMoney(sent, "GHS", true)} to ${members.length} people from ${fromAccount.name}.`
             : `${formatMoney(sent, "GHS", true)} to ${members.length} people is waiting for ${describePath(approvalPath())}.`
         }
         showSaveBeneficiary={false}
@@ -164,7 +164,7 @@ export default function GroupPaymentFlow() {
         <PageHeader title="Review Payment" backTo={{ href: "/business/payments/group", label: "Edit Payment", onClick: () => setStep("details") }} />
         <ReviewSummary
           details={[
-            { label: "From", value: `${accountLabel(fromAccount)} (∗∗∗${digits(fromAccount.number).slice(-4)})` },
+            { label: "From", value: `${fromAccount.name} (∗∗∗${digits(fromAccount.number).slice(-4)})` },
             ...(reference ? [{ label: "Reference", value: reference }] : []),
             { label: "Payment Timing", value: "Immediate Transfer" },
             { label: direct ? "Arrives" : "Arrives Once Approved", value: "Instantly" },
@@ -246,7 +246,7 @@ export default function GroupPaymentFlow() {
                 <UserPlus size={15} aria-hidden="true" />
                 Add Beneficiary
               </Button>
-              {full && <p className="text-caption text-muted-foreground">A group payment reaches up to {GROUP_MAX} people. Use Bulk Transfer for more.</p>}
+              {full && <p className="text-caption text-muted-foreground">A group payment reaches up to {GROUP_MAX} people. Use Bulk Upload for more.</p>}
             </div>
           </Field>
 
@@ -283,8 +283,8 @@ export default function GroupPaymentFlow() {
       <AddBeneficiary
         open={adding}
         onOpenChange={setAdding}
-        accountsFrom={accounts.filter((a) => a.id !== fromId && a.currency === "GHS").map((a) => ({ name: accountLabel(a), bank: GCB_BANK, account: digits(a.number), note: "Your account" }))}
-        suppliers={suppliers.map((s) => ({ name: s.name, bank: s.bank, account: s.account, note: s.bank }))}
+        accountsFrom={accounts.filter((a) => a.id !== fromId && a.currency === "GHS").map((a) => ({ name: a.name, bank: GCB_BANK, account: digits(a.number), note: "Your account" }))}
+        beneficiaries={beneficiaries.map((s) => ({ name: s.name, bank: s.bank, account: s.account, note: s.bank }))}
         taken={inGroup}
         room={GROUP_MAX - members.length}
         onAdd={add}
@@ -308,7 +308,7 @@ function AddBeneficiary({
   open,
   onOpenChange,
   accountsFrom,
-  suppliers,
+  beneficiaries,
   taken,
   room,
   onAdd,
@@ -316,7 +316,7 @@ function AddBeneficiary({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   accountsFrom: Choice[];
-  suppliers: Choice[];
+  beneficiaries: Choice[];
   taken: Set<string>;
   room: number;
   onAdd: (people: Omit<Member, "key" | "amount">[]) => void;
@@ -324,7 +324,7 @@ function AddBeneficiary({
   const [view, setView] = useState<"saved" | "new">("saved");
   const [picked, setPicked] = useState<string[]>([]);
   const recipient = useRecipient();
-  const choices = [...accountsFrom, ...suppliers].filter((c) => !taken.has(`${c.bank}|${c.account}`));
+  const choices = [...accountsFrom, ...beneficiaries].filter((c) => !taken.has(`${c.bank}|${c.account}`));
   const keyOf = (c: Choice) => `${c.bank}|${c.account}`;
 
   function close() {

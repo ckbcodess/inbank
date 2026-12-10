@@ -45,7 +45,7 @@ import {
 import { accountHolderName } from "@/lib/account-holder";
 import { CurrencyLogo } from "@/components/ui/currency-logo";
 import { FX_RATES, findFxRate } from "@/lib/mock-data";
-import { FxRatesDialog } from "./FxRatesDialog";
+import { FxRatesDialog } from "@/components/fx/FxRatesDialog";
 import { ShareDetailsDialog, groupDigits } from "@/components/accounts/ShareDetailsDialog";
 import {
   SPRING,

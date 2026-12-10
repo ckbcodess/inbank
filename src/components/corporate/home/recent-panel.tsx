@@ -6,8 +6,8 @@
  * Status column is left out. A phone keeps the page's list, as the page does. What is still waiting is counted by the
  * task tiles above the grid, not listed here.
  *
- * Ten at a time, with a pager under them to step through the rest. The panel is as tall as ten rows, and a short
- * last page is padded to that height, so stepping never moves the panels below. A step loads like a fetch would: the
+ * Five at a time (designer, 2026-12-09), so the panels under it come up the page, with a pager to step through the
+ * rest. The panel is as tall as five rows, and a short last page is padded to that height, so stepping never moves the panels below. A step loads like a fetch would: the
  * spinner over the rows it is replacing (designer, 2026-12-09), the pager held until the new page lands.
  */
 
@@ -26,7 +26,7 @@ import type { Transaction } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { Panel, PanelEmpty, PanelHeader } from "./panel";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 /** Stands in for the request a real page of transactions would make. */
 const FETCH_MS = 600;
 

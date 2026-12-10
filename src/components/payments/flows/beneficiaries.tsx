@@ -69,7 +69,7 @@ export const SINGLE_RECENT_AVATARS: RecentPayeeAvatar[] = [
 export function getSimulatedRecentAvatars(): RecentPayeeAvatar[] {
   if (typeof window === "undefined") return RECENT_AVATARS;
   try {
-    const sessionRaw = window.localStorage.getItem("nibs-session");
+    const sessionRaw = window.sessionStorage.getItem("nibs-session");
     if (sessionRaw) {
       const parsed = JSON.parse(sessionRaw);
       const actorId = parsed?.state?.actor?.id;

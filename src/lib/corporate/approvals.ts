@@ -88,7 +88,7 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
       id: "apr-002",
       reference: "NIB-2026-884288",
       type: "payment",
-      description: "Quarterly supplier settlement",
+      description: "Quarterly beneficiary settlement",
       counterparty: "Accra Fabrics Ltd",
       currency: "GHS",
       amount: 480_000.0,
@@ -116,7 +116,7 @@ export const APPROVAL_QUEUE: ApprovalItem[] = [
     },
     ["authorise"],
   ),
-  // A smaller one on the HO Savings Account
+  // A smaller one on the Ho account
   seed(
     {
       id: "apr-006",
@@ -280,7 +280,7 @@ APPROVAL_QUEUE.push(
     ["authorise"],
     [],
   ),
-  // The HO Savings Account is short: it waits until money is moved in
+  // The Ho account is short: it waits until money is moved in
   history(
     {
       id: "apr-011",
@@ -421,7 +421,7 @@ APPROVAL_QUEUE.push(
         by: "Esther Appiah",
         action: "returned",
         at: "2026-08-10 15:20",
-        comment: "The supplier changed banks last month. Please confirm the new account number with them before resubmitting.",
+        comment: "The beneficiary changed banks last month. Please confirm the new account number with them before resubmitting.",
       },
     ],
   ),

@@ -13,7 +13,6 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { accountLabel } from "@/lib/account-label";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
@@ -37,7 +36,7 @@ import { StepRail } from "@/components/ui/step-rail";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ReviewSummary } from "@/components/ui/review-summary";
 import { businessAccounts } from "@/lib/corporate/accounts";
-import { destinationOf, findGroup, findSupplier, type SupplierGroup } from "@/lib/corporate/beneficiaries";
+import { destinationOf, findGroup, findBeneficiary, type BeneficiaryGroup } from "@/lib/corporate/beneficiaries";
 import {
   BULK_RAILS,
   CSV_TEMPLATE,
@@ -77,10 +76,10 @@ function download(name: string, text: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** A saved group as batch lines. Only approved suppliers go in, each on the way its bank takes. */
-function groupLines(group: SupplierGroup | undefined): BulkLine[] {
+/** A saved group as batch lines. Only approved beneficiaries go in, each on the way its bank takes. */
+function groupLines(group: BeneficiaryGroup | undefined): BulkLine[] {
   const lines = (group?.members ?? []).flatMap((m) => {
-    const s = findSupplier(m.supplierId);
+    const s = findBeneficiary(m.beneficiaryId);
     if (s?.status !== "approved") return [];
     const to = destinationOf(s.bank);
     return [{ row: 0, name: s.name, bank: s.bank, account: s.account, rail: to === "bank" ? "gip" : to, amount: m.amount, reference: "" }];
@@ -120,7 +119,7 @@ const INTAKE_STEP_MS = 900;
 
 /** The three steps, in order: Upload, Review and Summary (designer, 2026-12-09). Details and Upload are one step; Check is Review; Review Batch is Summary. Success sits outside them, as the business request's does. */
 const STEPS = [
-  { id: "details", nav: "Upload", title: "Upload Payments" },
+  { id: "details", nav: "Upload", title: "Bulk Upload" },
   { id: "check", nav: "Review", title: "Review Payments" },
   { id: "review", nav: "Summary", title: "Summary" },
 ] as const;
@@ -273,7 +272,7 @@ function BulkPayment() {
   const devGroups = useMemo(() => bulkDevGroups(scenario, showScenario), [scenario, showScenario]);
   const dev = (
     <StateSwitcher
-      section="Bulk Transfer"
+      section="Bulk Upload"
       label="File"
       states={BULK_FILE_STATES}
       labels={BULK_FILE_LABELS}
@@ -385,7 +384,7 @@ function BulkPayment() {
   if (actor && !canInitiate(actor)) {
     return (
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6">
-        <PageHeader title="Bulk Transfer" backTo={{ href: "/business/overview", label: "Home" }} />
+        <PageHeader title="Bulk Upload" backTo={{ href: "/business/overview", label: "Home" }} />
         <p className="text-body text-muted-foreground">Payments are prepared by initiators. You authorise them in Tasks.</p>
       </div>
     );
@@ -424,7 +423,7 @@ function BulkPayment() {
       {dev}
       <PaymentSuccessScreen
         title={released ? "Batch on its way" : "Submitted for approval"}
-        message={(released ? `${what} from ${from ? accountLabel(from) : "your account"}.` : `${what} waiting for ${describePath(approvalPath())}.`) + notSent}
+        message={(released ? `${what} from ${from?.name ?? "your account"}.` : `${what} waiting for ${describePath(approvalPath())}.`) + notSent}
         showSaveBeneficiary={false}
         customActionCards={[
           { id: "feedback", label: "Share Feedback", icon: Bell },
@@ -457,7 +456,7 @@ function BulkPayment() {
         <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
         <ReviewSummary
           details={[
-            { label: "From", value: `${accountLabel(from)} (•••• ${from.number.replace(/\s/g, "").slice(-4)})` },
+            { label: "From", value: `${from.name} (•••• ${from.number.replace(/\s/g, "").slice(-4)})` },
             { label: "Batch", value: name },
             { label: "Payments", value: String(ready.length), tabular: true },
             { label: "Payment Method", value: byRail.map(({ r, n }) => `${n} ${railLabel(r)}`).join(" · ") },

@@ -8,7 +8,6 @@
  */
 
 import { use, useMemo, useState } from "react";
-import { accountLabel } from "@/lib/account-label";
 import Link from "next/link";
 import { CheckCircle2, Clock, XCircle } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
@@ -72,7 +71,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
 
       <section className="flex flex-col gap-2" aria-label="Batch total">
         <span className="text-body text-muted-foreground">
-          {`${batch.lines.length} payments${account ? ` from ${accountLabel(account)}` : ""}`}
+          {`${batch.lines.length} payments${account ? ` from ${account.name}` : ""}`}
         </span>
         <span className="tabular text-display leading-none tracking-[var(--ls-heading)] text-foreground">{formatMoney(sum.amount, "GHS", true)}</span>
         <span className="tabular text-body text-muted-foreground">{`Fees ${formatMoney(sum.fees, "GHS", true)} · ${headline}`}</span>

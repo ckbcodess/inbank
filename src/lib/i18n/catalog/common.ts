@@ -18,6 +18,7 @@ const common: Entry[] = [
   ["Send Money", "Envoyer de l’argent", "Enviar dinero", "转账"],
   ["New", "Nouveau", "Nuevo", "新"],
   ["Trade Finance", "Financement du commerce", "Financiación comercial", "贸易融资"],
+  ["Trade Payments", "Paiements commerciaux", "Pagos comerciales", "贸易付款"],
   ["Payment Approval", "Approbation de paiement", "Aprobación de pago", "付款审批"],
   ["Admin", "Administration", "Administración", "管理"],
   ["Audit Log", "Journal d’audit", "Registro de auditoría", "审计日志"],

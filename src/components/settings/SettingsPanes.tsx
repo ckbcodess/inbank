@@ -52,6 +52,8 @@ export interface PaneProps {
   update: (patch: Partial<SettingsData>) => void;
   /** Phone only: back to the section list. */
   onBackToMenu: () => void;
+  /** Acting for a business: no Proxy Pay ID or referrals, which are personal banking's. */
+  business?: boolean;
 }
 
 /* ── Shared pieces ─────────────────────────────────────────────────────────── */
@@ -270,7 +272,7 @@ function formatSignIn(ms: number) {
  * changed here. Email is the one contact detail the customer changes themselves, behind a code. The last login is a
  * quiet security check: if it isn't you, you'll see it here.
  */
-export function ProfilePane({ name, data, update, onBackToMenu }: PaneProps & { name: string }) {
+export function ProfilePane({ name, data, update, onBackToMenu, business }: PaneProps & { name: string }) {
   const [editing, setEditing] = useState(false);
   const previousSignIn = useSession((s) => s.previousSignIn);
   const proxyId = `GH-${name.split(" ")[0].toUpperCase()}-01`;
@@ -296,6 +298,7 @@ export function ProfilePane({ name, data, update, onBackToMenu }: PaneProps & { 
         >
           {data.email}
         </FactRow>
+        {!business && (
         <FactRow
           label="Proxy Pay ID"
           action={
@@ -313,6 +316,7 @@ export function ProfilePane({ name, data, update, onBackToMenu }: PaneProps & { 
         >
           <span className="tabular">{proxyId}</span>
         </FactRow>
+        )}
         <FactRow label="Last Login">
           <span className="tabular" suppressHydrationWarning>
             {previousSignIn ? formatSignIn(previousSignIn) : "This is your first login"}
@@ -829,7 +833,7 @@ export function PreferencesPane({ onBackToMenu }: PaneProps) {
         </div>
         <DashboardPreview />
 
-        {/* The dashboard hero's colour. Personal only; saved on this device (lib/dashboard-color.ts). */}
+        {/* The dashboard hero's colour, on personal and business home alike; saved on this device (lib/dashboard-color.ts). */}
         <div className="flex flex-col gap-3">
           <span id={colorId} className="text-body text-foreground">
             Choose a backdrop
@@ -915,7 +919,7 @@ function SwitchRow({
   );
 }
 
-export function AlertsPane({ data, update, onBackToMenu }: PaneProps) {
+export function AlertsPane({ data, update, onBackToMenu, business }: PaneProps) {
   return (
     <PaneShell>
       <PaneHeader title="Notifications" onBack={onBackToMenu} />
@@ -929,9 +933,11 @@ export function AlertsPane({ data, update, onBackToMenu }: PaneProps) {
         <SwitchRow title="E-statements" checked={data.eStatements} onChange={(next) => update({ eStatements: next })}>
           On the 1st of each month.
         </SwitchRow>
-        <SwitchRow title="Referrals" checked={data.referralAlerts} onChange={(next) => update({ referralAlerts: next })}>
-          When someone joins with your link or code.
-        </SwitchRow>
+        {!business && (
+          <SwitchRow title="Referrals" checked={data.referralAlerts} onChange={(next) => update({ referralAlerts: next })}>
+            When someone joins with your link or code.
+          </SwitchRow>
+        )}
       </Rows>
       <p className={cn("pt-3 text-caption leading-relaxed text-muted-foreground")}>
         Every notification also shows in the app, under Notifications. Login and new-device alerts are always on.

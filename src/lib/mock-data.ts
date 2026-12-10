@@ -219,8 +219,10 @@ export interface Account {
   jointHolders?: string[];
   mandate?: "Either to sign" | "Both to sign" | "Any two to sign" | string;
   companyName?: string;
-  /** Business accounts only: where the account is held (HO, Kumasi). Shown beside the product name; see `lib/account-label.ts`. */
+  /** Business accounts only: where the account is held (Head Office, Kumasi). Part of the account's `name`; kept as data for grouping. */
   zone?: string;
+  /** Business accounts: the product line shown under the name ("Commercial Current"). Falls back to `type`. */
+  product?: string;
   relationshipManager?: { name: string; email: string; phone: string } | null;
   signatories?: AccountSignatory[];
   /**
@@ -298,7 +300,7 @@ export const GHANA_CARD_ACCOUNT_IDS = ["acc-personal", "acc-ret-001"] as const;
 export function getSimulatedRetailUser(): "clean" | "single" | "everyday" {
   if (typeof window === "undefined") return "everyday";
   try {
-    const sessionRaw = window.localStorage.getItem("nibs-session");
+    const sessionRaw = window.sessionStorage.getItem("nibs-session");
     if (sessionRaw) {
       const parsed = JSON.parse(sessionRaw);
       const actorId = parsed?.state?.actor?.id;
@@ -1730,6 +1732,8 @@ export interface StandingInstruction {
   shortName?: string;
   /** "To Bank", "To Wallet", "Airtime"...: the kind of payment. */
   transactionType?: string;
+  /** What the payment is for, so the business home can sort upcoming payments. Left out, it counts as "other". */
+  purpose?: "utility" | "rent" | "other";
   /** What appears on each payment's statement line. */
   narration?: string;
 }
@@ -1814,7 +1818,8 @@ export const STANDING_INSTRUCTIONS: StandingInstruction[] = [
 let standingSeq = STANDING_INSTRUCTIONS.length;
 
 /* Scheduled payments survive a refresh: the list is mirrored to this browser's storage (there is no backend). */
-const STANDING_KEY = "nibs-standing-orders";
+// v2: the business orders gained a purpose and new seeds, which a copy saved earlier would hide.
+const STANDING_KEY = "nibs-standing-orders-v2";
 const STANDING_SEED: StandingInstruction[] = STANDING_INSTRUCTIONS.map((s) => ({ ...s }));
 
 function persistStanding(): void {

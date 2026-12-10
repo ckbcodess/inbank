@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Business Send & Pay, the personal hub's layout (Figma 916:36785): the title with the standing orders beside it, then
+ * Business Send & Pay, the personal hub's layout (Figma 916:36785): the title with scheduled payments beside it, then
  * the ways to pay as tiles in a two-column grid, with the same duotone glass icons. Send: To Bank, To Wallet and To
  * Group (up to ten people) and PAPSS Payments, each its own page, as in personal banking. Pay: Bills. A company's file of salaries or
- * suppliers is Bulk Transfer, in the sidebar. No proxy, airtime or QR: those are personal banking's.
+ * beneficiaries is Bulk Transfer, in the sidebar. No proxy, airtime or QR: those are personal banking's.
  */
 
 import Link from "next/link";
@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { glassOf, pathRegion, rectRegion } from "@/components/ui/glass-icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { STANDING_ORDERS_OPEN } from "@/lib/launch";
+import { canInitiate } from "@/lib/corporate/roles";
+import { useSession } from "@/lib/session-store";
 
 // Built once, so the icon components stay stable between renders. The accents are the personal hub's own.
 const BANK_ICON = glassOf(Bank as never, "amber", { tone: "slate", region: rectRegion(0, 17.6, 24, 7) });
@@ -30,15 +32,18 @@ const PAPSS_ICON = glassOf(Globe as never, "amber", { tone: "slate", region: rec
 const BILLS_ICON = glassOf(Receipt as never, "amber", { tone: "slate", region: rectRegion(0, 13, 24, 12) });
 
 export default function BusinessPaymentsPage() {
+  const actor = useSession((s) => s.actor);
   return (
     <div className="flex flex-col gap-10">
       <PageHeader
         title="Send & Pay"
         actions={
-          STANDING_ORDERS_OPEN && (
-            <Button nativeButton={false} render={<Link href="/business/payments/standing" />} variant="tile">
-              <Repeat size={15} aria-hidden="true" className="size-[15px]" />
-              Standing Orders
+          STANDING_ORDERS_OPEN &&
+          canInitiate(actor) && (
+            <Button nativeButton={false} render={<Link href="/business/payments/standing" />} variant="outline" className="gap-2 px-2 sm:px-3">
+              <Repeat size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+              <span className="hidden sm:inline">View Scheduled Payments</span>
+              <span className="sm:hidden">Scheduled</span>
             </Button>
           )
         }

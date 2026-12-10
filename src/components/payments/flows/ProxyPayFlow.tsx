@@ -113,7 +113,13 @@ export function ProxyPayFlow({
             title={verifiedName || state.benName || state.pxId}
             subtitle={`Proxy Recipient · ${state.pxId}`}
             nameCheck={{ confirmed: Boolean(verifiedName), by: "the proxy directory" }}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the recipient over.
+              onChange("pxId", "");
+              onChange("benName", "");
+              setVerifiedKey(null);
+              setCollapsed(false);
+            }}
           />
         ) : (
           // The name resolves inside the field, as every lookup does. Editing the ID clears the old name.

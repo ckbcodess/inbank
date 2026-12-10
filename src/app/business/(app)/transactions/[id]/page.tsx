@@ -2,7 +2,7 @@
 
 /**
  * Business transaction receipt. The receipt body is shared with personal banking; what is business's is where
- * it links (everything stays under /business), what "repeat" means (the supplier payment), where a payment is on
+ * it links (everything stays under /business), what "repeat" means (the beneficiary payment), where a payment is on
  * its approval path (which step it waits on), and the two failures only a company has: a record that failed inside a bulk batch, and a trade
  * request returned by bank operations. Every state is one row above the receipt, never a block inside it
  * (designer, 2026-12-06): amber when there is something to do, quiet when it only informs.

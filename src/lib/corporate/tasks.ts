@@ -3,7 +3,7 @@
  * counts them and the Tasks page (`/business/tasks`; old `/business/approvals` links redirect)
  * lists them. Approvals are one kind among them.
  *
- *   approval      a payment, trade request or new supplier waiting for this person to authorise it
+ *   approval      a payment, trade request or new beneficiary waiting for this person to authorise it
  *   submitted     the person's own payment, waiting for someone else to authorise it (designer, 2026-12-09), so an
  *                 initiator can see what they sent is still in the chain. Nothing for them to do: `needsYou` leaves
  *                 it out of the nav count and of stepping through tasks.
@@ -22,7 +22,7 @@ import { APPROVAL_QUEUE, currentStep, eligibility, findApprovalByReference, queu
 import { canSeeAccount, queueChanged } from "./controls";
 import { businessTransactions } from "./accounts";
 import { TRADE_FINANCE_OPEN } from "../launch";
-import { listSuppliers } from "./beneficiaries";
+import { listBeneficiaries } from "./beneficiaries";
 import { canInitiate, isApprover, type ApprovalStepKind } from "./roles";
 
 export type TaskKind = "approval" | "submitted" | "sent-back" | "failed";
@@ -60,14 +60,14 @@ export interface Task {
   /** For an approval: the step waiting on this person. */
   step?: ApprovalStepKind;
   /** For an approval: what is being approved, which decides the icon and the screen it opens. */
-  approvalType?: "payment" | "trade" | "supplier";
-  /** Who it is to, or the supplier waiting: the short form of the sentence. */
+  approvalType?: "payment" | "trade" | "beneficiary";
+  /** Who it is to, or the beneficiary waiting: the short form of the sentence. */
   name: string;
   /** What to do, as one sentence: "Authorise a payment to Accra Fabrics Ltd". */
   sentence: string;
   /** The account it leaves or left, for the page's Account filter. */
   accountId?: string;
-  /** The service it came through, as the sidebar names it: Single Transfer, Bulk Transfer, Trade Request, New Supplier. */
+  /** The service it came through, as the sidebar names it: Single Transfer, Bulk Transfer, Trade Request, New Beneficiary. */
   service: string;
   /** When it reached the person, sortable ("2026-08-11 10:02" or "2026-08-09"). */
   at: string;
@@ -100,11 +100,26 @@ export function settleTaskFor(original: { id: string; reference: string; state: 
   queueChanged();
 }
 
-const KIND_SERVICE = { single: "Payment", bulk: "Bulk Transfer", trade: "Trade Request" } as const;
+/** The Send & Pay page a payment came through, named as its tile is. Anything that is not one of these went to a bank. */
+const METHOD_SERVICE: Record<string, string> = {
+  momo: "To Wallet",
+  group: "To Group",
+  bulk: "Bulk Upload",
+  papss: "PAPSS Payments",
+  bill: "Bill Payments",
+  trade: "Trade Payments",
+  deposit: "Term Deposit",
+};
 
-/** The service a queued request came through: a batch is a Bulk Transfer, any other payment a Payment. */
-function approvalService(i: { type: "payment" | "trade"; batchId?: string }): string {
-  return i.type === "trade" ? KIND_SERVICE.trade : i.batchId ? KIND_SERVICE.bulk : KIND_SERVICE.single;
+function serviceOf(t: { kind?: string; paymentMethod?: string }): string {
+  if (t.kind === "trade") return METHOD_SERVICE.trade;
+  return METHOD_SERVICE[t.paymentMethod ?? ""] ?? "To Bank";
+}
+
+/** The service a queued request came through, read from its ledger entry. */
+function approvalService(i: { type: "payment" | "trade"; reference: string }): string {
+  if (i.type === "trade") return METHOD_SERVICE.trade;
+  return serviceOf(businessTransactions().find((t) => t.reference === i.reference) ?? {});
 }
 
 /** Who has a Tasks page at all: anyone who can start or approve. A Viewer never has a task. */
@@ -159,18 +174,18 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
     }
   }
 
-  // New suppliers and changed bank details, approved on the Beneficiaries page.
+  // New beneficiaries and changed bank details, approved on the Beneficiaries page.
   if (kinds.has("approval")) {
-    for (const s of listSuppliers()) {
+    for (const s of listBeneficiaries()) {
       if (s.status !== "pending" || s.addedBy === actor.name) continue;
       tasks.push({
         id: s.id,
         kind: "approval",
         step: "authorise",
-        approvalType: "supplier",
-        service: "New Supplier",
+        approvalType: "beneficiary",
+        service: "New Beneficiary",
         name: s.name,
-        sentence: `Approve the supplier ${s.name}`,
+        sentence: `Approve the beneficiary ${s.name}`,
         at: s.addedAt,
         href: `/business/beneficiaries?review=${s.id}`,
         urgent: false,
@@ -230,7 +245,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
       tasks.push({
         id: t.id,
         kind: "failed",
-        service: KIND_SERVICE[t.kind],
+        service: serviceOf(t),
         name: t.counterparty,
         sentence: `Resolve your payment to ${t.counterparty}`,
         accountId: t.accountId,
@@ -258,9 +273,9 @@ export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned", 
 export interface DoneTask {
   id: string;
   kind: "approval";
-  approvalType?: "payment" | "trade" | "supplier";
+  approvalType?: "payment" | "trade" | "beneficiary";
   outcome: DoneOutcome;
-  /** Who it is for: the payee, supplier or trade counterparty, as the Tasks table's Customer. */
+  /** Who it is for: the payee, beneficiary or trade counterparty, as the Tasks table's Customer. */
   name: string;
   /** What it was, without the verb: "Payment to Accra Fabrics Ltd". */
   subject: string;
@@ -312,18 +327,18 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
     });
   }
 
-  for (const s of listSuppliers()) {
-    // Someone who saved their own approved supplier decided nothing for anyone else.
+  for (const s of listBeneficiaries()) {
+    // Someone who saved their own approved beneficiary decided nothing for anyone else.
     if (s.decidedBy !== actor.name || s.addedBy === actor.name || !s.decidedAt) continue;
     const outcome: DoneOutcome = s.status === "returned" ? "returned" : "authorised";
     done.push({
       id: s.id,
       kind: "approval",
-      approvalType: "supplier",
-      service: "New Supplier",
+      approvalType: "beneficiary",
+      service: "New Beneficiary",
       outcome,
       name: s.name,
-      subject: `Supplier ${s.name}`,
+      subject: `Beneficiary ${s.name}`,
       line: outcome === "authorised" ? "Approved" : `Returned to ${s.addedBy}`,
       at: s.decidedAt,
       requestedAt: s.addedAt,

@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { FileText } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import ChoiceTile from "@/components/auth/ChoiceTile";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -138,6 +139,7 @@ export default function ContinueRequestPage() {
               "Resend code"
             )}
           </button>
+          <StaySafeNote />
         </div>
       </AuthLayout>
     );

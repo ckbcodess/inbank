@@ -172,7 +172,12 @@ export function BroadbandFlow({ accounts, state, onChange, onProceed, detailsCol
           subtitle={`${provider?.name} · ${state.aPhone}`}
           icon={operatorBadgeIcon(provider?.name)}
           nameCheck={{ confirmed: true, by: provider?.name ?? "" }}
-          onChange={() => setCollapsed(false)}
+          onChange={() => {
+            // Change starts the recipient over: the provider stays, the number does not.
+            onChange("aPhone", "");
+            onChange("benName", "");
+            setCollapsed(false);
+          }}
         />
       ) : (
         <>

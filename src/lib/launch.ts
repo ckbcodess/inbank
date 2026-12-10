@@ -23,8 +23,8 @@ export function signInOpenFor(actor: Actor): boolean {
   return true;
 }
 
-/** Business standing orders. After MVP 1, so nothing links to them; the routes remain (designer, 2026-12-08). */
-export const STANDING_ORDERS_OPEN: boolean = false;
+/** Business scheduled payments (the standing orders routes). Open again, as on personal banking (designer, 2026-12-09). */
+export const STANDING_ORDERS_OPEN: boolean = true;
 
-/** Business trade finance requests and their tasks. After MVP 1 (designer, 2026-12-08). */
-export const TRADE_FINANCE_OPEN: boolean = false;
+/** Business trade finance requests and their tasks. Shown again on the sidebar (designer, 2026-12-09). */
+export const TRADE_FINANCE_OPEN: boolean = true;

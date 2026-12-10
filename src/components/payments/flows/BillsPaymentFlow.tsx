@@ -399,7 +399,12 @@ export function BillsPaymentFlow({
             }
             provider={state.subType === "ecg" ? "ECG" : state.subType === "ghanagov" ? state.govService || "Ghana.gov" : selectedBiller?.name}
             nameCheck={needsCheck ? { confirmed: Boolean(verifiedName), by: billerLabel } : undefined}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the reference over: the biller stays, the number does not.
+              onChange(state.subType === "ecg" ? "ecgMeter" : state.subType === "ghanagov" ? "govRef" : "billRef", "");
+              onChange("benName", "");
+              setCollapsed(false);
+            }}
           />
         ) : (
           <div className="flex flex-col gap-2">

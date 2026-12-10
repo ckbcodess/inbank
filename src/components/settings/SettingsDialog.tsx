@@ -5,6 +5,7 @@ import { Bell, Gauge, ChevronRight, Lock, Smartphone, Palette, User, UserPlus, X
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { isBusinessProfile } from "@/lib/profile";
 import { useSession } from "@/lib/session-store";
 import { closeSettings, showSettingsSection, useSettingsModal, type SettingsSection } from "@/lib/settings-modal";
 import { cn } from "@/lib/utils";
@@ -63,11 +64,14 @@ const SETTINGS_INDEX: { label: string; section: SettingsSection; words?: string 
   { label: "Your referrals", section: "referral", words: "friends joined signed up" },
 ];
 
-const SECTION_ITEMS = GROUPS.flatMap((g) => g.items);
+/** What a business doesn't get: spending limits and referrals are personal banking's (designer, 2026-12-09). */
+const PERSONAL_ONLY_SECTIONS: readonly SettingsSection[] = ["limits", "referral"];
+const PERSONAL_ONLY_SETTINGS = ["Referral alerts"];
 
 
 export default function SettingsDialog() {
-  const { actor } = useSession();
+  const { actor, activeProfile } = useSession();
+  const business = isBusinessProfile(activeProfile);
   const { open, section } = useSettingsModal();
   // What the customer has changed this session, over what the account already says. Held here so it survives
   // closing and reopening the modal.
@@ -81,12 +85,17 @@ export default function SettingsDialog() {
 
   if (!actor) return null;
 
+  // The groups and settings this person has; an emptied group goes too.
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !business || !PERSONAL_ONLY_SECTIONS.includes(i.id)) })).filter((g) => g.items.length > 0);
+  const sectionItems = groups.flatMap((g) => g.items);
+  const settingsIndex = SETTINGS_INDEX.filter((e) => !business || !(PERSONAL_ONLY_SECTIONS.includes(e.section) || PERSONAL_ONLY_SETTINGS.includes(e.label)));
+
   const q = query.trim().toLowerCase();
   const results = q
     ? [
         // A section's own name first, then the settings inside every section.
-        ...SECTION_ITEMS.filter((i) => i.label.toLowerCase().includes(q)).map((i) => ({ label: i.label, section: i.id, isSection: true })),
-        ...SETTINGS_INDEX.filter((e) => `${e.label} ${e.words ?? ""}`.toLowerCase().includes(q)).map((e) => ({ ...e, isSection: false })),
+        ...sectionItems.filter((i) => i.label.toLowerCase().includes(q)).map((i) => ({ label: i.label, section: i.id, isSection: true })),
+        ...settingsIndex.filter((e) => `${e.label} ${e.words ?? ""}`.toLowerCase().includes(q)).map((e) => ({ ...e, isSection: false })),
       ]
     : [];
 
@@ -104,9 +113,11 @@ export default function SettingsDialog() {
 
   // Desktop always has a section open; on a phone no section means the list.
   // Closing clears the URL before the exit animation ends; keep showing what was open so it doesn't flash to Profile.
-  const shown = open ? section : held;
+  const wanted = open ? section : held;
+  // A link to a section this person doesn't have opens the list (phone) or Profile (desktop).
+  const shown = wanted && sectionItems.some((i) => i.id === wanted) ? wanted : null;
   const active: SettingsSection = shown ?? "profile";
-  const paneProps = { data, update, onBackToMenu: () => showSettingsSection("menu") };
+  const paneProps = { data, update, business, onBackToMenu: () => showSettingsSection("menu") };
 
   return (
     <>
@@ -142,7 +153,7 @@ export default function SettingsDialog() {
               ) : (
                 <div className="flex flex-col gap-0.5">
                   {results.map((r) => {
-                    const item = SECTION_ITEMS.find((i) => i.id === r.section)!;
+                    const item = sectionItems.find((i) => i.id === r.section)!;
                     const Icon = item.icon;
                     return (
                       <button
@@ -169,7 +180,7 @@ export default function SettingsDialog() {
               )
             ) : null}
 
-            {q ? null : GROUPS.map((group) => (
+            {q ? null : groups.map((group) => (
               <div key={group.label} className="flex flex-col gap-0.5">
                 <span className="flex h-7 items-center px-3 text-caption text-muted-foreground">{group.label}</span>
                 {group.items.map(({ id, label, icon: Icon }) => (

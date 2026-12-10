@@ -148,7 +148,6 @@ function BusinessHome() {
               canPay={initiator}
               canBulk={initiator && !sole}
               approvals={tasks.filter((t) => t.kind === "approval").length}
-              showAmounts={showAmounts}
             />
           }
         >

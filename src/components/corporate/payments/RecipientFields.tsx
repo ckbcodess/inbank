@@ -3,7 +3,7 @@
 /**
  * Who a business payment goes to: a GCB account, an account at another bank, or a mobile money wallet. The same
  * fields as personal banking's Send & Pay (number, lookup, name), behind one dropdown, so one screen covers every
- * local destination. Used by Single Transfer and by the supplier dialog in Beneficiaries, so the two can't drift.
+ * local destination. Used by Single Transfer and by the beneficiary dialog in Beneficiaries, so the two can't drift.
  * The name is always looked up, never typed: bank accounts on Search, mobile money as the number completes.
  */
 

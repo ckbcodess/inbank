@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Today's rates, one tap from the hero card. A reference sheet:
+ * Today's rates, one tap from the hero card, on personal and business home alike. A reference sheet:
  * the customer reads a rate and leaves. Buy/sell are spelled out because the
  * bank buys foreign currency from you at one and sells it to you at the other.
  */
@@ -17,7 +17,16 @@ const rateText = (n: number) => n.toFixed(n < 0.1 ? 5 : 4);
 
 const COLS = "grid grid-cols-[1fr_72px_72px_72px] items-center gap-x-3";
 
-export function FxRatesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function FxRatesDialog({
+  open,
+  onOpenChange,
+  allRatesHref = "/fx-rates",
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The full rates page of the app it is opened from. */
+  allRatesHref?: string;
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
@@ -64,7 +73,7 @@ export function FxRatesDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         </DialogBody>
         <DialogFooter className="justify-between">
           <p className="text-body text-muted-foreground tabular">Updated {formatDate(FX_PUBLISHED_AT)}</p>
-          <Button variant="outline" nativeButton={false} render={<Link href="/fx-rates" />}>
+          <Button variant="outline" nativeButton={false} render={<Link href={allRatesHref} />}>
             All rates
           </Button>
         </DialogFooter>

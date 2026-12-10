@@ -19,7 +19,6 @@
  */
 
 import { use, useMemo, useState, type ReactNode } from "react";
-import { accountLabel as labelOf } from "@/lib/account-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -41,8 +40,16 @@ import { approveStep, sendBack } from "@/lib/corporate/payments";
 import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
 
-export default function PaymentApprovalPage({ params }: { params: Promise<{ id: string }> }) {
+export default function PaymentApprovalPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const { id } = use(params);
+  // Opened from Transaction History, Back goes there; from Tasks, to Tasks.
+  const fromHistory = use(searchParams).from === "transactions";
   const actor = useSession((s) => s.actor);
   const item = findApproval(id);
 
@@ -69,7 +76,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
   const mine = inQueueFor(actor, item);
   const can = eligibility(actor, item);
   const account = item.accountId ? findBusinessAccount(item.accountId) : undefined;
-  const accountLabel = account ? `${labelOf(account)} · •••• ${account.number.replace(/\s/g, "").slice(-4)}` : "";
+  const accountLabel = account ? `${account.name} · •••• ${account.number.replace(/\s/g, "").slice(-4)}` : "";
   const record = businessTransactions().find((t) => t.reference === item.reference);
   const initiator = item.submittedBy.split(" ")[0];
   const recipientLine = record?.counterpartyBank
@@ -127,7 +134,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
       : can.reason === "short-funds"
         ? `${can.accountName} has ${formatMoney(can.available, item.currency, true)} available, which is not enough for this payment. Move money into it, or return the payment.`
         : can.scope === "account"
-        ? `${account ? labelOf(account) : "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
+        ? `${account?.name ?? "This account"} can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
         : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
 
@@ -204,7 +211,7 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
     <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
       <PageHeader
         title={mine ? "Authorise Payment" : "Payment"}
-        backTo={{ href: "/business/tasks", label: "Tasks" }}
+        backTo={fromHistory ? { href: "/business/transactions", label: "Transaction History" } : { href: "/business/tasks", label: "Tasks" }}
       />
 
       <section aria-label="Approval path">
@@ -285,6 +292,18 @@ export default function PaymentApprovalPage({ params }: { params: Promise<{ id: 
         Docked decision (designer, 2026-12-07): the onboarding dock (`ActionDock`), docked full width at the bottom of the
         content area and over the phone tab bar, so the actions are on screen at every scroll and never sit below the fold.
       */}
+      {/* The initiator's view of their own request: where the money stands, and what to do if it came back. */}
+      {mine === false && actor?.name === item.submittedBy && item.status === "open" && (
+        <p className="text-body text-muted-foreground">
+          Nothing leaves {account?.name ?? "the account"} until an Authoriser approves it. You will find the result in Tasks.
+        </p>
+      )}
+      {actor?.name === item.submittedBy && item.status === "returned" && recordHref && (
+        <Button size="xl" nativeButton={false} render={<Link href={recordHref} />}>
+          Edit and Send Again
+        </Button>
+      )}
+
       {deciding && (
         <ActionDock
           role="region"

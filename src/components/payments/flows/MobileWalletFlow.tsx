@@ -161,7 +161,14 @@ export function MobileWalletFlow({
             }
             icon={operatorBadgeIcon(state.wNetwork || "")}
             nameCheck={isSelf ? undefined : { confirmed: Boolean(verifiedName), by: state.wNetwork || undefined }}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the recipient over (an own wallet opens its picker instead).
+              if (!isSelf) {
+                onChange("wPhone", "");
+                onChange("wName", "");
+              }
+              setCollapsed(false);
+            }}
           />
         ) : (
           <div className="flex flex-col gap-2">

@@ -119,6 +119,8 @@ export interface PaymentSuccessScreenProps {
   showSaveBeneficiary?: boolean;
   /** Custom label for the toggle (defaults to "Save as Beneficiary?") */
   saveBeneficiaryLabel?: string;
+  /** What the toast says when the toggle flips, where "added to <rail> beneficiaries" is not true (a business supplier waits for approval). */
+  saveBeneficiaryToast?: { saved: string; removed: string };
   /** Initial state of the toggle */
   initialSaveBeneficiary?: boolean;
   /** Callback on toggle change */
@@ -183,6 +185,7 @@ export function PaymentSuccessScreen({
   saveBeneficiaryLabel = "Save as Beneficiary?",
   initialSaveBeneficiary = false,
   onSaveBeneficiaryChange,
+  saveBeneficiaryToast,
   customActionCards,
   onSchedulePayment,
   beneficiaryName,
@@ -306,9 +309,9 @@ export function PaymentSuccessScreen({
     setSaveBeneficiary(next);
     onSaveBeneficiaryChange?.(next);
     if (next) {
-      toast.success(`${effectiveBenName} has been added to ${effectiveRail} beneficiaries`);
+      toast.success(saveBeneficiaryToast?.saved ?? `${effectiveBenName} has been added to ${effectiveRail} beneficiaries`);
     } else {
-      toast.info(`${effectiveBenName} has been removed from ${effectiveRail} beneficiaries`);
+      toast.info(saveBeneficiaryToast?.removed ?? `${effectiveBenName} has been removed from ${effectiveRail} beneficiaries`);
     }
   };
 

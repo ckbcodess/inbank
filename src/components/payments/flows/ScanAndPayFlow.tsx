@@ -447,7 +447,7 @@ export function ScanAndPayFlow({
                 subtitle={`Terminal: ${state.qrCode || "Verified GCB QR"}`}
                 icon={<Store size={18} className="text-primary" />}
                 nameCheck={{ confirmed: true }}
-                onChange={() => setCollapsed(false)}
+                onChange={handleClearMerchant}
               />
             ) : (
               <div className="flex items-center justify-between rounded-xl border border-success/30 bg-success/5 p-3">

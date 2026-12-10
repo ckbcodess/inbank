@@ -22,7 +22,11 @@ import { WorkInProgress } from "@/components/states/WorkInProgress";
 import { Field } from "@/components/ui/field";
 type LoginState = "idle" | "submitting" | "error";
 
-/** Same field as the rest of the app. */
+/** A business login is found by email, among the business actors only. */
+function findBusinessActorByEmail(email: string): Actor | undefined {
+  const wanted = email.trim().toLowerCase();
+  return wanted ? ACTORS.find((a) => a.role.startsWith("CORPORATE_") && a.email.toLowerCase() === wanted) : undefined;
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -39,6 +43,8 @@ function LoginForm() {
   const [mobile, setMobile] = useState("");
   const [country, setCountry] = useState("GH");
   const business = bankingType === "business";
+  // Business logs in with an email address; personal keeps the mobile number.
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [state, setState] = useState<LoginState>(() => (searchParams.get("state") === "error" ? "error" : "idle"));
@@ -46,6 +52,7 @@ function LoginForm() {
   function handleTypeChange(nextType: "personal" | "business") {
     setBankingType(nextType);
     setMobile("");
+    setEmail("");
     setCountry("GH");
     setPassword("");
     setState("idle");
@@ -69,7 +76,7 @@ function LoginForm() {
         router.push(`/login/migrate?user=${encodeURIComponent(toLocalMobile(mobile))}`);
         return;
       }
-      const actor = findActorByPhone(mobile);
+      const actor = business ? findBusinessActorByEmail(email) : findActorByPhone(mobile);
       if (!actor) {
         // Fallback for prototype testing: allow login if the number matches a demo persona or default actor
         const defaultActor =
@@ -148,6 +155,22 @@ function LoginForm() {
       <form onSubmit={handleSubmit} className="flex flex-col">
         {/* Fields Group */}
         <div className="flex flex-col gap-3">
+          {business ? (
+            <Field label="Email Address" htmlFor="email">
+              <Input
+                id="email"
+                type="email"
+                autoComplete="username"
+                placeholder="name@company.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (state === "error") setState("idle");
+                }}
+                required
+              />
+            </Field>
+          ) : (
           <Field label="Mobile Number" htmlFor="mobile">
             <PhoneInput
               id="mobile"
@@ -166,6 +189,7 @@ function LoginForm() {
               required
             />
           </Field>
+          )}
 
           {/* Password Input */}
           <div className="flex flex-col gap-2">
@@ -200,7 +224,12 @@ function LoginForm() {
             </div>
             <InlineError
               className="text-left text-caption"
-              message={state === "error" && "The mobile number or password entered is incorrect. Please try again."}
+              message={
+                state === "error" &&
+                (business
+                  ? "The email or password entered is incorrect. Please try again."
+                  : "The mobile number or password entered is incorrect. Please try again.")
+              }
             />
             <Link
               href={business ? "/login/forgot-password?type=business" : "/login/forgot-password"}

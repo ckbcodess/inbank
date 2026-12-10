@@ -15,6 +15,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Clock, ShieldAlert } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import NewPasswordFields, { newPasswordReady } from "@/components/auth/NewPasswordFields";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import PinRequirements from "@/components/auth/PinRequirements";
 import { AlertToast } from "@/components/ui/alert-toast";
@@ -521,6 +522,7 @@ function BusinessActivateContent() {
               <span>Verifying code...</span>
             </div>
           )}
+          <StaySafeNote />
         </form>
       )}
 

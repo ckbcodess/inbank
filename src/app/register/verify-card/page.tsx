@@ -15,6 +15,7 @@ import { CheckCircle2, CreditCard, Lock, X } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
 import { AppLoader } from "@/components/ui/loader";
+import StaySafeNote from "@/components/auth/StaySafeNote";
 import OtpInput, { OTP_LENGTH } from "@/components/auth/OtpInput";
 import { InlineError } from "@/components/ui/inline-error";
 import { useCardLink } from "@/lib/card-link";
@@ -190,6 +191,8 @@ export default function CardVerificationPage() {
                 {step === "error" && (
                   <InlineError message="That code did not match. Check the latest message from your bank and try again." />
                 )}
+
+                <StaySafeNote />
 
                 <div className="pt-1">
                   <KeyboardDock>

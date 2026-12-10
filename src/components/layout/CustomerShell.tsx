@@ -135,8 +135,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
 
   return (
     <>
-      {/* The colour is a personal-banking preference; business always keeps the Smoke default. */}
-      {!isBusinessProfile(activeProfile) && <DashboardColorSync />}
+      <DashboardColorSync />
       <div className="shell-backdrop flex h-dvh overflow-hidden">
         <AnimatePresence>
           {sidebarOpen && (
@@ -199,11 +198,9 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
         </div>
       </div>
       {!isBusinessProfile(activeProfile) && <FxQuickModal />}
-      {!isBusinessProfile(activeProfile) && (
-        <Suspense fallback={null}>
-          <SettingsDialog />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <SettingsDialog />
+      </Suspense>
       <NewDeviceNotice />
       {splash !== "off" && <AppSplash leaving={splash === "leaving"} />}
     </>

@@ -49,7 +49,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatRelative, type NotificationIcon, type NotificationKind } from "@/lib/mock-data";
+import { formatRelative, NOTIFICATIONS, type AppNotification, type NotificationIcon, type NotificationKind } from "@/lib/mock-data";
 import { openSettings } from "@/lib/settings-modal";
 import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -57,6 +57,7 @@ import {
   useHasNewNotifications,
   useNotificationFeed,
   useNotificationsStore,
+  type NotificationsStore,
   type NotificationStatus,
 } from "@/lib/notifications-store";
 
@@ -246,7 +247,14 @@ function TabButton({
   );
 }
 
-export function NotificationsMenu() {
+/** Personal banking by default. Business passes its own store and feed (see components/corporate/notifications). */
+export function NotificationsMenu({
+  store = useNotificationsStore,
+  feed: source = NOTIFICATIONS,
+}: {
+  store?: NotificationsStore;
+  feed?: readonly AppNotification[];
+} = {}) {
   const desktop = useDesktop();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("inbox");
@@ -256,11 +264,11 @@ export function NotificationsMenu() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const feed = useNotificationFeed();
-  const hasNew = useHasNewNotifications();
-  const setArchived = useNotificationsStore((s) => s.setArchived);
-  const remove = useNotificationsStore((s) => s.remove);
-  const markPanelOpened = useNotificationsStore((s) => s.markPanelOpened);
+  const feed = useNotificationFeed(store, source);
+  const hasNew = useHasNewNotifications(store, source);
+  const setArchived = store((s) => s.setArchived);
+  const remove = store((s) => s.remove);
+  const markPanelOpened = store((s) => s.markPanelOpened);
 
   const inbox = feed.filter((n) => !n.archived).sort(newestFirst);
   const archived = feed.filter((n) => n.archived).sort(newestFirst);

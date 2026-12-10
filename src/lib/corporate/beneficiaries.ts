@@ -1,13 +1,13 @@
 /**
- * Business beneficiaries: the company's saved suppliers and groups of them (BRD v2 corporate "beneficiaries and
+ * Business beneficiaries: the company's saved beneficiaries and groups of them (BRD v2 corporate "beneficiaries and
  * groups under maker-checker"; BRL-17, BRL-19). One store for the Beneficiaries page, Single Transfer and Bulk Transfer.
  *
- * A supplier's name is looked up from the bank and account number, never typed. A new supplier, or new bank details
+ * A beneficiary's name is looked up from the bank and account number, never typed. A new beneficiary, or new bank details
  * on an old one, waits for an Authoriser before it can be paid from the list: changed account details are how
  * invoice fraud works. Someone who holds both sides (a Super Admin, a sole proprietor) saves it approved.
  *
- * A group is a named set of approved suppliers with an amount each. It has no approval of its own: it can only hold
- * approved suppliers, and paying it is a bulk batch, which is approved like any payment.
+ * A group is a named set of approved beneficiaries with an amount each. It has no approval of its own: it can only hold
+ * approved beneficiaries, and paying it is a bulk batch, which is approved like any payment.
  *
  * Mock data, in memory, like the rest of the prototype's store.
  */
@@ -17,7 +17,7 @@ import type { Actor } from "../roles";
 import { queueChanged } from "./controls";
 import { can } from "./roles";
 
-export interface Supplier {
+export interface Beneficiary {
   id: string;
   /** As the receiving bank holds it. */
   name: string;
@@ -34,11 +34,11 @@ export interface Supplier {
 }
 
 export interface GroupMember {
-  supplierId: string;
+  beneficiaryId: string;
   amount: number;
 }
 
-export interface SupplierGroup {
+export interface BeneficiaryGroup {
   id: string;
   name: string;
   members: GroupMember[];
@@ -46,7 +46,7 @@ export interface SupplierGroup {
 
 export const GCB_BANK = "GCB Bank PLC";
 
-/** Where a payment goes. A saved supplier says it by its provider: GCB, another bank, or a wallet network. */
+/** Where a payment goes. A saved beneficiary says it by its provider: GCB, another bank, or a wallet network. */
 export type Destination = "gcb" | "bank" | "momo";
 
 export function destinationOf(bank: string): Destination {
@@ -54,7 +54,18 @@ export function destinationOf(bank: string): Destination {
   return /\bGCB\b/i.test(bank) ? "gcb" : "bank";
 }
 
-const seed = (id: string, name: string, bank: string, account: string): Supplier => ({
+/** How a kind reads on the page: one beneficiary ("GCB Account") and the filter's plural ("GCB Accounts"). */
+export const DESTINATION_LABEL: Record<Destination, { one: string; many: string }> = {
+  gcb: { one: "GCB Account", many: "GCB Accounts" },
+  bank: { one: "Other Bank", many: "Other Banks" },
+  momo: { one: "Mobile Wallet", many: "Mobile Wallets" },
+};
+
+/** The page that pays this beneficiary, opened with it filled in. */
+export const payHref = (b: { id: string; bank: string }) =>
+  `/business/payments/${destinationOf(b.bank) === "momo" ? "wallet" : "bank"}?beneficiary=${b.id}`;
+
+const seed = (id: string, name: string, bank: string, account: string): Beneficiary => ({
   id,
   name,
   bank,
@@ -64,7 +75,7 @@ const seed = (id: string, name: string, bank: string, account: string): Supplier
   addedAt: "2026-07-02 09:15",
 });
 
-const suppliers: Supplier[] = [
+const beneficiaries: Beneficiary[] = [
   seed("sup-1", "Accra Fabrics Ltd", "Ecobank Ghana Ltd", "1441002219087"),
   seed("sup-2", "Tema Dye Works", "Absa Bank Ghana Limited", "0119220045518"),
   seed("sup-3", "Kumasi Threads Enterprise", "Fidelity Bank Limited", "2400110032764"),
@@ -73,14 +84,14 @@ const suppliers: Supplier[] = [
   seed("sup-6", "Kofi Boateng", "AT Money", "0277456789"),
 ];
 
-const groups: SupplierGroup[] = [
+const groups: BeneficiaryGroup[] = [
   {
     id: "grp-1",
     name: "Monthly Materials",
     members: [
-      { supplierId: "sup-1", amount: 18_500 },
-      { supplierId: "sup-2", amount: 6_200 },
-      { supplierId: "sup-3", amount: 9_750 },
+      { beneficiaryId: "sup-1", amount: 18_500 },
+      { beneficiaryId: "sup-2", amount: 6_200 },
+      { beneficiaryId: "sup-3", amount: 9_750 },
     ],
   },
 ];
@@ -89,24 +100,24 @@ let seq = 10;
 const nowStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
 const digits = (s: string) => s.replace(/\D/g, "");
 
-export const listSuppliers = (): Supplier[] => [...suppliers].sort((a, b) => a.name.localeCompare(b.name));
-export const listGroups = (): SupplierGroup[] => [...groups].sort((a, b) => a.name.localeCompare(b.name));
-export const findSupplier = (id: string) => suppliers.find((s) => s.id === id);
+export const listBeneficiaries = (): Beneficiary[] => [...beneficiaries].sort((a, b) => a.name.localeCompare(b.name));
+export const listGroups = (): BeneficiaryGroup[] => [...groups].sort((a, b) => a.name.localeCompare(b.name));
+export const findBeneficiary = (id: string) => beneficiaries.find((s) => s.id === id);
 export const findGroup = (id: string) => groups.find((g) => g.id === id);
 
-/** The saved supplier with these bank details, other than `exceptId`. */
-export function supplierWith(bank: string, account: string, exceptId?: string): Supplier | undefined {
-  return suppliers.find((s) => s.id !== exceptId && s.bank === bank && digits(s.account) === digits(account));
+/** The saved beneficiary with these bank details, other than `exceptId`. */
+export function beneficiaryWith(bank: string, account: string, exceptId?: string): Beneficiary | undefined {
+  return beneficiaries.find((s) => s.id !== exceptId && s.bank === bank && digits(s.account) === digits(account));
 }
 
 /** Whether what this person saves is usable at once, with no one else to approve it. */
-export const approvesOwnSuppliers = (actor: Actor | null | undefined) => can(actor, "straight-through");
+export const approvesOwnBeneficiaries = (actor: Actor | null | undefined) => can(actor, "straight-through");
 
-/** Add a supplier, or save new bank details on one. Either way it needs approval unless the person approves their own. */
-export function saveSupplier(actor: Actor, input: { id?: string; name: string; bank: string; account: string }): Supplier {
-  const own = approvesOwnSuppliers(actor);
+/** Add a beneficiary, or save new bank details on one. Either way it needs approval unless the person approves their own. */
+export function saveBeneficiary(actor: Actor, input: { id?: string; name: string; bank: string; account: string }): Beneficiary {
+  const own = approvesOwnBeneficiaries(actor);
   const at = nowStamp();
-  const record: Supplier = {
+  const record: Beneficiary = {
     id: input.id ?? `sup-${++seq}`,
     name: input.name,
     bank: input.bank,
@@ -116,15 +127,15 @@ export function saveSupplier(actor: Actor, input: { id?: string; name: string; b
     addedAt: at,
     ...(own ? { decidedBy: actor.name, decidedAt: at } : {}),
   };
-  const i = suppliers.findIndex((s) => s.id === record.id);
-  if (i >= 0) suppliers[i] = record;
-  else suppliers.push(record);
+  const i = beneficiaries.findIndex((s) => s.id === record.id);
+  if (i >= 0) beneficiaries[i] = record;
+  else beneficiaries.push(record);
   queueChanged();
   return record;
 }
 
-export function decideSupplier(id: string, by: string, approve: boolean, comment?: string): void {
-  const s = findSupplier(id);
+export function decideBeneficiary(id: string, by: string, approve: boolean, comment?: string): void {
+  const s = findBeneficiary(id);
   if (!s || s.status !== "pending") return;
   s.status = approve ? "approved" : "returned";
   s.decidedBy = by;
@@ -134,11 +145,11 @@ export function decideSupplier(id: string, by: string, approve: boolean, comment
 }
 
 /** Removing is immediate: it only takes a payee away. Groups drop it too. */
-export function removeSupplier(id: string): void {
-  const i = suppliers.findIndex((s) => s.id === id);
+export function removeBeneficiary(id: string): void {
+  const i = beneficiaries.findIndex((s) => s.id === id);
   if (i < 0) return;
-  suppliers.splice(i, 1);
-  for (const g of groups) g.members = g.members.filter((m) => m.supplierId !== id);
+  beneficiaries.splice(i, 1);
+  for (const g of groups) g.members = g.members.filter((m) => m.beneficiaryId !== id);
   queueChanged();
 }
 

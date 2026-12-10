@@ -147,7 +147,12 @@ export function AirtimeFlow({
             subtitle={`${state.wNetwork ? normalizeNetworkName(state.wNetwork) : "Mobile Network"} · ${formatGhPhone(state.aPhone)}`}
             icon={operatorBadgeIcon(state.wNetwork || "")}
             nameCheck={{ confirmed: Boolean(verifiedName), by: state.wNetwork ? normalizeNetworkName(state.wNetwork) : undefined }}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the recipient over: the network stays, the number does not.
+              onChange("aPhone", "");
+              onChange("benName", "");
+              setCollapsed(false);
+            }}
           />
         ) : (
           <div className="flex flex-col gap-2">

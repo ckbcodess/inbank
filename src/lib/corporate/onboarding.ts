@@ -21,7 +21,7 @@ export const BUSINESS_INVITE_DEMO = {
   dateOfBirthOnRecord: "1988-03-21",
   mobile: "+233244300411",
   actorId: "u-dual",
-  accountIds: ["acc-001", "acc-002"],
+  accountIds: ["acc-001", "acc-002", "acc-adk-kum", "acc-adk-sun", "acc-adk-tak"],
 };
 
 export const INVITE_MAX_ATTEMPTS = 3;

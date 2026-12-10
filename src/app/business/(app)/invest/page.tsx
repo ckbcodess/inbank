@@ -1,5 +1,5 @@
-import { WorkInProgress } from "@/components/states/WorkInProgress";
+import InvestHome from "@/components/corporate/invest/InvestHome";
 
 export default function BusinessInvestPage() {
-  return <WorkInProgress title="Invest" />;
+  return <InvestHome />;
 }

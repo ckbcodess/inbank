@@ -2,7 +2,7 @@
 
 /**
  * What the customer has done with notifications: archived them, deleted them, and when they last closed the panel.
- * The feed itself is `NOTIFICATIONS` in mock-data. There is no read state. A notification is "new" if it arrived
+ * The personal feed is `NOTIFICATIONS` in mock-data; business has `CORPORATE_NOTIFICATIONS` and its own store. There is no read state. A notification is "new" if it arrived
  * after the panel was last closed, and the bell's dot shows while the inbox has anything new.
  */
 
@@ -29,9 +29,9 @@ export const NOTIFICATION_PRESETS = [
 
 export type NotificationPreset = (typeof NOTIFICATION_PRESETS)[number]["id"];
 
-function presetChanges(preset: NotificationPreset): Record<string, Change> {
+function presetChanges(preset: NotificationPreset, feed: readonly AppNotification[]): Record<string, Change> {
   const out: Record<string, Change> = {};
-  for (const n of NOTIFICATIONS) {
+  for (const n of feed) {
     if (preset === "empty") out[n.id] = { deleted: true };
     else if (preset === "all-archived") out[n.id] = { archived: true };
   }
@@ -55,22 +55,38 @@ interface NotificationsState {
   applyPreset: (preset: NotificationPreset) => void;
 }
 
-export const useNotificationsStore = create<NotificationsState>()(
-  persist(
-    (set) => ({
-      changes: {},
-      lastOpenedAt: null,
-      preset: "new",
-      setArchived: (id, archived) =>
-        set((s) => ({ changes: { ...s.changes, [id]: { ...s.changes[id], archived } } })),
-      remove: (id) => set((s) => ({ changes: { ...s.changes, [id]: { ...s.changes[id], deleted: true } } })),
-      markPanelOpened: () => set({ lastOpenedAt: new Date().toISOString() }),
-      applyPreset: (preset) =>
-        set({ preset, changes: presetChanges(preset), lastOpenedAt: presetLastOpened(preset) }),
-    }),
-    { name: "nibs-notifications" },
-  ),
-);
+/**
+ * One store per product, so personal and business each keep their own archived, deleted and last-opened state.
+ * The feed is passed in, which keeps this file free of business data.
+ */
+function createNotificationsStore(name: string, feed: readonly AppNotification[]) {
+  return create<NotificationsState>()(
+    persist(
+      (set) => ({
+        changes: {},
+        lastOpenedAt: null,
+        preset: "new",
+        setArchived: (id, archived) =>
+          set((s) => ({ changes: { ...s.changes, [id]: { ...s.changes[id], archived } } })),
+        remove: (id) => set((s) => ({ changes: { ...s.changes, [id]: { ...s.changes[id], deleted: true } } })),
+        markPanelOpened: () => set({ lastOpenedAt: new Date().toISOString() }),
+        applyPreset: (preset) =>
+          set({ preset, changes: presetChanges(preset, feed), lastOpenedAt: presetLastOpened(preset) }),
+      }),
+      { name },
+    ),
+  );
+}
+
+export type NotificationsStore = ReturnType<typeof createNotificationsStore>;
+
+/** Personal banking's notifications. */
+export const useNotificationsStore = createNotificationsStore("nibs-notifications", NOTIFICATIONS);
+
+/** Business banking's notifications, fed from `lib/corporate`, since this file can't import it. */
+export function createBusinessNotificationsStore(feed: readonly AppNotification[]): NotificationsStore {
+  return createNotificationsStore("nibs-business-notifications", feed);
+}
 
 /** A notification with the customer's changes applied. */
 export interface NotificationStatus extends AppNotification {
@@ -96,14 +112,20 @@ export function resolveNotifications(
 }
 
 /** The notifications the customer has, after their changes. */
-export function useNotificationFeed(): NotificationStatus[] {
-  const changes = useNotificationsStore((s) => s.changes);
-  const lastOpenedAt = useNotificationsStore((s) => s.lastOpenedAt);
-  return useMemo(() => resolveNotifications(NOTIFICATIONS, changes, lastOpenedAt), [changes, lastOpenedAt]);
+export function useNotificationFeed(
+  store: NotificationsStore = useNotificationsStore,
+  feed: readonly AppNotification[] = NOTIFICATIONS,
+): NotificationStatus[] {
+  const changes = store((s) => s.changes);
+  const lastOpenedAt = store((s) => s.lastOpenedAt);
+  return useMemo(() => resolveNotifications(feed, changes, lastOpenedAt), [feed, changes, lastOpenedAt]);
 }
 
 /** Whether the bell's dot shows: something in the inbox has arrived since the panel was last closed. */
-export function useHasNewNotifications(): boolean {
-  const feed = useNotificationFeed();
-  return useMemo(() => feed.some((n) => !n.archived && n.isNew), [feed]);
+export function useHasNewNotifications(
+  store: NotificationsStore = useNotificationsStore,
+  feed: readonly AppNotification[] = NOTIFICATIONS,
+): boolean {
+  const list = useNotificationFeed(store, feed);
+  return useMemo(() => list.some((n) => !n.archived && n.isNew), [list]);
 }

@@ -28,6 +28,7 @@ import { homePathForActor } from "@/lib/navigation";
 import { SHOW_DEMO_HUB } from "@/lib/demo-tools";
 import { isDemoHubPath, useDemoHub } from "@/lib/demo-hub";
 import { NOTIFICATION_PRESETS, useNotificationsStore } from "@/lib/notifications-store";
+import { useBusinessNotificationsStore } from "@/components/corporate/notifications/BusinessNotificationsMenu";
 import { useDevModePanel } from "@/lib/dev-mode-panel";
 import {
   BUSINESS_DEV_FLOWS,
@@ -158,8 +159,9 @@ export function DevModePanel() {
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
-  const notificationPreset = useNotificationsStore((s) => s.preset);
-  const applyNotificationPreset = useNotificationsStore((s) => s.applyPreset);
+  const notificationStore = business ? useBusinessNotificationsStore : useNotificationsStore;
+  const notificationPreset = notificationStore((s) => s.preset);
+  const applyNotificationPreset = notificationStore((s) => s.applyPreset);
 
   const badge = business ? businessDevBadge(currentActorId) : DEMO_USER_CONFIGS[simUserType]?.badgeLabel || "Dev";
 
@@ -262,18 +264,16 @@ export function DevModePanel() {
           </PanelSection>
         )}
 
-        {!business && (
-          <PanelSection title="Notifications">
-            {NOTIFICATION_PRESETS.map((p) => (
-              <PanelRow
-                key={p.id}
-                selected={notificationPreset === p.id}
-                onClick={() => applyNotificationPreset(p.id)}
-                title={p.label}
-              />
-            ))}
-          </PanelSection>
-        )}
+        <PanelSection title="Notifications">
+          {NOTIFICATION_PRESETS.map((p) => (
+            <PanelRow
+              key={p.id}
+              selected={notificationPreset === p.id}
+              onClick={() => applyNotificationPreset(p.id)}
+              title={p.label}
+            />
+          ))}
+        </PanelSection>
 
         {devState ? (
           !business && <ScreenStates devState={devState} />

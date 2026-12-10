@@ -147,7 +147,14 @@ export function CardlessWithdrawalFlow({
               subtitle={formatGhPhone(state.recipientPhone)}
               icon={operatorBadgeIcon(state.wNetwork || "") ?? <Smartphone size={18} className="text-primary" />}
               nameCheck={{ confirmed: true, by: state.wNetwork || undefined }}
-              onChange={() => setCollapsed(false)}
+              onChange={() => {
+                // Change starts the recipient over (an own number opens its picker instead).
+                if (!isSelf) {
+                  onChange("recipientPhone", "");
+                  onChange("recipientName", "");
+                }
+                setCollapsed(false);
+              }}
             />
           ) : (
             <div className="flex flex-col gap-2 animate-in fade-in duration-150">

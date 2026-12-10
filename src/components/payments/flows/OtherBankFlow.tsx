@@ -126,7 +126,13 @@ export function OtherBankFlow({
             subtitle={`${state.bank || "Other Bank"} · ${state.benAcct}`}
             provider={state.bank || undefined}
             nameCheck={{ confirmed: Boolean(verifiedName), by: state.bank || undefined }}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the recipient over: the bank stays, the account does not.
+              onChange("benAcct", "");
+              onChange("benName", "");
+              setVerifiedKey(null);
+              setCollapsed(false);
+            }}
           />
         ) : (
           <div className="flex flex-col gap-2">

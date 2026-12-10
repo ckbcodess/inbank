@@ -1,12 +1,11 @@
 "use client";
 
 /**
- * Business standing order — what it is, where it comes from, and the two things a company can do about it
+ * Business scheduled payment — what it is, where it comes from, and the two things a company can do about it
  * (pause or resume, cancel). Nothing runs without the company being able to see it here.
  */
 
 import { toast } from "sonner";
-import { accountLabel } from "@/lib/account-label";
 import { useEffect, useReducer, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -38,14 +37,14 @@ export default function BusinessStandingOrderDetailPage() {
   useEffect(() => setMounted(true), []);
 
   const si = STANDING_INSTRUCTIONS.find((s) => s.id === id);
-  const back = { href: "/business/payments/standing", label: "Standing Orders" };
+  const back = { href: "/business/payments/standing", label: "Scheduled Payments" };
 
   if (!mounted) return null;
 
   if (cancelled) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Standing Order" backTo={back} />
+        <PageHeader title="Scheduled Payment" backTo={back} />
         <div className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-3 px-1">
           <CheckCircle2 size={22} className="text-success-text" aria-hidden="true" />
           <div className="flex flex-col gap-1">
@@ -53,7 +52,7 @@ export default function BusinessStandingOrderDetailPage() {
             <span className="text-body text-muted-foreground">{cancelled} won&apos;t be paid again. You can set it up again anytime.</span>
           </div>
           <Link href={back.href} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Back to Standing Orders
+            Back to Scheduled Payments
           </Link>
         </div>
       </div>
@@ -63,12 +62,12 @@ export default function BusinessStandingOrderDetailPage() {
   if (!si || !findBusinessAccount(si.accountId)) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Standing Order" backTo={back} />
+        <PageHeader title="Scheduled Payment" backTo={back} />
         <div className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-2 px-1">
-          <span className="text-h3 text-foreground">We couldn&apos;t find this standing order</span>
+          <span className="text-h3 text-foreground">We couldn&apos;t find this scheduled payment</span>
           <span className="text-body text-muted-foreground">It may have been cancelled.</span>
           <Link href={back.href} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Back to Standing Orders
+            Back to Scheduled Payments
           </Link>
         </div>
       </div>
@@ -101,7 +100,7 @@ export default function BusinessStandingOrderDetailPage() {
   const facts: Array<[string, string]> = [
     ["Payment type", orderType(si)],
     ["To", orderPayee(si)],
-    ["From", source ? accountLabel(source) : "Your account"],
+    ["From", source?.name ?? "Your account"],
     ["Start date", formatDate(si.startDate ?? si.nextRun)],
     [paused ? "Was due" : "Next payment", formatDate(si.nextRun)],
     ...(si.frequency === "Once" ? [] : ([["End date", si.endDate ? formatDate(si.endDate) : "Until cancelled"]] as Array<[string, string]>)),
@@ -155,7 +154,7 @@ export default function BusinessStandingOrderDetailPage() {
       <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>Cancel this standing order?</DialogTitle>
+            <DialogTitle>Cancel this scheduled payment?</DialogTitle>
           </DialogHeader>
           <DialogBody className="gap-3">
             <p className="text-body leading-relaxed text-muted-foreground">

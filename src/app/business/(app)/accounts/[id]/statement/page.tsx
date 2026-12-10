@@ -6,7 +6,6 @@
  */
 
 import { use, useState } from "react";
-import { accountLabel } from "@/lib/account-label";
 import { Download, FileText } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -47,7 +46,7 @@ export default function BusinessStatementPage({ params }: { params: Promise<{ id
 
   return (
     <div className="flex flex-col gap-10">
-      <PageHeader title="Statement" backTo={{ href: `/business/accounts/${account.id}`, label: accountLabel(account) }} />
+      <PageHeader title="Statement" backTo={{ href: `/business/accounts/${account.id}`, label: account.name }} />
 
       <StateSwitcher section="13.9" states={BASELINE_STATES} value={pageState} onChange={setPageState} />
 
@@ -79,7 +78,7 @@ export default function BusinessStatementPage({ params }: { params: Promise<{ id
               <Field label="To" htmlFor="to">
                 <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
               </Field>
-              <Field label="Counterparty or Supplier" optional htmlFor="cp" className="sm:col-span-2">
+              <Field label="Counterparty or Beneficiary" optional htmlFor="cp" className="sm:col-span-2">
                 <Input id="cp" value={counterparty} onChange={(e) => setCounterparty(e.target.value)} placeholder="Any counterparty" />
               </Field>
               <Field label="Minimum Amount" optional htmlFor="min">

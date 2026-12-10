@@ -8,7 +8,6 @@
  */
 
 import { use, useMemo, useState } from "react";
-import { accountLabel } from "@/lib/account-label";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeftRight, Files, Landmark, RefreshCw, Repeat, Send, Share2 } from "@/components/ui/icons";
@@ -56,7 +55,7 @@ function BalanceCard({ account }: { account: Account }) {
       <div className="relative flex flex-col gap-2 text-body leading-5 tracking-[-0.005em] text-muted-foreground">
         <span className="flex items-center gap-1">
           <Landmark size={15} aria-hidden="true" />
-          {account.type}
+          {account.product ?? account.type}
           {needsAttention && (
             <>
               <span aria-hidden="true">·</span>
@@ -97,13 +96,13 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
   const recent = state === "empty" ? [] : transactionsForAccount(account.id).slice(0, RECENT);
   const dormant = account.status === "Dormant";
   const holder = accountHolderName(account, activeProfile, actor);
-  // Authorisers don't start payments, so Pay and Standing Orders aren't theirs (BRL-04).
+  // Authorisers don't start payments, so Pay and Scheduled Payments aren't theirs (BRL-04).
   const initiator = canInitiate(actor);
 
   return (
     <div className="mx-auto flex w-full max-w-[440px] flex-col gap-10 lg:max-w-[1000px]">
       <PageHeader
-        title={accountLabel(account)}
+        title={account.name}
         backTo={{ href: "/business/accounts", label: "Accounts" }}
         badge={dormant ? <Badge variant="warning">Dormant</Badge> : null}
       />
@@ -131,7 +130,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
                   icon={RefreshCw}
                   label="Reactivate"
                   onClick={() =>
-                    toast.success("Reactivation requested", { description: `We will let you know when ${accountLabel(account)} is active again.` })
+                    toast.success("Reactivation requested", { description: `We will let you know when ${account.name} is active again.` })
                   }
                 />
               ) : (
@@ -146,7 +145,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
               <ActionTile onClick={() => setRecentOpen(true)} icon={ArrowLeftRight} title="Last 10 Transactions" />
             </div>
             <div className="flex flex-col gap-3">
-              {initiator && <ActionTile href="/business/payments/standing" icon={Repeat} title="Scheduled Payments" />}
+              {initiator && <ActionTile href={`/business/payments/standing?account=${account.id}`} icon={Repeat} title="Scheduled Payments" />}
               <ActionTile
                 href={`/business/accounts/${account.id}/requests`}
                 icon={Files}

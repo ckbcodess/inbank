@@ -85,7 +85,7 @@ const LEGACY_STATUS: Record<string, StatusKey> = {
   all: "all",
 };
 
-type IconKind = "payment" | "trade" | "supplier" | "returned" | "failed";
+type IconKind = "payment" | "trade" | "beneficiary" | "returned" | "failed";
 
 /**
  * One shape and one hue per kind of work, so a mixed list scans by kind (designer, from the 2026-12-08 Tasks work in
@@ -94,7 +94,7 @@ type IconKind = "payment" | "trade" | "supplier" | "returned" | "failed";
 const KIND_ICON = {
   payment: { Icon: Send, tone: "text-[var(--task-payment)]" },
   trade: { Icon: FileText, tone: "text-[var(--task-trade)]" },
-  supplier: { Icon: UserCheck, tone: "text-[var(--task-supplier)]" },
+  beneficiary: { Icon: UserCheck, tone: "text-[var(--task-supplier)]" },
   returned: { Icon: Undo2, tone: "text-[var(--task-returned)]" },
   failed: { Icon: AlertTriangle, tone: "text-[var(--task-failed)]" },
 } as const;

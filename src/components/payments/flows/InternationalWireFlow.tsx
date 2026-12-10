@@ -21,7 +21,8 @@ import {
   InsufficientFundsAlert,
   ProceedButton,
   CollapsedDetailsBadge,
-  SchedulePaymentSection,
+  SchedulePaymentSection,
+
 
   scheduleReady,
   ScheduleFrequency,
@@ -279,7 +280,11 @@ export function InternationalWireFlow({
             title={state.wBenName}
             subtitle={`${state.wBank} · ${state.wSwift} · ${state.wIban}`}
             provider={state.wBank || undefined}
-            onChange={() => setCollapsed(false)}
+            onChange={() => {
+              // Change starts the beneficiary over: the country and code type stay.
+              for (const k of ["wBenName", "wIban", "wSwift", "wBank", "wBankAddress", "wBenAddress", "wBenEmail", "wBenPhone"] as const) onChange(k, "");
+              setCollapsed(false);
+            }}
           />
 </Field>
       ) : (

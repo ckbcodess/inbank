@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { signInOpenFor } from "./launch";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { Actor, Profile, Role } from "./roles";
 import { MIGRATED_DATA } from "./migration";
 
@@ -44,7 +44,29 @@ const SEEDED_SIGN_INS: Record<string, number> = {
   "u-abena": Date.parse("2026-09-25T07:58:00Z"),
   "u-yaw": Date.parse("2026-09-18T16:12:00Z"),
   "u-legacy": Date.parse(MIGRATED_DATA.lastLegacySignIn),
+  // Business users, so the home's "Last login" shows from the first demo login, as personal banking's does.
+  "u-dual": Date.parse("2026-09-24T09:12:00Z"),
+  "u-approver": Date.parse("2026-09-24T10:30:00Z"),
+  "u-superadmin": Date.parse("2026-09-23T14:05:00Z"),
+  "u-viewer": Date.parse("2026-09-22T11:40:00Z"),
+  "u-sole": Date.parse("2026-09-25T06:55:00Z"),
 };
+
+/**
+ * The session lives in sessionStorage, which belongs to one tab. It used to be localStorage, shared by every tab
+ * on the origin: a business login in one tab (or a Dev Mode switch) overwrote the personal session in another,
+ * and the next full page load there rehydrated as the business profile and the shell guard sent the customer to
+ * /business/overview. Per-tab storage means one tab can never change what another is signed in as.
+ */
+export const SESSION_STORAGE_KEY = "nibs-session";
+if (typeof window !== "undefined") {
+  try {
+    // The old shared copy would otherwise linger and be read by nothing.
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // storage not available
+  }
+}
 
 export const useSession = create<SessionState>()(
   persist(
@@ -73,7 +95,8 @@ export const useSession = create<SessionState>()(
       signOut: () => set({ actor: null, activeProfile: null, mfaVerified: false, previousSignIn: null }),
     }),
     {
-      name: "nibs-session",
+      name: SESSION_STORAGE_KEY,
+      storage: createJSONStorage(() => sessionStorage),
       // v1 renamed the corporate roles to BRD v2's (Maker → Initiator, Approver → Authoriser). A session saved
       // before that keeps working instead of landing on an unknown role. v2 removed the Reviewer (2026-12-07): a
       // session saved as the Reviewer is logged out.

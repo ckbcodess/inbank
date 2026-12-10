@@ -32,9 +32,8 @@ import {
 } from "@/components/payments/flows/shared";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
-import { authoriseOwn, releasesOnSubmit, sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
+import { authoriseOwn, releasesOnSubmit, sendBeneficiaryPayment, submitBeneficiaryPayment } from "@/lib/corporate/payments";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
-import { accountLabel } from "@/lib/account-label";
 import { formatMoney } from "@/lib/mock-data";
 import { roundMoney, sumMoney } from "@/lib/money";
 import { useSession } from "@/lib/session-store";
@@ -94,19 +93,19 @@ export default function PapssPaymentFlow() {
     if (!fromAccount) return;
     const request = {
       fromAccountId: fromAccount.id,
-      supplierName: name,
-      supplierBank: `${bank} (${country})`,
-      supplierAccount: account.trim(),
+      beneficiaryName: name,
+      beneficiaryBank: `${bank} (${country})`,
+      beneficiaryAccount: account.trim(),
       amount: sent,
       fee: PAPSS_FEE,
       method: "papss",
       reference: reference.trim() || purpose,
     };
     if (soleTrader) {
-      const { transaction } = sendSupplierPayment(request);
+      const { transaction } = sendBeneficiaryPayment(request);
       setSubmitted({ transactionId: transaction.id, released: true });
     } else {
-      const { transaction, approval } = submitSupplierPayment(request, actor?.name ?? "An initiator");
+      const { transaction, approval } = submitBeneficiaryPayment(request, actor?.name ?? "An initiator");
       if (ownRelease && actor) authoriseOwn(approval.id, actor.name);
       setSubmitted({ transactionId: transaction.id, released: ownRelease });
     }
@@ -128,7 +127,7 @@ export default function PapssPaymentFlow() {
     return (
       <PaymentSuccessScreen
         title={submitted.released ? "Payment on its way" : "Submitted for approval"}
-        message={submitted.released ? `${what} from ${accountLabel(fromAccount)}.` : `${what} is waiting for ${describePath(approvalPath())}.`}
+        message={submitted.released ? `${what} from ${fromAccount.name}.` : `${what} is waiting for ${describePath(approvalPath())}.`}
         beneficiaryName={name}
         transactionId={submitted.transactionId}
         showSaveBeneficiary={false}
@@ -160,19 +159,19 @@ export default function PapssPaymentFlow() {
     const note = ownRelease
       ? "You are also authorising this payment."
       : heldByDailyLimit
-        ? `${accountLabel(fromAccount)} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
+        ? `${fromAccount.name} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
         : null;
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <PageHeader title="Review Payment" backTo={{ href: "/business/payments/papss", label: "Edit Payment", onClick: () => setStep("details") }} />
         <ReviewSummary
           details={[
-            { label: "From", value: `${accountLabel(fromAccount)} (•••• ${digits(fromAccount.number).slice(-4)})` },
+            { label: "From", value: `${fromAccount.name} (•••• ${digits(fromAccount.number).slice(-4)})` },
             { label: "To", value: name },
             { label: "Account Number", value: account.trim(), tabular: true },
             { label: "Bank", value: `${bank} · ${country}` },
             { label: "Purpose", value: purpose },
-            ...(reference ? [{ label: "Reference", value: reference }] : []),
+            ...(reference ? [{ label: "Narration", value: reference }] : []),
             { label: "Rate", value: `1 ${currency} = GHS ${rate}`, tabular: true },
             { label: direct ? "Arrives" : "Arrives Once Approved", value: "Same day" },
           ]}
@@ -318,7 +317,7 @@ export default function PapssPaymentFlow() {
                 </Select>
               </Field>
 
-              <NarrationInput value={reference} onChange={setReference} label="Invoice or Reference" placeholder="For example, Invoice 4471" />
+              <NarrationInput value={reference} onChange={setReference} label="Narration" placeholder="For example, Invoice 4471" />
 
               <ProceedButton disabled={!valid} onClick={() => setStep("review")} label="Review Payment" />
             </div>

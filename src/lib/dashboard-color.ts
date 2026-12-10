@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The colour of the dashboard's hero panel, chosen in Settings → Preferences. Personal banking only. It's saved on this
+ * The colour of the dashboard's hero panel, chosen in Settings → Appearance, on personal and business banking alike. It's saved on this
  * device and applied as `<html data-hero="…">`, which swaps the `--hero-*` tokens in globals.css (both themes).
  * Smoke (id "slate") is the house default and sets no attribute.
  */
@@ -14,7 +14,6 @@ export const DASHBOARD_COLORS = [
   { id: "slate", label: "Smoke" },
   { id: "amber", label: "Amber" },
   { id: "forest", label: "Forest" },
-  { id: "ocean", label: "Sea" },
   { id: "clay", label: "Savanna" },
 ] as const;
 

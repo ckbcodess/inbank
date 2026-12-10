@@ -21,9 +21,8 @@ import { BillerPicker } from "@/components/payments/flows/BillerPicker";
 import { AmountInput, FromAccountSelector, InsufficientFundsAlert, NarrationInput, ProceedButton } from "@/components/payments/flows/shared";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
-import { authoriseOwn, releasesOnSubmit, sendSupplierPayment, submitSupplierPayment } from "@/lib/corporate/payments";
+import { authoriseOwn, releasesOnSubmit, sendBeneficiaryPayment, submitBeneficiaryPayment } from "@/lib/corporate/payments";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
-import { accountLabel } from "@/lib/account-label";
 import { BILLERS, formatMoney, type Biller } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
 
@@ -60,19 +59,19 @@ export default function BillsPaymentFlow() {
     if (!fromAccount || !biller) return;
     const request = {
       fromAccountId: fromAccount.id,
-      supplierName: biller.name,
-      supplierBank: biller.name,
-      supplierAccount: ref.trim(),
+      beneficiaryName: biller.name,
+      beneficiaryBank: biller.name,
+      beneficiaryAccount: ref.trim(),
       amount: numAmount,
       fee: 0,
       method: "bill",
       reference: note.trim() || `${biller.name} · ${ref.trim()}`,
     };
     if (soleTrader) {
-      const { transaction } = sendSupplierPayment(request);
+      const { transaction } = sendBeneficiaryPayment(request);
       setSubmitted({ transactionId: transaction.id, released: true });
     } else {
-      const { transaction, approval } = submitSupplierPayment(request, actor?.name ?? "An initiator");
+      const { transaction, approval } = submitBeneficiaryPayment(request, actor?.name ?? "An initiator");
       if (ownRelease && actor) authoriseOwn(approval.id, actor.name);
       setSubmitted({ transactionId: transaction.id, released: ownRelease });
     }
@@ -96,7 +95,7 @@ export default function BillsPaymentFlow() {
         title={submitted.released ? "Payment on its way" : "Submitted for approval"}
         message={
           submitted.released
-            ? `${sent} to ${biller.name} from ${accountLabel(fromAccount)}.`
+            ? `${sent} to ${biller.name} from ${fromAccount.name}.`
             : `${sent} to ${biller.name} is waiting for ${describePath(approvalPath())}.`
         }
         beneficiaryName={biller.name}
@@ -127,14 +126,14 @@ export default function BillsPaymentFlow() {
     const footnote = ownRelease
       ? "You are also authorising this payment."
       : heldByDailyLimit
-        ? `${accountLabel(fromAccount)} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
+        ? `${fromAccount.name} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
         : null;
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <PageHeader title="Review Payment" backTo={{ href: "/business/payments/bills", label: "Edit Payment", onClick: () => setStep("details") }} />
         <ReviewSummary
           details={[
-            { label: "From", value: `${accountLabel(fromAccount)} (•••• ${digits(fromAccount.number).slice(-4)})` },
+            { label: "From", value: `${fromAccount.name} (•••• ${digits(fromAccount.number).slice(-4)})` },
             { label: "To", value: biller.name },
             { label: biller.reference, value: ref.trim(), tabular: true },
             ...(note ? [{ label: "Reference", value: note }] : []),

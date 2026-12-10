@@ -25,7 +25,7 @@ export const BUSINESS_DEV_FLOWS: { label: string; hint: string; actorId: string;
   { label: "An urgent payment", hint: "Authoriser · first in the queue", actorId: "u-approver", href: "/business/tasks/payment/apr-008" },
   { label: "The Super Admin's payment", hint: "Authoriser · the only one who can", actorId: "u-approver", href: "/business/tasks/payment/apr-010" },
   { label: "Above the authoriser's limit", hint: "Authoriser · can't authorise, says why", actorId: "u-approver", href: "/business/tasks/payment/apr-005" },
-  { label: "Not enough in the account", hint: "Authoriser · HO Savings Account is short", actorId: "u-approver", href: "/business/tasks/payment/apr-011" },
+  { label: "Not enough in the account", hint: "Authoriser · The Ho account is short", actorId: "u-approver", href: "/business/tasks/payment/apr-011" },
   { label: "A resubmitted payment", hint: "Authoriser · returned once, corrected and resubmitted", actorId: "u-approver", href: "/business/tasks/payment/apr-013" },
   { label: "Pay and release in one step", hint: "Super Admin · initiates and authorises with one code", actorId: "u-superadmin", href: "/business/payments/bank" },
   { label: "Authorise others' payments", hint: "Super Admin · the approval queue", actorId: "u-superadmin", href: "/business/tasks" },

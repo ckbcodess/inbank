@@ -624,9 +624,11 @@ export const MOCK_CORPORATE_COMPANIES: Record<string, CorporateCompanyRecord> = 
       phone: "+233 24 499 1821",
     },
     accounts: [
-      { id: "acc-001", name: "Corporate Current Account", number: "1001234567890", currency: "GHS", type: "Current", balance: 1284530.44 },
-      { id: "acc-002", name: "Savings Account", number: "1001234577100", currency: "GHS", type: "Savings", balance: 342118.9 },
-      { id: "acc-003", name: "USD Trade Account", number: "2200889100430", currency: "USD", type: "Foreign Currency", balance: 486220.15 },
+      { id: "acc-001", name: "Adinkra Textiles Ltd - Head Office", number: "1001234561241", currency: "GHS", type: "Current", balance: 4862310.45 },
+      { id: "acc-002", name: "Adinkra Textiles Ltd - Ho", number: "1001234561242", currency: "GHS", type: "Current", balance: 1342118.9 },
+      { id: "acc-adk-kum", name: "Adinkra Textiles Ltd - Kumasi", number: "1001234561243", currency: "GHS", type: "Current", balance: 2186455.2 },
+      { id: "acc-adk-sun", name: "Adinkra Textiles Ltd - Sunyani", number: "1001234561244", currency: "GHS", type: "Current", balance: 874920.6 },
+      { id: "acc-adk-tak", name: "Adinkra Textiles Ltd - Takoradi", number: "1001234561245", currency: "GHS", type: "Current", balance: 1658730.35 },
     ],
     signatories: [
       { name: "Yaw Oppong", designation: "Managing Director", signingClass: "A", email: "yaw.oppong@adinkratextiles.com", mobile: "0244123456", specimenUrl: "/signatures/specimen-yaw.svg" },

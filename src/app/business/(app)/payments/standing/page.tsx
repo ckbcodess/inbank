@@ -1,10 +1,13 @@
 "use client";
 
 /**
- * Business Standing Orders — one calm answer up top (what leaves the company's accounts each month), then the
- * orders as quiet rows. Each row opens that order's own page, where pause and cancel live.
+ * Business Scheduled Payments, named as personal banking names them. One calm answer up top (what leaves the
+ * company's accounts each month), then the payments as quiet rows. Each row opens its own page, where pause and
+ * cancel live. `?account=` narrows it to one account, which is how Account Details opens it.
  */
 
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ListCard } from "@/components/ui/list-card";
 import Link from "next/link";
@@ -20,11 +23,22 @@ import { dayLabel, frequencyLabel, orderTitle, orderType, runsPerMonth } from "@
 import { cn } from "@/lib/utils";
 
 export default function BusinessStandingOrdersPage() {
+  // The account is read from the URL, which needs a Suspense boundary.
+  return (
+    <Suspense>
+      <ScheduledPayments />
+    </Suspense>
+  );
+}
+
+function ScheduledPayments() {
+  const wanted = useSearchParams().get("account");
   const { showAmounts } = useAmountVisibility();
   const hydrated = useSessionHydrated();
 
   // Only orders on the company's own accounts.
-  const mine = STANDING_INSTRUCTIONS.filter((s) => findBusinessAccount(s.accountId));
+  const only = wanted ? findBusinessAccount(wanted) : undefined;
+  const mine = STANDING_INSTRUCTIONS.filter((s) => (only ? s.accountId === only.id : findBusinessAccount(s.accountId)));
   const active = mine.filter((s) => s.status === "Active").sort((a, b) => a.nextRun.localeCompare(b.nextRun));
   const paused = mine.filter((s) => s.status === "Paused").sort((a, b) => orderTitle(a).localeCompare(orderTitle(b)));
 
@@ -69,12 +83,12 @@ export default function BusinessStandingOrdersPage() {
   return (
     <div className="flex flex-col gap-10">
       <PageHeader
-        title="Standing Orders"
-        backTo={{ href: "/business/payments", label: "Send & Pay" }}
+        title="Scheduled Payments"
+        backTo={only ? { href: `/business/accounts/${only.id}`, label: only.name } : { href: "/business/payments", label: "Send & Pay" }}
         actions={
-          <Button nativeButton={false} render={<Link href="/business/payments/standing/new" />}>
+          <Button nativeButton={false} render={<Link href={`/business/payments/standing/new${only ? `?from=${only.id}` : ""}`} />}>
             <Plus size={15} strokeWidth={1.9} aria-hidden="true" />
-            New Standing Order
+            New Scheduled Payment
           </Button>
         }
       />
@@ -82,23 +96,28 @@ export default function BusinessStandingOrdersPage() {
       {!hydrated ? null : isEmpty ? (
         <TrueEmptyState
           illustration="empty-standing"
-          title="No standing orders yet"
-          description="Automate rent and other payments that go out on the same day each period."
+          title="No scheduled payments yet"
+          description="Automate rent, utility bills and other payments that go out on the same day each period."
           action={
-            <Button nativeButton={false} render={<Link href="/business/payments/standing/new" />}>
+            <Button nativeButton={false} render={<Link href={`/business/payments/standing/new${only ? `?from=${only.id}` : ""}`} />}>
               <Plus size={14} strokeWidth={2} className="mr-2" />
-              Create First Standing Order
+              Create First Scheduled Payment
             </Button>
           }
         />
       ) : (
         <>
           <section className="flex flex-col gap-2 px-1">
-            <span className="text-body text-muted-foreground">Leaves your accounts each month</span>
+            <span className="text-body text-muted-foreground">{only ? "Leaves this account each month" : "Leaves your accounts each month"}</span>
             <span className="tabular text-display leading-none tracking-[var(--ls-tight)] text-foreground">
               {formatMoney(Math.round(perMonth), "GHS", showAmounts)}
             </span>
             {active.length === 0 && <span className="text-body text-muted-foreground">Everything is paused.</span>}
+            {only && (
+              <Link href="/business/payments/standing" className="w-fit text-caption text-muted-foreground underline-offset-4 transition-colors duration-hover hover:text-foreground hover:underline">
+                Show all accounts
+              </Link>
+            )}
           </section>
 
           {active.length > 0 && (

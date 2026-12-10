@@ -31,6 +31,7 @@ export const UPCOMING_SAMPLE: UpcomingPayment[] = ["a", "b", "c"].map((k) => ({
   frequency: "Monthly",
   frequencyLabel: "Monthly",
   date: "2026-01-01",
+  purpose: "other",
 }));
 
 /** Stand-in rows so the skeleton has the shape of real activity. Their text never shows: skullet draws bars over it. */
