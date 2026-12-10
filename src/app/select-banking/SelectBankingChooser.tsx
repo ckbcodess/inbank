@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Building2, ChevronRight, User } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
+import { RETAIL_SWITCHER_OPEN } from "@/lib/launch";
 
 /**
  * Personal or business banking: the choice that used to open the app. The front door is now the personal
@@ -36,7 +37,7 @@ export default function SelectBankingChooser() {
       width="compact"
     >
       <div className="flex flex-col gap-2">
-        {options.map(({ type, tour, icon: Icon, title, description }) => (
+        {options.filter(({ type }) => RETAIL_SWITCHER_OPEN || type !== "personal").map(({ type, tour, icon: Icon, title, description }) => (
           <button
             key={type}
             type="button"

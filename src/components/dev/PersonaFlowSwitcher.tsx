@@ -34,6 +34,7 @@ import { setFirstRun, setPendingFundPrompt, setPendingReferral } from "@/lib/dev
 import { LEGACY_DEMO_MOBILE, MIGRATION_STEPS, parseMigrationStep } from "@/lib/migration";
 import { setDevToolsHidden, useDevToolsHidden } from "@/lib/dev-tools-visibility";
 import { isDemoHubPath, useDemoHub } from "@/lib/demo-hub";
+import { RETAIL_SWITCHER_OPEN } from "@/lib/launch";
 import { EyeOff } from "@/components/ui/icons";
 
 const PERSONAS = [
@@ -66,12 +67,16 @@ function PersonaFlowSwitcherContent() {
   const setOpen = useDemoHub((s) => s.setOpen);
   const activeKind = useSession((s) => s.activeProfile?.kind);
   const [businessUser, setBusinessUser] = useState<BusinessUserId>("u-dual");
-  const [view, setView] = useState<"personal" | "business" | "login">("personal");
+  const [view, setView] = useState<"personal" | "business" | "login">(RETAIL_SWITCHER_OPEN ? "personal" : "business");
 
-  // Each time the hub opens, start on the view that matches the app the person is in.
+  // Each time the hub opens, start on the view that matches the app the person is in. Live, it always opens on business.
   useEffect(() => {
     if (!open) return;
-    setView(activeKind === "CORPORATE" || pathname?.startsWith("/business") || searchParams.get("type") === "business" ? "business" : "personal");
+    setView(
+      !RETAIL_SWITCHER_OPEN || activeKind === "CORPORATE" || pathname?.startsWith("/business") || searchParams.get("type") === "business"
+        ? "business"
+        : "personal",
+    );
   }, [open, activeKind, pathname, searchParams]);
 
   const urlPersona = searchParams.get("persona");
@@ -226,6 +231,7 @@ function PersonaFlowSwitcherContent() {
             {/* Switch app */}
             <section className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-border/60 pb-5">
               <h3 className="px-2 text-[14px] font-medium text-foreground">Switch app</h3>
+              {RETAIL_SWITCHER_OPEN && (
               <div
                 className={cn(
                   "flex flex-col gap-1 rounded-lg px-3 py-2 transition-colors",
@@ -242,6 +248,7 @@ function PersonaFlowSwitcherContent() {
                   </button>
                 </span>
               </div>
+              )}
               <div
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors",
@@ -278,7 +285,7 @@ function PersonaFlowSwitcherContent() {
             <div className="mb-4 flex items-center gap-3">
               <h3 className="px-2 text-[14px] font-medium text-foreground">Flows</h3>
               <div className="inline-flex rounded-lg border border-border p-0.5" role="tablist" aria-label="Flows">
-                {(["personal", "business", "login"] as const).map((v) => (
+                {(["personal", "business", "login"] as const).filter((v) => RETAIL_SWITCHER_OPEN || v !== "personal").map((v) => (
                   <button
                     key={v}
                     type="button"
@@ -401,7 +408,7 @@ function PersonaFlowSwitcherContent() {
                 <h3 className="px-2 text-[14px] font-medium text-foreground">Returning customers</h3>
                 <div className="h-7" aria-hidden="true" />
                 <ol className="flex flex-col">
-                  <li>
+                  {RETAIL_SWITCHER_OPEN && <li>
                     <button
                       type="button"
                       onClick={() => {
@@ -413,8 +420,8 @@ function PersonaFlowSwitcherContent() {
                       <span className="text-[13px] text-foreground">Choose personal or business</span>
                       <span className="text-[12px] text-muted-foreground">The old landing screen</span>
                     </button>
-                  </li>
-                  <li>
+                  </li>}
+                  {RETAIL_SWITCHER_OPEN && <li>
                     <button
                       type="button"
                       onClick={() => goLogin("personal")}
@@ -423,7 +430,7 @@ function PersonaFlowSwitcherContent() {
                       <span className="text-[13px] text-foreground">Personal banking log in</span>
                       <span className="text-[12px] text-muted-foreground">The front door</span>
                     </button>
-                  </li>
+                  </li>}
                   <li>
                     <button
                       type="button"

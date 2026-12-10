@@ -26,6 +26,7 @@ import { useSession } from "@/lib/session-store";
 import { ACTORS } from "@/lib/mock-data";
 import { homePathForActor } from "@/lib/navigation";
 import { SHOW_DEMO_HUB } from "@/lib/demo-tools";
+import { RETAIL_SWITCHER_OPEN } from "@/lib/launch";
 import { isDemoHubPath, useDemoHub } from "@/lib/demo-hub";
 import { NOTIFICATION_PRESETS, useNotificationsStore } from "@/lib/notifications-store";
 import { useBusinessNotificationsStore } from "@/components/corporate/notifications/BusinessNotificationsMenu";
@@ -252,16 +253,18 @@ export function DevModePanel() {
             </PanelSection>
           </>
         ) : (
-          <PanelSection title="Demo user">
-            {DEMO_USERS.map((u) => (
-              <PanelRow
-                key={u.id}
-                selected={simUserType === u.id}
-                onClick={() => switchUserType(u.id)}
-                title={u.title}
-              />
-            ))}
-          </PanelSection>
+          RETAIL_SWITCHER_OPEN && (
+            <PanelSection title="Demo user">
+              {DEMO_USERS.map((u) => (
+                <PanelRow
+                  key={u.id}
+                  selected={simUserType === u.id}
+                  onClick={() => switchUserType(u.id)}
+                  title={u.title}
+                />
+              ))}
+            </PanelSection>
+          )
         )}
 
         <PanelSection title="Notifications">
