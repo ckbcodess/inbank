@@ -16,7 +16,7 @@ import { ACTORS, findActorByPhone } from "@/lib/mock-data";
 import { toLocalMobile } from "@/lib/phone";
 import type { Actor } from "@/lib/roles";
 import { findLegacyUser } from "@/lib/migration";
-import { BUSINESS_SIGN_IN_OPEN, signInOpenFor } from "@/lib/launch";
+import { BUSINESS_SIGN_IN_OPEN, RETAIL_SWITCHER_OPEN, signInOpenFor } from "@/lib/launch";
 import { WorkInProgress } from "@/components/states/WorkInProgress";
 
 import { Field } from "@/components/ui/field";
@@ -130,7 +130,8 @@ function LoginForm() {
       }
       pageFooter={
         // Where business login is open, each door links to the other, at the foot of the page.
-        (business || BUSINESS_SIGN_IN_OPEN) && (
+        // Live, the footer switch is the retail switcher, so it stays off there: business is the only door.
+        RETAIL_SWITCHER_OPEN && (business || BUSINESS_SIGN_IN_OPEN) && (
           <button
             type="button"
             data-tour={business ? "entry-personal" : "entry-business"}
