@@ -107,7 +107,7 @@ export function TermDepositOpen() {
   );
 }
 
-function TermDepositAboutContent() {
+export function TermDepositAboutContent() {
   const { highlights, rows } = termFacts();
   return <ProductAboutBody highlights={highlights} rows={rows} />;
 }

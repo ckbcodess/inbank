@@ -6,9 +6,9 @@
 export const FAQ_TOPICS = ["Payments", "Cards and Cash", "Accounts", "Security and Login"] as const;
 export type FaqTopic = (typeof FAQ_TOPICS)[number];
 
-export interface Faq {
+export interface Faq<T extends string = FaqTopic> {
   id: string;
-  topic: FaqTopic;
+  topic: T;
   question: string;
   answer: string;
   link?: { href: string; label: string };

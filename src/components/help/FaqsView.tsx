@@ -21,7 +21,7 @@ const ROW =
 const ROW_ICON = "flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground";
 
 /** One question. The answer slides open and shut (`SmoothCollapse`) instead of snapping like a native `<details>`. */
-function FaqItem({ faq }: { faq: Faq }) {
+function FaqItem({ faq }: { faq: Faq<string> }) {
   const [open, setOpen] = useState(false);
   const panelId = `faq-${faq.id}`;
   return (
@@ -58,7 +58,7 @@ function FaqItem({ faq }: { faq: Faq }) {
  * The FAQs screen for either product. `helpPath` is where this product's help lives (`/help` or `/business/help`);
  * the questions and their topics come from the product's own list.
  */
-export function FaqsView({ faqs, topics, helpPath }: { faqs: readonly Faq[]; topics: readonly string[]; helpPath: string }) {
+export function FaqsView({ faqs, topics, helpPath }: { faqs: readonly Faq<string>[]; topics: readonly string[]; helpPath: string }) {
   const [query, setQuery] = useState("");
   const [contactOpen, setContactOpen] = useState(false);
   const actor = useSession((s) => s.actor);

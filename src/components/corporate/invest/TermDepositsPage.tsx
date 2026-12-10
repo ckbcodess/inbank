@@ -12,8 +12,9 @@ import PageHeader from "@/components/layout/PageHeader";
 import { ListCard } from "@/components/ui/list-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { HolderActions } from "@/components/ui/holder-actions";
-import { Button } from "@/components/ui/button";
-import { TrueEmptyState } from "@/components/states/ListStates";
+import { AboutSheet } from "@/components/ui/about-sheet";
+import { OfferRow, termOffers } from "@/components/invest/offers";
+import { TermDepositAboutContent } from "@/components/invest/ProductPages";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { depositStatus, useBusinessDeposits, type BusinessDeposit } from "@/lib/corporate/deposits";
 import { canInitiate } from "@/lib/corporate/roles";
@@ -49,19 +50,25 @@ export default function TermDepositsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-      <PageHeader title="Term Deposits" backTo={{ href: INVEST_HOME, label: "Invest" }} />
+      <PageHeader
+        title="Term Deposits"
+        backTo={{ href: INVEST_HOME, label: "Invest" }}
+        badge={
+          <AboutSheet title="About Term Deposits">
+            <TermDepositAboutContent />
+          </AboutSheet>
+        }
+      />
       {deposits.length === 0 ? (
-        <TrueEmptyState
-          title="No term deposits yet"
-          description="Put money aside for 91, 182 or 364 days at a rate fixed on the day you open it."
-          action={
-            initiates ? (
-              <Button nativeButton={false} render={<Link href={open} />}>
-                Open a Term Deposit
-              </Button>
-            ) : undefined
-          }
-        />
+        <ListCard>
+          {termOffers().map((o) => (
+            <OfferRow
+              key={o.key}
+              offer={{ ...o, href: initiates ? `${open}?days=${o.tenureDays}` : INVEST_HOME }}
+              showAmounts={showAmounts}
+            />
+          ))}
+        </ListCard>
       ) : (
         <div className="flex flex-col gap-10">
           {[

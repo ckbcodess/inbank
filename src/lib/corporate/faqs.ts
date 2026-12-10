@@ -6,8 +6,9 @@
 import type { Faq } from "../faqs";
 
 export const BUSINESS_FAQ_TOPICS = ["Payments and Approvals", "Accounts and Statements", "People and Access", "Security and Login"] as const;
+export type BusinessFaqTopic = (typeof BUSINESS_FAQ_TOPICS)[number];
 
-export const BUSINESS_FAQS: Faq[] = [
+export const BUSINESS_FAQS: Faq<BusinessFaqTopic>[] = [
   {
     id: "approval",
     topic: "Payments and Approvals",

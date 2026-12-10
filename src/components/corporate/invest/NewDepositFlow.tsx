@@ -44,7 +44,10 @@ export default function NewDepositFlow() {
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS"), []);
   const [screen, setScreen] = useState<"form" | "review" | "success">("form");
   const [picked, setPicked] = useState(params.get("from") ?? "");
-  const [tenure, setTenure] = useState<number | null>(null);
+  const [tenure, setTenure] = useState<number | null>(() => {
+    const days = Number(params.get("days"));
+    return TENURES.some((t) => t.days === days) ? days : null;
+  });
   const [amount, setAmount] = useState("");
   const [instruction, setInstruction] = useState<DepositInstruction>("close");
   const [authOpen, setAuthOpen] = useState(false);
