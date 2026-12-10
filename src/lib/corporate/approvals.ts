@@ -444,6 +444,16 @@ export function approvalStatusLabel(reference: string): string | undefined {
   return item?.status === "open" ? "Pending Approval" : undefined;
 }
 
+/**
+ * Where a payment of the company's opens (designer, 2026-12-10): while it waits for an Authoriser, its approval page (the path,
+ * what was asked, no receipt for money that has not moved); otherwise its receipt. `from` says where the person came from,
+ * so Back returns there.
+ */
+export function transactionHref(t: { id: string; reference: string; state: string }, from: "transactions" | "home" | "account"): string {
+  const item = t.state === "awaiting-approval" ? findApprovalByReference(t.reference) : undefined;
+  return item?.status === "open" && item.type === "payment" ? `/business/tasks/payment/${item.id}?from=${from}` : `/business/transactions/${t.id}`;
+}
+
 /** The step waiting now, or undefined once the request is settled. */
 export function currentStep(item: ApprovalItem): ApprovalStep | undefined {
   return item.status === "open" ? item.steps[item.current] : undefined;

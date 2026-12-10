@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "@/components/ui/icons";
+import { transactionHref } from "@/lib/corporate/approvals";
 import type { Transaction } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { Panel, PanelEmpty, PanelHeader } from "./panel";
@@ -30,7 +31,7 @@ const PAGE_SIZE = 5;
 /** Stands in for the request a real page of transactions would make. */
 const FETCH_MS = 600;
 
-const receiptHref = (t: Transaction) => `/business/transactions/${t.id}`;
+const receiptHref = (t: Transaction) => transactionHref(t, "home");
 
 function Pager({
   page,

@@ -37,6 +37,7 @@ import { STATUS_TILES, type StatusKey } from "@/components/corporate/home/status
 import { TaskTile } from "@/components/corporate/home/task-tile";
 import { DateFilter, type DaySpan } from "@/components/corporate/tasks/date-filter";
 import { Badge } from "@/components/ui/badge";
+import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
@@ -166,6 +167,7 @@ function Tasks() {
     writeParams({ from: next?.from ?? null, to: next?.to ?? null });
   };
 
+  const [query, setQuery] = useState("");
   const [state, setState] = useState<ListState>("populated");
   const [accountChoice, setAccountState] = useState<string>(() => params.get("account") ?? "all");
   const setAccount = (id: string) => {
@@ -194,9 +196,21 @@ function Tasks() {
   const status = statusChoice;
 
   // The list's own order: pending first, then the decided, newest first.
-  const results = useMemo(() => inSpan.filter((e) => status === "all" || e.status === status), [inSpan, status]);
+  // The search reads everything the row shows, so a name, an account number, an amount or a date all find it.
+  const needle = query.trim().toLowerCase();
+  const results = useMemo(
+    () =>
+      inSpan.filter(
+        (e) =>
+          (status === "all" || e.status === status) &&
+          (!needle || searchText(e, accountNumber(e.accountId)).includes(needle)),
+      ),
+    [inSpan, status, needle],
+  );
+  // On the Approved view the column names who approved it; everywhere else, who started it.
+  const byApprover = status === "approved";
 
-  const filtersActive = status !== "all" || span !== null || account !== "all";
+  const filtersActive = status !== "all" || span !== null || account !== "all" || needle !== "";
   const effective: ListState =
     state === "populated" && all.length === 0
       ? "empty"
@@ -209,6 +223,7 @@ function Tasks() {
     setStatus("all");
     setSpan(null);
     setAccount("all");
+    setQuery("");
     setState("populated");
   }
 
@@ -233,9 +248,10 @@ function Tasks() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <DateFilter value={span} onChange={setSpan} end={end} />
+        <div className="flex flex-wrap items-center gap-4 pt-4">
+          <SearchField value={query} onChange={setQuery} placeholder="Search customer, account, initiator, amount or date" className="min-w-[240px]" />
           <div className="flex flex-wrap items-center gap-2">
+            <DateFilter value={span} onChange={setSpan} end={end} />
             {accounts.length > 1 && (
               <Select value={account} onValueChange={(v) => v && setAccount(v)}>
                 <SelectTrigger size="md" aria-label="Filter by account" className="w-auto">
@@ -296,12 +312,13 @@ function Tasks() {
                     <TableHead>Customer</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>{byApprover ? "Approver" : "Initiator"}</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.map((e) => (
-                    <EntryRow key={e.key} entry={e} accountNumber={accountNumber(e.accountId)} />
+                    <EntryRow key={e.key} entry={e} accountNumber={accountNumber(e.accountId)} byApprover={byApprover} />
                   ))}
                 </TableBody>
               </Table>
@@ -312,6 +329,28 @@ function Tasks() {
       </section>
     </div>
   );
+}
+
+/** Everything a row shows, lower-cased, so the search finds a request by any of it. */
+function searchText(e: RequestEntry, accountNumber?: string): string {
+  const { task, done } = e;
+  const amount = task?.amount ?? done?.amount;
+  const currency = task?.currency ?? done?.currency;
+  return [
+    task?.name ?? done?.name,
+    task?.service ?? done?.service,
+    accountNumber,
+    e.initiator,
+    e.approver,
+    STATUS_LABEL[e.status],
+    formatShortDate(e.at.slice(0, 10)),
+    e.at.slice(0, 10),
+    amount !== undefined ? formatMoney(amount, currency, true) : undefined,
+    amount !== undefined ? String(amount) : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
 }
 
 const STATUS_BADGE: Record<RequestStatus, "success" | "warning" | "info" | "destructive"> = {
@@ -326,7 +365,7 @@ const STATUS_BADGE: Record<RequestStatus, "success" | "warning" | "info" | "dest
  * it where it went), the account, its status with "Above your limit" beside it when it applies, the amount and the
  * date. The whole row opens it; the sentence is also a link, so the keyboard can reach it.
  */
-function EntryRow({ entry, accountNumber }: { entry: RequestEntry; accountNumber?: string }) {
+function EntryRow({ entry, accountNumber, byApprover }: { entry: RequestEntry; accountNumber?: string; byApprover: boolean }) {
   const router = useRouter();
   const { task, done } = entry;
   const href = task?.href ?? done?.href;
@@ -365,6 +404,7 @@ function EntryRow({ entry, accountNumber }: { entry: RequestEntry; accountNumber
       <TableCell className="tabular text-right text-foreground">
         {amount !== undefined ? formatMoney(amount, currency, true) : "—"}
       </TableCell>
+      <TableCell className="whitespace-nowrap text-foreground">{(byApprover ? entry.approver : entry.initiator) ?? "—"}</TableCell>
       <TableCell>
         <Badge variant={STATUS_BADGE[entry.status]}>{STATUS_LABEL[entry.status]}</Badge>
       </TableCell>

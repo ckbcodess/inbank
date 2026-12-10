@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import TransactionList from "@/components/TransactionList";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
-import { approvalStatusLabel, findApprovalByReference } from "@/lib/corporate/approvals";
+import { approvalStatusLabel, transactionHref } from "@/lib/corporate/approvals";
 
 function BusinessTransactionsContent() {
   const accountId = useSearchParams().get("account") ?? undefined;
@@ -22,11 +22,8 @@ function BusinessTransactionsContent() {
         transactions={businessTransactions()}
         accounts={businessAccounts()}
         startHref="/business/payments"
-        // A payment still waiting on an Authoriser opens its approval page (the path and what was asked), not a receipt for money that has not moved.
-        receiptHref={(t) => {
-          const item = t.state === "awaiting-approval" ? findApprovalByReference(t.reference) : undefined;
-          return item?.status === "open" && item.type === "payment" ? `/business/tasks/payment/${item.id}?from=transactions` : `/business/transactions/${t.id}`;
-        }}
+        // A payment still waiting on an Authoriser opens its approval page, not a receipt for money that has not moved.
+        receiptHref={(t) => transactionHref(t, "transactions")}
         initialAccountId={accountId}
         statusLabel={(t) => (t.state === "awaiting-approval" ? approvalStatusLabel(t.reference) : undefined)}
       />

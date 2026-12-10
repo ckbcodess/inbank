@@ -8,11 +8,13 @@
  * (designer, 2026-12-06): amber when there is something to do, quiet when it only informs.
  */
 
-import { use } from "react";
+import { use, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Clock, Undo2 } from "@/components/ui/icons";
 import { ReceiptActionRow, TransactionReceipt } from "@/components/transactions/TransactionReceipt";
-import { approvalStatusLabel, currentStep, findApprovalByReference, TRADE_VERSIONS } from "@/lib/corporate/approvals";
+import { approvalStatusLabel, currentStep, findApprovalByReference, transactionHref, TRADE_VERSIONS } from "@/lib/corporate/approvals";
 import { businessRepeatHref } from "@/lib/corporate/repeat-payment";
+import { businessTransactions } from "@/lib/corporate/accounts";
 import type { Transaction } from "@/lib/mock-data";
 import type { TransactionState } from "@/lib/states";
 
@@ -78,6 +80,15 @@ function renderBusinessActionRow(state: TransactionState, txn: Transaction) {
 
 export default function BusinessTransactionDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
+  // However the person got here (a link, "View Request" after submitting), a payment still waiting on an Authoriser opens its approval page.
+  const waiting = businessTransactions().find((t) => t.id === id && t.state === "awaiting-approval");
+  const href = waiting ? transactionHref(waiting, "transactions") : undefined;
+  const toApproval = href && !href.startsWith("/business/transactions/") ? href : undefined;
+  useEffect(() => {
+    if (toApproval) router.replace(toApproval);
+  }, [toApproval, router]);
+  if (toApproval) return null;
   return (
     <TransactionReceipt
       id={id}

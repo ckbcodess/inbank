@@ -7,7 +7,7 @@
  */
 
 import { formatMoney, type Account, type Transaction } from "@/lib/mock-data";
-import type { ApprovalItem } from "@/lib/corporate/approvals";
+import { transactionHref, type ApprovalItem } from "@/lib/corporate/approvals";
 import { dailyRoomLeft } from "@/lib/corporate/controls";
 import { roundMoney, sumMoney } from "@/lib/money";
 import { Panel, PanelEmpty, PanelHeader, PanelRow } from "./panel";
@@ -92,7 +92,7 @@ export function PendingPanel({
                 return (
                   <PanelRow
                     key={i.id}
-                    href={record ? `/business/transactions/${record.id}` : history}
+                    href={record ? transactionHref(record, "home") : history}
                     title={i.counterparty}
                     figure={<span className="tabular text-foreground">{formatMoney(i.amount, i.currency, showAmounts)}</span>}
                   />

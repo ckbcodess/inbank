@@ -48,8 +48,8 @@ export default function PaymentApprovalPage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { id } = use(params);
-  // Opened from Transaction History, Back goes there; from Tasks, to Tasks.
-  const fromHistory = use(searchParams).from === "transactions";
+  // Back goes where the person came from: Transaction History, Home or the account; otherwise Tasks.
+  const from = use(searchParams).from;
   const actor = useSession((s) => s.actor);
   const item = findApproval(id);
 
@@ -211,7 +211,15 @@ export default function PaymentApprovalPage({
     <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
       <PageHeader
         title={mine ? "Authorise Payment" : "Payment"}
-        backTo={fromHistory ? { href: "/business/transactions", label: "Transaction History" } : { href: "/business/tasks", label: "Tasks" }}
+        backTo={
+          from === "transactions"
+            ? { href: "/business/transactions", label: "Transaction History" }
+            : from === "home"
+              ? { href: "/business/overview", label: "Home" }
+              : from === "account" && item.accountId
+                ? { href: `/business/accounts/${item.accountId}`, label: "Account" }
+                : { href: "/business/tasks", label: "Tasks" }
+        }
       />
 
       <section aria-label="Approval path">

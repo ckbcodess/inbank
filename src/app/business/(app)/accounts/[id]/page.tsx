@@ -26,6 +26,7 @@ import { TransactionMark } from "@/components/transactions/TransactionMark";
 import { ShareDetailsDialog } from "@/components/accounts/ShareDetailsDialog";
 import { accountHolderName } from "@/lib/account-holder";
 import { findBusinessAccount } from "@/lib/corporate/accounts";
+import { transactionHref } from "@/lib/corporate/approvals";
 import { formatDate, formatMoney, transactionsForAccount, type Account } from "@/lib/mock-data";
 import { canInitiate } from "@/lib/corporate/roles";
 import { useSession } from "@/lib/session-store";
@@ -178,7 +179,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
                 {recent.map((t) => (
                   <li key={t.id}>
                     <Link
-                      href={`/business/transactions/${t.id}`}
+                      href={transactionHref(t, "account")}
                       className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover sm:px-3"
                     >
                       <TransactionMark transaction={t} />

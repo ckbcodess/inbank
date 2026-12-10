@@ -371,8 +371,26 @@ export interface RequestEntry {
   at: string;
   accountId?: string;
   urgent: boolean;
+  /** Who submitted it: the Tasks table's Initiator column. */
+  initiator?: string;
+  /** Who authorised it, once someone has: the column that replaces Initiator on the Approved view. */
+  approver?: string;
   task?: Task;
   done?: DoneTask;
+}
+
+/** Who started a request and who authorised it, read from the approval's trail or the beneficiary's record. */
+function peopleFor(entry: RequestEntry, actor: Actor): { initiator?: string; approver?: string } {
+  const id = entry.task?.id ?? entry.done?.id;
+  const item = APPROVAL_QUEUE.find((i) => i.id === id);
+  if (item) {
+    return { initiator: item.submittedBy, approver: [...item.trail].reverse().find((e) => e.action === "authorised")?.by };
+  }
+  const saved = listBeneficiaries().find((s) => s.id === id);
+  if (saved) return { initiator: saved.addedBy, approver: saved.status === "approved" ? saved.decidedBy : undefined };
+  // A failed payment is the person's own: it came back to them to resolve.
+  if (entry.task?.kind === "failed") return { initiator: actor.name };
+  return {};
 }
 
 /**
@@ -450,6 +468,8 @@ export function requestEntriesFor(actor: Actor | null | undefined): RequestEntry
       },
     });
   }
+
+  for (const e of entries) Object.assign(e, peopleFor(e, actor));
 
   // Stable: pending keeps its order (what needs the person first); the decided go newest first.
   return entries.sort((a, b) => {
