@@ -20,6 +20,7 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { addYears, format, parse, subYears } from "date-fns";
 import { useContextualBack } from "@/lib/contextual-back";
 import { BookOpen, FileText, Mail, Minus, Plus } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ import { ProceedButton } from "@/components/payments/flows/shared";
 
 import { Field as UiField } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 export type RequestKind = "statement" | "cheque-book" | "letter";
 
 const PERIODS = [
@@ -77,6 +79,7 @@ const CHEQUE_READY: Record<"BRANCH_PICKUP" | "DELIVERY", string> = {
   DELIVERY: "In 3–5 working days",
 };
 const MAX_BOOKLETS = 5;
+const DATE_FIELD = "h-(--control-xl) rounded-xl bg-field px-3 text-body text-foreground tabular";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const KIND_META: Record<RequestKind, { title: string; icon: typeof FileText }> = {
@@ -96,13 +99,10 @@ function maskEmail(email: string) {
 export default function RequestFlow({
   account,
   accountsPath = "/accounts",
-  statementHref,
 }: {
   account: Account;
   /** Where this account's page lives: `/accounts` for personal, `/business/accounts` for business. */
   accountsPath?: string;
-  /** When the statement has its own page (business), the Statement choice goes there instead of the email form. */
-  statementHref?: string;
 }) {
   const searchParams = useSearchParams();
   const actor = useSession((s) => s.actor);
@@ -146,7 +146,17 @@ export default function RequestFlow({
   const email = actor?.email ? maskEmail(actor.email) : "your registered email";
   const holder = holderName.toUpperCase();
   const last4 = account.number.replace(/\s+/g, "").slice(-4);
-  const today = new Date().toISOString().slice(0, 10);
+  const todayDate = new Date();
+  const today = format(todayDate, "yyyy-MM-dd");
+  // A statement covers at most one year, and never the future. Each picker is bounded by the other, so a range
+  // longer than a year can't be built, whichever date is picked first.
+  const iso = (d: Date) => format(d, "yyyy-MM-dd");
+  const fromDate = from ? parse(from, "yyyy-MM-dd", new Date()) : null;
+  const toDate = to ? parse(to, "yyyy-MM-dd", new Date()) : null;
+  const fromMin = toDate ? iso(subYears(toDate, 1)) : iso(subYears(todayDate, 1));
+  const fromMax = to || today;
+  const toMin = from || iso(subYears(todayDate, 1));
+  const toMax = fromDate && addYears(fromDate, 1) < todayDate ? iso(addYears(fromDate, 1)) : today;
 
   function reset(next: RequestKind | null) {
     setKind(next);
@@ -307,8 +317,7 @@ export default function RequestFlow({
                 title={KIND_META[k].title}
                 description={disabled ? "Only available on current accounts" : undefined}
                 disabled={disabled}
-                href={k === "statement" ? statementHref : undefined}
-                onClick={k === "statement" && statementHref ? undefined : () => reset(k)}
+                onClick={() => reset(k)}
               />
             );
           })}
@@ -331,20 +340,23 @@ export default function RequestFlow({
               {period === "custom" && (
                 <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
                   <Field label="From">
-                    <Input
-                      type="date"
+                    <DatePicker
                       value={from}
-                      max={to || today}
-                      onChange={(e) => setFrom(e.target.value)}
+                      onChange={setFrom}
+                      min={fromMin}
+                      max={fromMax}
+                      placeholder="Start date"
+                      className={DATE_FIELD}
                     />
                   </Field>
                   <Field label="To">
-                    <Input
-                      type="date"
+                    <DatePicker
                       value={to}
-                      min={from || undefined}
-                      max={today}
-                      onChange={(e) => setTo(e.target.value)}
+                      onChange={setTo}
+                      min={toMin}
+                      max={toMax}
+                      placeholder="End date"
+                      className={DATE_FIELD}
                     />
                   </Field>
                 </div>

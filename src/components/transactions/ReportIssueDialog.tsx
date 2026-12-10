@@ -26,11 +26,14 @@ export function ReportIssueDialog({
   open,
   onOpenChange,
   reference,
+  issuesPath = "/help/issues",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The transaction being reported, when it's opened from one. */
   reference?: string;
+  /** Where this product's reported issues live; `/business/help/issues` for business. */
+  issuesPath?: string;
 }) {
   const router = useRouter();
   const actor = useSession((s) => s.actor);
@@ -93,7 +96,7 @@ export function ReportIssueDialog({
     });
     close(false);
     toast.success(`Report sent. Your case reference is ${issue.ref}.`, {
-      action: { label: "Track", onClick: () => router.push(`/help/issues/${issue.id}`) },
+      action: { label: "Track", onClick: () => router.push(`${issuesPath}/${issue.id}`) },
     });
   };
 

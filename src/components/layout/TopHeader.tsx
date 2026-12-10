@@ -157,6 +157,7 @@ export default function TopHeader({
   const devPanelOpen = useDevModePanel((s) => s.open);
   const toggleDevPanel = useDevModePanel((s) => s.toggle);
   const pathname = usePathname();
+  const helpBase = business ? "/business/help" : "/help";
   // The tour points at the dashboard, so playing it from another page goes there first.
   const playTour = () => {
     useProductTour.getState().start();
@@ -204,8 +205,8 @@ export default function TopHeader({
 
         {/* Global FX Header Ticker */}
 
-        {/* Help & Support: personal banking only, since the help centre is a personal screen. */}
-        {actor.shell === "customer" && !business && (
+        {/* Help & Support. Business has the same menu, minus What is new and the tour (the tour points at the personal dashboard). */}
+        {actor.shell === "customer" && (
           <DropdownMenu>
             <SimpleTooltip content={t("header.help", "Help & Support")} side="bottom">
               <DropdownMenuTrigger
@@ -216,16 +217,20 @@ export default function TopHeader({
               </DropdownMenuTrigger>
             </SimpleTooltip>
             <DropdownMenuContent align="end" sideOffset={6} className="w-[220px] p-2 rounded-2xl">
-              {/* There is no release-notes screen yet, so this goes nowhere until one exists. */}
-              <DropdownMenuItem className={HELP_ITEM}>
-                <Sparkles size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.whatsNew", "What is new?")}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={playTour} className={HELP_ITEM}>
-                <Play size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.playTour", "Play tour guide")}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/locate-us" />} className={HELP_ITEM}>
+              {!business && (
+                <>
+                  {/* There is no release-notes screen yet, so this goes nowhere until one exists. */}
+                  <DropdownMenuItem className={HELP_ITEM}>
+                    <Sparkles size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.whatsNew", "What is new?")}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={playTour} className={HELP_ITEM}>
+                    <Play size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.playTour", "Play tour guide")}</span>
+                  </DropdownMenuItem>
+                </>
+              )}
+              <DropdownMenuItem render={<Link href={business ? "/business/locate-us" : "/locate-us"} />} className={HELP_ITEM}>
                 <MapPin size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{t("header.locateUs", "Locate us")}</span>
               </DropdownMenuItem>
@@ -233,7 +238,7 @@ export default function TopHeader({
                 <Headset size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{t("header.contactSupport", "Contact support")}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/help" />} className={HELP_ITEM}>
+              <DropdownMenuItem render={<Link href={helpBase} />} className={HELP_ITEM}>
                 <CircleHelp size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{t("header.faqs", "FAQs")}</span>
               </DropdownMenuItem>
@@ -255,7 +260,7 @@ export default function TopHeader({
                 <ExternalLink size={14} className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100" aria-hidden="true" />
               </DropdownMenuItem>
               {/* Lands on Reported Issues with the form open, so the new case shows where it will be tracked. */}
-              <DropdownMenuItem render={<Link href="/help/issues?new=1" />} className={HELP_ITEM}>
+              <DropdownMenuItem render={<Link href={`${helpBase}/issues?new=1`} />} className={HELP_ITEM}>
                 <MessageSquareWarning size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{t("header.reportIssue", "Report an issue")}</span>
               </DropdownMenuItem>
@@ -263,7 +268,7 @@ export default function TopHeader({
           </DropdownMenu>
         )}
 
-        {actor.shell === "customer" && !business && <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />}
+        {actor.shell === "customer" && <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />}
 
         {/* FR-22 — notifications open in a panel under the bell, not a page */}
         {actor.shell === "customer" && (business ? <BusinessNotificationsMenu /> : <NotificationsMenu />)}

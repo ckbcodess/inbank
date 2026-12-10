@@ -19,6 +19,8 @@ interface DatePickerProps {
   disabled?: boolean
   /** Earliest day that can be picked, as yyyy-MM-dd. Earlier days are greyed out. */
   min?: string
+  /** Latest day that can be picked, as yyyy-MM-dd. Later days are greyed out. */
+  max?: string
 }
 
 export function DatePicker({
@@ -29,11 +31,14 @@ export function DatePicker({
   id,
   disabled,
   min,
+  max,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
 
   const parsed = value ? parse(value, "yyyy-MM-dd", new Date()) : undefined
   const selected = parsed && isValid(parsed) ? parsed : undefined
+  const minDate = min ? parse(min, "yyyy-MM-dd", new Date()) : undefined
+  const maxDate = max ? parse(max, "yyyy-MM-dd", new Date()) : undefined
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -55,10 +60,10 @@ export function DatePicker({
           mode="single"
           selected={selected}
           defaultMonth={selected}
-          disabled={min ? { before: parse(min, "yyyy-MM-dd", new Date()) } : undefined}
+          disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
           captionLayout="dropdown"
-          startMonth={min ? parse(min, "yyyy-MM-dd", new Date()) : undefined}
-          endMonth={addYears(new Date(), 2)}
+          startMonth={minDate}
+          endMonth={maxDate ?? addYears(new Date(), 2)}
           onSelect={(d) => {
             onChange?.(d ? format(d, "yyyy-MM-dd") : "")
             setOpen(false)

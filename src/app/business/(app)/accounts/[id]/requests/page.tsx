@@ -2,7 +2,7 @@
 
 /**
  * Business Place a request — statements, cheque books and bank letters for one account. The same flow as personal's,
- * pointed at the business account pages; the Statement choice opens the business statement page.
+ * pointed at the business account pages. Statement is the same period-then-send form.
  */
 
 import { Suspense, use } from "react";
@@ -20,7 +20,7 @@ export default function BusinessAccountRequestsPage({ params }: { params: Promis
 
   return (
     <Suspense fallback={null}>
-      <RequestFlow account={account} accountsPath="/business/accounts" statementHref={`/business/accounts/${account.id}/statement`} />
+      <RequestFlow account={account} accountsPath="/business/accounts" />
     </Suspense>
   );
 }

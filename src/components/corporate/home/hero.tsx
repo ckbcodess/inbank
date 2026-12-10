@@ -125,7 +125,7 @@ function AccountOptions({ account }: { account: Account }) {
 
 /** Up to three actions, the one this person is most likely here for first and filled. FX Rates always follows them. */
 function actionsFor(accountId: string, canPay: boolean, canBulk: boolean, approvals: number) {
-  const statement = { label: "Statement", icon: FileText, href: `/business/accounts/${accountId}/statement`, primary: false };
+  const statement = { label: "Statement", icon: FileText, href: `/business/accounts/${accountId}/requests?type=statement`, primary: false };
   const history = { label: "Transactions", icon: ArrowLeftRight, href: `/business/transactions?account=${accountId}`, primary: false };
   if (canPay) {
     const send = { label: "Send Money", icon: Send, href: `/business/payments/bank?from=${accountId}`, primary: true };
