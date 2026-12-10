@@ -657,14 +657,14 @@ function BulkPayment() {
             // Read like the file it came from (designer): its columns, its line numbers, and the rows to fix tinted.
             // `overflow-clip` keeps the rounded corners without becoming a scroll box, which would stop the pinning.
             <TableCard ref={sheetRef} className={cn("overflow-clip", fits && "[&_[data-slot=table-container]]:overflow-visible")}>
-              {/* Gridlines on every cell, tighter rows, a grey row-number gutter, and an outline on the cell being used, as in a spreadsheet (designer, 2026-12-09). */}
+              {/* Vertical gridlines on every cell, hairlines between rows, 12px cell height as in the rates table, the row number as quiet text, and an outline on the cell being used (designer, 2026-12-10: direction B, with the vertical lines kept). */}
               <Table
                 className={cn(
                   "min-w-[640px] border-collapse",
-                  "[&_td]:border-r [&_td]:border-border [&_td]:py-1 [&_td:last-child]:border-r-0",
-                  "[&_th]:border-r [&_th]:border-border [&_th]:py-2 [&_th:last-child]:border-r-0",
+                  "[&_td]:border-r [&_td]:border-border [&_td]:py-3 [&_td:last-child]:border-r-0",
+                  "[&_th]:border-r [&_th]:border-border [&_th]:py-3 [&_th:last-child]:border-r-0",
                   "[&_td:focus-within]:outline-2 [&_td:focus-within]:-outline-offset-2 [&_td:focus-within]:outline-[var(--active-border)]",
-                  "[&_td:first-child]:bg-[var(--table-head)] [&_td:first-child]:text-center",
+                  "[&_td:first-child]:text-center",
                 )}
               >
                 <TableHeader>
@@ -889,7 +889,7 @@ function BulkPayment() {
           {/* The ways round the file, quiet: the field above is the one action on this step. The template is only
               useful before there is a file. */}
           {!intake && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
               {lines.length === 0 ? (
                 <button type="button" onClick={template} className={`${quietLink} text-body`}>
                   Download the CSV template

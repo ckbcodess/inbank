@@ -50,16 +50,15 @@ export function letterDataFrom(app: EnrolmentApplication): RequestLetterData {
       name: app.companyName,
       email: app.companyEmail ?? "",
       phone: app.companyPhone ?? "",
+      secondaryPhone: "",
       // A saved request keeps the address as one line, so it goes in as the street alone.
       buildingNumber: "",
       street: app.companyAddress ?? "",
       postBox: "",
       postalCode: "",
       town: "",
-      suburb: "",
       landmark: "",
       postalAddress: "",
-      website: "",
       region: "",
       country: "",
     },
@@ -202,12 +201,15 @@ ${roleTables}
 </html>`;
 }
 
-/** Downloads the letter as a page they can print on their letterhead and sign. */
-export function downloadRequestLetter(data: RequestLetterData): void {
-  const url = URL.createObjectURL(new Blob([requestLetterHtml(data)], { type: "text/html" }));
+/** Downloads the letter as a Word document they can print on their letterhead, sign and upload. */
+export async function downloadRequestLetter(data: RequestLetterData): Promise<void> {
+  // Loaded on demand, so the Word library only reaches the browser when someone downloads the letter.
+  const { buildRequestLetterDocx } = await import("./request-letter-docx");
+  const blob = await buildRequestLetterDocx(data);
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `GCB-internet-banking-request-${data.reference}.html`;
+  a.download = `GCB-internet-banking-request-${data.reference}.docx`;
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

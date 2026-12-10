@@ -21,9 +21,10 @@ import { peekVerifyAtLogin, setNewDeviceSignIn, thisDeviceName } from "@/lib/dev
 type Stage = "selfie" | "code";
 
 /**
- * The second step of a log-in (designer, 2026-12-08). Personal customers enter the one-time code sent to their phone;
- * business users enter their 4-digit PIN. From a browser we don't know (`?device=new`, or the Dev Mode switch) a
- * selfie comes first, then the code, and the copy says why so the person can tell whether it was them.
+ * The second step of a log-in. Every customer enters their 4-digit PIN after the mobile number (or email) and
+ * password; no one-time code is sent at log-in. From a browser we don't know (`?device=new`, or the Dev Mode switch) a
+ * selfie comes first, then the step, and the copy says why so the person can tell whether it was them. Business
+ * users on a new device still get the one-time code in that case (not changed).
  *
  * Prototype: the selfie always matches, and the demo code is 000000 (see `useAuthorisation`). A real bank matches the
  * selfie against the Ghana Card photo on file, and has a retry and branch path for a mismatch (not built yet).
@@ -33,7 +34,7 @@ function VerifyContent({ newDevice }: { newDevice: boolean }) {
   const { actor, verifyMfa } = useSession();
   const hydrated = useSessionHydrated();
   // Rendered only once the session is known (see below), so the method is right from the first frame.
-  const usesPin = !newDevice && Boolean(actor && isBusinessProfile(actor.profiles[0]));
+  const usesPin = actor ? !isBusinessProfile(actor.profiles[0]) || !newDevice : false;
   const auth = useAuthorisation(usesPin ? "pin" : "otp");
 
   const [stage, setStage] = useState<Stage>(newDevice ? "selfie" : "code");

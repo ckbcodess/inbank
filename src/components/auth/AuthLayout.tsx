@@ -31,6 +31,8 @@ interface AuthLayoutProps {
   backHref?: string;
   /** Label for back button aria-label */
   backLabel?: string;
+  /** A larger mark above the title, such as the success check. Used instead of `icon` when given. */
+  hero?: ReactNode;
   /** Optional icon component */
   icon?: React.ComponentType<{
     size?: number;
@@ -74,6 +76,7 @@ export default function AuthLayout({
   backHref,
   backLabel = "Go back",
   icon: Icon,
+  hero,
   footer,
   pageFooter,
   stepProgress,
@@ -110,7 +113,7 @@ export default function AuthLayout({
         {/* Both pictures are 5700×1009, wider than most screens: ask for the width each is drawn at (height × 5.65),
             not the screen's, and anchor right so the subject stays in frame as the left crops away. */}
         <Image
-          src={showBusinessBanner ? "/images/auth-banner-business-v4.webp" : "/images/auth-banner-retail-v2.webp"}
+          src={showBusinessBanner ? "/images/auth-banner-business-v5.webp" : "/images/auth-banner-retail-v2.webp"}
           alt={showBusinessBanner ? "GCB Business Banking" : "GCB Internet Banking"}
           fill
           sizes="(min-width: 1024px) max(100vw, 1920px), (min-width: 640px) max(100vw, 1584px), 1356px"
@@ -155,8 +158,15 @@ export default function AuthLayout({
                   <StepBar current={stepProgress.current} total={stepProgress.total} className="mb-6" />
                 )}
 
+                {/* Optional hero mark (success), else the step icon */}
+                {hero && (
+                  <div className={cn("mb-5 flex", align === "center" ? "justify-center" : "justify-start sm:justify-center")}>
+                    {hero}
+                  </div>
+                )}
+
                 {/* Optional Step Icon */}
-                {Icon && (
+                {!hero && Icon && (
                   <div className={cn("mb-5 flex", align === "center" ? "justify-center" : "justify-start sm:justify-center")}>
                     <div className="flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary shadow-xs">
                       <Icon size={22} aria-hidden="true" />

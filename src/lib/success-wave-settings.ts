@@ -1,0 +1,124 @@
+import { defaultStyle, hexToRgb, type Palette, type WaveStyleInput, type WaveType } from "distortion-waves";
+
+/**
+ * How the distortion wave on `PaymentSuccessScreen` behaves. The defaults are what ships.
+ * `/sandbox/success-wave` tunes these and copies a block to bake in here.
+ */
+
+/** Five dials, each a multiplier on the wave type's own default. 1 = default, 0 = off, 2 = double. */
+export interface WaveFeel {
+  /** The pinch: the page is drawn toward the source and bent by the lens. Needs `bend` on to show. */
+  pinch: number;
+  /** The ripple: the bulge and coloured ring that swell out from the front. Lower it to lose the ring look. */
+  ripple: number;
+  /** How soft the blur is around the front. */
+  softness: number;
+  /** How many particles fly off the front, and how big they are. */
+  sparkle: number;
+  /** How fast the whole wave runs. Above 1 is faster. */
+  speed: number;
+}
+
+/** A gradient of colours, as hex. `colors` run along the front; `ahead` and `behind` colour its two edges. */
+export interface WavePalette {
+  colors: string[];
+  ahead: string;
+  behind: string;
+}
+
+/** Where the wave starts: the success badge, or a point on the wave's own area (x and y are 0–1 of its width and height). */
+export interface WaveOrigin {
+  mode: "badge" | "point";
+  x: number;
+  y: number;
+}
+
+export interface SuccessWaveSettings {
+  /** Off: the screen appears with no wave at all. */
+  enabled: boolean;
+  /** Milliseconds after the content has revealed before the wave starts. Lets the entrance animations finish first. */
+  delayMs: number;
+  /** Milliseconds for the badge to morph from the eagle into the check. */
+  morphMs: number;
+  /** Milliseconds before the rest of the content (title text, cards, buttons) reveals. */
+  revealMs: number;
+  type: WaveType;
+  /**
+   * Off (default): the wave is colour, rim and particles drawn over the live page, with no picture of the content.
+   * On: the wave takes a picture of the content and bends it as it passes, which freezes the content under the wave.
+   */
+  bend: boolean;
+  palette: WavePalette;
+  feel: WaveFeel;
+  origin: WaveOrigin;
+}
+
+export const SUCCESS_WAVE_DEFAULTS: SuccessWaveSettings = {
+  enabled: true,
+  delayMs: 1300,
+  morphMs: 1050,
+  revealMs: 1400,
+  type: "center",
+  bend: false,
+  palette: {
+    colors: ["#35BA00", "#8CEB5A", "#00C46E", "#BEFA82", "#28A03C", "#6EE1A0", "#5AD228"],
+    ahead: "#C4FF78",
+    behind: "#009646",
+  },
+  feel: { pinch: 1, ripple: 0.3, softness: 1, sparkle: 1, speed: 1 },
+  origin: { mode: "badge", x: 0.5, y: 0.5 },
+};
+
+/** The distortion package's palette as a hex gradient, for the sandbox to start from. */
+export const WAVE_PRESETS: Record<string, WavePalette> = {
+  Colorful: { colors: ["#FFC915", "#7EC4FF", "#B428E6", "#EB64A0", "#FFB07A", "#9AA0FF", "#7FD9EE"], ahead: "#FF7AB6", behind: "#5ABEFF" },
+  Green: SUCCESS_WAVE_DEFAULTS.palette,
+  Ocean: { colors: ["#2878FF", "#5AC8FF", "#1450C8", "#78E6F0", "#3C96FF", "#96B4FF", "#00B4DC"], ahead: "#96E6FF", behind: "#1E46DC" },
+  Sunset: { colors: ["#FF8C3C", "#FF5A78", "#FFC850", "#F0465A", "#FFAA78", "#DC5AC8", "#FF7850"], ahead: "#FFDC78", behind: "#C83CA0" },
+  Mono: { colors: ["#F0F0F5", "#C8CDD7", "#FFFFFF", "#AAAFBE", "#E1E4EB", "#BEC3CD", "#F5F5FA"], ahead: "#FFFFFF", behind: "#A0A5B4" },
+};
+
+/** The palette the wave draws with. */
+export function wavePalette(p: WavePalette): Palette {
+  return {
+    colors: p.colors.map(hexToRgb),
+    ahead: hexToRgb(p.ahead),
+    behind: hexToRgb(p.behind),
+  };
+}
+
+/**
+ * Turns the five dials into the wave's own numbers. Each dial scales the group of numbers it names, from the type's default.
+ * `speed` divides every time-based number, which is what sets the wave's duration (see `duration()` in the package).
+ */
+export function waveStyleFor(type: WaveType, feel: WaveFeel): WaveStyleInput {
+  const b = defaultStyle(type);
+  const time = 1 / Math.max(feel.speed, 0.01);
+  return {
+    // Pinch: the front draws the page in (pull, inhale) and the lens bends it (amplitude, aberration, lensWidth).
+    pull: b.pull * feel.pinch,
+    inhale: b.inhale * feel.pinch,
+    amplitude: b.amplitude * feel.pinch,
+    aberration: b.aberration * feel.pinch,
+    lensWidth: b.lensWidth * feel.pinch,
+    // Ripple: the swell and the coloured ring that sits on it (swell also sets how far the picture under the ring shows).
+    swell: b.swell * feel.ripple,
+    rimStrength: b.rimStrength * feel.ripple,
+    rimWidth: b.rimWidth * feel.ripple,
+    rimPulse: b.rimPulse * feel.ripple,
+    blur: b.blur * feel.softness,
+    blurAhead: b.blurAhead * feel.softness,
+    blurBehind: b.blurBehind * feel.softness,
+    particleCount: Math.round(b.particleCount * feel.sparkle),
+    particleSize: b.particleSize * feel.sparkle,
+    anticipation: b.anticipation * time,
+    travel: b.travel * time,
+    linger: b.linger * time,
+    rimFade: b.rimFade * time,
+    hairlineLinger: b.hairlineLinger * time,
+    hairlineFade: b.hairlineFade * time,
+    particleLife: b.particleLife * time,
+    // No outline: the package's hairline draws a frame around the wave's area, which read as wireframes.
+    hairlineOpacity: 0,
+  };
+}

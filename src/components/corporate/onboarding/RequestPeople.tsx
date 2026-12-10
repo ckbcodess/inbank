@@ -8,8 +8,9 @@
  * a limit for one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). The mobile number is
  * what the user logs in with (designer, 2026-12-07).
  *
- * Viewers see every account on the request, as on the form, so they choose none. Authorisers must sign for the
- * business (BRL-03); the applicant says so by choosing the role and staff check it against the mandate.
+ * Everyone picks their accounts, viewers included, so a viewer can be limited to some of the business's accounts
+ * (designer, 2026-12-10). Authorisers must sign for the business (BRL-03); the applicant says so by choosing the role
+ * and staff check it against the mandate.
  */
 
 import { useState } from "react";
@@ -69,7 +70,7 @@ const REQUEST_ROLES: { role: CorporateAppRole; line: string }[] = [
   },
   {
     role: "Viewer",
-    line: "May view balances, statements and transaction history on all listed accounts.",
+    line: "May view balances, statements and transaction history on the accounts ticked below.",
   },
 ];
 
@@ -91,7 +92,7 @@ function accessLine(
   accounts: readonly EnrolledAccountSummary[],
 ): string {
   const theirs = accounts.filter((a) => user.accountIds.includes(a.id));
-  return !roleActs(user.roles) || theirs.length === accounts.length
+  return theirs.length === accounts.length
     ? "All accounts"
     : theirs.map((a) => lastFour(a.number)).join(", ");
 }
@@ -216,11 +217,11 @@ export default function RequestPeople({
       {/* Add a User opens the form; Upload a List is its own button and dialog for many users from the Excel template or a CSV
           (designer, 2026-11-26). */}
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => add()}>
+        <Button variant="outline" size="md" onClick={() => add()}>
           <Plus size={15} aria-hidden="true" />
           Add a User
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setUploading(true)}>
+        <Button variant="outline" size="md" onClick={() => setUploading(true)}>
           <Upload size={15} aria-hidden="true" />
           Upload a List
         </Button>
@@ -431,7 +432,7 @@ function PersonDialog({
         ? "Enter the Date of Birth"
         : acts && services.length === 0
             ? "Select a Service"
-            : acts && accountIds.length === 0
+            : accountIds.length === 0
               ? "Select an Account"
               : "";
 
@@ -446,9 +447,9 @@ function PersonDialog({
       dateOfBirth,
       roles,
       isFromMandate: approvesPayments(roles),
-      // Viewers see every account on the request and act on none.
+      // Viewers see only the accounts ticked here, and act on none.
       services: acts ? services : [],
-      accountIds: acts ? accountIds : accounts.map((a) => a.id),
+      accountIds,
       limit: acts ? limitValue || DEFAULT_USER_LIMIT : 0,
     });
   }
@@ -569,6 +570,27 @@ function PersonDialog({
           <p className="text-caption text-muted-foreground">Every user is a viewer by default.</p>
         </Field>
 
+        <Field label="Accounts">
+          <div className="flex flex-col gap-1">
+            {accounts.map((a) => (
+              <label
+                key={a.id}
+                className="-mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50"
+              >
+                <Checkbox
+                  checked={accountIds.includes(a.id)}
+                  onCheckedChange={(on) =>
+                    setAccountIds(toggle(accountIds, a.id, Boolean(on)))
+                  }
+                />
+                <span className="tabular text-body text-foreground">
+                  {a.number}
+                </span>
+              </label>
+            ))}
+          </div>
+        </Field>
+
         {acts && (
           <>
             <Field label="Services">
@@ -587,26 +609,6 @@ function PersonDialog({
                     {/* The code the letter ticks for it. */}
                     <span className="min-w-0 flex-1 text-body text-foreground">{s.label}</span>
                     <span className="text-caption text-muted-foreground">{s.code}</span>
-                  </label>
-                ))}
-              </div>
-            </Field>
-            <Field label="Accounts">
-              <div className="flex flex-col gap-1">
-                {accounts.map((a) => (
-                  <label
-                    key={a.id}
-                    className="-mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50"
-                  >
-                    <Checkbox
-                      checked={accountIds.includes(a.id)}
-                      onCheckedChange={(on) =>
-                        setAccountIds(toggle(accountIds, a.id, Boolean(on)))
-                      }
-                    />
-                    <span className="tabular text-body text-foreground">
-                      {a.number}
-                    </span>
                   </label>
                 ))}
               </div>
@@ -700,7 +702,7 @@ function UploadListDialog({
           }}
         />
       </label>
-      <p className="text-caption">
+      <p className="text-center text-caption">
         <button
           type="button"
           onClick={() => downloadPeopleTemplate(accounts)}

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk preview table: four directions</title>
+<style>
+/* Tokens follow app/globals.css (light and dark), so each direction reads as it would in the app. */
+:root {
+  --background: #ffffff; --foreground: #0a0a0a; --card: #f5f5f5; --table: #ffffff;
+  --table-head: color-mix(in srgb, #ededed 50%, #ffffff);
+  --muted: #efefef; --muted-foreground: #737373; --border: #e5e5e5; --hair: #ececec;
+  --primary: #ffc423; --active-bg: #fff7dc; --active-border: #ffc423;
+  --focus: #ffc423;
+}
+:root[data-theme="dark"] {
+  --background: #0a0a0a; --foreground: #f5f5f5; --card: #171717; --table: #171717;
+  --table-head: color-mix(in srgb, #262626 50%, #171717);
+  --muted: #262626; --muted-foreground: #a3a3a3; --border: #303030; --hair: #262626;
+  --active-bg: #2a2412; --active-border: #ffc423;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--background); color: var(--foreground);
+  font: 400 14px/1.45 "Open Sans", system-ui, sans-serif;
+  padding: 24px 16px 64px;
+}
+.wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-size: 18px; font-weight: 500; margin: 0; }
+.seg { display: inline-flex; background: var(--muted); border-radius: 999px; padding: 4px; gap: 2px; }
+.seg button {
+  font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--muted-foreground);
+  padding: 6px 14px; border-radius: 999px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.note { font-size: 13px; color: var(--muted-foreground); margin: 0; max-width: 64ch; }
+
+/* The table card: the list-card edge around a table body, as TableCard does. */
+.card {
+  background: var(--table); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th {
+  background: var(--table-head); color: var(--muted-foreground); font-weight: 400; text-align: left;
+  white-space: nowrap; padding: 12px 16px;
+}
+td { padding: 12px 16px; white-space: nowrap; vertical-align: middle; }
+.num, .amt { font-variant-numeric: tabular-nums; }
+.r { text-align: right; }
+.c { text-align: center; }
+.muted { color: var(--muted-foreground); }
+.name { font-weight: 400; }
+.sub { font-size: 12px; color: var(--muted-foreground); }
+.pill {
+  display: inline-block; font-size: 12px; line-height: 1; padding: 6px 10px; border-radius: 999px;
+  background: var(--muted); color: var(--foreground);
+}
+
+/* ── A · Ledger: gridlines, a grey number gutter, tight rows (today's sheet, refined) ── */
+.a th, .a td { padding: 8px 12px; border-right: 1px solid var(--border); }
+.a th:last-child, .a td:last-child { border-right: 0; }
+.a tbody tr { border-top: 1px solid var(--border); }
+.a td.gutter { background: var(--table-head); color: var(--muted-foreground); text-align: center; width: 44px; font-size: 12px; }
+.a th.gutter { width: 44px; text-align: center; }
+
+/* ── B · Hairline rows: no verticals, the 16 × 12 cells of the rates table ── */
+.b th { border-bottom: 1px solid var(--border); }
+.b tbody tr { border-bottom: 1px solid var(--hair); }
+.b tbody tr:last-child { border-bottom: 0; }
+.b tbody tr:hover { background: color-mix(in srgb, var(--muted) 50%, transparent); }
+.b td.num-col { color: var(--muted-foreground); width: 56px; }
+.b th.num-col { width: 56px; }
+
+/* ── C · Whitespace rows: no lines between rows, a quiet hover inset, one hairline under the heading ── */
+.c-tbl th { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.c-tbl tbody tr td { padding-top: 14px; padding-bottom: 14px; }
+.c-tbl tbody tr { transition: background 140ms ease; }
+.c-tbl tbody tr:hover td { background: color-mix(in srgb, var(--muted) 50%, transparent); }
+.c-tbl tbody tr td:first-child { border-radius: 10px 0 0 10px; }
+.c-tbl tbody tr td:last-child { border-radius: 0 10px 10px 0; }
+.c-tbl td.num-col { color: var(--muted-foreground); width: 40px; padding-right: 0; }
+
+/* ── D · Two-line rows: name over reference, type as a pill, the amount carries the row ── */
+.d th { border-bottom: 1px solid var(--border); }
+.d tbody tr { border-bottom: 1px solid var(--hair); }
+.d tbody tr:last-child { border-bottom: 0; }
+.d td.amount-cell { font-size: 15px; }
+.d th.amount-head { text-align: right; }
+.d .stack { display: flex; flex-direction: column; gap: 2px; }
+
+.foot { display: flex; justify-content: flex-end; gap: 24px; align-items: baseline; padding: 14px 16px; border-top: 1px solid var(--border); }
+.foot .label { font-size: 13px; color: var(--muted-foreground); }
+.foot .total { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+.dir { display: none; flex-direction: column; gap: 14px; }
+.dir.on { display: flex; }
+.hint { font-size: 13px; color: var(--muted-foreground); }
+.legend { display: grid; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
+@media (max-width: 640px) {
+  td, th { padding-left: 10px; padding-right: 10px; }
+  .card { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Bulk preview table</h1>
+    <div class="seg" role="group" aria-label="Direction">
+      <button type="button" data-dir="a" aria-pressed="true">A · Ledger</button>
+      <button type="button" data-dir="b" aria-pressed="false">B · Hairlines</button>
+      <button type="button" data-dir="c" aria-pressed="false">C · Whitespace</button>
+      <button type="button" data-dir="d" aria-pressed="false">D · Two-line</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-pick="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+
+  <!-- A -->
+  <section class="dir a on" data-panel="a">
+    <p class="note">Gridlines on every cell and a grey number gutter, as the sheet has now. Tightened: 8px vertical cells, the amount column right-aligned under a right-aligned heading.</p>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th class="gutter">#</th><th>Name</th><th>Bank</th><th>Account</th><th>Type</th><th>Reference</th><th class="r">Amount (GHS)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="gutter">1</td><td>Ama Darko</td><td>Absa Bank Ghana Limited</td><td class="num">0119223477120</td><td>ACH</td><td>October salary</td><td class="r amt">3,800.00</td></tr>
+          <tr><td class="gutter">2</td><td>Yaw Mensah</td><td>Ecobank Ghana Ltd</td><td class="num">1441009873311</td><td>GIP</td><td>October salary</td><td class="r amt">4,100.00</td></tr>
+          <tr><td class="gutter">3</td><td>Akua Boakye</td><td>GCB Bank PLC</td><td class="num">1001223477990</td><td>GCB</td><td>October salary</td><td class="r amt">3,950.00</td></tr>
+          <tr><td class="gutter">4</td><td>Kofi Boateng</td><td>AT Money</td><td class="num">0277456789</td><td>Mobile money</td><td>October salary</td><td class="r amt">1,200.00</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span class="label">Total · 4 payments</span><span class="total">12,050.00</span></div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="dir b" data-panel="b">
+    <p class="note">No vertical lines. Horizontal hairlines between rows, the rates table's 16 × 12 cells, and a light hover. The row number is quiet text, not a gutter.</p>
+    <div class="card">
+      <table class="b">
+        <thead><tr>
+          <th class="num-col">#</th><th>Name</th><th>Bank</th><th>Account</th><th>Type</th><th>Reference</th><th class="r">Amount (GHS)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="num-col num">1</td><td>Ama Darko</td><td>Absa Bank Ghana Limited</td><td class="num">0119223477120</td><td>ACH</td><td>October salary</td><td class="r amt">3,800.00</td></tr>
+          <tr><td class="num-col num">2</td><td>Yaw Mensah</td><td>Ecobank Ghana Ltd</td><td class="num">1441009873311</td><td>GIP</td><td>October salary</td><td class="r amt">4,100.00</td></tr>
+          <tr><td class="num-col num">3</td><td>Akua Boakye</td><td>GCB Bank PLC</td><td class="num">1001223477990</td><td>GCB</td><td>October salary</td><td class="r amt">3,950.00</td></tr>
+          <tr><td class="num-col num">4</td><td>Kofi Boateng</td><td>AT Money</td><td class="num">0277456789</td><td>Mobile money</td><td>October salary</td><td class="r amt">1,200.00</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span class="label">Total · 4 payments</span><span class="total">12,050.00</span></div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="dir c" data-panel="c">
+    <p class="note">Rows separated by space alone: no lines between them, a rounded hover inset, and one hairline under the heading. The calmest of the four, closest to the list pattern.</p>
+    <div class="card">
+      <table class="c-tbl">
+        <thead><tr>
+          <th class="num-col">#</th><th>Name</th><th>Bank</th><th>Account</th><th>Type</th><th>Reference</th><th class="r">Amount (GHS)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="num-col num">1</td><td>Ama Darko</td><td>Absa Bank Ghana Limited</td><td class="num">0119223477120</td><td>ACH</td><td>October salary</td><td class="r amt">3,800.00</td></tr>
+          <tr><td class="num-col num">2</td><td>Yaw Mensah</td><td>Ecobank Ghana Ltd</td><td class="num">1441009873311</td><td>GIP</td><td>October salary</td><td class="r amt">4,100.00</td></tr>
+          <tr><td class="num-col num">3</td><td>Akua Boakye</td><td>GCB Bank PLC</td><td class="num">1001223477990</td><td>GCB</td><td>October salary</td><td class="r amt">3,950.00</td></tr>
+          <tr><td class="num-col num">4</td><td>Kofi Boateng</td><td>AT Money</td><td class="num">0277456789</td><td>Mobile money</td><td>October salary</td><td class="r amt">1,200.00</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span class="label">Total · 4 payments</span><span class="total">12,050.00</span></div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="dir d" data-panel="d">
+    <p class="note">Two lines per payee: the name over its bank and account, the reference under the amount's label. Fewer columns, so it fits a phone without scrolling. Type is a pill.</p>
+    <div class="card">
+      <table class="d">
+        <thead><tr>
+          <th>Payee</th><th>Type</th><th>Reference</th><th class="amount-head">Amount (GHS)</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><div class="stack"><span class="name">Ama Darko</span><span class="sub">Absa Bank Ghana · <span class="num">0119223477120</span></span></div></td>
+            <td><span class="pill">ACH</span></td><td class="muted">October salary</td><td class="r amount-cell amt">3,800.00</td>
+          </tr>
+          <tr>
+            <td><div class="stack"><span class="name">Yaw Mensah</span><span class="sub">Ecobank Ghana · <span class="num">1441009873311</span></span></div></td>
+            <td><span class="pill">GIP</span></td><td class="muted">October salary</td><td class="r amount-cell amt">4,100.00</td>
+          </tr>
+          <tr>
+            <td><div class="stack"><span class="name">Akua Boakye</span><span class="sub">GCB Bank · <span class="num">1001223477990</span></span></div></td>
+            <td><span class="pill">GCB</span></td><td class="muted">October salary</td><td class="r amount-cell amt">3,950.00</td>
+          </tr>
+          <tr>
+            <td><div class="stack"><span class="name">Kofi Boateng</span><span class="sub">AT Money · <span class="num">0277456789</span></span></div></td>
+            <td><span class="pill">Mobile money</span></td><td class="muted">October salary</td><td class="r amount-cell amt">1,200.00</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="foot"><span class="label">Total · 4 payments</span><span class="total">12,050.00</span></div>
+    </div>
+  </section>
+
+  <p class="hint">Numbers use tabular figures. Amounts are right-aligned under a right-aligned heading. Colours come from the app's tokens, so light and dark follow the theme.</p>
+</div>
+
+<script>
+  const dirButtons = document.querySelectorAll('[data-dir]');
+  const panels = document.querySelectorAll('[data-panel]');
+  dirButtons.forEach((btn) => btn.addEventListener('click', () => {
+    dirButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    panels.forEach((p) => p.classList.toggle('on', p.dataset.panel === btn.dataset.dir));
+  }));
+  const themeButtons = document.querySelectorAll('[data-theme-pick]');
+  themeButtons.forEach((btn) => btn.addEventListener('click', () => {
+    themeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    if (btn.dataset.themePick === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+  }));
+</script>
+</body>
+</html>

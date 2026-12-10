@@ -270,6 +270,8 @@ export interface BusinessDetails {
   name: string;
   email: string;
   phone: string;
+  /** Optional: a second number for the business. */
+  secondaryPhone: string;
   /** The registered address, in the parts the bank's customer form asks for (its required fields, designer 2026-12-07). */
   buildingNumber: string;
   street: string;
@@ -277,13 +279,10 @@ export interface BusinessDetails {
   postalCode: string;
   /** Asked as "City" on the business-details step (designer, 2026-12-09). */
   town: string;
-  suburb: string;
   /** A place people know it by, for staff who visit or post to the business. */
   landmark: string;
   /** Optional: where the business receives post, when that is not the street address. */
   postalAddress: string;
-  /** Optional. */
-  website: string;
   /** The country's first subdivision: a region in Ghana. */
   region: string;
   /** An ISO code from `COMPANY_COUNTRIES`. Ghana until they choose otherwise. */
@@ -332,7 +331,7 @@ export const isGhanaPostalCode = (code: string) => /^[A-Z]{2}\d{3}$/.test(code);
 
 type AddressParts = Pick<
   BusinessDetails,
-  "buildingNumber" | "street" | "postBox" | "postalCode" | "town" | "suburb" | "landmark" | "postalAddress" | "region" | "country"
+  "buildingNumber" | "street" | "postBox" | "postalCode" | "town" | "landmark" | "postalAddress" | "region" | "country"
 >;
 
 /** The address as one line, as the letter and staff records carry it. Empty parts are left out. */
@@ -346,7 +345,6 @@ export function businessAddressLine(d: AddressParts): string {
       .join(/^[A-Z]{2}-?\d{3,4}-?\d{4}$/i.test(d.buildingNumber.trim()) ? ", " : " "),
     box ? `P.O. Box ${box}` : "",
     d.postalAddress,
-    d.suburb,
     d.town,
     d.landmark.trim() ? `Near ${d.landmark.trim()}` : "",
     d.region,
@@ -407,15 +405,14 @@ export const ENROLMENT_DEMO = {
     name: "Adinkra Textiles Ltd",
     email: "info@adinkratextiles.com",
     phone: "0302224410",
+    secondaryPhone: "",
     buildingNumber: "14",
     street: "Industrial Area Road, North Kaneshie",
     postBox: "KN 1520",
     postalCode: "GA245",
     town: "Accra",
-    suburb: "North Kaneshie",
     landmark: "Kaneshie Market",
     postalAddress: "",
-    website: "",
     region: "Greater Accra",
     country: "GH",
   },

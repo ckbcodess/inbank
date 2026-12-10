@@ -9,8 +9,10 @@
  * decides the panels. To Do covers every account; everything else follows the account in the hero (`?account=`).
  */
 
-import { Fragment, Suspense, useState } from "react";
+import { Fragment, Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ProductTour } from "@/components/tour/ProductTour";
+import { requestProductTour } from "@/lib/product-tour";
 import { BusinessHero } from "@/components/corporate/home/hero";
 import { HOME_GRID, homeLayout, type HomeContext } from "@/components/corporate/home/modules";
 import { TasksRow } from "@/components/corporate/home/tasks-row";
@@ -59,6 +61,11 @@ export default function BusinessOverviewPage() {
 }
 
 function BusinessHome() {
+  // The first business login ends here: the product tour starts once, the first time this person reaches home.
+  useEffect(() => {
+    requestProductTour("business");
+  }, []);
+
   const actor = useSession((s) => s.actor);
   const activeProfile = useSession((s) => s.activeProfile);
   const previousSignIn = useSession((s) => s.previousSignIn);
@@ -113,6 +120,7 @@ function BusinessHome() {
 
   return (
     <div className="flex flex-col gap-5 sm:gap-10">
+      <ProductTour multiAccount={false} />
       {switcher}
 
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
@@ -159,7 +167,7 @@ function BusinessHome() {
               />
             </div>
           ) : (
-            <div className="relative flex flex-col gap-2 sm:gap-4">
+            <div data-product-tour="biz-overview" className="relative flex flex-col gap-2 sm:gap-4">
               <TasksRow entries={requests} today={home.today} />
               {/* The panels stretch to each other, so the columns end on the same line */}
               <div className={`${HOME_GRID} items-stretch gap-2 sm:gap-4`}>

@@ -20,9 +20,10 @@
 
 import { FilePreviewDialog, isPdfName } from "@/components/ui/file-preview";
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Check, CheckCircle2, Download, Eye, FileText, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
+import { SuccessCheck } from "@/components/success/SuccessCheck";
+import { Check, Download, Eye, FileText, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import EnrolmentDesktopShell, { type ShellStep } from "@/components/corporate/onboarding/EnrolmentDesktopShell";
 import { toAttachedFile, type AttachedFile } from "@/components/corporate/onboarding/LetterUpload";
@@ -61,7 +62,6 @@ import {
   ghanaPostalCode,
   isGhanaPostalCode,
   newEnrolmentReference,
-  roleActs,
   typedAccount,
   usersReady,
   type BusinessKind,
@@ -72,6 +72,7 @@ import {
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
+import { deliverWelcomeEmail } from "@/lib/corporate/mail-inbox";
 import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, resumableFor, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { useWideScreen } from "@/lib/use-wide-screen";
@@ -84,15 +85,14 @@ const EMPTY_BUSINESS = {
   name: "",
   email: "",
   phone: "",
+  secondaryPhone: "",
   buildingNumber: "",
   street: "",
   postBox: "",
   postalCode: "",
   town: "",
-  suburb: "",
   landmark: "",
   postalAddress: "",
-  website: "",
   region: "",
   country: "GH",
 };
@@ -109,6 +109,7 @@ const LETTER_TYPES =
 
 function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const scenarioParam = searchParams.get("scenario");
   const uploadParam = searchParams.get("upload");
@@ -123,6 +124,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   // Both phone fields take any country, Ghana first (designer, 2026-11-27).
   const [requesterCountry, setRequesterCountry] = useState("GH");
   const [businessPhoneCountry, setBusinessPhoneCountry] = useState("GH");
+  const [businessSecondaryPhoneCountry, setBusinessSecondaryPhoneCountry] = useState("GH");
   const [requesterEmail, setRequesterEmail] = useState("");
   const [business, setBusiness] = useState(EMPTY_BUSINESS);
   const [services, setServices] = useState<CorporateService[]>([]);
@@ -182,7 +184,6 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     business.email.includes("@") &&
     isCompletePhone(business.phone, businessPhoneCountry) &&
     business.town.trim() !== "" &&
-    business.suburb.trim() !== "" &&
     business.landmark.trim() !== "";
   const needsBillingAddress = services.includes("trade");
   const servicesReady = services.length > 0;
@@ -352,11 +353,19 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       accountInputs,
       users,
     });
-    if (announce) toast.success(`Your answers are saved as you go. We have sent a link to continue to ${requesterEmail.trim()}.`);
+    if (first) {
+      // The address carries the draft, so a refresh or a shared link comes back to the same step. Marked as applied
+      // first, so this doesn't reload the answers it has just saved.
+      appliedDraft.current = draftId.current;
+      router.replace(`${pathname}?draft=${draftId.current}`, { scroll: false });
+    }
+    if (announce) toast.success(`Responses saved as you go. Link sent to ${requesterEmail.trim()}.`);
   }, [
     draftStep,
     detailsReady,
     draftParam,
+    pathname,
+    router,
     kind,
     requesterName,
     requesterMobile,
@@ -372,7 +381,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   /** Users keep only accounts still on the request; viewers see all of them. */
   function syncedUsers(): CorporateUserDraft[] {
     const ids = accounts.map((a) => a.id);
-    return users.map((u) => ({ ...u, accountIds: roleActs(u.roles) ? u.accountIds.filter((id) => ids.includes(id)) : ids }));
+    return users.map((u) => ({ ...u, accountIds: u.accountIds.filter((id) => ids.includes(id)) }));
   }
 
   /** Opens one of the active steps, as long as every step before it is complete. */
@@ -436,7 +445,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     if (!letter || !agreed || !downloaded) return;
     setBusy(true);
     window.setTimeout(() => {
-      uploadEnrolmentLetter(reference, { fileName: letter.name, fileSize: letter.size });
+      const sent = uploadEnrolmentLetter(reference, { fileName: letter.name, fileSize: letter.size });
+      // The request is in: the welcome email goes to the requester (simulated in the Dev Mode inbox).
+      if (sent) deliverWelcomeEmail(sent);
       setBusy(false);
       setStep("submitted");
     }, 700);
@@ -445,30 +456,18 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   /* ── Submitted ───────────────────────────────────────────────────────────── */
 
   if (step === "submitted") {
-    // There is no tracking page (designer, 2026-11-25): email is how they hear, so both addresses are shown.
-    const updatesTo = [
-      savedRequest?.applicant.email ?? requester.email,
-      savedRequest?.companyEmail ?? business.email,
-    ].filter((e, i, all) => e && all.indexOf(e) === i);
     // Nothing is verified yet, so the screen never says which of the two will call: naming the company's RM would
     // reveal, to anyone who typed its account numbers, that it has one. The reference is left off (designer, 2026-12-01).
+    // The email addresses are not shown: updates go to the requester and the company (designer, 2026-12-10).
     return (
       <AuthLayout
         title="Request Submitted"
-        description="Your relationship manager or our Corporate Banking Team will contact you within 48 hours."
-        icon={CheckCircle2}
+        description="We will contact you within 48 hours. Updates will be sent to the requester and the company's official email."
+        hero={<SuccessCheck compact />}
         align="center"
         width="compact"
       >
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col items-center gap-1 text-center">
-            <span className="text-caption text-muted-foreground">Updates will be sent to</span>
-            {updatesTo.map((email) => (
-              <span key={email} className="break-all text-body text-foreground">
-                {email}
-              </span>
-            ))}
-          </div>
           <p className="text-center text-caption text-muted-foreground">
             Once approved, each user will receive login details by email.
           </p>
@@ -690,29 +689,32 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           onChange={(e) => setBusiness({ ...business, email: e.target.value })}
         />
       </Field>
-      <Field label="Official Phone Number" htmlFor="businessPhone" error={businessPhoneError}>
-        <PhoneInput
-          id="businessPhone"
-          value={business.phone}
-          onValueChange={(v) => setBusiness({ ...business, phone: v })}
-          country={businessPhoneCountry}
-          onCountryChange={(code) => {
-            setBusinessPhoneCountry(code);
-            setBusiness({ ...business, phone: "" });
-          }}
-        />
-      </Field>
-      <Field label="Website" htmlFor="businessWebsite" optional>
-        <Input
-          id="businessWebsite"
-          type="url"
-          inputMode="url"
-          autoComplete="url"
-          placeholder="www.company.com"
-          value={business.website}
-          onChange={(e) => setBusiness({ ...business, website: e.target.value })}
-        />
-      </Field>
+      <div className={pairRow}>
+        <Field label="Official Phone Number" htmlFor="businessPhone" error={businessPhoneError}>
+          <PhoneInput
+            id="businessPhone"
+            value={business.phone}
+            onValueChange={(v) => setBusiness({ ...business, phone: v })}
+            country={businessPhoneCountry}
+            onCountryChange={(code) => {
+              setBusinessPhoneCountry(code);
+              setBusiness({ ...business, phone: "" });
+            }}
+          />
+        </Field>
+        <Field label="Secondary Phone Number" htmlFor="businessSecondaryPhone" optional>
+          <PhoneInput
+            id="businessSecondaryPhone"
+            value={business.secondaryPhone}
+            onValueChange={(v) => setBusiness({ ...business, secondaryPhone: v })}
+            country={businessSecondaryPhoneCountry}
+            onCountryChange={(code) => {
+              setBusinessSecondaryPhoneCountry(code);
+              setBusiness({ ...business, secondaryPhone: "" });
+            }}
+          />
+        </Field>
+      </div>
       {/* Ghana until they type or choose another country. */}
       <Field label="Country" htmlFor="businessCountry">
         <CountryCombobox
@@ -724,7 +726,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         />
       </Field>
       <div className={pairRow}>
-        <Field label="City" htmlFor="businessCity">
+        <Field label="City/Town" htmlFor="businessCity">
           <Input
             id="businessCity"
             autoComplete="address-level2"
@@ -733,23 +735,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             onChange={(e) => setBusiness({ ...business, town: e.target.value })}
           />
         </Field>
-        <Field label="Suburb" htmlFor="businessSuburb">
+        <Field label="Nearest Landmark" htmlFor="businessLandmark">
           <Input
-            id="businessSuburb"
-            placeholder="For example, North Kaneshie"
-            value={business.suburb}
-            onChange={(e) => setBusiness({ ...business, suburb: e.target.value })}
+            id="businessLandmark"
+            placeholder="For example, Kaneshie Market"
+            value={business.landmark}
+            onChange={(e) => setBusiness({ ...business, landmark: e.target.value })}
           />
         </Field>
       </div>
-      <Field label="Nearest Landmark" htmlFor="businessLandmark">
-        <Input
-          id="businessLandmark"
-          placeholder="For example, Kaneshie Market"
-          value={business.landmark}
-          onChange={(e) => setBusiness({ ...business, landmark: e.target.value })}
-        />
-      </Field>
       <Field label="Postal Address" htmlFor="businessPostalAddress" optional>
         <Input
           id="businessPostalAddress"
@@ -830,7 +824,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       id="enrol-step"
       onSubmit={(e) => {
         e.preventDefault();
-        goToStep(3);
+        goToStep(activeSteps.indexOf("address") + 1);
       }}
       className="flex flex-col gap-4"
     >
@@ -887,7 +881,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       id="enrol-step"
       onSubmit={(e) => {
         e.preventDefault();
-        goToStep(4);
+        // Step numbers shift when the billing address step is skipped, so look up the next step by name.
+        goToStep(activeSteps.indexOf("accounts") + 1);
       }}
       className="flex flex-col gap-4"
     >
@@ -953,11 +948,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       {/* Add Another Account types one more field; Upload a List reads many from the Excel template or a CSV, and shows
           them before they're added (same as the people step). */}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => setAccountInputs([...accountInputs, ""])}>
+        <Button type="button" variant="outline" size="md" onClick={() => setAccountInputs([...accountInputs, ""])}>
           <Plus size={15} aria-hidden="true" />
           Add Another Account
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => setUploadingAccounts(true)}>
+        <Button type="button" variant="outline" size="md" onClick={() => setUploadingAccounts(true)}>
           <Upload size={15} aria-hidden="true" />
           Upload a List
         </Button>
@@ -1022,7 +1017,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                       className="relative after:absolute after:-inset-0.5"
                       aria-label="Download"
                       onClick={() => {
-                        downloadRequestLetter(letterData);
+                        void downloadRequestLetter(letterData);
                         setDownloadedAs(letterKey);
                       }}
                     >
@@ -1041,7 +1036,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             drop: letterAt >= 1,
             action:
               letterAt === 1 ? (
-                <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+                <Button variant="outline" size="md" onClick={() => fileInput.current?.click()}>
                   <Paperclip size={14} aria-hidden="true" />
                   Choose File
                 </Button>
@@ -1091,7 +1086,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             drop: false,
             action:
               letterAt === 2 ? (
-                <Button size="sm" onClick={() => setTermsOpen(true)}>
+                <Button size="md" onClick={() => setTermsOpen(true)}>
                   Read Here
                 </Button>
               ) : agreed ? (
@@ -1205,7 +1200,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             <Button
               size="md"
               onClick={() => {
-                downloadRequestLetter(letterData);
+                void downloadRequestLetter(letterData);
                 setDownloadedAs(letterKey);
                 setPreviewOpen(false);
               }}
@@ -1266,7 +1261,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         {accountsLack || "Save & Continue"}
       </Button>
     ) : step === "people" ? (
-      <Button size="xl" disabled={Boolean(peopleLack)} onClick={() => goToStep(5)} className={actionWidth}>
+      <Button
+        size="xl"
+        disabled={Boolean(peopleLack)}
+        onClick={() => goToStep(activeSteps.indexOf("people") + 1)}
+        className={actionWidth}
+      >
         {peopleLack || "Save & Continue"}
       </Button>
     ) : (

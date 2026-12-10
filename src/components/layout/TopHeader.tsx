@@ -160,8 +160,9 @@ export default function TopHeader({
   const helpBase = business ? "/business/help" : "/help";
   // The tour points at the dashboard, so playing it from another page goes there first.
   const playTour = () => {
-    useProductTour.getState().start();
-    if (pathname !== "/overview") router.push("/overview");
+    const home = business ? "/business/overview" : "/overview";
+    useProductTour.getState().start(business ? "business" : "retail");
+    if (pathname !== home) router.push(home);
   };
 
   const photo = useProfilePhoto(actor.id);
@@ -218,18 +219,17 @@ export default function TopHeader({
             </SimpleTooltip>
             <DropdownMenuContent align="end" sideOffset={6} className="w-[220px] p-2 rounded-2xl">
               {!business && (
-                <>
-                  {/* There is no release-notes screen yet, so this goes nowhere until one exists. */}
-                  <DropdownMenuItem className={HELP_ITEM}>
-                    <Sparkles size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span>{t("header.whatsNew", "What is new?")}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={playTour} className={HELP_ITEM}>
-                    <Play size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span>{t("header.playTour", "Play tour guide")}</span>
-                  </DropdownMenuItem>
-                </>
+                // There is no release-notes screen yet, so this goes nowhere until one exists.
+                <DropdownMenuItem className={HELP_ITEM}>
+                  <Sparkles size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span>{t("header.whatsNew", "What is new?")}</span>
+                </DropdownMenuItem>
               )}
+              {/* Replays the tour on purpose. The automatic start happens once per person (lib/product-tour.ts). */}
+              <DropdownMenuItem onClick={playTour} className={HELP_ITEM}>
+                <Play size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span>{t("header.playTour", "Play tour guide")}</span>
+              </DropdownMenuItem>
               <DropdownMenuItem render={<Link href={business ? "/business/locate-us" : "/locate-us"} />} className={HELP_ITEM}>
                 <MapPin size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{t("header.locateUs", "Locate us")}</span>

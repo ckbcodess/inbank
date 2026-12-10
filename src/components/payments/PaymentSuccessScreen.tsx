@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useCallback, useRef } from "react";
+import { useMemo, useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -10,7 +10,10 @@ import {
 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
+
 import { motion, AnimatePresence } from "framer-motion";
+import { DistortionWave, type DistortionWaveHandle } from "distortion-waves";
+import { SUCCESS_WAVE_DEFAULTS, wavePalette, waveStyleFor, type SuccessWaveSettings } from "@/lib/success-wave-settings";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -24,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { GcbEagleEmblem } from "@/components/brand/GcbEagleEmblem";
+import { SuccessCheck } from "@/components/success/SuccessCheck";
 import { RoundAction } from "@/components/ui/round-action";
 import { Switch } from "@/components/ui/switch";
 import { DURATION, EASE } from "@/lib/motion";
@@ -137,6 +141,10 @@ export interface PaymentSuccessScreenProps {
   beneficiaryName?: string;
   /** Rail or category name for the beneficiary toast (e.g. "Send to Wallet", "Bank Transfer") */
   beneficiaryRail?: string;
+  /** Tuning for the success wave. Leave out for the shipped defaults; `/sandbox/success-wave` passes its own. */
+  waveSettings?: Partial<SuccessWaveSettings>;
+  /** "screen" (default): the wave covers the whole viewport. "box": it stays inside the screen's own column (sandbox preview). */
+  waveBounds?: "screen" | "box";
 }
 
 
@@ -190,6 +198,8 @@ export function PaymentSuccessScreen({
   onSchedulePayment,
   beneficiaryName,
   beneficiaryRail,
+  waveSettings,
+  waveBounds = "screen",
 }: PaymentSuccessScreenProps) {
   const router = useRouter();
   const [saveBeneficiary, setSaveBeneficiary] = useState(initialSaveBeneficiary);
@@ -197,6 +207,33 @@ export function PaymentSuccessScreen({
   const [feedbackRating, setFeedbackRating] = useState<FeedbackRating | null>(null);
   const [feedbackComment, setFeedbackComment] = useState("");
   const [burstKey, setBurstKey] = useState(0);
+  // The wave leaves from the badge: the moment the payment lands, not the page as a whole.
+  const waveRef = useRef<DistortionWaveHandle>(null);
+  const badgeRef = useRef<HTMLDivElement>(null);
+  const wave = useMemo(() => ({ ...SUCCESS_WAVE_DEFAULTS, ...waveSettings }), [waveSettings]);
+  const wavePal = useMemo(() => wavePalette(wave.palette), [wave.palette]);
+  const waveStyle = useMemo(() => waveStyleFor(wave.type, wave.feel), [wave.type, wave.feel]);
+  // Read at the moment each wave or morph starts, so the sandbox can change timing without restarting the screen.
+  const waveCfg = useRef(wave);
+
+  // Full screen covers the shell's content pane (the scroll area under the header), so the sidebar and header stay visible.
+  // Outside the shell there is no pane, and the wave covers the viewport.
+  const [frame, setFrame] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    if (waveBounds !== "screen") return;
+    const measure = () => {
+      const pane = document.querySelector<HTMLElement>("[data-scroll-root]");
+      if (pane) {
+        const r = pane.getBoundingClientRect();
+        setFrame({ top: r.top, left: r.left, width: r.width, height: r.height });
+      } else {
+        setFrame({ top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [waveBounds]);
 
   const normalizedTitle = useMemo(() => formatSuccessTitle(title), [title]);
 
@@ -207,6 +244,9 @@ export function PaymentSuccessScreen({
   // beat rather than everything arriving at once. The header is intentionally not
   // gated — it rises in while the badge is still animating.
   const [revealRest, setRevealRest] = useState(false);
+  // True from the moment a pinched wave starts until it ends. The page's borders and shadows are switched off for that
+  // stretch, so the picture the lens bends has no outlines and no live edges sitting out of step with it.
+  const [waving, setWaving] = useState(false);
 
   // Determine effective beneficiary name and rail for notification
   const effectiveBenName = useMemo(() => {
@@ -272,12 +312,12 @@ export function PaymentSuccessScreen({
       setBadgePhase("checked");
       playDelightChime();
       haptic("success");
-    }, 1050);
+    }, waveCfg.current.morphMs);
 
     let revealTimer: ReturnType<typeof setTimeout> | undefined;
     if (opts?.initial) {
       // After the check has drawn and settled (~1050ms morph + ~350ms draw/settle).
-      revealTimer = setTimeout(() => setRevealRest(true), 1400);
+      revealTimer = setTimeout(() => setRevealRest(true), waveCfg.current.revealMs);
     }
 
     return () => {
@@ -291,13 +331,48 @@ export function PaymentSuccessScreen({
   const celebrationCleanup = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    waveCfg.current = wave;
+  }, [wave]);
+
+  // Starts the wave after the configured delay. Returns a cancel for the pending start.
+  // The wave waits for the content to settle (see the effect below), then takes a fresh picture of it, so the
+  // lens shows the finished page rather than elements mid-entrance.
+  const playWave = useCallback(() => {
+    const cfg = waveCfg.current;
+    if (!cfg.enabled) return undefined;
+    const timer = setTimeout(() => {
+      const handle = waveRef.current;
+      if (!handle) return;
+      const el = handle.element;
+      const go = () => {
+        if (cfg.origin.mode === "point" && el) {
+          // A point on the wave's own area, so the front starts where the sandbox put it.
+          handle.play({ source: { x: cfg.origin.x * el.clientWidth, y: cfg.origin.y * el.clientHeight, w: 1, h: 1 } });
+        } else {
+          handle.play();
+        }
+      };
+      // Two frames let the border switch-off land before the picture is taken.
+      setWaving(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => void handle.prepare().then(go, go)));
+    }, cfg.delayMs);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     celebrationCleanup.current = triggerCelebration({ initial: true });
     return () => {
       celebrationCleanup.current?.();
     };
   }, [triggerCelebration]);
 
-  // Replay the full choreography (badge + content cascade) from the top.
+  // The wave starts once the content has revealed (and its entrance has run), so its picture matches the live page.
+  useEffect(() => {
+    if (!revealRest) return undefined;
+    return playWave();
+  }, [revealRest, playWave]);
+
+  // Replay the full choreography (badge + content cascade + wave) from the top.
   const handleReplay = useCallback(() => {
     celebrationCleanup.current?.();
     setRevealRest(false);
@@ -393,7 +468,31 @@ export function PaymentSuccessScreen({
   }).filter((card) => !(hideReceipt && (card.id === "receipt" || card.id === "download")));
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[500px] min-h-[75vh] flex-col items-center justify-center gap-6 py-10 px-3 text-center overflow-visible">
+    <DistortionWave
+      ref={waveRef}
+      type={wave.type}
+      source={badgeRef}
+      palette={wavePal}
+      waveStyle={waveStyle}
+      prewarm={false}
+      capture={wave.bend}
+      onFinish={() => setWaving(false)}
+      style={waveBounds === "screen" && frame ? { position: "fixed", ...frame } : undefined}
+      className={cn(
+        waveBounds === "screen"
+          ? "z-[60] overflow-y-auto bg-background"
+          : "relative mx-auto w-full max-w-[500px] min-h-[75vh]",
+        "flex flex-col",
+        waving && wave.bend && "[&_*]:!border-transparent [&_*]:!shadow-none [&_*]:!ring-0 [&_*]:!outline-none",
+      )}
+    >
+      <div
+        className={cn(
+          "relative mx-auto flex w-full max-w-[500px] min-h-[75vh] flex-col items-center justify-center gap-6 py-10 px-3 text-center",
+          // Same place on the page as before the wave: the pane's own top padding sits above the content.
+          waveBounds === "screen" && "my-auto pt-[84px] sm:pt-[88px]",
+        )}
+      >
       {/* ── Replay control — DEV/testing only, stripped from production builds ── */}
       {process.env.NODE_ENV !== "production" && (
         <button
@@ -415,7 +514,7 @@ export function PaymentSuccessScreen({
         className="relative flex flex-col items-center gap-3 text-center w-full"
       >
         {/* Badge Anchor & Interactive Burst Area */}
-        <div className="relative flex size-[112px] sm:size-[116px] items-center justify-center my-1 select-none">
+        <div ref={badgeRef} className="relative flex size-[112px] sm:size-[116px] items-center justify-center my-1 select-none">
           {/* Subtle Dual Concentric Precision Pulse Rings during Checked Phase */}
           {badgePhase === "checked" && (
             <>
@@ -461,42 +560,7 @@ export function PaymentSuccessScreen({
                 <GcbEagleEmblem className="w-[104px] sm:w-[114px] h-auto relative z-10" />
               </motion.div>
             ) : (
-              <motion.div
-                key="emerald-check-badge"
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 280,
-                  damping: 22,
-                  mass: 0.85,
-                }}
-                className="group relative z-10 flex size-[88px] items-center justify-center rounded-full bg-success text-white select-none"
-              >
-                {/* Animated SVG Path Drawing Checkmark */}
-                <svg
-                  width="48"
-                  height="48"
-                  viewBox="0 0 48 48"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="overflow-visible relative z-10"
-                >
-                  <motion.path
-                    d="M12 24.5L20.5 33L36 15"
-                    stroke="currentColor"
-                    strokeWidth="4.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    initial={{ pathLength: 0, opacity: 0 }}
-                    animate={{ pathLength: 1, opacity: 1 }}
-                    transition={{
-                      pathLength: { duration: 0.34, delay: 0.08, ease: "easeOut" },
-                      opacity: { duration: 0.08, delay: 0.08 },
-                    }}
-                  />
-                </svg>
-              </motion.div>
+              <SuccessCheck key="emerald-check-badge" />
             )}
           </AnimatePresence>
         </div>
@@ -667,7 +731,7 @@ export function PaymentSuccessScreen({
           )}
         </DialogContent>
       </Dialog>
-
-    </div>
+      </div>
+    </DistortionWave>
   );
 }

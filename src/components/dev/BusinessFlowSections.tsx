@@ -21,6 +21,9 @@ const BUSINESS_USER_STEPS = [
   { id: "confirm_pin", label: "Confirm PIN" },
 ] as const;
 
+/** The seeded request the Dev Mode welcome email and set-up links use. */
+const SAMPLE_REFERENCE = "ENR-2026-0814";
+
 const ENROLMENT_STEPS = CORPORATE_ENROLMENT_SCENARIOS.filter((s) => !s.kind);
 const ENROLMENT_OTHER = CORPORATE_ENROLMENT_SCENARIOS.filter((s) => s.kind);
 
@@ -130,6 +133,26 @@ export function BusinessFlowSections({
             "Three mismatches / lockout",
             () => go("/business/register/invitation?outcome=locked"),
             pathname === "/business/register/invitation" && outcome === "locked",
+          )}
+        </ol>
+      </section>
+
+      {/* 3. Welcome email: sent when a business request is submitted, then set-up password */}
+      <section className="flex flex-col gap-2">
+        <h3 className="px-2 text-[14px] font-medium text-foreground">Welcome email</h3>
+        <div className="flex h-7 items-center px-2 text-[13px] text-muted-foreground">After a request is submitted</div>
+        <ol className="flex flex-col">
+          {row(
+            "Simulated inbox",
+            "The welcome email, as the requester sees it",
+            () => go("/business/register/inbox"),
+            pathname === "/business/register/inbox",
+          )}
+          {row(
+            "Set up password",
+            "Verification code, then password and PIN",
+            () => go(`/business/register/set-up-password?ref=${SAMPLE_REFERENCE}`),
+            pathname === "/business/register/set-up-password",
           )}
         </ol>
       </section>

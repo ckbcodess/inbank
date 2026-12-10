@@ -98,7 +98,7 @@ function LoginForm() {
     }, 600);
   }
 
-  /** Every password log-in has a second step: a one-time code for personal, a PIN for business. */
+  /** Every password log-in has a second step: a PIN (personal and business). */
   function continueWith(actor: Actor) {
     signIn(actor);
     router.push("/login/verify-device");

@@ -118,7 +118,7 @@ export function UploadAccountsDialog({
               {problem}
             </p>
           )}
-          <p className="text-caption">
+          <p className="text-center text-caption">
             <button
               type="button"
               onClick={downloadAccountTemplate}

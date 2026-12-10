@@ -13,7 +13,7 @@ import { BackdropTuner } from "@/components/dashboard/v2/BackdropTuner";
 import { OPEN_FUND_EVENT } from "@/lib/payment-options";
 import { useRefreshHandler } from "@/lib/pull-refresh";
 import { FirstRunWelcome } from "@/components/dashboard/v2/FirstRunWelcome";
-import { ProductTour } from "@/components/dashboard/v2/ProductTour";
+import { ProductTour } from "@/components/tour/ProductTour";
 import type { DevStateGroup } from "@/components/providers/DevStateProvider";
 import { useProductTour } from "@/lib/product-tour";
 import { QuickFundModal, type FundResume } from "@/components/dashboard/v2/QuickFundModal";
