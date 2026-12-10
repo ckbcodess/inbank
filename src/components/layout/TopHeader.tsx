@@ -160,8 +160,9 @@ export default function TopHeader({
   const helpBase = business ? "/business/help" : "/help";
   // The tour points at the dashboard, so playing it from another page goes there first.
   const playTour = () => {
-    useProductTour.getState().start();
-    if (pathname !== "/overview") router.push("/overview");
+    const home = business ? "/business/overview" : "/overview";
+    useProductTour.getState().start(business ? "business" : "retail");
+    if (pathname !== home) router.push(home);
   };
 
   const photo = useProfilePhoto(actor.id);

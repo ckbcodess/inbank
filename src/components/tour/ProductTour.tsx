@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle } from "@/components/ui/popover";
 import {
-  PRODUCT_TOUR_STEPS,
   findTourTarget,
+  tourStepsFor,
   isFixed,
   markTourSeen,
   useProductTour,
@@ -34,7 +34,7 @@ const NARROW_PX = 640;
 /** What a tooltip needs under the control it points at: its height, the arrow and the gap. */
 const TOOLTIP_ROOM_PX = 300;
 /** Steps whose control is page chrome rather than part of the dashboard body. */
-const CHROME_STEPS = new Set<string>(["more", "profile"]);
+const CHROME_STEPS = new Set<string>(["more", "profile", "biz-tasks", "biz-payments", "biz-bulk", "biz-invest"]);
 
 
 function noop() {}
@@ -117,6 +117,7 @@ export function ProductTour(ctx: TourContext) {
 
 function TourRun({ ctx }: { ctx: TourContext }) {
   const stop = useProductTour((s) => s.stop);
+  const kind = useProductTour((s) => s.kind);
   const actorId = useSession((s) => s.actor?.id ?? "");
 
   const [queue, setQueue] = useState<TourStep[] | null>(null);
@@ -133,7 +134,7 @@ function TourRun({ ctx }: { ctx: TourContext }) {
   // Take the steps whose control is on screen right now.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const available = PRODUCT_TOUR_STEPS.filter((s) => findTourTarget(s.probe ?? s.id));
+      const available = tourStepsFor(kind).filter((s) => findTourTarget(s.probe ?? s.id));
       if (available.length === 0) {
         finish();
         return;
@@ -142,7 +143,7 @@ function TourRun({ ctx }: { ctx: TourContext }) {
       setQueue(available);
     }, SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [finish]);
+  }, [finish, kind]);
 
   const step = queue?.[index];
   const total = queue?.length ?? 0;

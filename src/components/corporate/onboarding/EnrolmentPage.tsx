@@ -72,6 +72,7 @@ import {
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
+import { deliverWelcomeEmail } from "@/lib/corporate/mail-inbox";
 import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, resumableFor, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { useWideScreen } from "@/lib/use-wide-screen";
@@ -436,7 +437,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     if (!letter || !agreed || !downloaded) return;
     setBusy(true);
     window.setTimeout(() => {
-      uploadEnrolmentLetter(reference, { fileName: letter.name, fileSize: letter.size });
+      const sent = uploadEnrolmentLetter(reference, { fileName: letter.name, fileSize: letter.size });
+      // The request is in: the welcome email goes to the requester (simulated in the Dev Mode inbox).
+      if (sent) deliverWelcomeEmail(sent);
       setBusy(false);
       setStep("submitted");
     }, 700);

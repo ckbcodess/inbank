@@ -250,6 +250,15 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Decision (designer, 2026-12-07): the business sidebar lists Home, Tasks, Accounts, Send & Pay, Cards, Bulk Transfer, Trade Finance, Insure, Invest, Loans, Beneficiaries, Transaction History, More Services (`lib/corporate/navigation.ts`). Tasks was not on the list given and was kept.
 - Gap: business Cards, Insure, Invest, Loans, Beneficiaries and Rates are Work in progress pages. Rates is the only More Services item, an agent's pick. Bulk Transfer is also still reachable inside Send & Pay.
 
+### 2026-12-10
+
+- `Decision` Business welcome email is simulated when a request is submitted (`lib/corporate/mail-inbox.ts`). Shown in Dev Mode at `/business/register/inbox`; nothing is sent.
+- `Decision` Set-up password (`/business/register/set-up-password?ref=`): verification code, then password, then PIN, then straight to `/business/overview`. Called a verification code, not an OTP.
+- `Gap` Two business activation journeys now exist: invited users (`/business/register/invitation`, with date of birth, ends at login) and the requester (`set-up-password`, no date of birth). Reconcile with the bank.
+- `Gap` The new copy has no FR, ES or ZH catalog rows yet (English inline).
+- `Decision` The product tour engine is shared (`components/tour/ProductTour.tsx`). Business has its own seven steps (`BUSINESS_TOUR_STEPS`) and starts once on the first business home visit. The payment code is a "one-time code" in its copy.
+- `Gap` Not viewed in a browser: the dev server was not run, per the project rule.
+
 ### 2026-12-07
 
 - Decision (designer, 2026-12-07): business logs in with mobile number + password, like personal. This replaces email login (2026-11-27) and matches PRODUCT. The request keeps asking each user for a mobile; the business reset code still goes by email.

@@ -21,7 +21,17 @@ export type TourTargetId =
   | "send-pay"
   | "glance"
   | "more"
-  | "profile";
+  | "profile"
+  // Business banking (its own step list, BUSINESS_TOUR_STEPS). The sidebar and hero carry these anchors.
+  | "biz-tasks"
+  | "biz-accounts"
+  | "biz-payments"
+  | "biz-bulk"
+  | "biz-invest"
+  | "biz-overview";
+
+/** Which app's tour runs. Retail and business each have their own steps; the engine is shared. */
+export type TourKind = "retail" | "business";
 
 /** What the customer actually has, so a step never describes something that isn't there. */
 export interface TourContext {
@@ -99,17 +109,87 @@ export const PRODUCT_TOUR_STEPS: TourStep[] = [
   },
 ];
 
+/**
+ * The business tour, in the order the sidebar and then the home page are read. Copy is the bank's own wording
+ * (designer, 2026-12-10), with "one-time code" for the payment code (the one-time password).
+ */
+export const BUSINESS_TOUR_STEPS: TourStep[] = [
+  {
+    id: "profile",
+    title: "Your Profile & Settings",
+    body: () =>
+      "Manage your personal details, appearance, security and notification preferences. You can also log out securely.",
+    side: "bottom",
+    sideNarrow: "bottom",
+  },
+  {
+    id: "biz-tasks",
+    title: "Tasks",
+    body: () =>
+      "View and manage tasks you have started or that await your authorisation within the last three days.",
+    side: "right",
+    sideNarrow: "bottom",
+  },
+  {
+    id: "biz-accounts",
+    title: "Accounts & Options",
+    body: () =>
+      "Switch between your accounts, copy or share account details, and download statements.",
+    side: "bottom",
+    sideNarrow: "bottom",
+  },
+  {
+    id: "biz-payments",
+    title: "Send & Pay",
+    body: () =>
+      "Transfer funds and pay bills securely. Review transaction details and authorise each payment with a one-time code.",
+    side: "right",
+    sideNarrow: "bottom",
+  },
+  {
+    id: "biz-bulk",
+    title: "Bulk Upload",
+    body: () =>
+      "Upload payment files to process multiple transactions at once, including salary payments.",
+    side: "right",
+    sideNarrow: "bottom",
+  },
+  {
+    id: "biz-invest",
+    title: "Invest",
+    body: () =>
+      "Grow your funds by placing them in a Term Deposit and earning interest.",
+    side: "right",
+    sideNarrow: "bottom",
+  },
+  {
+    id: "biz-overview",
+    title: "Your Account Overview",
+    body: () =>
+      "View your account activity, track money in and out, monitor upcoming payments and quickly repeat frequent transactions.",
+    side: "left",
+    sideNarrow: "bottom",
+  },
+];
+
+/** The steps a kind of customer's tour walks through. */
+export function tourStepsFor(kind: TourKind): TourStep[] {
+  return kind === "business" ? BUSINESS_TOUR_STEPS : PRODUCT_TOUR_STEPS;
+}
+
 /* ── Running state ───────────────────────────────────────────────────────── */
 
 interface ProductTourState {
   active: boolean;
-  start: () => void;
+  kind: TourKind;
+  start: (kind?: TourKind) => void;
   stop: () => void;
 }
 
 export const useProductTour = create<ProductTourState>((set) => ({
   active: false,
-  start: () => set({ active: true }),
+  kind: "retail",
+  start: (kind = "retail") => set({ active: true, kind }),
   stop: () => set({ active: false }),
 }));
 
@@ -149,10 +229,10 @@ const AUTO_START_DELAY_MS = 600;
  * welcome, or straight away for someone moving over from the old internet banking). Once per customer.
  * Replaying it on purpose is `useProductTour.getState().start()`.
  */
-export function requestProductTour() {
+export function requestProductTour(kind: TourKind = "retail") {
   const actorId = useSession.getState().actor?.id;
   if (!actorId || hasSeenTour(actorId)) return;
-  window.setTimeout(() => useProductTour.getState().start(), AUTO_START_DELAY_MS);
+  window.setTimeout(() => useProductTour.getState().start(kind), AUTO_START_DELAY_MS);
 }
 
 /* ── Finding a step's control ────────────────────────────────────────────── */
@@ -183,3 +263,11 @@ export function findTourTarget(id: TourTargetId): HTMLElement | null {
   }
   return null;
 }
+
+/** The business sidebar's links that the business tour points at, by path (retail paths are not in it). */
+export const BUSINESS_TOUR_ANCHOR_BY_PATH: Record<string, TourTargetId> = {
+  "/business/tasks": "biz-tasks",
+  "/business/payments": "biz-payments",
+  "/business/payments/bulk": "biz-bulk",
+  "/business/invest": "biz-invest",
+};

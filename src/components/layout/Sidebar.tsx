@@ -49,6 +49,7 @@ import type { Shell } from "@/lib/roles";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { NavAlertDot } from "@/components/ui/product-banner";
 import { useProductAlertTones } from "@/lib/product-alerts";
+import { BUSINESS_TOUR_ANCHOR_BY_PATH } from "@/lib/product-tour";
 
 const ICON_MAP: Record<string, React.ElementType> = {
   LayoutDashboard,
@@ -183,6 +184,7 @@ export default function Sidebar({
         <Link
           href={item.path}
           onClick={onClose}
+          data-product-tour={BUSINESS_TOUR_ANCHOR_BY_PATH[item.path]}
           aria-label={collapsed ? (count ? `${label}, ${count}` : label) : undefined}
           className={`relative flex h-8 items-center gap-2 overflow-hidden rounded-lg px-2 text-body font-medium transition duration-hover ${
             indent ? "ml-2 w-[calc(100%-8px)]" : "w-full"
