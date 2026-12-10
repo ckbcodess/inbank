@@ -55,18 +55,18 @@ export interface SuccessWaveSettings {
 
 export const SUCCESS_WAVE_DEFAULTS: SuccessWaveSettings = {
   enabled: true,
-  delayMs: 1300,
-  morphMs: 1050,
-  revealMs: 1400,
-  type: "center",
+  delayMs: 0,
+  morphMs: 450,
+  revealMs: 850,
+  type: "vertical",
   bend: false,
   palette: {
     colors: ["#35BA00", "#8CEB5A", "#00C46E", "#BEFA82", "#28A03C", "#6EE1A0", "#5AD228"],
-    ahead: "#C4FF78",
-    behind: "#009646",
+    ahead: "#ffd500",
+    behind: "#ffeb14",
   },
-  feel: { pinch: 1, ripple: 0.3, softness: 1, sparkle: 1, speed: 1 },
-  origin: { mode: "badge", x: 0.5, y: 0.5 },
+  feel: { pinch: 0.35, ripple: 0.15, softness: 1.6, sparkle: 1.4, speed: 1 },
+  origin: { mode: "point", x: 0.5011709869675829, y: 0.2857142857142857 },
 };
 
 /** The distortion package's palette as a hex gradient, for the sandbox to start from. */
