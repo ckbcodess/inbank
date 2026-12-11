@@ -172,13 +172,21 @@ export default function PaymentApprovalPage({
       <Row
         label={item.batchId ? "Batch" : "Reference"}
         value={
-          recordHref ? (
-            <Link href={recordHref} className="underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground">
-              {item.reference}
-            </Link>
-          ) : (
-            item.reference
-          )
+          <button
+            type="button"
+            aria-label="Copy reference"
+            className="cursor-pointer underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(item.reference);
+                toast.success("Reference copied");
+              } catch {
+                toast.error("Could not copy reference");
+              }
+            }}
+          >
+            {item.reference}
+          </button>
         }
       />
       {leftOut && recordHref && (
