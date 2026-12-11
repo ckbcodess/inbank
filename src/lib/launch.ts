@@ -7,8 +7,11 @@ import type { Actor } from "./roles";
  */
 const isDev = process.env.NODE_ENV !== "production";
 
-/** The retail side of the demo switchers (personal onboarding, personal log-in and retail demo users). Local development only; the live build opens on business. */
-export const RETAIL_SWITCHER_OPEN = isDev;
+/** Hide retail only on the production deployment built from main. Local development and preview branches keep it available. */
+export const RETAIL_SIDE_OPEN = isDev || process.env.VERCEL_GIT_COMMIT_REF !== "main";
+
+/** Whether retail options appear in the banking and login switchers. */
+export const RETAIL_SWITCHER_OPEN = RETAIL_SIDE_OPEN;
 
 /** Business login (the business door and any business credentials). Open everywhere, production too (designer, 2026-11-27). */
 export const BUSINESS_SIGN_IN_OPEN = true;

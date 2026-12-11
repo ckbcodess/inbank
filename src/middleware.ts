@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { RETAIL_SIDE_OPEN } from "@/lib/launch";
 
 /**
- * The live build has no retail side. Personal log-in, personal onboarding and the personal recovery screens
- * send the visitor to the business log-in instead. Local development keeps every retail address.
+ * The main deployment has no retail side. Personal log-in, personal onboarding and the personal recovery screens
+ * send the visitor to the business log-in instead. Local development and preview deployments keep retail available.
  */
 const RETAIL_PREFIXES = ["/register", "/select-banking", "/login/migrate", "/login/forgot-pin"];
 
 export function middleware(request: NextRequest) {
-  if (process.env.NODE_ENV !== "production") return NextResponse.next();
+  if (RETAIL_SIDE_OPEN) return NextResponse.next();
 
   const { pathname, searchParams } = request.nextUrl;
   const businessDoor = searchParams.get("type") === "business";
