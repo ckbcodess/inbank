@@ -194,6 +194,7 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
         { label: "Email", width: 1800 },
         { label: "Mobile", width: 1150 },
         { label: "Date of birth", width: 1000 },
+        { label: "Passport or Ghana Card", width: 1500 },
       ];
       // The email column takes the width the signature column used to have.
       const used = cols.reduce((a, c) => a + c.width, 0);
@@ -209,6 +210,7 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
           u.email,
           u.mobile ?? "",
           displayDateOfBirth(u.dateOfBirth ?? ""),
+          u.identityDocument ?? "",
         ];
       });
       const aligns = headers.map((h) => h.align ?? AlignmentType.LEFT);
@@ -220,6 +222,7 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
         { label: "Email", width: USABLE - 480 - 2600 - 1500 - 1200 },
         { label: "Mobile", width: 1500 },
         { label: "Date of birth", width: 1200 },
+        { label: "Passport or Ghana Card", width: 1800 },
       ];
       const rows = people.map((u, i) => [
         String(i + 1),
@@ -227,6 +230,7 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
         u.email,
         u.mobile ?? "",
         displayDateOfBirth(u.dateOfBirth ?? ""),
+        u.identityDocument ?? "",
       ]);
       out.push(grid(headers, rows));
     }

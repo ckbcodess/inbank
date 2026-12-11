@@ -103,8 +103,8 @@ export function requestLetterHtml(
         ? CORPORATE_ROLE_LINE[groupRoles[0]]
         : "Prepares payments and gives the final approval that sends them.";
     const head = acts
-      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th>`
-      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Mobile number</th><th>Date of birth</th>`;
+      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Passport or Ghana Card</th>`
+      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Passport or Ghana Card</th>`;
     const rows = people
       .map((u, i) => {
         const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
@@ -112,7 +112,7 @@ export function requestLetterHtml(
           (s) => `<td class="code">${u.services.includes(s.id) ? `<span aria-label="Yes">&#10003;</span>` : ""}</td>`,
         ).join("");
         const who = `<td class="num n">${i + 1}</td><td>${esc(u.name)}</td>`;
-        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(u.mobile ?? "")}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td>`;
+        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(u.mobile ?? "")}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td><td class="num">${esc(u.identityDocument ?? "")}</td>`;
         return acts
           ? `<tr>${who}${ticks}<td class="num">${esc(formatMoney(u.limit, "GHS", true))}</td><td class="num">${theirs.length === accounts.length ? "All" : esc(theirs.map((a) => lastFour(a.number)).join(", "))}</td>${rest}</tr>`
           : `<tr>${who}${rest}</tr>`;

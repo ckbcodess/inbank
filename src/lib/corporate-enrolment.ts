@@ -192,6 +192,7 @@ export function userMissing(user: CorporateUserDraft): string[] {
   if (!user.email.includes("@")) missing.push("email address");
   if (!user.mobile) missing.push("mobile number");
   if (!user.dateOfBirth) missing.push("date of birth");
+  if (!user.identityDocument?.trim()) missing.push("passport or Ghana Card number");
   if (user.roles.length === 0) missing.push("role");
   else if (roleActs(user.roles)) {
     if (user.services.length === 0) missing.push("services");
@@ -229,6 +230,8 @@ export interface CorporateUserDraft {
   designation?: string;
   /** ISO date. A signatory's is on the bank's records; anyone else gives theirs. Activation checks it. */
   dateOfBirth?: string;
+  /** Passport or Ghana Card number supplied for this user in the business request. */
+  identityDocument?: string;
   dateAppointed?: string;
   /** Whether they sign for the business, as the applicant says. Staff confirm it against the mandate. Only
    *  signatories can authorise (BRL-03). */

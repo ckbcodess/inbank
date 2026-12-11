@@ -400,6 +400,7 @@ function PersonDialog({
   const [birth, setBirth] = useState(
     initial.dateOfBirth ? displayDateOfBirth(initial.dateOfBirth) : "",
   );
+  const [identityDocument, setIdentityDocument] = useState(initial.identityDocument ?? "");
   const [roles, setRoles] = useState<CorporateAppRole[]>(initial.roles);
   const [services, setServices] = useState(initial.services);
   const [accountIds, setAccountIds] = useState(initial.accountIds);
@@ -430,6 +431,8 @@ function PersonDialog({
         ? "Enter the Mobile Number"
       : !dateOfBirth
         ? "Enter the Date of Birth"
+        : !identityDocument.trim()
+          ? "Enter the Passport or Ghana Card Number"
         : acts && services.length === 0
             ? "Select a Service"
             : accountIds.length === 0
@@ -445,6 +448,7 @@ function PersonDialog({
       email: email.trim(),
       mobile: displayInternationalPhone(mobile, mobileCountry),
       dateOfBirth,
+      identityDocument: identityDocument.trim(),
       roles,
       isFromMandate: approvesPayments(roles),
       // Viewers see only the accounts ticked here, and act on none.
@@ -531,6 +535,15 @@ function PersonDialog({
               value={birth}
               onValueChange={setBirth}
               aria-invalid={Boolean(birthError)}
+            />
+          </Field>
+          <Field label="Passport or Ghana Card Number" htmlFor="personIdentityDocument">
+            <Input
+              id="personIdentityDocument"
+              autoComplete="off"
+              value={identityDocument}
+              onChange={(e) => setIdentityDocument(e.target.value)}
+              placeholder="Enter passport or Ghana Card number"
             />
           </Field>
         </div>
