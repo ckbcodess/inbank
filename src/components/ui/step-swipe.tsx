@@ -7,11 +7,14 @@ import { stepSwipe, type StepDirection } from "@/lib/motion";
 /** Infer forward/backward motion from a flow's ordered steps. */
 export function useStepSwipeDirection(stepKey: string | number, order: readonly (string | number)[]): StepDirection {
   const previous = useRef(stepKey);
-  const from = order.indexOf(previous.current);
-  const to = order.indexOf(stepKey);
-  const direction: StepDirection = from < 0 || to < 0 || to >= from ? 1 : -1;
-  previous.current = stepKey;
-  return direction;
+  const direction = useRef<StepDirection>(1);
+  if (previous.current !== stepKey) {
+    const from = order.indexOf(previous.current);
+    const to = order.indexOf(stepKey);
+    direction.current = from < 0 || to < 0 || to >= from ? 1 : -1;
+    previous.current = stepKey;
+  }
+  return direction.current;
 }
 
 /**
