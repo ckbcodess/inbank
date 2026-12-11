@@ -30,13 +30,21 @@ import {
   RATES,
   resolveAccountName,
 } from "@/components/payments/flows/shared";
+import { SavedRecipientLink, SavedRecipientsProvider, type SavedRecipient } from "@/components/payments/flows/SavedRecipients";
 import { businessAccounts } from "@/lib/corporate/accounts";
+import {
+  approvesOwnBeneficiaries,
+  listBeneficiaries,
+  removeBeneficiary,
+  saveBeneficiary,
+} from "@/lib/corporate/beneficiaries";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { authoriseOwn, releasesOnSubmit, sendBeneficiaryPayment, submitBeneficiaryPayment } from "@/lib/corporate/payments";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
 import { formatMoney } from "@/lib/mock-data";
 import { roundMoney, sumMoney } from "@/lib/money";
 import { useSession } from "@/lib/session-store";
+import { isPapssBank, papssBankName, papssCountryOf } from "./papss-saved";
 
 type Step = "details" | "review" | "submitted";
 
@@ -44,6 +52,23 @@ type Step = "details" | "review" | "submitted";
 const PAPSS_FEE = 25;
 const digits = (v: string) => v.replace(/\D/g, "");
 const num = (v: string) => Number(v.replace(/[^0-9.]/g, "")) || 0;
+
+/** The company's approved PAPSS beneficiaries, read fresh so a newly saved one is listed at once. */
+function savedPapssPeople(): SavedRecipient[] {
+  return listBeneficiaries()
+    .filter((s) => s.status === "approved" && isPapssBank(s.bank))
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      bank: s.bank,
+      acct: s.account,
+      initials: s.name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() ?? "")
+        .join(""),
+    }));
+}
 
 export default function PapssPaymentFlow() {
   const router = useRouter();
@@ -53,6 +78,8 @@ export default function PapssPaymentFlow() {
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS"), []);
 
   const [step, setStep] = useState<Step>("details");
+  // The saved beneficiary this payment was picked from or saved as, so switching it off on the success screen can take it back.
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
   const [country, setCountry] = useState("Nigeria");
   const [bank, setBank] = useState("");
@@ -79,6 +106,21 @@ export default function PapssPaymentFlow() {
   const ownRelease = releasesOnSubmit(actor, sent, fromAccount?.id);
   const direct = soleTrader || ownRelease;
   const heldByDailyLimit = !direct && can(actor, "straight-through") && !overLimit;
+
+  const savedPeople = savedPapssPeople();
+  const alreadySaved = savedPeople.some((s) => s.acct === account.trim() && papssBankName(s.bank) === bank);
+
+  /** A saved beneficiary picked from the form fills the country, bank and account, with the name already known. */
+  function pickSaved(item: SavedRecipient) {
+    const pickedCountry = papssCountryOf(item.bank);
+    if (pickedCountry) setCountry(pickedCountry);
+    setBank(papssBankName(item.bank));
+    setAccount(item.acct);
+    setName(item.name);
+    setForeign("");
+    setGhs("");
+    setSavedId(item.id);
+  }
 
   function verify() {
     if (resolving || account.trim().length < 6 || !bank) return;
@@ -130,7 +172,21 @@ export default function PapssPaymentFlow() {
         message={submitted.released ? `${what} from ${fromAccount.name}.` : `${what} is waiting for ${describePath(approvalPath())}.`}
         beneficiaryName={name}
         transactionId={submitted.transactionId}
-        showSaveBeneficiary={false}
+        showSaveBeneficiary={!alreadySaved}
+        saveBeneficiaryLabel={approvesOwnBeneficiaries(actor) ? "Save to Beneficiaries?" : "Save to Beneficiaries, once an Authoriser approves it"}
+        saveBeneficiaryToast={{
+          saved: approvesOwnBeneficiaries(actor)
+            ? `${name} has been added to your beneficiaries`
+            : `${name} will be added once an Authoriser approves it`,
+          removed: `${name} has been removed from your beneficiaries`,
+        }}
+        onSaveBeneficiaryChange={(saved) => {
+          if (saved && actor) setSavedId(saveBeneficiary(actor, { name, bank: `${bank} (${country})`, account: account.trim() }).id);
+          else if (savedId) {
+            removeBeneficiary(savedId);
+            setSavedId(null);
+          }
+        }}
         customActionCards={[
           { id: "feedback", label: "Share Feedback", icon: Bell },
           submitted.released
@@ -146,6 +202,7 @@ export default function PapssPaymentFlow() {
           setGhs("");
           setPurpose("");
           setReference("");
+          setSavedId(null);
           setStep("details");
         }}
         secondaryActionLabel="Send another"
@@ -217,7 +274,8 @@ export default function PapssPaymentFlow() {
         <div className="flex flex-col gap-5">
           <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
 
-          <Field label="PAPSS Beneficiary Details">
+          <SavedRecipientsProvider items={savedPeople} onSelect={pickSaved}>
+          <Field label="PAPSS Beneficiary Details" action={<SavedRecipientLink provider={bank} value={account} />}>
             <div className="flex flex-col gap-2">
               <div className="grid grid-cols-2 gap-2">
                 <Select
@@ -271,6 +329,7 @@ export default function PapssPaymentFlow() {
               />
             </div>
           </Field>
+          </SavedRecipientsProvider>
 
           {verified && (
             <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">

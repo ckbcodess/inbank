@@ -3,8 +3,9 @@
 /**
  * Set up password: the welcome email's button leads here (`?ref=<enrolment reference>`).
  * A verification code goes to the registered mobile, then the person creates a password and a PIN, and goes straight to
- * the business dashboard. The username is the email address, so nothing else is asked. The code is called a verification
- * code, not a one-time password (designer, 2026-12-10).
+ * the business dashboard. The PIN is entered once, not confirmed (designer, 2026-12-10). The username is the email
+ * address, so nothing else is asked. The code is called a verification code, not a one-time password (designer, 2026-12-10).
+ * The code step can resend the code after a countdown, as the other business codes do.
  */
 
 import { Suspense, useEffect, useState } from "react";
@@ -22,10 +23,12 @@ import { getEnrolment } from "@/lib/enrolment-store";
 import type { EnrolmentApplication } from "@/lib/corporate-enrolment";
 import { useSession } from "@/lib/session-store";
 
-type Step = "code" | "password" | "pin" | "confirm_pin";
-const STEP_NUMBER: Record<Step, number> = { code: 1, password: 2, pin: 3, confirm_pin: 4 };
+type Step = "code" | "password" | "pin";
+const STEP_NUMBER: Record<Step, number> = { code: 1, password: 2, pin: 3 };
+const TOTAL_STEPS = 3;
 const PIN_LENGTH = 4;
 const EMPTY_PIN = ["", "", "", ""];
+const RESEND_SECONDS = 30;
 
 function SetUpPasswordContent() {
   const router = useRouter();
@@ -41,15 +44,18 @@ function SetUpPasswordContent() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pinDigits, setPinDigits] = useState<string[]>(EMPTY_PIN);
-  const [confirmPinDigits, setConfirmPinDigits] = useState<string[]>(EMPTY_PIN);
-  // Same rule as the retail flow: a second mismatch starts the PIN again, with a short note.
-  const [pinMisses, setPinMisses] = useState(0);
-  const [pinNote, setPinNote] = useState("");
+  const [countdown, setCountdown] = useState(RESEND_SECONDS);
 
   // The request is read from the browser's store, so it is looked up after mount.
   useEffect(() => {
     setApp(ref ? getEnrolment(ref) ?? null : null);
   }, [ref]);
+
+  useEffect(() => {
+    if (step !== "code" || countdown <= 0) return;
+    const t = window.setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [step, countdown]);
 
   if (app === undefined) return null;
 
@@ -97,22 +103,19 @@ function SetUpPasswordContent() {
     }
     setError("");
     setPinDigits(EMPTY_PIN);
-    setPinMisses(0);
-    setPinNote("");
     setStep("pin");
   }
 
-  function restartPin(note = "") {
-    setPinMisses(0);
-    setPinDigits(EMPTY_PIN);
-    setConfirmPinDigits(EMPTY_PIN);
+  function resendCode() {
+    setDigits(Array(OTP_LENGTH).fill(""));
     setError("");
-    setPinNote(note);
-    setStep("pin");
+    setCountdown(RESEND_SECONDS);
   }
 
+  /** The PIN is entered once; the set-up finishes and the person goes straight to the dashboard. */
   function submitPin(incoming?: string) {
     const pin = incoming ?? pinDigits.join("");
+    if (busy) return;
     if (pin.length < PIN_LENGTH) {
       setError("Enter a 4-digit PIN.");
       return;
@@ -123,25 +126,6 @@ function SetUpPasswordContent() {
     }
     if (hasRepeatingDigits(pin)) {
       setError("PIN cannot contain repeating numbers.");
-      return;
-    }
-    setError("");
-    setPinNote("");
-    setConfirmPinDigits(EMPTY_PIN);
-    setStep("confirm_pin");
-  }
-
-  function confirmPin(incoming?: string) {
-    const confirm = incoming ?? confirmPinDigits.join("");
-    if (confirm.length < PIN_LENGTH || busy) return;
-    if (confirm !== pinDigits.join("")) {
-      if (pinMisses + 1 >= 2) {
-        restartPin("Those did not match twice, so let us start again. Choose a PIN you will remember.");
-        return;
-      }
-      setPinMisses(pinMisses + 1);
-      setError("PINs do not match. Try again.");
-      setConfirmPinDigits(EMPTY_PIN);
       return;
     }
     setError("");
@@ -158,10 +142,7 @@ function SetUpPasswordContent() {
 
   function back() {
     setError("");
-    if (step === "confirm_pin") {
-      setConfirmPinDigits(EMPTY_PIN);
-      setStep("pin");
-    } else if (step === "pin") {
+    if (step === "pin") {
       setStep("password");
     } else if (step === "password") {
       setStep("code");
@@ -174,13 +155,11 @@ function SetUpPasswordContent() {
     code: "Enter Your Verification Code",
     password: "Create Your Password",
     pin: "Create Your PIN",
-    confirm_pin: "Confirm Your PIN",
   };
   const descriptions: Record<Step, string | undefined> = {
     code: `Sent to ${maskMobile(mobile)} ending in ${lastFour}.`,
     password: undefined,
     pin: "You will use it with your password to log in.",
-    confirm_pin: undefined,
   };
 
   return (
@@ -189,7 +168,7 @@ function SetUpPasswordContent() {
       description={descriptions[step]}
       onBack={back}
       backLabel="Back to previous step"
-      stepProgress={{ current: STEP_NUMBER[step], total: 4 }}
+      stepProgress={{ current: STEP_NUMBER[step], total: TOTAL_STEPS }}
       width="compact"
       animateHeight
     >
@@ -214,6 +193,20 @@ function SetUpPasswordContent() {
           <Button type="submit" size="md" className="w-full" loading={busy} disabled={digits.join("").length < OTP_LENGTH}>
             Continue
           </Button>
+          <button
+            type="button"
+            disabled={countdown > 0}
+            onClick={resendCode}
+            className="cursor-pointer self-center text-body text-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground/80 disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
+          >
+            {countdown > 0 ? (
+              <>
+                Resend code in <span className="tabular">{countdown}s</span>
+              </>
+            ) : (
+              "Resend code"
+            )}
+          </button>
         </form>
       )}
 
@@ -250,40 +243,17 @@ function SetUpPasswordContent() {
             onChange={(next) => {
               setPinDigits(next);
               if (error) setError("");
-              if (pinNote) setPinNote("");
             }}
             onComplete={(pin) => submitPin(pin)}
           />
           <PinRequirements pin={pinDigits.join("")} />
           {error && <p className="text-caption text-destructive-text">{error}</p>}
-          {!error && pinNote && <p className="-mt-2 text-center text-body text-muted-foreground">{pinNote}</p>}
-          <Button size="md" className="w-full" onClick={() => submitPin()} disabled={pinDigits.join("").length < PIN_LENGTH}>
-            Continue
-          </Button>
-        </div>
-      )}
-
-      {step === "confirm_pin" && (
-        <div className="flex flex-col gap-5">
-          <OtpInput
-            value={confirmPinDigits}
-            length={PIN_LENGTH}
-            mask
-            invalid={Boolean(error)}
-            autoFocus
-            onChange={(next) => {
-              setConfirmPinDigits(next);
-              if (error) setError("");
-            }}
-            onComplete={(pin) => confirmPin(pin)}
-          />
-          {error && <p className="text-caption text-destructive-text">{error}</p>}
           <Button
             size="md"
             className="w-full"
             loading={busy}
-            onClick={() => confirmPin()}
-            disabled={confirmPinDigits.join("").length < PIN_LENGTH}
+            onClick={() => submitPin()}
+            disabled={pinDigits.join("").length < PIN_LENGTH}
           >
             Finish Set Up
           </Button>

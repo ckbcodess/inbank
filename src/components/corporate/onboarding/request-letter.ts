@@ -2,10 +2,8 @@
  * The letter of request, written from the form's answers (designer, 2026-11-26): the business, its accounts and each
  * person's details, role, limit, services and accounts. As on the bank's form, users are listed in a table per role
  * and their services are ticked under the form's transaction codes (FT, TI, BU), which the letter defines above them
- * (designer, 2026-11-27). Each user's mobile number sits beside their email (added 2026-11-30). The signatories sign it as their mandate requires and each
- * user signs beside their name, which also makes it the "board resolution or letter specifying users" the bank's
- * form (GCB/IBCAF/2014/038) asks for. Because the signature sits on exactly what was asked for, staff check the
- * answers against it instead of retyping it.
+ * (designer, 2026-11-27). Each user's mobile number sits beside their email (added 2026-11-30). The signatories sign it as their mandate requires.
+ * Users don't sign it one by one (designer, 2026-12-10): the letter lists them and the signatories' signatures cover the whole list.
  *
  * Signatories' names are left for them to write: nothing is looked up online, so the form doesn't know them.
  *
@@ -105,8 +103,8 @@ export function requestLetterHtml(
         ? CORPORATE_ROLE_LINE[groupRoles[0]]
         : "Prepares payments and gives the final approval that sends them.";
     const head = acts
-      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Signature</th>`
-      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>Signature</th>`;
+      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th>`
+      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Mobile number</th><th>Date of birth</th>`;
     const rows = people
       .map((u, i) => {
         const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
@@ -114,7 +112,7 @@ export function requestLetterHtml(
           (s) => `<td class="code">${u.services.includes(s.id) ? `<span aria-label="Yes">&#10003;</span>` : ""}</td>`,
         ).join("");
         const who = `<td class="num n">${i + 1}</td><td>${esc(u.name)}</td>`;
-        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(u.mobile ?? "")}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td><td class="specimen"></td>`;
+        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(u.mobile ?? "")}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td>`;
         return acts
           ? `<tr>${who}${ticks}<td class="num">${esc(formatMoney(u.limit, "GHS", true))}</td><td class="num">${theirs.length === accounts.length ? "All" : esc(theirs.map((a) => lastFour(a.number)).join(", "))}</td>${rest}</tr>`
           : `<tr>${who}${rest}</tr>`;
@@ -146,7 +144,6 @@ export function requestLetterHtml(
   table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 8.5pt; }
   th, td { text-align: left; border: 1px solid #bbb; padding: 4px 5px; vertical-align: top; }
   th { font-weight: 600; background: #f4f4f4; }
-  td.specimen { width: 24mm; height: 10mm; }
   th.n, td.n { width: 5mm; }
   th.code, td.code { width: 7mm; text-align: center; }
   table.codes { width: auto; }
@@ -188,7 +185,7 @@ ${printButton ? `<button class="print" onclick="window.print()">Print</button>` 
 
 <h2>Authorised users</h2>
 ${roleTables}
-<p class="muted">Initiators and Authorisers may also view. Each authorised user signs beside their name.</p>
+<p class="muted">Initiators and Authorisers may also view.</p>
 
 <p>We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms &amp; Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.</p>
 

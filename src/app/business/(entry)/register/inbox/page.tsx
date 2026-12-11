@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Inbox, Mail, Menu, Search, Settings, SlidersHorizontal } from "@/components/ui/icons";
-import { clearInbox, deliverWelcomeEmail, readInbox, type WelcomeEmail } from "@/lib/corporate/mail-inbox";
+import { clearInbox, deliverSubmissionEmails, readInbox, type SimulatedEmail } from "@/lib/corporate/mail-inbox";
+import { CORPORATE_BANKING_TEAM } from "@/lib/corporate-enrolment";
 import { getEnrolment } from "@/lib/enrolment-store";
 
 /** The seeded request the demo hub previews: its applicant is a real person in the sample data. */
@@ -34,7 +35,41 @@ function Avatar({ size = "size-10" }: { size?: string }) {
   );
 }
 
-function EmailBody({ message }: { message: WelcomeEmail }) {
+/** The acknowledgment: the request ID and what happens next. It has no set-up link. */
+function AcknowledgmentBody({ message }: { message: SimulatedEmail }) {
+  return (
+    <div className="flex flex-col gap-5 px-5 py-6 text-body leading-relaxed text-foreground sm:px-8">
+      <p>Dear {message.customerName},</p>
+      <p>Thank you for submitting your request for GCB Internet Banking (Corporate). We have received it.</p>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-h4 font-medium">Your Request</h3>
+        <ul className="flex flex-col gap-1 pl-4">
+          <li className="list-disc">
+            Request ID: <span className="tabular">{message.reference}</span>
+          </li>
+        </ul>
+      </section>
+
+      <p>
+        We will contact you within 48 hours to verify your request. Updates will be sent to this email address and to the
+        company&apos;s official email address.
+      </p>
+      <p>
+        Please quote your request ID whenever you contact us. Call <span className="tabular">{CORPORATE_BANKING_TEAM.phone}</span> or
+        email {CORPORATE_BANKING_TEAM.email}.
+      </p>
+
+      <div className="flex flex-col gap-0.5 pt-2 text-caption text-muted-foreground">
+        <span>Thank you for banking with GCB.</span>
+        <span>GCB Bank PLC</span>
+      </div>
+    </div>
+  );
+}
+
+function EmailBody({ message }: { message: SimulatedEmail }) {
+  if (message.kind === "acknowledgment") return <AcknowledgmentBody message={message} />;
   return (
     <div className="flex flex-col gap-5 px-5 py-6 text-body leading-relaxed text-foreground sm:px-8">
       <p>Dear {message.customerName},</p>
@@ -46,7 +81,7 @@ function EmailBody({ message }: { message: WelcomeEmail }) {
         <h3 className="text-h4 font-medium">Your Login Details</h3>
         <ul className="flex flex-col gap-1 pl-4">
           <li className="list-disc">
-            Username: <span className="tabular">{message.username}</span>
+            Username (registered email): <span className="tabular">{message.username}</span>
           </li>
           <li className="list-disc">
             Registered Mobile Number: <span className="tabular">{message.maskedMobile}</span>
@@ -84,7 +119,7 @@ function EmailBody({ message }: { message: WelcomeEmail }) {
   );
 }
 
-function Reading({ message, onBack }: { message: WelcomeEmail; onBack: () => void }) {
+function Reading({ message, onBack }: { message: SimulatedEmail; onBack: () => void }) {
   return (
     <section className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 border-b border-border px-2 py-2">
@@ -110,12 +145,14 @@ function Reading({ message, onBack }: { message: WelcomeEmail; onBack: () => voi
               <span className="text-caption text-muted-foreground">{formatSent(message.sentAt)}</span>
             </div>
             <span className="text-caption text-muted-foreground">to {message.to}</span>
+            {message.cc && <span className="text-caption text-muted-foreground">cc {message.cc}</span>}
           </div>
         </div>
       </div>
 
-      {/* The bank's banner, then the email */}
+      {/* The email, then the bank's banner as its footer (designer, 2026-12-10) */}
       <div className="flex flex-col">
+        <EmailBody message={message} />
         <div
           role="img"
           aria-label="GCB Bank PLC, Internet Banking"
@@ -125,14 +162,13 @@ function Reading({ message, onBack }: { message: WelcomeEmail; onBack: () => voi
           <span className="text-h4 font-medium">GCB Bank PLC</span>
           <span className="text-caption">Internet Banking</span>
         </div>
-        <EmailBody message={message} />
       </div>
     </section>
   );
 }
 
 export default function BusinessInboxPage() {
-  const [messages, setMessages] = useState<WelcomeEmail[]>([]);
+  const [messages, setMessages] = useState<SimulatedEmail[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
@@ -150,9 +186,10 @@ export default function BusinessInboxPage() {
   function previewSample() {
     const app = getEnrolment(SAMPLE_REFERENCE);
     if (!app) return;
-    const message = deliverWelcomeEmail(app);
+    // Both emails are delivered; the acknowledgment (newest, first in the list) is the one opened.
+    const [, acknowledgment] = deliverSubmissionEmails(app);
     setMessages(readInbox());
-    setOpenId(message.id);
+    setOpenId(acknowledgment.id);
   }
 
   function clearAll() {

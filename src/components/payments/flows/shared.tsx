@@ -6,6 +6,7 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { ArrowLeftRight, Landmark, AlertCircle, Check, User } from "@/components/ui/icons";
 import { BankMark } from "@/components/ui/bank-mark";
 import { SearchPicker, type PickerItem } from "@/components/ui/search-picker";
+import { MOCK_BANK_CODES } from "@/lib/bank-codes-mock";
 import { AppLoader } from "@/components/ui/loader";
 import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
@@ -1670,6 +1671,7 @@ export function BankSelect({
   placeholder = "Select bank",
   title = "Select a Bank",
   invalid,
+  showCodes = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -1677,10 +1679,22 @@ export function BankSelect({
   placeholder?: string;
   title?: string;
   invalid?: boolean;
+  /** Each bank's sort code and branch sort code under its name, and searchable (mock data, `lib/bank-codes-mock.ts`). */
+  showCodes?: boolean;
 }) {
   const items = useMemo<PickerItem[]>(
-    () => options.map((b) => ({ id: b, label: b, mark: (size: number) => <BankMark name={b} size={size} /> })),
-    [options],
+    () =>
+      options.map((b) => {
+        const codes = showCodes ? MOCK_BANK_CODES[b] : undefined;
+        return {
+          id: b,
+          label: b,
+          sublabel: codes ? `Sort code ${codes.sortCode} · Branch ${codes.branchSortCode}` : undefined,
+          keywords: codes ? [codes.sortCode, codes.branchSortCode] : undefined,
+          mark: (size: number) => <BankMark name={b} size={size} />,
+        };
+      }),
+    [options, showCodes],
   );
   return (
     <SearchPicker

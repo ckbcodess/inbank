@@ -46,6 +46,7 @@ import {
 } from "@/components/payments/flows/shared";
 import { SavedRecipientLink, SavedRecipientsProvider, type SavedRecipient } from "@/components/payments/flows/SavedRecipients";
 import RecipientFields, { useRecipient } from "./RecipientFields";
+import { isPapssBank } from "./papss-saved";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import {
   approvesOwnBeneficiaries,
@@ -156,7 +157,11 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
   const own = category === "own";
 
   // The company's approved beneficiaries that fit this page: wallets on To Wallet; on To Bank, those at GCB or at other banks.
-  const bankBeneficiaries = useMemo(() => asSaved(beneficiaries.filter((s) => destinationOf(s.bank) !== "momo")), [beneficiaries]);
+  // PAPSS beneficiaries (saved with their country) are paid from the PAPSS page, not here.
+  const bankBeneficiaries = useMemo(
+    () => asSaved(beneficiaries.filter((s) => destinationOf(s.bank) !== "momo" && !isPapssBank(s.bank))),
+    [beneficiaries],
+  );
   const saved = useMemo(
     () =>
       wallet
@@ -390,6 +395,13 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
         <div className="flex flex-col gap-5">
           <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
 
+          {/* Another bank asks how the money travels before naming the beneficiary (designer, 2026-12-10). */}
+          {kind === "bank" && (
+            <Field label="Payment Method">
+              <PaymentMethodSelect value={rail} onChange={setRail} only={BANK_RAILS} />
+            </Field>
+          )}
+
           {own ? (
             <div className="flex flex-col gap-2">
               <FromAccountSelector
@@ -436,12 +448,6 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
 
           {verified && (
             <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
-              {kind === "bank" && (
-                <Field label="Payment Method">
-                  <PaymentMethodSelect value={rail} onChange={setRail} only={BANK_RAILS} />
-                </Field>
-              )}
-
               <AmountInput
                 value={amount}
                 onChange={setAmount}

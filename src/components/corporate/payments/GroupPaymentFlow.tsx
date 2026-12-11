@@ -24,6 +24,7 @@ import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen
 import { MemberAmountInput } from "@/components/payments/MemberAmountInput";
 import { FromAccountSelector, InsufficientFundsAlert, NarrationInput, ProceedButton } from "@/components/payments/flows/shared";
 import RecipientFields, { useRecipient } from "./RecipientFields";
+import { isPapssBank } from "./papss-saved";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { destinationOf, GCB_BANK, listBeneficiaries } from "@/lib/corporate/beneficiaries";
 import { submitBatch, totals, type BulkLine } from "@/lib/corporate/bulk";
@@ -68,13 +69,17 @@ export default function GroupPaymentFlow() {
   const limit = soleTrader ? undefined : paymentLimitFor(actor);
 
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
-  const beneficiaries = useMemo(() => listBeneficiaries().filter((s) => s.status === "approved"), []);
+  // A PAPSS beneficiary pays across borders, so it never joins a group paid on GIP, GCB or wallet rails.
+  const beneficiaries = useMemo(() => listBeneficiaries().filter((s) => s.status === "approved" && !isPapssBank(s.bank)), []);
 
   const [step, setStep] = useState<Step>("details");
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
   const [members, setMembers] = useState<Member[]>([]);
   const [reference, setReference] = useState("");
   const [adding, setAdding] = useState(false);
+  // Equal amounts (designer, 2026-12-10): one figure typed once goes to everyone in the group.
+  const [equal, setEqual] = useState(false);
+  const [equalAmount, setEqualAmount] = useState("");
   const [otpOpen, setOtpOpen] = useState(false);
   const [submitted, setSubmitted] = useState<{ transactionId: string; released: boolean } | null>(null);
 
@@ -102,8 +107,21 @@ export default function GroupPaymentFlow() {
   const inGroup = new Set(members.map((m) => `${m.bank}|${m.account}`));
   const add = (people: Omit<Member, "key" | "amount">[]) =>
     setMembers((all) =>
-      [...all, ...people.filter((p) => !all.some((m) => m.bank === p.bank && m.account === p.account)).map((p) => ({ ...p, key: `${p.bank}|${p.account}`, amount: "" }))].slice(0, GROUP_MAX),
+      [...all, ...people.filter((p) => !all.some((m) => m.bank === p.bank && m.account === p.account)).map((p) => ({ ...p, key: `${p.bank}|${p.account}`, amount: equal ? equalAmount : "" }))].slice(0, GROUP_MAX),
     );
+
+  /** Every member gets the same figure. Switching on starts from the first member's amount; switching off keeps them. */
+  function setEveryAmount(amount: string) {
+    setMembers((all) => all.map((m) => ({ ...m, amount })));
+  }
+  function setEqualMode(next: boolean) {
+    if (next) {
+      const first = members[0]?.amount ?? "";
+      setEqualAmount(first);
+      setEveryAmount(first);
+    }
+    setEqual(next);
+  }
 
   function confirm() {
     if (!fromAccount) return;
@@ -149,6 +167,8 @@ export default function GroupPaymentFlow() {
           setSubmitted(null);
           setMembers([]);
           setReference("");
+          setEqual(false);
+          setEqualAmount("");
           setStep("details");
         }}
         secondaryActionLabel="Send another"
@@ -225,12 +245,16 @@ export default function GroupPaymentFlow() {
                       {m.bank} · <span className="tabular">{m.account}</span>
                     </span>
                   </span>
-                  <MemberAmountInput
-                    name={m.name}
-                    value={m.amount}
-                    amount={num(m.amount)}
-                    onChange={(v) => setMembers((all) => all.map((x) => (x.key === m.key ? { ...x, amount: v } : x)))}
-                  />
+                  {equal ? (
+                    <span className="tabular shrink-0 text-body text-foreground">{formatMoney(num(m.amount), "GHS", true)}</span>
+                  ) : (
+                    <MemberAmountInput
+                      name={m.name}
+                      value={m.amount}
+                      amount={num(m.amount)}
+                      onChange={(v) => setMembers((all) => all.map((x) => (x.key === m.key ? { ...x, amount: v } : x)))}
+                    />
+                  )}
                   <button
                     type="button"
                     aria-label={`Remove ${m.name}`}
@@ -252,6 +276,34 @@ export default function GroupPaymentFlow() {
 
           {members.length > 0 && (
             <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+              {members.length > 1 && (
+                <Field label="Amounts">
+                  <SegmentedControl
+                    aria-label="Amounts"
+                    fullWidth
+                    value={equal ? "equal" : "different"}
+                    onChange={(v) => setEqualMode(v === "equal")}
+                    options={[
+                      { value: "different", label: "Different Amounts" },
+                      { value: "equal", label: "Equal Amounts" },
+                    ]}
+                  />
+                </Field>
+              )}
+              {equal && (
+                <Field label="Amount for Each Person">
+                  <MemberAmountInput
+                    name="each person"
+                    value={equalAmount}
+                    amount={num(equalAmount)}
+                    onChange={(v) => {
+                      setEqualAmount(v);
+                      setEveryAmount(v);
+                    }}
+                  />
+                </Field>
+              )}
+
               <NarrationInput value={reference} onChange={setReference} label="Reference" placeholder="For example, October allowances" />
 
               <div className="flex flex-col gap-1">

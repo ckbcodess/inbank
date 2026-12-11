@@ -5,9 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { parseOnboardingStep, type OnboardingStep } from "@/lib/onboarding-steps";
-import {
-  User,
-} from "@/components/ui/icons";
+import { User, IdCard, Passport } from "@/components/ui/icons";
 import { AppLoader } from "@/components/ui/loader";
 import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
@@ -41,6 +39,17 @@ import NewPasswordFields, { newPasswordReady } from "@/components/auth/NewPasswo
 
 import { Field } from "@/components/ui/field";
 import { GhanaCardInput } from "@/components/ui/ghana-card-input";
+import ChoiceRow from "@/components/auth/ChoiceRow";
+import PassportVerifyModal from "@/components/auth/PassportVerifyModal";
+import IdentityPartnerWindow from "@/components/auth/IdentityPartnerWindow";
+import {
+  fetchPartnerStatus,
+  newPartnerSessionId,
+  recordPartnerOutcome,
+  type PartnerProgress,
+  type PartnerResult,
+} from "@/lib/identity-partner";
+import { PASSPORT_PERSONA } from "@/lib/activation";
 import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
 import { PERSONAL_TERMS } from "@/lib/legal";
 import {
@@ -69,6 +78,16 @@ function SignupContent() {
     setBusy(false);
   }, [stepParam]);
   const [ghanaCard, setGhanaCard] = useState("GHA-998877665-1");
+  const [idMethod, setIdMethod] = useState<"ghana_card" | "passport">("ghana_card");
+  const [passportModalOpen, setPassportModalOpen] = useState(false);
+  const [partnerOpen, setPartnerOpen] = useState(false);
+  const [partnerSession, setPartnerSession] = useState(0);
+  const [partnerFlash, setPartnerFlash] = useState(0);
+  const [, setPartnerProgress] = useState<PartnerProgress>("opening");
+  const [passportError, setPassportError] = useState("");
+  const [idChoiceMade, setIdChoiceMade] = useState(Boolean(stepParam));
+  const [idNumber, setIdNumber] = useState("");
+  const [ghanaCardState, setGhanaCardState] = useState<"entry" | "selfie">("entry");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [title, setTitle] = useState("");
   const [country, setCountry] = useState("GH");
@@ -157,8 +176,35 @@ function SignupContent() {
     setBusy(true);
     setTimeout(() => {
       setBusy(false);
+      setIdNumber(ghanaCard);
+      setGhanaCardState("selfie");
       setStep("selfie");
     }, 600);
+  }
+
+  function openPassportPartner() {
+    setPassportModalOpen(false);
+    setPartnerSession(newPartnerSessionId());
+    setPartnerFlash(0);
+    setPassportError("");
+    setPartnerOpen(true);
+  }
+
+  async function handlePassportResult(result: PartnerResult) {
+    setPartnerOpen(false);
+    recordPartnerOutcome(partnerSession, result);
+    if (result.status === "verified") {
+      const status = await fetchPartnerStatus(partnerSession);
+      if (status.state !== "passed") {
+        setPassportError("We could not verify this passport. Please try again.");
+        return;
+      }
+      setIdNumber(status.passportNumber);
+      setIdMethod("passport");
+      setStep("review_details");
+    } else {
+      setPassportError(result.reason === "expired" ? "This passport has expired. Use a valid passport to continue." : "We could not verify this passport. Please try again.");
+    }
   }
 
   function handleCaptureSelfie(imageDataUrl: string) {
@@ -172,6 +218,7 @@ function SignupContent() {
         setSelfieMismatch(true);
         return;
       }
+      setIdNumber(ghanaCard);
       setStep("review_details");
     }, 800);
   }
@@ -292,6 +339,11 @@ function SignupContent() {
     } else if (step === "otp") {
       setDigits(Array(OTP_LENGTH).fill(""));
       setStep("review_details");
+    } else if (step === "review_details" && idMethod === "passport") {
+      setStep("ghana_card");
+      setGhanaCardState("entry");
+      setIdNumber("");
+      setIdMethod("ghana_card");
     } else if (step === "review_details") {
       setSelfieImage(null);
       setStep("selfie");
@@ -321,7 +373,7 @@ function SignupContent() {
       }
       description={
         step === "ghana_card"
-          ? "We will securely verify your identity using your Ghana Card."
+          ? "Choose a Ghana Card or passport to verify your identity."
           : step === "selfie"
           ? "Center your face in the circle."
           : step === "review_details"
@@ -343,44 +395,47 @@ function SignupContent() {
       width={step === "review_details" ? "default" : "compact"}
       animateHeight={true}
     >
-      {/* STEP 1: Enter Ghana Card */}
-      {step === "ghana_card" && (
+      {/* STEP 1: Choose an ID to verify */}
+      {step === "ghana_card" && !idChoiceMade && (
+        <div className="flex flex-col gap-3">
+          <ChoiceRow
+            icon={<IdCard size={18} />}
+            title="With Ghana Card"
+            description="Verify with your Ghana Card and a selfie."
+            onClick={() => {
+              setIdMethod("ghana_card");
+              setErrorMsg("");
+              setIdNumber("");
+            }}
+          />
+          <ChoiceRow
+            icon={<Passport size={18} />}
+            title="With Passport"
+            description="For customers onboarding from outside Ghana."
+            onClick={() => {
+              setPassportError("");
+              setPassportModalOpen(true);
+            }}
+          />
+          <TermsAgreement checked={acceptedTerms} onCheckedChange={setAcceptedTerms} terms={PERSONAL_TERMS} />
+          {!acceptedTerms && <TermsHint className="text-center" />}
+        </div>
+      )}
+
+      {step === "ghana_card" && idChoiceMade && idMethod === "ghana_card" && ghanaCardState === "entry" && (
         <form onSubmit={handleGhanaCardSubmit} className="flex flex-col gap-4">
           <Field label="Ghana Card Number" htmlFor="ghanaCard">
-            <GhanaCardInput
-              id="ghanaCard"
-              value={ghanaCard}
-              onValueChange={setGhanaCard}
-              required
-            />
-</Field>
-
-          <TermsAgreement checked={acceptedTerms} onCheckedChange={setAcceptedTerms} terms={PERSONAL_TERMS} />
-
+            <GhanaCardInput id="ghanaCard" value={ghanaCard} onValueChange={setGhanaCard} required />
+          </Field>
           <AlertToast when={errorMsg} message={errorMsg} />
-
-          <div className="mt-3 flex flex-col gap-3">
-            <KeyboardDock>
-              <Button
-                type="submit"
-                variant="default"
-                size="md"
-                data-tour="signup-card"
-                disabled={!acceptedTerms}
-                loading={busy}
-                className="w-full"
-              >
-                Continue
-              </Button>
-            </KeyboardDock>
-            {!acceptedTerms && <TermsHint className="text-center" />}
-          </div>
-
+          <KeyboardDock>
+            <Button type="submit" size="xl" disabled={!acceptedTerms} loading={busy} className="w-full">Verify Ghana Card</Button>
+          </KeyboardDock>
         </form>
       )}
 
       {/* STEP 2: Selfie / Photo Capture */}
-      {step === "selfie" && (
+      {step === "selfie" && idMethod === "ghana_card" && ghanaCardState === "selfie" && (
         <StateSwitcher
           states={NIA_SELFIE_OUTCOMES}
           labels={NIA_SELFIE_OUTCOME_LABELS}
@@ -391,13 +446,12 @@ function SignupContent() {
         />
       )}
 
-      {step === "selfie" && (
+      {step === "selfie" && idMethod === "ghana_card" && ghanaCardState === "selfie" && (
         <SelfieCapture
           onCapture={handleCaptureSelfie}
           busy={busy}
           capturedImage={selfieImage}
           onRetake={() => {
-            // Back to the normal selfie screen: no message, "Take photo".
             setSelfieImage(null);
             setSelfieMismatch(false);
           }}
@@ -406,6 +460,30 @@ function SignupContent() {
           notice={selfieMismatch ? "The Ghana Card and the selfie do not match." : null}
           captureLabel={selfieMismatch ? "Try Again" : "Take photo"}
         />
+      )}
+
+      <PassportVerifyModal
+        open={passportModalOpen}
+        onOpenChange={setPassportModalOpen}
+        onContinue={openPassportPartner}
+        onUseGhanaCard={() => {
+          setPassportModalOpen(false);
+          setIdMethod("ghana_card");
+        }}
+      />
+      <IdentityPartnerWindow
+        key={partnerSession}
+        open={partnerOpen}
+        knownPassport={PASSPORT_PERSONA.passport}
+        flashKey={partnerFlash}
+        onProgress={setPartnerProgress}
+        onResult={handlePassportResult}
+        onClose={() => setPartnerOpen(false)}
+      />
+      <AlertToast when={passportError} message={passportError} />
+
+      {step === "ghana_card" && idChoiceMade && idMethod === "ghana_card" && ghanaCardState === "entry" && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setIdChoiceMade(false)}>Choose a different ID</Button>
       )}
 
       {/* STEP 3: Review Details */}
@@ -426,7 +504,7 @@ function SignupContent() {
                     <span className="block truncate text-body font-medium text-foreground">Ransford Gyasi</span>
                     <VerifiedMark label="Verified" />
                   </span>
-                  <span className="tabular text-caption text-muted-foreground">{ghanaCard}</span>
+                  <span className="tabular text-caption text-muted-foreground">{idNumber}</span>
                 </div>
               </div>
             </div>
@@ -457,6 +535,16 @@ function SignupContent() {
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="reviewId">Passport or Ghana Card Number</Label>
+              <Input
+                id="reviewId"
+                value={idNumber}
+                readOnly
+                required
+                aria-invalid={!idNumber.trim()}
+              />
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="reviewMobile">Mobile Number</Label>
               <PhoneInput
                 id="reviewMobile"
@@ -473,13 +561,13 @@ function SignupContent() {
             </div>
           </div>
 
-          <Button
+      <Button
             type="button"
             variant="default"
             size="md"
             data-tour="signup-review"
             onClick={handleVerifyDetails}
-            disabled={!detailsValid}
+            disabled={!detailsValid || !idNumber.trim()}
             loading={busy}
             className="mt-3 w-full"
           >

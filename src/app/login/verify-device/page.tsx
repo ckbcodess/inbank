@@ -69,16 +69,16 @@ function VerifyContent({ newDevice }: { newDevice: boolean }) {
   return (
     <AuthLayout
       businessBanner={isBusinessProfile(actor.profiles[0])}
-      title={usesPin ? "Enter Your PIN" : isCode ? "Enter Your Code" : "Confirm It is You"}
+      title={!isCode ? "Confirm It is You" : usesPin ? "Enter Your PIN" : "Enter Your Code"}
       description={
-        usesPin ? (
+        !isCode ? (
+          "We noticed you are trying to login from a different device. For your account security, complete the verification process to proceed."
+        ) : usesPin ? (
           "Enter your 4-digit PIN to log in."
-        ) : isCode ? (
+        ) : (
           <>
             We sent a 6-digit code to <span className="tabular whitespace-nowrap text-foreground">{REGISTERED_PHONE}</span>
           </>
-        ) : (
-          "We noticed you are trying to login from a different device. For your account security, complete the verification process to proceed."
         )
       }
       swap={isCode ? { show: shortcodeOpen, title: <a href={`tel:${OTP_SHORTCODE.replace("#", "%23")}`}>{OTP_SHORTCODE}</a>, description: "Dial it on your phone to see your code" } : undefined}

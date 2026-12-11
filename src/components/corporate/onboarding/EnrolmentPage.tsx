@@ -72,7 +72,7 @@ import {
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
-import { deliverWelcomeEmail } from "@/lib/corporate/mail-inbox";
+import { deliverSubmissionEmails } from "@/lib/corporate/mail-inbox";
 import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, resumableFor, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { useWideScreen } from "@/lib/use-wide-screen";
@@ -446,8 +446,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     setBusy(true);
     window.setTimeout(() => {
       const sent = uploadEnrolmentLetter(reference, { fileName: letter.name, fileSize: letter.size });
-      // The request is in: the welcome email goes to the requester (simulated in the Dev Mode inbox).
-      if (sent) deliverWelcomeEmail(sent);
+      // The request is in: the welcome email goes to the requester and the acknowledgment (with the request ID) to them
+      // and the company's official email (simulated in the Dev Mode inbox).
+      if (sent) deliverSubmissionEmails(sent);
       setBusy(false);
       setStep("submitted");
     }, 700);
@@ -457,8 +458,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
 
   if (step === "submitted") {
     // Nothing is verified yet, so the screen never says which of the two will call: naming the company's RM would
-    // reveal, to anyone who typed its account numbers, that it has one. The reference is left off (designer, 2026-12-01).
-    // The email addresses are not shown: updates go to the requester and the company (designer, 2026-12-10).
+    // reveal, to anyone who typed its account numbers, that it has one. The email addresses are not shown: updates go
+    // to the requester and the company (designer, 2026-12-10). The request ID is shown and emailed (designer, 2026-12-10,
+    // which overrides the 2026-12-01 decision to leave it off).
     return (
       <AuthLayout
         title="Request Submitted"
@@ -468,6 +470,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         width="compact"
       >
         <div className="flex flex-col gap-6">
+          <div className="flex items-baseline justify-between gap-4 rounded-2xl bg-tile px-4 py-3">
+            <span className="text-caption text-muted-foreground">Request ID</span>
+            <span className="tabular text-body text-foreground">{reference}</span>
+          </div>
           <p className="text-center text-caption text-muted-foreground">
             Once approved, each user will receive login details by email.
           </p>
@@ -987,6 +993,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             line: outOfDate ? (
               <span className="block text-caption text-warning-text">
                 Your details have changed. Please download the letter again.
+              </span>
+            ) : step !== "upload" ? (
+              <span className="block text-caption text-muted-foreground">
+                You can also upload your own letter of request, as long as it gives these details and is signed by your authorised signatories.
               </span>
             ) : null,
             done: downloaded,

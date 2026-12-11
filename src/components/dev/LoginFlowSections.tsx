@@ -77,7 +77,7 @@ export function LoginFlowSections({
     <ol className="flex flex-col">
       {row("Log in", app === "business" ? "The business door" : "The front door", () => actions.login(app), pathname === "/login" && (type === "business") === (app === "business"))}
       {row("Wrong password", "The form with its error", () => actions.login(app, "error"))}
-      {row("Verify it is you", "Selfie, then a one-time code", () => actions.newDevice(app))}
+      {row("Confirm it is you", "New device: selfie, then a PIN or code", () => actions.newDevice(app))}
     </ol>
   );
 
@@ -86,7 +86,7 @@ export function LoginFlowSections({
       <label className="col-span-full flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2">
         <span className="flex flex-col">
           <span className="text-[13px] text-foreground">Treat every login as a new device</span>
-          <span className="text-[12px] text-muted-foreground">Off: personal enters a code, business a PIN</span>
+          <span className="text-[12px] text-muted-foreground">Off: a PIN after the password. On: a selfie, then a PIN or code</span>
         </span>
         <Switch
           checked={verify}

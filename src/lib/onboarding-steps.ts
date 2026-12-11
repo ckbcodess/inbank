@@ -17,7 +17,7 @@ export const ACTIVATION_STEPS = [
 ] as const;
 
 export const SIGNUP_STEPS = [
-  { id: "ghana_card", label: "Ghana Card" },
+  { id: "ghana_card", label: "Choose Identity" },
   { id: "selfie", label: "Selfie Match" },
   { id: "review_details", label: "Review Details" },
   { id: "otp", label: "Confirm Your Code" },
@@ -27,7 +27,7 @@ export const SIGNUP_STEPS = [
 ] as const;
 
 export const ONBOARDING_STEPS = [
-  { id: "ghana_card", label: "Ghana Card" },
+  { id: "ghana_card", label: "Choose Identity" },
   { id: "selfie", label: "Selfie Match" },
   { id: "review_details", label: "Review Details" },
   { id: "otp", label: "Confirm Your Code" },

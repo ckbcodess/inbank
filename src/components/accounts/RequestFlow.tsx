@@ -119,7 +119,8 @@ export default function RequestFlow({
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["id"] | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [statementEmail, setStatementEmail] = useState(actor?.email ?? "");
+  // Read-only: the statement goes to the registered email on file, which the customer doesn't retype (designer, 2026-12-10).
+  const statementEmail = actor?.email ?? "";
   // Cheque book
   const [leaves, setLeaves] = useState<(typeof LEAVES)[number]["id"] | null>(null);
   const [booklets, setBooklets] = useState(1);
@@ -164,7 +165,6 @@ export default function RequestFlow({
     setPeriod(null);
     setFrom("");
     setTo("");
-    setStatementEmail(actor?.email ?? "");
     setLeaves(null);
     setBooklets(1);
     setChequeDelivery(blankDelivery);
@@ -363,15 +363,7 @@ export default function RequestFlow({
               )}
               {periodDone && (
                 <Field label="Send to" htmlFor="statement-email">
-                  <Input
-                    id="statement-email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    value={statementEmail}
-                    onChange={(e) => setStatementEmail(e.target.value)}
-                    placeholder="Email address"
-                  />
+                  <Input id="statement-email" type="email" inputMode="email" autoComplete="email" value={statementEmail} readOnly />
                 </Field>
               )}
             </>

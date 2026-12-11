@@ -159,7 +159,7 @@ export default function RecipientFields({ recipient, kinds, labelled = false }: 
         </>
       ) : (
         <>
-          {kind === "bank" && named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} />)}
+          {kind === "bank" && named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} showCodes />)}
           {named("Account Number", (
           <LookupInput
             value={account}

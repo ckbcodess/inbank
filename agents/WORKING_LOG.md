@@ -260,6 +260,25 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - `Gap` The new copy has no FR, ES or ZH catalog rows yet (English inline).
 - `Decision` The product tour engine is shared (`components/tour/ProductTour.tsx`). Business has its own seven steps (`BUSINESS_TOUR_STEPS`) and starts once on the first business home visit. The payment code is a "one-time code" in its copy.
 - `Gap` Not viewed in a browser: the dev server was not run, per the project rule.
+- `Decision` (designer, 2026-12-10): the letter no longer has a signature per user (the Signature column and the "each user signs" line are gone). Signatories still sign the block at the end. The download step says the business may upload its own letter if it gives the same details and is signed by its signatories (`EnrolmentPage.tsx`).
+- `Override` (designer, 2026-12-10): the request ID shows on the Request Submitted screen and in the emails. This overrides the 2026-12-01 decision to leave it off.
+- `Decision` (designer, 2026-12-10): on submission two simulated emails go out. The welcome email goes to the requester only, because it carries the set-up link. The acknowledgment (request ID, what happens next, no link) goes to the requester with a copy to the company's official email (`companyEmail`). Preview Sample shows both.
+- `Question` The welcome email's phone number is hard-coded (0800 422 422) and the acknowledgment uses `CORPORATE_BANKING_TEAM.phone` (+233 30 268 1521). Which number is right?
+- `Question` The welcome email says login details come at submission, and the submitted screen says they come once approved. Which is the real sequence?
+- `Decision` (designer, 2026-12-10): "Resend code" on the set-up-password code step, after a 30 s countdown. The request was "OTP resend on the mock email"; the mock email has no code of its own, so it's on the screen the email leads to. Confirm this is the place.
+- `Decision` (designer, 2026-12-10): set-up-password asks for the PIN once (Confirm Your PIN removed), then goes to the dashboard. Still two PIN confirms in `/business/register/invitation` and `/register/account-holder`; decide whether they change too.
+- `Decision` (designer, 2026-12-10): the business dashboard's Send Money opens a picker like personal's (`components/corporate/home/SendPicker.tsx`): To Bank, To Wallet, To Group, PAPSS Payments.
+- `Decision` (designer, 2026-12-10): statement "Send to" is read-only in the shared `RequestFlow`, so personal banking changes too. `invest/treasury/statement` still has an editable email, prefilled the same way. Same rule, or left as it is?
+- `Decision` (designer, 2026-12-10): on To Bank, Payment Method comes before the beneficiary, once "Other Local Banks" is chosen (business only; the review keeps its order).
+- `Decision` (designer, 2026-12-10): To Group has an "Equal Amounts" choice (one figure for everyone, typed once). PAPSS beneficiaries are saved with their country on the bank ("Access Bank Nigeria (Nigeria)"), are picked from the PAPSS page, and stay out of To Bank and To Group (`components/corporate/payments/papss-saved.ts`).
+- `Gap` PAPSS beneficiaries still show under "Other Banks" on the business Beneficiaries page.
+- `Decision` (designer, 2026-12-10): the business bank picker (To Bank, Other Bank) shows each bank's sort code and branch sort code, searchable. The numbers are mock (`lib/bank-codes-mock.ts`), not the banks' real codes. Replace with the bank's list when supplied. Retail's bank picker is unchanged (`showCodes` is off there).
+- `Gap` The sort-code line is English only: it is one string with the numbers in it, so it has no catalog row.
+- `Gap` A stray empty file was created by mistake at the drive root (`/x`, outside the repo) during this session. Delete it by hand.
+- `Decision` (designer, 2026-12-10): business bills look up a name-checked biller's reference on Search, as personal does (`BillsPaymentFlow` in corporate), and the amount waits for the name. Personal already did this and is unchanged.
+- `Decision` (designer, 2026-12-10): Trusted devices lists a Windows laptop beside the iPhone (`lib/trusted-devices.ts`).
+- `Gap` The new copy in the Dev Mode inbox (the acknowledgment and welcome emails) has no catalog rows. Dev tooling only.
+- `Gap` Business bills: non-name-checked billers now show the amount after 4 characters of the reference (before, as soon as a biller was picked).
 
 ### 2026-12-07
 
@@ -1935,3 +1954,6 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Gap: business FAQs and the new help screens have no FR/ES/ZH rows (personal's FAQs have none either). Business FAQ copy is unchecked by the bank. Issues are per login and in memory, and the Report an issue topics are personal's list. Not viewed in a browser.
 - Override (designer, 2026-12-10): `PaymentSuccessScreen` plays a distortion wave (`distortion-waves`, palette `green`, type `center`) from the success badge on every mount and on Replay. Reverses the calm-screen rule that big visuals are for real milestones (CONSTITUTION §1, "Warmth matches the moment"); every flow that uses the screen gets it, including small transfers. Gap: not viewed in a browser; check that the wave captures the page cleanly and that the palette suits the success tone.
 - Decision (designer, 2026-12-10): the success wave is tuned in `/sandbox/success-wave` (dev only, `SHOW_DEMO_TOOLS`). Its timing and look settings live in `lib/success-wave-settings.ts` (`SUCCESS_WAVE_DEFAULTS`), passed to `PaymentSuccessScreen` as `waveSettings`. Slider ranges are a guess, not checked against the wave in a browser.
+
+### 2026-12-11
+- Discovery: the "Confirm It is You" screen had stopped showing. In `/login/verify-device` the heading was chosen by the method first (`usesPin`), and personal always enters a PIN now, so the new-device selfie step rendered as "Enter Your PIN" over a camera viewfinder. The heading and description now follow the stage: the selfie step is "Confirm It is You" with the new-device reason, and the step after is the PIN or the code. Dev Mode → Jump to a step → Log in → "Confirm it is you" (Personal and Business) reaches it; that row and the "Treat every login as a new device" line now state what really happens (a PIN after the password, or a selfie then a PIN or code).

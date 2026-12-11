@@ -41,6 +41,7 @@ import { HeroSurface } from "@/components/hero/hero-frame";
 import { RevealingAmount, useBalanceVisibility } from "@/components/providers/AmountVisibilityProvider";
 import type { Account } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
+import { SendPicker } from "@/components/corporate/home/SendPicker";
 
 const TRIGGER = cn(
   buttonVariants({ variant: "glass" }),
@@ -124,11 +125,15 @@ function AccountOptions({ account }: { account: Account }) {
 }
 
 /** Up to three actions, the one this person is most likely here for first and filled. FX Rates always follows them. */
-function actionsFor(accountId: string, canPay: boolean, canBulk: boolean, approvals: number) {
+/** `picker`: opens the Send Money picker instead of linking. */
+type HeroAction = { label: string; icon: typeof Send; href: string; primary: boolean; picker?: boolean };
+
+function actionsFor(accountId: string, canPay: boolean, canBulk: boolean, approvals: number): HeroAction[] {
   const statement = { label: "Statement", icon: FileText, href: `/business/accounts/${accountId}/requests?type=statement`, primary: false };
   const history = { label: "Transactions", icon: ArrowLeftRight, href: `/business/transactions?account=${accountId}`, primary: false };
   if (canPay) {
-    const send = { label: "Send Money", icon: Send, href: `/business/payments/bank?from=${accountId}`, primary: true };
+    // Opens the Send Money picker (as personal banking does), so there is no href: the picker carries the account.
+    const send = { label: "Send Money", icon: Send, href: "", primary: true, picker: true };
     const bulk = { label: "Bulk Upload", icon: Users, href: "/business/payments/bulk", primary: false };
     return canBulk ? [send, bulk, statement] : [send, statement, history];
   }
@@ -175,6 +180,7 @@ export function BusinessHero({
   approvals: number;
 }) {
   const [showBalance, toggleBalance] = useBalanceVisibility();
+  const [sendOpen, setSendOpen] = useState(false);
 
   return (
     <HeroSurface className="flex flex-col justify-between gap-10 rounded-t-3xl px-3 pb-[56px] pt-5 sm:gap-18 sm:px-9 sm:pb-[72px] sm:pt-7">
@@ -200,22 +206,35 @@ export function BusinessHero({
         </div>
 
         <div className="relative flex w-full flex-wrap items-center gap-2 sm:w-auto lg:justify-end">
-          {actionsFor(account.id, canPay, canBulk, approvals).map(({ label, icon: Icon, href, primary }) => (
-            <Button
-              key={label}
-              nativeButton={false}
-              render={<Link href={href} />}
-              variant={primary ? "default" : "glass"}
-              className={cn(
-                ACTION_CLASS,
-                primary && "bg-[var(--hero-primary)] text-[var(--hero-primary-foreground)] hover:bg-[var(--hero-primary-hover)]",
-              )}
-            >
-              <Icon size={17} className="size-[17px] shrink-0 max-sm:size-3" />
-              <span className="truncate">{label}</span>
-            </Button>
-          ))}
+          {actionsFor(account.id, canPay, canBulk, approvals).map(({ label, icon: Icon, href, primary, picker }) => {
+            const className = cn(
+              ACTION_CLASS,
+              primary && "bg-[var(--hero-primary)] text-[var(--hero-primary-foreground)] hover:bg-[var(--hero-primary-hover)]",
+            );
+            const content = (
+              <>
+                <Icon size={17} className="size-[17px] shrink-0 max-sm:size-3" />
+                <span className="truncate">{label}</span>
+              </>
+            );
+            return picker ? (
+              <Button key={label} variant={primary ? "default" : "glass"} onClick={() => setSendOpen(true)} aria-haspopup="dialog" className={className}>
+                {content}
+              </Button>
+            ) : (
+              <Button
+                key={label}
+                nativeButton={false}
+                render={<Link href={href} />}
+                variant={primary ? "default" : "glass"}
+                className={className}
+              >
+                {content}
+              </Button>
+            );
+          })}
           <FxRatesButton />
+          <SendPicker open={sendOpen} onOpenChange={setSendOpen} accountId={account.id} />
         </div>
       </div>
     </HeroSurface>

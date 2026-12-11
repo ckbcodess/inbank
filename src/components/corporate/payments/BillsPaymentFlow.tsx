@@ -7,7 +7,7 @@
  * proprietor or a Super Admin within their limit releases it with the code). Bills carry no fee.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, ReceiptText } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
@@ -18,11 +18,20 @@ import { ReviewSummary } from "@/components/ui/review-summary";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import { BillerPicker } from "@/components/payments/flows/BillerPicker";
-import { AmountInput, FromAccountSelector, InsufficientFundsAlert, NarrationInput, ProceedButton } from "@/components/payments/flows/shared";
+import {
+  AmountInput,
+  FromAccountSelector,
+  InsufficientFundsAlert,
+  LookupInput,
+  NarrationInput,
+  ProceedButton,
+  resolveAccountName,
+} from "@/components/payments/flows/shared";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { authoriseOwn, releasesOnSubmit, sendBeneficiaryPayment, submitBeneficiaryPayment } from "@/lib/corporate/payments";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
+import { billerRule } from "@/lib/biller-rules";
 import { BILLERS, formatMoney, type Biller } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
 
@@ -46,14 +55,60 @@ export default function BillsPaymentFlow() {
   const [otpOpen, setOtpOpen] = useState(false);
   const [submitted, setSubmitted] = useState<{ transactionId: string; released: boolean } | null>(null);
 
+  // The name-check, as personal banking does it: a biller that says who owns a reference is looked up on Search, never
+  // as the reference is typed. The amount waits until the name is confirmed.
+  const [verifiedRef, setVerifiedRef] = useState<string | null>(null);
+  const [verifiedName, setVerifiedName] = useState("");
+  const [searching, setSearching] = useState(false);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+  }, []);
+
+  const refValue = ref.trim();
+  const needsCheck = Boolean(biller && billerRule(biller.id)?.verify);
+  const isVerified = needsCheck ? Boolean(verifiedRef === refValue && verifiedName) : refValue.length >= 4;
+
   const fromAccount = accounts.find((a) => a.id === fromId);
   const numAmount = Number(amount.replace(/[^0-9.]/g, "")) || 0;
   const overBalance = numAmount > (fromAccount?.available ?? 0);
   const overLimit = limit !== undefined && numAmount > limit;
-  const valid = Boolean(fromAccount && biller) && ref.trim().length >= 4 && numAmount > 0 && !overBalance && !overLimit;
+  const valid = Boolean(fromAccount && biller) && refValue.length >= 4 && isVerified && numAmount > 0 && !overBalance && !overLimit;
   const ownRelease = releasesOnSubmit(actor, numAmount, fromAccount?.id);
   const direct = soleTrader || ownRelease;
   const heldByDailyLimit = !direct && can(actor, "straight-through") && !overLimit;
+
+  function stopSearch() {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    setSearching(false);
+  }
+
+  /** Search: the biller says whose the reference is. Only on request, never while typing. */
+  function startVerify() {
+    stopSearch();
+    setSearching(true);
+    searchTimer.current = setTimeout(() => {
+      setVerifiedRef(refValue);
+      setVerifiedName(resolveAccountName(refValue) || actor?.name || "");
+      setSearching(false);
+    }, 600);
+  }
+
+  function changeRef(next: string) {
+    setRef(next);
+    stopSearch();
+    if (verifiedRef !== null && verifiedRef !== next.trim()) {
+      setVerifiedRef(null);
+      setVerifiedName("");
+    }
+  }
+
+  function chooseBiller(next: Biller) {
+    setBiller(next);
+    setVerifiedRef(null);
+    setVerifiedName("");
+    stopSearch();
+  }
 
   function confirm() {
     if (!fromAccount || !biller) return;
@@ -135,7 +190,8 @@ export default function BillsPaymentFlow() {
           details={[
             { label: "From", value: `${fromAccount.name} (•••• ${digits(fromAccount.number).slice(-4)})` },
             { label: "To", value: biller.name },
-            { label: biller.reference, value: ref.trim(), tabular: true },
+            { label: biller.reference, value: refValue, tabular: true },
+            ...(needsCheck ? [{ label: "Account Name", value: verifiedName }] : []),
             ...(note ? [{ label: "Reference", value: note }] : []),
             { label: direct ? "Arrives" : "Arrives Once Approved", value: "Instantly" },
           ]}
@@ -175,34 +231,52 @@ export default function BillsPaymentFlow() {
           <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
 
           <Field label="Biller">
-            <BillerPicker billers={BILLERS} value={biller} onChange={setBiller} />
+            <BillerPicker billers={BILLERS} value={biller} onChange={chooseBiller} />
           </Field>
 
           {biller && (
             <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
               <Field label={biller.reference}>
-                <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder={`Enter ${biller.reference.toLowerCase()}`} className="tabular" />
+                {needsCheck ? (
+                  <LookupInput
+                    value={ref}
+                    inputMode="text"
+                    onChange={changeRef}
+                    placeholder={`Enter ${biller.reference.toLowerCase()}`}
+                    canVerify={refValue.length >= 4}
+                    verified={isVerified}
+                    resolving={searching}
+                    verifiedName={isVerified ? verifiedName : null}
+                    onVerify={startVerify}
+                  />
+                ) : (
+                  <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder={`Enter ${biller.reference.toLowerCase()}`} className="tabular" />
+                )}
               </Field>
 
-              <AmountInput
-                value={amount}
-                onChange={setAmount}
-                label="Amount"
-                error={
-                  overBalance ? (
-                    <InsufficientFundsAlert />
-                  ) : overLimit && limit !== undefined ? (
-                    <span>
-                      Your limit for one payment is <span className="tabular">{formatMoney(limit, "GHS", true)}</span>. Your bank sets limits and can
-                      change them.
-                    </span>
-                  ) : undefined
-                }
-              />
+              {isVerified && (
+                <>
+                  <AmountInput
+                    value={amount}
+                    onChange={setAmount}
+                    label="Amount"
+                    error={
+                      overBalance ? (
+                        <InsufficientFundsAlert />
+                      ) : overLimit && limit !== undefined ? (
+                        <span>
+                          Your limit for one payment is <span className="tabular">{formatMoney(limit, "GHS", true)}</span>. Your bank sets limits and can
+                          change them.
+                        </span>
+                      ) : undefined
+                    }
+                  />
 
-              <NarrationInput value={note} onChange={setNote} label="Reference" placeholder="For example, October electricity" />
+                  <NarrationInput value={note} onChange={setNote} label="Reference" placeholder="For example, October electricity" />
 
-              <ProceedButton disabled={!valid} onClick={() => setStep("review")} label="Review Payment" />
+                  <ProceedButton disabled={!valid} onClick={() => setStep("review")} label="Review Payment" />
+                </>
+              )}
             </div>
           )}
         </div>

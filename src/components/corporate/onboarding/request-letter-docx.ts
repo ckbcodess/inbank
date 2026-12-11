@@ -195,9 +195,9 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
         { label: "Mobile", width: 1150 },
         { label: "Date of birth", width: 1000 },
       ];
+      // The email column takes the width the signature column used to have.
       const used = cols.reduce((a, c) => a + c.width, 0);
-      const sigW = Math.max(900, USABLE - used);
-      const headers = [...cols, { label: "Signature", width: sigW }];
+      const headers = cols.map((c) => (c.label === "Email" ? { ...c, width: c.width + (USABLE - used) } : c));
       const rows = people.map((u, i) => {
         const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
         return [
@@ -209,7 +209,6 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
           u.email,
           u.mobile ?? "",
           displayDateOfBirth(u.dateOfBirth ?? ""),
-          "",
         ];
       });
       const aligns = headers.map((h) => h.align ?? AlignmentType.LEFT);
@@ -218,10 +217,9 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
       const headers = [
         { label: "#", width: 480 },
         { label: "Name", width: 2600 },
-        { label: "Email", width: 2800 },
+        { label: "Email", width: USABLE - 480 - 2600 - 1500 - 1200 },
         { label: "Mobile", width: 1500 },
         { label: "Date of birth", width: 1200 },
-        { label: "Signature", width: USABLE - 480 - 2600 - 2800 - 1500 - 1200 },
       ];
       const rows = people.map((u, i) => [
         String(i + 1),
@@ -229,7 +227,6 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
         u.email,
         u.mobile ?? "",
         displayDateOfBirth(u.dateOfBirth ?? ""),
-        "",
       ]);
       out.push(grid(headers, rows));
     }
@@ -315,7 +312,7 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
 
     heading("Authorised users"),
     ...roleSections(users, data),
-    muted("Initiators and Authorisers may also view. Each authorised user signs beside their name."),
+    muted("Initiators and Authorisers may also view."),
 
     para(
       `We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms & Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.`,
