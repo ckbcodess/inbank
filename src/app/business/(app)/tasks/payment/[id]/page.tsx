@@ -159,6 +159,26 @@ export default function PaymentApprovalPage({
       </span>
     </div>
   );
+  const referenceFigure = (
+    <div className="flex flex-col gap-1">
+      <span className="text-caption text-muted-foreground">{item.batchId ? "Batch" : "Reference"}</span>
+      <button
+        type="button"
+        aria-label="Copy reference"
+        className="cursor-pointer whitespace-nowrap text-body text-foreground underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(item.reference);
+            toast.success("Reference copied");
+          } catch {
+            toast.error("Could not copy reference");
+          }
+        }}
+      >
+        {item.reference}
+      </button>
+    </div>
+  );
 
   const recipientDetails = (
     <Group title="Recipient">
@@ -169,26 +189,6 @@ export default function PaymentApprovalPage({
   const paymentDetails = (
     <Group title="Payment">
       <Row label="For" value={item.description} />
-      <Row
-        label={item.batchId ? "Batch" : "Reference"}
-        value={
-          <button
-            type="button"
-            aria-label="Copy reference"
-            className="cursor-pointer underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(item.reference);
-                toast.success("Reference copied");
-              } catch {
-                toast.error("Could not copy reference");
-              }
-            }}
-          >
-            {item.reference}
-          </button>
-        }
-      />
       {leftOut && recordHref && (
         <Row
           label="Left Out"
@@ -341,6 +341,7 @@ export default function PaymentApprovalPage({
 
       <PaymentDetailsReview
         amount={amountFigure}
+        reference={referenceFigure}
         recipient={recipientDetails}
         payment={paymentDetails}
         notes={noteDetails}

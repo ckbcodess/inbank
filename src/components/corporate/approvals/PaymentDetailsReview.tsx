@@ -3,12 +3,14 @@ import { DashedDivider } from "@/components/ui/dashed-divider";
 
 export default function PaymentDetailsReview({
   amount,
+  reference,
   recipient,
   payment,
   notes,
   from,
 }: {
   amount: ReactNode;
+  reference: ReactNode;
   recipient: ReactNode;
   payment: ReactNode;
   notes: ReactNode;
@@ -16,7 +18,10 @@ export default function PaymentDetailsReview({
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-[var(--tile)]" aria-label="Payment">
-      <div className="px-5 pt-5 sm:px-7 sm:pt-6">{amount}</div>
+      <div className="flex flex-col gap-4 px-5 pt-5 sm:flex-row sm:items-end sm:justify-between sm:px-7 sm:pt-6">
+        {amount}
+        <div className="self-end text-right">{reference}</div>
+      </div>
       <div className="px-5 sm:px-7">
         <DashedDivider className="my-4 sm:my-5" />
       </div>
