@@ -234,13 +234,14 @@ function Tasks() {
 
       <section className="flex flex-col gap-4">
         <div role="group" aria-label="Status" className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-5 sm:gap-4">
-          {STATUS_TILES.map(({ key, label, icon, badgeClass }, i) => (
+          {STATUS_TILES.map(({ key, label, icon, badgeClass, activeColor }, i) => (
             <TaskTile
               key={key}
               className={i === STATUS_TILES.length - 1 ? "col-span-2 @min-[640px]:col-span-1" : undefined}
               label={label}
               icon={icon}
               badgeClass={badgeClass}
+              activeColor={activeColor}
               count={count(key)}
               selected={status === key}
               onSelect={() => setStatus(status === key ? "all" : key)}

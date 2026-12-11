@@ -7,10 +7,16 @@ import type { RequestStatus } from "@/lib/corporate/tasks";
  */
 export type StatusKey = "all" | RequestStatus;
 
-export const STATUS_TILES: readonly { key: StatusKey; label: string; icon: typeof ClipboardList; badgeClass: string }[] = [
-  { key: "all", label: "Total Requests", icon: ClipboardList, badgeClass: "bg-[var(--task-payment)] text-white" },
-  { key: "approved", label: "Approved", icon: CheckCircle2, badgeClass: "bg-success text-white" },
-  { key: "pending", label: "Pending", icon: Clock, badgeClass: "bg-warning text-primary-foreground" },
-  { key: "returned", label: "Returned", icon: Undo2, badgeClass: "bg-[var(--task-returned)] text-primary-foreground" },
-  { key: "rejected", label: "Rejected", icon: XCircle, badgeClass: "bg-[var(--task-failed)] text-white" },
+export const STATUS_TILES: readonly {
+  key: StatusKey;
+  label: string;
+  icon: typeof ClipboardList;
+  badgeClass: string;
+  activeColor: string;
+}[] = [
+  { key: "all", label: "Total Requests", icon: ClipboardList, badgeClass: "bg-[var(--task-payment)] text-white", activeColor: "var(--task-payment)" },
+  { key: "approved", label: "Approved", icon: CheckCircle2, badgeClass: "bg-success text-white", activeColor: "var(--success)" },
+  { key: "pending", label: "Pending", icon: Clock, badgeClass: "bg-warning text-primary-foreground", activeColor: "var(--warning)" },
+  { key: "returned", label: "Returned", icon: Undo2, badgeClass: "bg-[var(--task-returned)] text-primary-foreground", activeColor: "var(--task-returned)" },
+  { key: "rejected", label: "Rejected", icon: XCircle, badgeClass: "bg-[var(--task-failed)] text-white", activeColor: "var(--task-failed)" },
 ];

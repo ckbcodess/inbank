@@ -18,6 +18,7 @@ export function TaskTile({
   href,
   onSelect,
   selected = false,
+  activeColor,
   roll = false,
   className: extra,
 }: {
@@ -28,6 +29,8 @@ export function TaskTile({
   href?: string;
   onSelect?: () => void;
   selected?: boolean;
+  /** The status colour used for the selected outline. */
+  activeColor: string;
   /** Roll the count up from zero when it appears. Only the home sheet does; on Tasks the number is just there. */
   roll?: boolean;
   /** Extra classes on the tile, for its place in a grid. */
@@ -36,7 +39,7 @@ export function TaskTile({
   const className = cn(
     "group/tile relative flex min-w-0 flex-1 cursor-pointer flex-col justify-between gap-3 overflow-hidden rounded-3xl border p-3 text-left transition-colors duration-reveal ease-settle focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:p-4",
     selected
-      ? "border-[var(--active-border)] bg-[var(--active-bg)]"
+      ? "bg-[var(--active-bg)]"
       : "border-border bg-background dark:bg-card",
     extra,
   );
@@ -47,6 +50,7 @@ export function TaskTile({
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-0 h-16 opacity-0 transition-opacity duration-reveal ease-settle [mask-image:radial-gradient(ellipse_70%_100%_at_50%_100%,#000_0%,rgb(0_0_0/0.7)_20%,rgb(0_0_0/0.4)_40%,rgb(0_0_0/0.18)_60%,rgb(0_0_0/0.05)_80%,transparent_100%)] group-hover/tile:opacity-20 dark:group-hover/tile:opacity-40",
           badgeClass,
+          selected && "h-12 opacity-15 dark:opacity-30",
         )}
       />
       <span className="relative flex items-center justify-between gap-2 text-caption text-foreground">
@@ -66,11 +70,17 @@ export function TaskTile({
     </>
   );
   return href ? (
-    <Link href={href} className={className}>
+    <Link href={href} className={className} style={selected ? { borderColor: activeColor } : undefined}>
       {body}
     </Link>
   ) : (
-    <button type="button" aria-pressed={selected} onClick={onSelect} className={className}>
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={className}
+      style={selected ? { borderColor: activeColor } : undefined}
+    >
       {body}
     </button>
   );

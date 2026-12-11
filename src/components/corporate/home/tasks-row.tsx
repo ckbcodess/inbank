@@ -31,7 +31,7 @@ export function TasksRow({
 
   return (
     <ul aria-label="Today's requests" className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-5 sm:gap-4">
-      {STATUS_TILES.map(({ key, label, icon, badgeClass }, i) => (
+      {STATUS_TILES.map(({ key, label, icon, badgeClass, activeColor }, i) => (
         <li key={key} className={`flex min-w-0 ${i === STATUS_TILES.length - 1 ? "col-span-2 @min-[640px]:col-span-1" : ""}`}>
           <TaskTile
             label={label}
@@ -39,6 +39,7 @@ export function TasksRow({
             href={`/business/tasks?${key === "all" ? "" : `status=${key}&`}from=${day}&to=${day}`}
             count={key === "all" ? ofDay.length : ofDay.filter((e) => e.status === key).length}
             badgeClass={badgeClass}
+            activeColor={activeColor}
             roll
           />
         </li>
