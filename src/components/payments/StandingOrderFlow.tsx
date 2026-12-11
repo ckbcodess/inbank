@@ -31,6 +31,7 @@ import {
   Wifi,
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { ActionTile } from "@/components/ui/action-tile";
 import {
   Select,
@@ -182,6 +183,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
 
   const [rail, setRail] = useState<TransactionType | null>(null);
   const [screen, setScreen] = useState<"form" | "review" | "success">("form");
+  const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success"]);
   const [createdId, setCreatedId] = useState("");
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -662,7 +664,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
       ...(f.narration.trim() ? ([["Narration", f.narration.trim()]] as Array<[string, string]>) : []),
     ];
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         {/* Header with back button */}
         <PageHeader title="Scheduled Payment Summary" backTo={{ href: "", label: "form", onClick: () => setScreen("form") }} />
 
@@ -707,7 +709,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
             handleAuthorize(code);
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
@@ -715,7 +717,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
    * SCREEN 4: Form Screen (The New Unified Layout)
    * ========================================================================= */
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       {/* Header with back button */}
       <PageHeader title={`${railConfig.title} Scheduled Payment`} backTo={{ href: "", label: "payment types", onClick: () => setRail(null) }} />
 
@@ -1119,6 +1121,6 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
           setDetailsCollapsed(true);
         }}
       />
-    </div>
+    </StepSwipe>
   );
 }

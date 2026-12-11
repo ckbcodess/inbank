@@ -67,6 +67,7 @@ import { PaymentSuccessScreen } from "./PaymentSuccessScreen";
 import { PaymentFailedScreen } from "./PaymentFailedScreen";
 import { useDevState } from "@/components/providers/DevStateProvider";
 import TransactionOtpModal from "./TransactionOtpModal";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { ReviewSummary } from "@/components/ui/review-summary";
 import { useAuthorisation } from "./useAuthorisation";
 import { REGISTERED_WALLET } from "./flows/OwnWalletPicker";
@@ -987,6 +988,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
 
   // Progressive Disclosure Stage Control (1..4)
   const [stage, setStage] = useState<number>(1);
+  const swipeDirection = useStepSwipeDirection(stage, [1, 2, 3]);
   const [stage1Collapsed, setStage1Collapsed] = useState(false);
   const storedDefaultId = useAccountPrefs((s) => s.defaultAccountId);
   const [f, setF] = useState({
@@ -3172,7 +3174,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Unified Progressive Disclosure Experience across ALL Services
   return (
     <SavedRecipientsProvider items={savedForThisPayment} onSelect={rail === "cardless" ? pickCardlessRecipient : selectBeneficiary}>
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+    <StepSwipe stepKey={stage} direction={swipeDirection} className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PageHeader title={getPageTitle()} backTo={{ href: "", label: "previous screen", onClick: goBack }} />
 
       <div className="flex flex-col gap-6">
@@ -3899,7 +3901,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
         />
 
       </div>
-    </div>
+    </StepSwipe>
     </SavedRecipientsProvider>
   );
 }

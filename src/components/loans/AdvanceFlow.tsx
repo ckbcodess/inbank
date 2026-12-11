@@ -26,6 +26,7 @@ import { advanceTerms } from "@/lib/terms";
 import { InlineError } from "@/components/ui/inline-error";
 import { ReviewSummary } from "@/components/ui/review-summary";
 import { FormPageSkeleton } from "@/components/states/PageSkeletons";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { TrueEmptyState } from "@/components/states/ListStates";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
@@ -79,6 +80,7 @@ export function AdvanceFlow() {
   const accounts = useTreasuryAccounts();
 
   const [screen, setScreen] = useState<"form" | "review" | "success" | "failed">("form");
+  const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success", "failed"]);
   const [pickedTo, setPickedTo] = useState("");
   const [amount, setAmount] = useState("");
   const [accepted, setAccepted] = useState(false);
@@ -191,7 +193,7 @@ export function AdvanceFlow() {
   /* ── Review ─────────────────────────────────────────────────────────── */
   if (screen === "review" && valid) {
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="Review and Confirm" backTo={{ ...back, label: title, onClick: () => setScreen("form") }} />
         <div className="flex flex-col gap-5">
           <ReviewSummary
@@ -233,13 +235,13 @@ export function AdvanceFlow() {
             authorised();
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   /* ── Form ───────────────────────────────────────────────────────────── */
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={title} backTo={back} />
       <LoansDevTools />
       <div className="flex flex-col gap-5 animate-in fade-in duration-200">
@@ -304,6 +306,6 @@ export function AdvanceFlow() {
 
         <ProceedButton disabled={!valid} onClick={() => setScreen("review")} />
       </div>
-    </div>
+    </StepSwipe>
   );
 }

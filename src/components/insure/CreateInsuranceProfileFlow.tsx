@@ -23,6 +23,7 @@ import { MultiChoice } from "@/components/ui/multi-choice";
 import { OccupationCombobox } from "@/components/ui/occupation-combobox";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { StepBar } from "@/components/ui/step-bar";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SignatureUpload } from "@/components/ui/signature-upload";
 import { FormPageSkeleton } from "@/components/states/PageSkeletons";
@@ -137,6 +138,7 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
   const saveProfile = useInsurance((s) => s.saveProfile);
 
   const [step, setStep] = useState<Step>("about");
+  const swipeDirection = useStepSwipeDirection(step, [...STEPS_SHOWN, "success"]);
   const [authOpen, setAuthOpen] = useState(false);
   // Set when a row on the confirmation sent the customer back to change an answer: Next then returns to the confirmation.
   const [fromConfirm, setFromConfirm] = useState(false);
@@ -308,7 +310,7 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+    <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={STEP_TITLE[step]} backTo={{ ...back, onClick: goBack }} actions={<StepBar current={STEPS_SHOWN.indexOf(step) + 1} total={STEPS_SHOWN.length} compact />} />
       <div className="flex flex-col gap-5">
         {step === "about" && (
@@ -443,6 +445,6 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
           setStep("success");
         }}
       />
-    </div>
+    </StepSwipe>
   );
 }

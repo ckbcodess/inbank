@@ -14,6 +14,7 @@ import { Bell, ChevronDown, CircleMinus, ReceiptText, UserPlus } from "@/compone
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -73,6 +74,7 @@ export default function GroupPaymentFlow() {
   const beneficiaries = useMemo(() => listBeneficiaries().filter((s) => s.status === "approved" && !isPapssBank(s.bank)), []);
 
   const [step, setStep] = useState<Step>("details");
+  const swipeDirection = useStepSwipeDirection(step, ["details", "review", "submitted"]);
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
   const [members, setMembers] = useState<Member[]>([]);
   const [reference, setReference] = useState("");
@@ -180,7 +182,7 @@ export default function GroupPaymentFlow() {
 
   if (step === "review" && fromAccount) {
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
+      <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <PageHeader title="Review Payment" backTo={{ href: "/business/payments/group", label: "Edit Payment", onClick: () => setStep("details") }} />
         <ReviewSummary
           details={[
@@ -220,12 +222,12 @@ export default function GroupPaymentFlow() {
             confirm();
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
+    <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
       <PageHeader title="To Group" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
 
       {accounts.length === 0 ? (
@@ -341,7 +343,7 @@ export default function GroupPaymentFlow() {
         room={GROUP_MAX - members.length}
         onAdd={add}
       />
-    </div>
+    </StepSwipe>
   );
 }
 

@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { Bell, ReceiptText } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Field } from "@/components/ui/field";
 import { ReviewSummary } from "@/components/ui/review-summary";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -78,6 +79,7 @@ export default function PapssPaymentFlow() {
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS"), []);
 
   const [step, setStep] = useState<Step>("details");
+  const swipeDirection = useStepSwipeDirection(step, ["details", "review", "submitted"]);
   // The saved beneficiary this payment was picked from or saved as, so switching it off on the success screen can take it back.
   const [savedId, setSavedId] = useState<string | null>(null);
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
@@ -219,7 +221,7 @@ export default function PapssPaymentFlow() {
         ? `${fromAccount.name} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
         : null;
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
+      <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <PageHeader title="Review Payment" backTo={{ href: "/business/payments/papss", label: "Edit Payment", onClick: () => setStep("details") }} />
         <ReviewSummary
           details={[
@@ -258,14 +260,14 @@ export default function PapssPaymentFlow() {
             confirm();
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   const banks = PAPSS_BANKS_BY_COUNTRY[country] ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
+    <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
       <PageHeader title="PAPSS Payments" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
 
       {accounts.length === 0 ? (
@@ -383,6 +385,6 @@ export default function PapssPaymentFlow() {
           )}
         </div>
       )}
-    </div>
+    </StepSwipe>
   );
 }

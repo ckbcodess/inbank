@@ -4,6 +4,16 @@ import { useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { stepSwipe, type StepDirection } from "@/lib/motion";
 
+/** Infer forward/backward motion from a flow's ordered steps. */
+export function useStepSwipeDirection(stepKey: string | number, order: readonly (string | number)[]): StepDirection {
+  const previous = useRef(stepKey);
+  const from = order.indexOf(previous.current);
+  const to = order.indexOf(stepKey);
+  const direction: StepDirection = from < 0 || to < 0 || to >= from ? 1 : -1;
+  previous.current = stepKey;
+  return direction;
+}
+
 /**
  * One step of a step-by-step flow, swiping in from the side it was reached from and out the other way (`stepSwipe`).
  * `mode="wait"` mounts one step at a time, and in the gap between the old step leaving and the new one arriving the

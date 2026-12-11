@@ -41,6 +41,7 @@ import { useSession } from "@/lib/session-store";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import { ProceedButton } from "@/components/payments/flows/shared";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 
 import { Field as UiField } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -262,6 +263,9 @@ export default function RequestFlow({
     else leaveFlow();
   }
 
+  const transitionStep = !kind ? "chooser" : phase;
+  const swipeDirection = useStepSwipeDirection(transitionStep, ["chooser", "details", "review", "done"]);
+
   /* ── Receipt — the same success screen Send & Pay uses ─────────────────── */
   if (phase === "done" && kind && summary) {
     const message =
@@ -300,9 +304,8 @@ export default function RequestFlow({
   }
 
   const title = !kind ? "What would you like to request?" : phase === "review" ? "Review your request" : KIND_META[kind].title;
-
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+    <StepSwipe stepKey={transitionStep} direction={swipeDirection} className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PageHeader title={title} backTo={{ href: backToAccount, label: account.name, onClick: handleBack }} />
 
       {/* ── Chooser ── */}
@@ -489,7 +492,7 @@ export default function RequestFlow({
       )}
 
       <TransactionOtpModal open={pinOpen} onOpenChange={setPinOpen} onSuccess={submit} title="Authorise request" />
-    </div>
+    </StepSwipe>
   );
 }
 

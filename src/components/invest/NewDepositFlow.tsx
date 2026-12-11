@@ -17,6 +17,7 @@ import { InlineError } from "@/components/ui/inline-error";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { FormPageSkeleton } from "@/components/states/PageSkeletons";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { TrueEmptyState } from "@/components/states/ListStates";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
@@ -57,6 +58,7 @@ export function NewDepositFlow() {
   const { defaultId } = useCustomerAccounts();
 
   const [screen, setScreen] = useState<"form" | "review" | "success" | "failed">("form");
+  const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success", "failed"]);
   const [pickedFrom, setPickedFrom] = useState("");
   const [tenure, setTenure] = useState<number | null>(TENURES.some((t) => t.days === chosenDays) ? chosenDays : null);
   const initialAmount = params.get("amount") || "";
@@ -155,7 +157,7 @@ export function NewDepositFlow() {
   /* ── Review ──────────────────────────────────────────────────────────── */
   if (screen === "review" && tenure) {
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="Review and Confirm" backTo={{ href: back.href, label: "New Term Deposit", onClick: () => setScreen("form") }} />
         <div className="flex flex-col gap-6">
           <ReviewSummary
@@ -187,13 +189,13 @@ export function NewDepositFlow() {
           onOpenChange={setAuthOpen}
           onSuccess={authorised}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   /* ── Form ────────────────────────────────────────────────────────────── */
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title="New Term Deposit" backTo={back} />
       <div className="flex flex-col gap-5 animate-in fade-in duration-200">
         <div className="flex flex-col gap-2">
@@ -262,6 +264,6 @@ export function NewDepositFlow() {
 
         <ProceedButton disabled={!valid} onClick={() => setScreen("review")} />
       </div>
-    </div>
+    </StepSwipe>
   );
 }

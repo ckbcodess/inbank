@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { Bell, ReceiptText } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ReviewSummary } from "@/components/ui/review-summary";
@@ -47,6 +48,7 @@ export default function BillsPaymentFlow() {
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
 
   const [step, setStep] = useState<Step>("details");
+  const swipeDirection = useStepSwipeDirection(step, ["details", "review", "submitted"]);
   const [fromId, setFromId] = useState(() => accounts[0]?.id ?? "");
   const [biller, setBiller] = useState<Biller | undefined>();
   const [ref, setRef] = useState("");
@@ -184,7 +186,7 @@ export default function BillsPaymentFlow() {
         ? `${fromAccount.name} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
         : null;
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
+      <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <PageHeader title="Review Payment" backTo={{ href: "/business/payments/bills", label: "Edit Payment", onClick: () => setStep("details") }} />
         <ReviewSummary
           details={[
@@ -216,12 +218,12 @@ export default function BillsPaymentFlow() {
             confirm();
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
+    <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
       <PageHeader title="Bills" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
 
       {accounts.length === 0 ? (
@@ -281,6 +283,6 @@ export default function BillsPaymentFlow() {
           )}
         </div>
       )}
-    </div>
+    </StepSwipe>
   );
 }

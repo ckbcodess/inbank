@@ -27,6 +27,7 @@ import { InlineError } from "@/components/ui/inline-error";
 import { RailBeneficiaryStrip } from "@/components/payments/flows/beneficiaries";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Field } from "@/components/ui/field";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
@@ -134,6 +135,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
   }, [picked, copy]);
 
   const [step, setStep] = useState<Step>("details");
+  const swipeDirection = useStepSwipeDirection(step, ["details", "review", "submitted"]);
   const [fromId, setFromId] = useState(
     () => (copy && accounts.some((a) => a.id === copy.accountId) ? copy.accountId : accounts.find((a) => a.id === fromParam)?.id ?? accounts[0]?.id ?? ""),
   );
@@ -323,7 +325,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
         ? `${fromAccount.name} can release only ${formatMoney(dailyRoomLeft(fromAccount.id), "GHS", true)} more today.`
         : null;
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
+      <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <PageHeader
           title="Review Payment"
           backTo={{ href: here, label: "Edit Payment", onClick: () => setStep("details") }}
@@ -359,14 +361,14 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
             confirm();
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   // "Select a bank to send to": saved beneficiaries first, then the three kinds of bank account.
   if (!wallet && !category) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <PageHeader title="Select a bank to send to" backTo={{ href: "/business/payments", label: "Send & Pay" }} />
         <RailBeneficiaryStrip items={bankBeneficiaries} onSelect={pickSaved} />
         <div className="flex flex-col gap-3">
@@ -374,12 +376,12 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
           <ActionTile leading={<GCBLogo className="h-6 w-auto" />} title="Other GCB Accounts" onClick={() => choose("gcb")} className="p-4" />
           <ActionTile icon={Landmark} title="Other Local Banks" onClick={() => choose("other")} className="p-4" />
         </div>
-      </div>
+      </StepSwipe>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
+    <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
       <PageHeader
         title={title}
         backTo={
@@ -477,6 +479,6 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
           )}
         </div>
       )}
-    </div>
+    </StepSwipe>
   );
 }

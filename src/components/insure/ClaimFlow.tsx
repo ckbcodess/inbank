@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check } from "@/components/ui/icons";
 import { StepBar } from "@/components/ui/step-bar";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -100,6 +101,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
   const base = `/insure/policies/${policy.id}`;
 
   const [screen, setScreen] = useState<"form" | "review" | "success" | "failed">("form");
+  const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success", "failed"]);
   const [type, setType] = useState<ClaimTypeId | "">("");
   // Death and hospital
   const [memberId, setMemberId] = useState("");
@@ -261,7 +263,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
       { label: "Paid into", value: to ? `${to.name} · ${to.number}` : "" },
     ];
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="Review and Confirm" backTo={{ href: base, label: "File a Claim", onClick: () => setScreen("form") }} actions={<StepBar current={2} total={2} compact />} />
         <div className="flex flex-col gap-5">
           <ReviewSummary
@@ -291,14 +293,14 @@ function ClaimForm({ policy }: { policy: Policy }) {
             authorised();
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   const children = policy.beneficiaries.map((b) => personOf(b.personId)).filter((p) => p !== undefined);
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title="File a Claim" backTo={{ href: base, label: plan?.name ?? "Policy" }} actions={<StepBar current={1} total={2} compact />} />
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-2 px-1">
@@ -498,7 +500,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
 
         <ProceedButton disabled={!ready} onClick={() => setScreen("review")} />
       </div>
-    </div>
+    </StepSwipe>
   );
 }
 

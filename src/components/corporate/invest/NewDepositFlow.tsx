@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ReceiptText } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { InlineError } from "@/components/ui/inline-error";
 import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -43,6 +44,7 @@ export default function NewDepositFlow() {
   const actor = useSession((s) => s.actor);
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS"), []);
   const [screen, setScreen] = useState<"form" | "review" | "success">("form");
+  const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success"]);
   const [picked, setPicked] = useState(params.get("from") ?? "");
   const [tenure, setTenure] = useState<number | null>(() => {
     const days = Number(params.get("days"));
@@ -60,10 +62,10 @@ export default function NewDepositFlow() {
 
   if (actor && !canInitiate(actor)) {
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="New Term Deposit" backTo={back} />
         <p className="text-body leading-relaxed text-muted-foreground">Term deposits are opened by initiators. You authorise them in Tasks.</p>
-      </div>
+      </StepSwipe>
     );
   }
   if (accounts.length === 0) {
@@ -165,7 +167,7 @@ export default function NewDepositFlow() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title="New Term Deposit" backTo={back} />
       <div className="flex flex-col gap-5 animate-in fade-in duration-200">
         <FromAccountSelector accounts={accounts} value={fromId} onChange={setPicked} />
@@ -234,6 +236,6 @@ export default function NewDepositFlow() {
 
         <ProceedButton disabled={!valid} onClick={() => setScreen("review")} />
       </div>
-    </div>
+    </StepSwipe>
   );
 }

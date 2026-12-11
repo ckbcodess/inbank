@@ -20,6 +20,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Clock, SearchX } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { InlineError } from "@/components/ui/inline-error";
 import { FormPageSkeleton } from "@/components/states/PageSkeletons";
 import { TrueEmptyState } from "@/components/states/ListStates";
@@ -65,6 +66,7 @@ export function BuyFlow() {
   const { defaultId } = useCustomerAccounts();
 
   const [screen, setScreen] = useState<"form" | "review" | "success">("form");
+  const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success"]);
   const [pickedFrom, setPickedFrom] = useState("");
   // Cost and face value are one amount seen two ways, held like the international transfer holds its two:
   // whichever box was typed in keeps what was typed (`costIn` is "" while face value is the source).
@@ -178,7 +180,7 @@ export function BuyFlow() {
       ["When it matures", instructionLabel(instruction)],
     ];
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title="Review and Confirm" backTo={{ href: backTo.href, label: "Buy", onClick: () => setScreen("form") }} />
         <div className="flex flex-col gap-6">
           <ReviewSummary details={rows.map(([label, value]) => ({ label, value }))} total={money(cost)} totalLabel="You pay" />
@@ -203,7 +205,7 @@ export function BuyFlow() {
           onOpenChange={setAuthOpen}
           onSuccess={authorised}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
@@ -216,7 +218,7 @@ export function BuyFlow() {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={sec.title} backTo={backTo} />
       <div className="flex flex-col gap-5 animate-in fade-in duration-200">
         {accounts.length === 0 ? (
@@ -264,6 +266,6 @@ export function BuyFlow() {
           </>
         )}
       </div>
-    </div>
+    </StepSwipe>
   );
 }

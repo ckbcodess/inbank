@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { Plus, ShieldCheck, X } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Modal } from "@/components/ui/dialog";
 import { TermsAgreement, TermsHint } from "@/components/ui/terms-agreement";
 import { insuranceTerms } from "@/lib/terms";
@@ -250,6 +251,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
   const { defaultId } = useCustomerAccounts();
 
   const [screen, setScreen] = useState<Screen>("quote");
+  const swipeDirection = useStepSwipeDirection(screen, ["quote", "beneficiaries", "review", "success", "failed"]);
   const [pickedFrom, setPickedFrom] = useState("");
   // Savings
   const [basis, setBasis] = useState<Basis>("monthly");
@@ -290,7 +292,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
   if (!profile) {
     const next = `/insure/plans/${planId}/buy`;
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title={plan.name} backTo={back} />
         <TrueEmptyState
           icon={<ShieldCheck size={22} strokeWidth={1.8} />}
@@ -302,19 +304,19 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
             </Button>
           }
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   if (accounts.length === 0) {
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title={plan.name} backTo={back} />
         <TrueEmptyState
           title="You need an account to pay premiums from"
           description="Premiums are deducted in cedis from an active current or savings account."
         />
-      </div>
+      </StepSwipe>
     );
   }
 
@@ -542,7 +544,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
     : [];
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={plan.name} backTo={back} actions={<StepBar current={1} total={3} compact />} />
       <div className="flex flex-col gap-5 animate-in fade-in duration-200">
         <div className="flex flex-col gap-2">
@@ -789,6 +791,6 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
 
         <ProceedButton disabled={!quoteReady} onClick={() => setScreen("beneficiaries")} />
       </div>
-    </div>
+    </StepSwipe>
   );
 }

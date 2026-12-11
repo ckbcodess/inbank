@@ -11,6 +11,7 @@ import {
 import { useGroupsStore, type PaymentGroup, type GroupMember } from "@/lib/groups-store";
 import { useBeneficiariesStore } from "@/lib/beneficiaries-store";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { LookupInput, AmountInput, OTHER_BANKS, resolveAccountName } from "@/components/payments/flows/shared";
 import { isCompleteGhanaMobile } from "@/lib/phone";
 import {
@@ -78,6 +79,7 @@ export default function CreateGroupFlow({
 
   // Step 1: Select group members | Step 2: Select the amount per person
   const [step, setStep] = useState<1 | 2>(1);
+  const swipeDirection = useStepSwipeDirection(step, [1, 2]);
 
   // Form State
   const [name, setName] = useState(groupToEdit?.name || "");
@@ -353,7 +355,7 @@ export default function CreateGroupFlow({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[580px] flex-col gap-5 py-5 sm:py-6 animate-in fade-in duration-200 ease-out">
+    <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[580px] flex-col gap-5 py-5 sm:py-6">
       {/* ────────────────────────────────────────────────────────────────────────── */}
       {/* HEADER: Inline Back Chevron + Screen Title matching Figma mockups          */}
       {/* ────────────────────────────────────────────────────────────────────────── */}
@@ -770,6 +772,6 @@ export default function CreateGroupFlow({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </StepSwipe>
   );
 }

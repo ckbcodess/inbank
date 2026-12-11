@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { CheckCircle2 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -50,6 +51,7 @@ export default function StandingOrderForm() {
   const tomorrow = useMemo(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), []);
 
   const [step, setStep] = useState<Step>("details");
+  const swipeDirection = useStepSwipeDirection(step, ["details", "review", "done"]);
   const [fromId, setFromId] = useState(accounts.find((a) => a.id === fromParam)?.id ?? accounts[0]?.id ?? "");
   const [bank, setBank] = useState("");
   const [account, setAccount] = useState("");
@@ -136,7 +138,7 @@ export default function StandingOrderForm() {
       ...(narration ? ([["Narration", narration]] as Array<[string, string]>) : []),
     ];
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
+      <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
         <PageHeader
           title="Review Scheduled Payment"
           backTo={{ href: "/business/payments/standing/new", label: "Edit Scheduled Payment", onClick: () => setStep("details") }}
@@ -164,12 +166,12 @@ export default function StandingOrderForm() {
             save();
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
+    <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
       <PageHeader title="New Scheduled Payment" backTo={{ href: "/business/payments/standing", label: "Scheduled Payments" }} />
 
       {accounts.length === 0 ? (
@@ -254,6 +256,6 @@ export default function StandingOrderForm() {
           )}
         </div>
       )}
-    </div>
+    </StepSwipe>
   );
 }

@@ -13,6 +13,7 @@ import PageHeader from "@/components/layout/PageHeader";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -46,6 +47,7 @@ export function SchedulePaymentFlow() {
   }, [draft, router]);
 
   const [screen, setScreen] = useState<Screen>("form");
+  const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success"]);
   const [otpOpen, setOtpOpen] = useState(false);
   const [createdId, setCreatedId] = useState("");
   const [frequency, setFrequency] = useState<InstructionFrequency | "">("");
@@ -142,7 +144,7 @@ export function SchedulePaymentFlow() {
 
   if (screen === "review") {
     return (
-      <div className="mx-auto flex w-full max-w-2xl animate-in flex-col gap-6 duration-200 ease-out fade-in">
+      <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         {header("Schedule Summary", () => setScreen("form"), "the schedule")}
         <div className="flex flex-col gap-4">
           <ReviewSummary
@@ -177,12 +179,12 @@ export function SchedulePaymentFlow() {
             authorise(code);
           }}
         />
-      </div>
+      </StepSwipe>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl animate-in flex-col gap-6 duration-200 ease-out fade-in">
+    <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       {header("Schedule Payment", handleBack, "previous step")}
 
       {/* The payment as it was paid: filled in, nothing to type again. */}
@@ -268,6 +270,6 @@ export function SchedulePaymentFlow() {
           <ProceedButton disabled={!valid} onClick={() => setScreen("review")} label="Continue to Summary" />
         </div>
       )}
-    </div>
+    </StepSwipe>
   );
 }

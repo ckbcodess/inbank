@@ -6,6 +6,8 @@ import { useMemo, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useContextualBack } from "@/lib/contextual-back";
 import { motion, AnimatePresence } from "framer-motion";
+import { stepSwipe } from "@/lib/motion";
+import { useStepSwipeDirection } from "@/components/ui/step-swipe";
 import {
   CreditCard,
   Wallet,
@@ -159,6 +161,7 @@ export function RequestCardFlow() {
 
   // Flow State
   const [step, setStep] = useState<FlowStep>(() => (replacing ? "details" : "select-type"));
+  const swipeDirection = useStepSwipeDirection(step, ["select-type", "details", "customize", "review", "success"]);
   const [cardType, setCardType] = useState<CardType>(() => replacing?.type ?? "Debit");
   const [selectedAccountId, setSelectedAccountId] = useState<string>(() =>
     replacing && availableAccounts.some((a) => a.id === replacing.linkedAccountId)
@@ -340,16 +343,19 @@ export function RequestCardFlow() {
 
   return (
     <div className="flex flex-col w-full py-3 sm:py-6">
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" custom={swipeDirection}>
         {/* ───────────────────────────────────────────────────────────── */}
         {/* STEP 1: SELECT CARD TYPE                                      */}
         {/* ───────────────────────────────────────────────────────────── */}
         {step === "select-type" && (
           <motion.div
             key="step-select-type"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+            custom={swipeDirection}
+            variants={stepSwipe}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            style={{ willChange: "transform, opacity" }}
             className="w-full max-w-[540px] mx-auto flex flex-col gap-5"
           >
           {/* Header Row: Back Link & Title */}
@@ -389,9 +395,12 @@ export function RequestCardFlow() {
       {step === "details" && (
         <motion.div
           key="step-details"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          custom={swipeDirection}
+          variants={stepSwipe}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          style={{ willChange: "transform, opacity" }}
           className="w-full max-w-[540px] mx-auto flex flex-col gap-5"
         >
           {/* Header Row: Back to Step 1 & Title */}
@@ -583,9 +592,12 @@ export function RequestCardFlow() {
       {step === "customize" && (
         <motion.div
           key="step-customize"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          custom={swipeDirection}
+          variants={stepSwipe}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          style={{ willChange: "transform, opacity" }}
           className="w-full max-w-[540px] mx-auto flex flex-col items-center gap-5"
         >
           {/* Header Row: Back to Step 2 & Title */}
@@ -734,9 +746,12 @@ export function RequestCardFlow() {
       {step === "review" && (
         <motion.div
           key="step-review"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          custom={swipeDirection}
+          variants={stepSwipe}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          style={{ willChange: "transform, opacity" }}
           className="w-full max-w-[540px] mx-auto flex flex-col gap-5"
         >
           {/* Header Row: Back to Customize & Title */}
@@ -878,9 +893,12 @@ export function RequestCardFlow() {
       {step === "success" && createdCard && (
         <motion.div
           key="step-success"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          custom={swipeDirection}
+          variants={stepSwipe}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          style={{ willChange: "transform, opacity" }}
           className="relative mx-auto flex w-full max-w-[460px] min-h-[65vh] flex-col items-center justify-center gap-6 py-10 px-3 text-center overflow-visible"
         >
           {/* 1. Dynamic Hero Stage: Standalone Eagle -> Morph -> Emerald Check */}
