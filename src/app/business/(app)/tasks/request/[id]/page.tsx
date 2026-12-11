@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Check, Undo2 } from "@/components/ui/icons";
+import { PayeeAvatar } from "@/components/ui/payee-avatar";
+import { DashedDivider } from "@/components/ui/dashed-divider";
 import { decideBeneficiary, destinationOf, DESTINATION_LABEL, findBeneficiary } from "@/lib/corporate/beneficiaries";
 import { can } from "@/lib/corporate/roles";
 import { formatGhPhone } from "@/components/payments/flows/shared";
@@ -75,22 +77,29 @@ export default function ApprovalRequestPage({ params }: { params: Promise<{ id: 
         </section>
       ) : (
         <>
-          <section className="flex flex-col gap-8 rounded-2xl bg-[var(--tile)] p-5 sm:p-8" aria-label="Request details">
-            <div className="flex flex-col gap-2">
-              <span className="text-caption text-muted-foreground">New beneficiary</span>
-              <h2 className="text-h2">{beneficiary.name}</h2>
-              <p className="text-body text-muted-foreground">{DESTINATION_LABEL[destination].one}</p>
+          <section className="overflow-hidden rounded-2xl border border-border/70 bg-[var(--tile)]" aria-label="Request details">
+            <header className="flex items-center gap-4 px-5 py-5 sm:px-7 sm:py-6">
+              <PayeeAvatar name={beneficiary.name} size="lg" />
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="text-caption text-muted-foreground">New beneficiary · {DESTINATION_LABEL[destination].one}</span>
+                <h2 className="truncate text-h2">{beneficiary.name}</h2>
+              </div>
+            </header>
+            <div className="px-5 sm:px-7">
+              <DashedDivider />
             </div>
-            <dl className="flex flex-col gap-4">
-              <DetailRow label={isWallet ? "Mobile number" : "Account number"} value={isWallet ? formatGhPhone(beneficiary.account) : beneficiary.account} />
-              <DetailRow label={isWallet ? "Wallet" : "Bank"} value={beneficiary.bank} />
-              <DetailRow label="Requested by" value={beneficiary.addedBy} />
-              <DetailRow label="Submitted" value={formatShortDate(submitted)} />
+            <dl className="grid gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">
+              <DetailFact label={isWallet ? "Mobile number" : "Account number"} value={isWallet ? formatGhPhone(beneficiary.account) : beneficiary.account} />
+              <DetailFact label={isWallet ? "Wallet" : "Bank"} value={beneficiary.bank} />
+              <DetailFact label="Requested by" value={beneficiary.addedBy} />
+              <DetailFact label="Submitted" value={formatShortDate(submitted)} />
             </dl>
             {beneficiary.status === "returned" && beneficiary.comment && (
-              <div className="flex flex-col gap-2 border-t border-border/60 pt-5">
-                <span className="text-caption text-muted-foreground">Return reason</span>
-                <p className="text-body leading-relaxed">{beneficiary.comment}</p>
+              <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                <div className="flex flex-col gap-2 rounded-xl bg-background/70 p-4">
+                  <span className="text-caption text-muted-foreground">Return reason</span>
+                  <p className="text-body leading-relaxed">{beneficiary.comment}</p>
+                </div>
               </div>
             )}
           </section>
@@ -135,11 +144,11 @@ export default function ApprovalRequestPage({ params }: { params: Promise<{ id: 
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailFact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-6">
-      <dt className="shrink-0 text-body text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right text-body text-foreground">{value}</dd>
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-background/70 px-4 py-3">
+      <dt className="text-caption text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words text-body font-medium text-foreground">{value}</dd>
     </div>
   );
 }
