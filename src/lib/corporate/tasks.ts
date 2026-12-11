@@ -200,7 +200,6 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
   if (kinds.has("submitted")) {
     for (const i of APPROVAL_QUEUE.filter((x) => x.status === "open" && x.submittedBy === actor.name)) {
       if (i.type === "trade" && !TRADE_FINANCE_OPEN) continue;
-      const record = records.find((t) => t.reference === i.reference);
       tasks.push({
         id: i.id,
         kind: "submitted",
@@ -215,14 +214,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         at: i.submittedAt,
         amount: i.amount,
         currency: i.currency,
-        // Go straight to the read-only approval view for the initiator's pending payment. Routing through its
-        // transaction receipt first causes that page to mount and redirect back here, flashing the wrong screen.
-        href:
-          i.type === "payment"
-            ? `/business/tasks/payment/${i.id}`
-            : record
-              ? `/business/transactions/${record.id}`
-              : "/business/transactions",
+        href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
         urgent: false,
       });
     }
@@ -231,7 +223,6 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
   if (kinds.has("sent-back")) {
     for (const i of APPROVAL_QUEUE.filter((x) => x.status === "returned" && x.submittedBy === actor.name && !SETTLED.has(x.id))) {
       const returned = [...i.trail].reverse().find((e) => e.action === "returned");
-      const record = records.find((t) => t.reference === i.reference);
       tasks.push({
         id: i.id,
         kind: "sent-back",
@@ -243,7 +234,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         requestedAt: i.submittedAt,
         amount: i.amount,
         currency: i.currency,
-        href: record ? `/business/transactions/${record.id}` : "/business/transactions",
+        href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
         urgent: false,
       });
     }
@@ -263,7 +254,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         at: t.date,
         amount: t.amount,
         currency: t.currency,
-        href: `/business/transactions/${t.id}`,
+        href: `/business/tasks/failed/${t.id}`,
         urgent: false,
       });
     }

@@ -20,6 +20,7 @@
 
 import { Fact } from "@/components/ui/fact";
 import { use, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
@@ -41,7 +42,9 @@ import RejectionDialog from "@/components/approvals/RejectionDialog";
 import ReturnForClarificationDialog from "@/components/approvals/ReturnForClarificationDialog";
 import type { TradeApprovalState } from "@/lib/states";
 import { formatMoney } from "@/lib/mock-data";
-import { TRADE_DOCUMENTS, TRADE_VERSIONS, VERSION_DIFF, findApproval } from "@/lib/corporate/approvals";
+import { TRADE_DOCUMENTS, TRADE_VERSIONS, VERSION_DIFF, currentStep, findApproval } from "@/lib/corporate/approvals";
+import { businessTransactions } from "@/lib/corporate/accounts";
+import { useSession } from "@/lib/session-store";
 
 const STATES: readonly TradeApprovalState[] = [
   "awaiting-decision",
@@ -62,6 +65,7 @@ const STATE_LABEL: Record<TradeApprovalState, string> = {
 export default function TradeApprovalDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const item = findApproval(id);
+  const actor = useSession((s) => s.actor);
 
   const [state, setState] = useState<TradeApprovalState>("awaiting-decision");
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -72,6 +76,56 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
 
   if (!item || item.type !== "trade") {
     return <PageHeader title="Approval Not Found" backTo={{ href: "/business/tasks", label: "Tasks" }} />;
+  }
+
+  if (actor?.name === item.submittedBy) {
+    const latest = [...item.trail].reverse().find((event) => event.action !== "submitted");
+    const waitingFor = item.status === "open" ? currentStep(item)?.assignedTo : undefined;
+    const tradeId = businessTransactions().find((transaction) => transaction.reference === item.reference)?.tradeId;
+    const stateLabel = item.status === "open" ? "Pending" : item.status === "authorised" ? "Approved" : "Returned";
+    return (
+      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-8">
+        <PageHeader
+          title="Trade request"
+          badge={<Badge variant={item.status === "open" ? "warning" : item.status === "authorised" ? "success" : "info"}>{stateLabel}</Badge>}
+          backTo={{ href: "/business/tasks", label: "Tasks" }}
+        />
+        <section className={cn(LIST_CARD_CLASS, "flex flex-col gap-6 p-5 sm:p-7")} aria-label="Trade request details">
+          <div className="border-b border-border pb-5">
+            <span className="text-caption text-muted-foreground">Trade value</span>
+            <p className="mt-2 text-display leading-none tracking-[var(--ls-heading)] text-foreground tabular">
+              {formatMoney(item.amount, item.currency)}
+            </p>
+          </div>
+          <dl className="grid gap-5 sm:grid-cols-2">
+            <Fact label="Reference" value={item.reference} mono />
+            <Fact label="Counterparty" value={item.counterparty} />
+            <Fact label="Instrument" value={item.description} />
+            <Fact label="Submitted" value={`${item.submittedBy} · ${item.submittedAt}`} mono />
+            {waitingFor && <Fact label="Waiting for" value={waitingFor} />}
+          </dl>
+          {item.status === "open" ? (
+            <p className="border-t border-border pt-5 text-body text-muted-foreground">
+              Your request is in Tasks and is waiting for authorisation.
+            </p>
+          ) : item.status === "returned" ? (
+            <div className="border-t border-border pt-5">
+              <p className="text-body text-warning-text">Returned for clarification{latest?.by ? ` by ${latest.by}` : ""}</p>
+              {latest?.comment && <p className="mt-2 text-body leading-relaxed text-muted-foreground">“{latest.comment}”</p>}
+              {tradeId && (
+                <Button size="xl" nativeButton={false} render={<Link href={`/business/trade/${tradeId}`} />} className="mt-4">
+                  Edit and resubmit
+                </Button>
+              )}
+            </div>
+          ) : (
+            <p className="border-t border-border pt-5 text-body text-muted-foreground">
+              This request was approved{latest?.by ? ` by ${latest.by}` : ""}.
+            </p>
+          )}
+        </section>
+      </div>
+    );
   }
 
   const currentVersion = TRADE_VERSIONS[TRADE_VERSIONS.length - 1];

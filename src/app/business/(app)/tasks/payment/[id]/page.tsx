@@ -39,6 +39,7 @@ import { findBatch, totals } from "@/lib/corporate/bulk";
 import { useControlsVersion } from "@/lib/corporate/controls";
 import { needsYou, tasksFor } from "@/lib/corporate/tasks";
 import { currentStep, eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
+import { businessRepeatHref } from "@/lib/corporate/repeat-payment";
 import { approveStep, sendBack } from "@/lib/corporate/payments";
 import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
@@ -150,6 +151,7 @@ export default function PaymentApprovalPage({
     : record
       ? `/business/transactions/${record.id}`
       : undefined;
+  const returnHref = record ? businessRepeatHref(record) : null;
 
   const amountFigure = (
     <div className="flex flex-col gap-2">
@@ -358,8 +360,8 @@ export default function PaymentApprovalPage({
           Nothing leaves {account?.name ?? "the account"} until an Authoriser approves it. You will find the result in Tasks.
         </p>
       )}
-      {actor?.name === item.submittedBy && item.status === "returned" && recordHref && (
-        <Button size="xl" nativeButton={false} render={<Link href={recordHref} />}>
+      {actor?.name === item.submittedBy && item.status === "returned" && returnHref && (
+        <Button size="xl" nativeButton={false} render={<Link href={returnHref} />}>
           Edit and Send Again
         </Button>
       )}
