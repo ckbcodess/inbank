@@ -4,13 +4,13 @@
  * Business Beneficiaries: the same page as personal banking's (two tabs, search with a type filter, avatar rows whose
  * Send, Edit and Remove show on hover, a sheet per beneficiary and per group), on the company's own store
  * (`lib/corporate/beneficiaries.ts`). Business adds maker-checker: an initiator's new beneficiary or new bank details
- * wait for an Authoriser, who approves from the sheet (reached from Tasks with `?review=<id>`). Sending to a group
+ * wait for an Authoriser, who reviews and decides from its task in Tasks. Sending to a group
  * opens Bulk Transfer filled in.
  */
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronRight, Pencil, Plus, Send, Trash2 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
@@ -69,15 +69,13 @@ interface Open {
 export default function BusinessBeneficiaries() {
   const actor = useSession((s) => s.actor);
   useControlsVersion();
-  const router = useRouter();
   const params = useSearchParams();
   const initiates = canInitiate(actor);
 
   const [tab, setTab] = useState<Tab>(params.get("tab") === "groups" ? "groups" : "beneficiaries");
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  // The sheet that is open. `?review=` arrives from Tasks.
-  const [sheetId, setSheetId] = useState<string | null>(params.get("review"));
+  const [sheetId, setSheetId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Open | null>(null);
   const [groupSheet, setGroupSheet] = useState<string | null>(null);
   const [groupDialog, setGroupDialog] = useState<string | null>(null);
@@ -114,7 +112,6 @@ export default function BusinessBeneficiaries() {
 
   function closeSheet() {
     setSheetId(null);
-    if (params.get("review")) router.replace("/business/beneficiaries");
   }
 
   return (
@@ -230,7 +227,6 @@ export default function BusinessBeneficiaries() {
         onOpenChange={(o) => !o && closeSheet()}
         onEdit={(b) => setDialog({ id: b.id, step: "edit" })}
         onRemove={(b) => setDialog({ id: b.id, step: "remove" })}
-        onReturn={(b) => setDialog({ id: b.id, step: "return" })}
       />
 
       <GroupDetailSheet

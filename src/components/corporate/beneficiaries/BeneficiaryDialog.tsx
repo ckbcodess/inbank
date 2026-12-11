@@ -1,29 +1,25 @@
 "use client";
 
 /**
- * One beneficiary, in the step the person chose from the list or its sheet: add or change the bank details, remove,
- * or (for an Authoriser) return it with a comment. Approving needs no dialog, so the sheet does it directly.
+ * One beneficiary, in the step the initiator chose from the list or its sheet: add or change the bank details, or remove.
+ * Approval and return happen from the request detail in Tasks.
  */
 
-import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
 import { InlineError } from "@/components/ui/inline-error";
-import { Input } from "@/components/ui/input";
 import RecipientFields, { useRecipient } from "@/components/corporate/payments/RecipientFields";
 import { DialogFrame } from "./BusinessBeneficiaries";
 import {
   approvesOwnBeneficiaries,
   beneficiaryWith,
-  decideBeneficiary,
   removeBeneficiary,
   saveBeneficiary,
   type Beneficiary,
 } from "@/lib/corporate/beneficiaries";
 import type { Actor } from "@/lib/roles";
 
-export type BeneficiaryStep = "edit" | "remove" | "return";
+export type BeneficiaryStep = "edit" | "remove";
 
 export default function BeneficiaryDialog({
   actor,
@@ -38,8 +34,6 @@ export default function BeneficiaryDialog({
   onClose: () => void;
 }) {
   const recipient = useRecipient(beneficiary && { bank: beneficiary.bank, account: beneficiary.account, name: beneficiary.name });
-  const [comment, setComment] = useState("");
-
   if (step === "edit") {
     const { bank, account, name } = recipient;
     const twin = name ? beneficiaryWith(bank, account, beneficiary?.id) : undefined;
@@ -105,30 +99,5 @@ export default function BeneficiaryDialog({
     );
   }
 
-  return (
-    <DialogFrame
-      title="Return Beneficiary"
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!comment.trim()}
-            onClick={() => {
-              decideBeneficiary(beneficiary.id, actor.name, false, comment.trim());
-              toast.success(`Returned to ${beneficiary.addedBy}`);
-              onClose();
-            }}
-          >
-            Return
-          </Button>
-        </>
-      }
-    >
-      <Field label="Comment" htmlFor="beneficiary-comment">
-        <Input id="beneficiary-comment" placeholder="What needs to change" value={comment} onChange={(e) => setComment(e.target.value)} />
-      </Field>
-    </DialogFrame>
-  );
+  return null;
 }

@@ -86,7 +86,8 @@ const LEGACY_STATUS: Record<string, StatusKey> = {
   all: "all",
 };
 
-type IconKind = "payment" | "trade" | "beneficiary" | "returned" | "failed";
+type IconKind = "payment" | "trade" | "request" | "returned" | "failed";
+type RequestTypeFilter = "all" | "financial" | "non-financial";
 
 /**
  * One shape and one hue per kind of work, so a mixed list scans by kind (designer, from the 2026-12-08 Tasks work in
@@ -95,7 +96,7 @@ type IconKind = "payment" | "trade" | "beneficiary" | "returned" | "failed";
 const KIND_ICON = {
   payment: { Icon: Send, tone: "text-[var(--task-payment)]" },
   trade: { Icon: FileText, tone: "text-[var(--task-trade)]" },
-  beneficiary: { Icon: UserCheck, tone: "text-[var(--task-supplier)]" },
+  request: { Icon: UserCheck, tone: "text-[var(--task-supplier)]" },
   returned: { Icon: Undo2, tone: "text-[var(--task-returned)]" },
   failed: { Icon: AlertTriangle, tone: "text-[var(--task-failed)]" },
 } as const;
@@ -170,9 +171,17 @@ function Tasks() {
   const [query, setQuery] = useState("");
   const [state, setState] = useState<ListState>("populated");
   const [accountChoice, setAccountState] = useState<string>(() => params.get("account") ?? "all");
+  const [requestType, setRequestTypeState] = useState<RequestTypeFilter>(() => {
+    const value = params.get("type");
+    return value === "financial" || value === "non-financial" ? value : "all";
+  });
   const setAccount = (id: string) => {
     setAccountState(id);
     writeParams({ account: id === "all" ? null : id });
+  };
+  const setRequestType = (value: RequestTypeFilter) => {
+    setRequestTypeState(value);
+    writeParams({ type: value === "all" ? null : value });
   };
 
   const accounts = useMemo(() => {
@@ -192,7 +201,11 @@ function Tasks() {
       ),
     [all, span, account],
   );
-  const count = (key: StatusKey) => (key === "all" ? inSpan.length : inSpan.filter((e) => e.status === key).length);
+  const inType = useMemo(
+    () => inSpan.filter((entry) => requestType === "all" || (isFinancialEntry(entry) ? "financial" : "non-financial") === requestType),
+    [inSpan, requestType],
+  );
+  const count = (key: StatusKey) => (key === "all" ? inType.length : inType.filter((e) => e.status === key).length);
   const status = statusChoice;
 
   // The list's own order: pending first, then the decided, newest first.
@@ -200,29 +213,30 @@ function Tasks() {
   const needle = query.trim().toLowerCase();
   const results = useMemo(
     () =>
-      inSpan.filter(
+      inType.filter(
         (e) =>
           (status === "all" || e.status === status) &&
           (!needle || searchText(e, accountNumber(e.accountId)).includes(needle)),
       ),
-    [inSpan, status, needle],
+    [inType, status, needle],
   );
   // On the Approved view the column names who approved it; everywhere else, who started it.
   const byApprover = status === "approved";
 
-  const filtersActive = status !== "all" || span !== null || account !== "all" || needle !== "";
+  const filtersActive = status !== "all" || span !== null || account !== "all" || requestType !== "all" || needle !== "";
   const effective: ListState =
     state === "populated" && all.length === 0
       ? "empty"
       : state === "populated" && filtersActive && results.length === 0
         ? "filtered-empty"
         : state;
-  const rows = effective === "partial-load" ? all : results;
+  const rows = effective === "partial-load" ? inType : results;
 
   function resetFilters() {
     setStatus("all");
     setSpan(null);
     setAccount("all");
+    setRequestType("all");
     setQuery("");
     setState("populated");
   }
@@ -253,6 +267,16 @@ function Tasks() {
           <SearchField value={query} onChange={setQuery} placeholder="Search customer, account, initiator, amount or date" className="min-w-[240px]" />
           <div className="flex flex-wrap items-center gap-2">
             <DateFilter value={span} onChange={setSpan} end={end} />
+            <Select value={requestType} onValueChange={(value) => value && setRequestType(value as RequestTypeFilter)}>
+              <SelectTrigger size="md" aria-label="Filter by request type" className="w-auto">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start">
+                <SelectItem value="all" label="All Types">All Types</SelectItem>
+                <SelectItem value="financial" label="Financial">Financial</SelectItem>
+                <SelectItem value="non-financial" label="Non-financial">Non-financial</SelectItem>
+              </SelectContent>
+            </Select>
             {accounts.length > 1 && (
               <Select value={account} onValueChange={(v) => v && setAccount(v)}>
                 <SelectTrigger size="md" aria-label="Filter by account" className="w-auto">
@@ -352,6 +376,11 @@ function searchText(e: RequestEntry, accountNumber?: string): string {
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
+}
+
+/** A request approval has no money movement; payments, trade requests and failed payments do. */
+function isFinancialEntry(entry: RequestEntry): boolean {
+  return (entry.task?.approvalType ?? entry.done?.approvalType) !== "request";
 }
 
 const STATUS_BADGE: Record<RequestStatus, "success" | "warning" | "info" | "destructive"> = {

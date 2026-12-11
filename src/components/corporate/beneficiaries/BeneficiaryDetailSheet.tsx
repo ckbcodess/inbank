@@ -2,20 +2,20 @@
 
 /**
  * The business beneficiary sheet: the same sheet personal banking opens from its list (who it is, the details listed
- * out, round actions at the foot), with the one thing business adds: an Authoriser can Approve or Return a new
- * beneficiary from it. Send, Edit and Remove are for initiators.
+ * out, round actions at the foot). An Authoriser reviews a pending beneficiary from Tasks; Send, Edit and Remove are
+ * for initiators.
  */
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Copy, Pencil, Send, Trash2, Undo2 } from "@/components/ui/icons";
+import { Check, Copy, Pencil, Send, Trash2, UserCheck } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import { RoundAction } from "@/components/ui/round-action";
 import { Sheet, SheetCard, SheetContent, SheetDescription, SheetRow, SheetTitle } from "@/components/ui/sheet";
 import { formatGhPhone } from "@/components/payments/flows/shared";
-import { DESTINATION_LABEL, decideBeneficiary, destinationOf, payHref, type Beneficiary } from "@/lib/corporate/beneficiaries";
+import { DESTINATION_LABEL, destinationOf, payHref, type Beneficiary } from "@/lib/corporate/beneficiaries";
 import { can, canInitiate } from "@/lib/corporate/roles";
 import type { Actor } from "@/lib/roles";
 
@@ -26,7 +26,6 @@ export default function BeneficiaryDetailSheet({
   onOpenChange,
   onEdit,
   onRemove,
-  onReturn,
 }: {
   beneficiary: Beneficiary | null;
   actor: Actor | null;
@@ -34,7 +33,6 @@ export default function BeneficiaryDetailSheet({
   onOpenChange: (open: boolean) => void;
   onEdit: (b: Beneficiary) => void;
   onRemove: (b: Beneficiary) => void;
-  onReturn: (b: Beneficiary) => void;
 }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
@@ -99,26 +97,14 @@ export default function BeneficiaryDetailSheet({
         <div className="shrink-0 px-5 pb-6 pt-3 sm:px-8">
           <div className="flex items-center justify-center gap-5">
             {decides && (
-              <>
-                <RoundAction
-                  label="Approve"
-                  icon={Check}
-                  onClick={() => {
-                    decideBeneficiary(beneficiary.id, actor.name, true);
-                    toast.success(`${beneficiary.name} approved`);
-                    onOpenChange(false);
-                  }}
-                />
-                <RoundAction
-                  label="Return"
-                  icon={Undo2}
-                  chipClassName="bg-action-chip text-foreground group-hover:bg-action-chip-hover"
-                  onClick={() => {
-                    onOpenChange(false);
-                    onReturn(beneficiary);
-                  }}
-                />
-              </>
+              <RoundAction
+                label="Review in Tasks"
+                icon={UserCheck}
+                onClick={() => {
+                  onOpenChange(false);
+                  router.push(`/business/tasks/request/${beneficiary.id}`);
+                }}
+              />
             )}
             {initiates && beneficiary.status === "approved" && (
               <RoundAction

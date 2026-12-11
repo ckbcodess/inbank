@@ -24,6 +24,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import PageHeader from "@/components/layout/PageHeader";
 import ApprovalTrail from "@/components/corporate/approvals/ApprovalTrail";
+import ApprovalTrailDialogButton from "@/components/corporate/approvals/ApprovalTrailDialogButton";
+import PaymentDetailsReview from "@/components/corporate/approvals/PaymentDetailsReview";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import ActionDock, { DockSpacer } from "@/components/ui/action-dock";
 import { Button } from "@/components/ui/button";
@@ -158,6 +160,72 @@ export default function PaymentApprovalPage({
     </div>
   );
 
+  const recipientDetails = (
+    <Group title="Recipient">
+      <Row label="Name" value={item.counterparty} />
+      {recipientLine && <Row label="Account" value={recipientLine} />}
+    </Group>
+  );
+  const paymentDetails = (
+    <Group title="Payment">
+      <Row label="For" value={item.description} />
+      <Row
+        label={item.batchId ? "Batch" : "Reference"}
+        value={
+          recordHref ? (
+            <Link href={recordHref} className="underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground">
+              {item.reference}
+            </Link>
+          ) : (
+            item.reference
+          )
+        }
+      />
+      {leftOut && recordHref && (
+        <Row
+          label="Left Out"
+          attention
+          value={
+            <Link href={recordHref} className="underline underline-offset-4">
+              {`${leftOut.length} not being paid, ${formatMoney(totals(leftOut).amount, "GHS", true)}`}
+            </Link>
+          }
+        />
+      )}
+      <Row label="Submitted" value={`${item.submittedBy} · ${submittedWhen}`} />
+    </Group>
+  );
+  const noteDetails = notes.length > 0 ? (
+    <div className="flex flex-col gap-3">
+      <span className="text-caption text-muted-foreground">Notes</span>
+      <ul className="flex flex-col gap-4">
+        {notes.map((e, i) => (
+          <li key={`${e.at}-${i}`} className="flex flex-col gap-1">
+            <p className="text-body leading-relaxed text-foreground">“{e.comment}”</p>
+            <span className="tabular text-caption text-muted-foreground">
+              {e.by} · {shortStamp(e.at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+  const fromDetails = account ? (
+    <Group title="From">
+      <Row label="Account" value={accountLabel} />
+      <Row
+        label="Available"
+        attention={short}
+        value={
+          <>
+            <RevealingAmount amount={account.available} currency={account.currency} />
+            {short && " · not enough"}
+          </>
+        }
+      />
+    </Group>
+  ) : null;
+
   const commentField = returning && (
     <Field
       label={returning ? `What Should ${initiator} Change?` : "Comment"}
@@ -246,6 +314,7 @@ export default function PaymentApprovalPage({
     <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
       <PageHeader
         title={mine ? "Authorise Payment" : "Payment"}
+        actions={<ApprovalTrailDialogButton item={item} mine={mine} />}
         backTo={
           from === "transactions"
             ? { href: "/business/transactions", label: "Transaction History" }
@@ -262,74 +331,13 @@ export default function PaymentApprovalPage({
         <ApprovalTrail item={item} mine={mine} layout="row" />
       </section>
 
-      <section className="flex min-w-0 flex-col gap-8 rounded-2xl bg-[var(--tile)] p-5 sm:p-8" aria-label="Payment">
-        {amountFigure}
-
-        <Group title="Recipient">
-          <Row label="Name" value={item.counterparty} />
-          {recipientLine && <Row label="Account" value={recipientLine} />}
-        </Group>
-
-        <Group title="Payment">
-          <Row label="For" value={item.description} />
-          <Row
-            label={item.batchId ? "Batch" : "Reference"}
-            value={
-              recordHref ? (
-                <Link href={recordHref} className="underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground">
-                  {item.reference}
-                </Link>
-              ) : (
-                item.reference
-              )
-            }
-          />
-          {leftOut && recordHref && (
-            <Row
-              label="Left Out"
-              attention
-              value={
-                <Link href={recordHref} className="underline underline-offset-4">
-                  {`${leftOut.length} not being paid, ${formatMoney(totals(leftOut).amount, "GHS", true)}`}
-                </Link>
-              }
-            />
-          )}
-          <Row label="Submitted" value={`${item.submittedBy} · ${submittedWhen}`} />
-        </Group>
-
-        {notes.length > 0 && (
-          <div className="flex flex-col gap-3">
-            <span className="text-caption text-muted-foreground">Notes</span>
-            <ul className="flex flex-col gap-4">
-              {notes.map((e, i) => (
-                <li key={`${e.at}-${i}`} className="flex flex-col gap-1">
-                  <p className="text-body leading-relaxed text-foreground">“{e.comment}”</p>
-                  <span className="tabular text-caption text-muted-foreground">
-                    {e.by} · {shortStamp(e.at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {account && (
-          <Group title="From">
-            <Row label="Account" value={accountLabel} />
-            <Row
-              label="Available"
-              attention={short}
-              value={
-                <>
-                  <RevealingAmount amount={account.available} currency={account.currency} />
-                  {short && " · not enough"}
-                </>
-              }
-            />
-          </Group>
-        )}
-      </section>
+      <PaymentDetailsReview
+        amount={amountFigure}
+        recipient={recipientDetails}
+        payment={paymentDetails}
+        notes={noteDetails}
+        from={fromDetails}
+      />
 
       {/*
         Docked decision (designer, 2026-12-07): the onboarding dock (`ActionDock`), docked full width at the bottom of the

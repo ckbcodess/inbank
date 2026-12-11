@@ -26,6 +26,8 @@ import { listBeneficiaries } from "./beneficiaries";
 import { canInitiate, isApprover, type ApprovalStepKind } from "./roles";
 
 export type TaskKind = "approval" | "submitted" | "sent-back" | "failed";
+/** Non-financial requests reviewed from Tasks, such as a beneficiary or mandate change. */
+export type ApprovalRequestType = "beneficiary" | "user-change" | "other";
 
 export const TASK_KINDS: readonly TaskKind[] = ["approval", "submitted", "sent-back", "failed"] as const;
 
@@ -60,7 +62,8 @@ export interface Task {
   /** For an approval: the step waiting on this person. */
   step?: ApprovalStepKind;
   /** For an approval: what is being approved, which decides the icon and the screen it opens. */
-  approvalType?: "payment" | "trade" | "beneficiary";
+  approvalType?: "payment" | "trade" | "request";
+  requestType?: ApprovalRequestType;
   /** Who it is to, or the beneficiary waiting: the short form of the sentence. */
   name: string;
   /** What to do, as one sentence: "Authorise a payment to Accra Fabrics Ltd". */
@@ -174,7 +177,7 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
     }
   }
 
-  // New beneficiaries and changed bank details, approved on the Beneficiaries page.
+  // Non-financial requests are approved from their detail in Tasks.
   if (kinds.has("approval")) {
     for (const s of listBeneficiaries()) {
       if (s.status !== "pending" || s.addedBy === actor.name) continue;
@@ -182,12 +185,13 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         id: s.id,
         kind: "approval",
         step: "authorise",
-        approvalType: "beneficiary",
+        approvalType: "request",
+        requestType: "beneficiary",
         service: "New Beneficiary",
         name: s.name,
         sentence: `Approve the beneficiary ${s.name}`,
         at: s.addedAt,
-        href: `/business/beneficiaries?review=${s.id}`,
+        href: `/business/tasks/request/${s.id}`,
         urgent: false,
       });
     }
@@ -280,7 +284,8 @@ export const DONE_OUTCOMES: readonly DoneOutcome[] = ["authorised", "returned", 
 export interface DoneTask {
   id: string;
   kind: "approval";
-  approvalType?: "payment" | "trade" | "beneficiary";
+  approvalType?: "payment" | "trade" | "request";
+  requestType?: ApprovalRequestType;
   outcome: DoneOutcome;
   /** Who it is for: the payee, beneficiary or trade counterparty, as the Tasks table's Customer. */
   name: string;
@@ -341,7 +346,8 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
     done.push({
       id: s.id,
       kind: "approval",
-      approvalType: "beneficiary",
+      approvalType: "request",
+      requestType: "beneficiary",
       service: "New Beneficiary",
       outcome,
       name: s.name,
@@ -349,7 +355,7 @@ export function doneFor(actor: Actor | null | undefined): DoneTask[] {
       line: outcome === "authorised" ? "Approved" : `Returned to ${s.addedBy}`,
       at: s.decidedAt,
       requestedAt: s.addedAt,
-      href: `/business/beneficiaries?review=${s.id}`,
+      href: `/business/tasks/request/${s.id}`,
     });
   }
 
