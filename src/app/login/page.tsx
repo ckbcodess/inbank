@@ -1,7 +1,7 @@
 "use client";
 
 import { InlineError } from "@/components/ui/inline-error";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Building2, Eye, EyeOff, User } from "@/components/ui/icons";
@@ -16,7 +16,7 @@ import { ACTORS, findActorByPhone } from "@/lib/mock-data";
 import { toLocalMobile } from "@/lib/phone";
 import type { Actor } from "@/lib/roles";
 import { findLegacyUser } from "@/lib/migration";
-import { BUSINESS_SIGN_IN_OPEN, RETAIL_SWITCHER_OPEN, signInOpenFor } from "@/lib/launch";
+import { BUSINESS_SIGN_IN_OPEN, RETAIL_SIDE_OPEN, RETAIL_SWITCHER_OPEN, signInOpenFor } from "@/lib/launch";
 import { WorkInProgress } from "@/components/states/WorkInProgress";
 
 import { Field } from "@/components/ui/field";
@@ -32,13 +32,13 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [bankingType, setBankingType] = useState<"personal" | "business">(() => {
-    return searchParams.get("type") === "business" ? "business" : "personal";
+    return !RETAIL_SIDE_OPEN || searchParams.get("type") === "business" ? "business" : "personal";
   });
   const { signIn } = useSession();
   // Set when login is closed: the form is replaced by the work-in-progress screen.
   const [closed, setClosed] = useState(false);
-  // Each door's login is set in lib/launch.ts. Retail and business are open.
-  const doorOpen = bankingType !== "business" || BUSINESS_SIGN_IN_OPEN;
+  // The launch switches in lib/launch.ts control which login doors are available.
+  const doorOpen = bankingType === "business" ? BUSINESS_SIGN_IN_OPEN : RETAIL_SIDE_OPEN;
 
   const [mobile, setMobile] = useState("");
   const [country, setCountry] = useState("GH");
@@ -48,6 +48,12 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [state, setState] = useState<LoginState>(() => (searchParams.get("state") === "error" ? "error" : "idle"));
+
+  useEffect(() => {
+    if (!RETAIL_SIDE_OPEN && searchParams.get("type") !== "business") {
+      router.replace("/login?type=business");
+    }
+  }, [router, searchParams]);
 
   function handleTypeChange(nextType: "personal" | "business") {
     setBankingType(nextType);

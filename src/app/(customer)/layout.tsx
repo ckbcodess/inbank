@@ -1,4 +1,6 @@
 import CustomerShell from "@/components/layout/CustomerShell";
+import { redirect } from "next/navigation";
+import { RETAIL_SIDE_OPEN } from "@/lib/launch";
 
 /**
  * Every customer/corporate surface renders inside this shell. The Admin Portal
@@ -6,5 +8,6 @@ import CustomerShell from "@/components/layout/CustomerShell";
  * (section 12.1).
  */
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
+  if (!RETAIL_SIDE_OPEN) redirect("/login?type=business");
   return <CustomerShell>{children}</CustomerShell>;
 }
