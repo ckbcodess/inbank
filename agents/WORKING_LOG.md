@@ -1956,6 +1956,7 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Decision (designer, 2026-12-10): the success wave is tuned in `/sandbox/success-wave` (dev only, `SHOW_DEMO_TOOLS`). Its timing and look settings live in `lib/success-wave-settings.ts` (`SUCCESS_WAVE_DEFAULTS`), passed to `PaymentSuccessScreen` as `waveSettings`. Slider ranges are a guess, not checked against the wave in a browser.
 
 ### 2026-12-11
+- Decision (designer): all flow step swipes move forward from right to left and backward from left to right. `stepSwipe` is shared by personal and business services, so this direction is consistent across them.
 - Override (designer): task status tiles also roll their counts on arrival and when a filter changes. `TaskTile` keeps the same motion used on the home strip; zero stays still. This extends the established dashboard-only rolling-count pattern to the Tasks page at the designer's request.
 - Decision (designer): non-financial approvals use a shared `request` task type and are reviewed in Tasks. Beneficiary approval and return happen on the request detail; the Beneficiaries hub points approvers back to Tasks. Tasks can filter financial and non-financial requests.
 - Decision (designer): initiator-facing task links stay in Tasks for submitted, returned and failed payments or trade requests. Their task details carry the edit, retry or resubmit action; the transaction receipt is no longer the task entry point.
