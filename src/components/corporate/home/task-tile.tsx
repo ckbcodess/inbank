@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 /**
  * One task tile: the kind, its icon badge and how many (designer, 2026-12-09). On the home sheet it links to Tasks;
  * on the Tasks page it is the status filter (`onSelect`, pressed when chosen). Hover glows up from the bottom edge in
- * the badge's colour. A count of 0 keeps its colour and its glow (designer, 2026-12-09), but does not roll.
+ * the badge's colour. A count of 0 keeps its colour and its glow (designer, 2026-12-09), but does not roll. The home
+ * strip and Tasks opt into the shared rolling-number animation; static uses leave the count still.
  */
 export function TaskTile({
   label,
@@ -31,7 +32,7 @@ export function TaskTile({
   selected?: boolean;
   /** The status colour used for the selected outline. */
   activeColor: string;
-  /** Roll the count up from zero when it appears. Only the home sheet does; on Tasks the number is just there. */
+  /** Roll the count when the tile appears or its value changes. */
   roll?: boolean;
   /** Extra classes on the tile, for its place in a grid. */
   className?: string;

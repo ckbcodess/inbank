@@ -258,6 +258,7 @@ function Tasks() {
               activeColor={activeColor}
               count={count(key)}
               selected={status === key}
+              roll
               onSelect={() => setStatus(status === key ? "all" : key)}
             />
           ))}
