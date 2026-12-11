@@ -472,7 +472,7 @@ to RPT-17; Trade monitoring is `[NOT IN v2]`.
   and today's room on the account, and otherwise goes for approval like anyone's. It still gets an approval record, so
   the history and the daily limits count it. Nobody approves a payment they submitted through the queue. A limit the bank
   didn't set is GHS 10,000 (`DEFAULT_USER_LIMIT`). Daily limits apply per company and, where the bank set one, per
-  account; the tighter one wins. The "two to sign" mandate isn't modelled yet, so straight-through ignores it (bank question).
+  account; the tighter one wins. `[DECIDED 2026-12-11, prototype]` A payment may pass to up to two named active signatories in order. The bank still needs to confirm each company's actual mandate count and order; straight-through behaviour must follow that mandate.
 - `[DECIDED 2026-10-20]` **A business payment is submitted, not sent.** A maker confirms with a one-time code;
   it lands in the approvers' queue and on the ledger as awaiting approval; an approver's decision settles it.
   Recent suppliers come from the ledger; there is no saved-suppliers list yet.

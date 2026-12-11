@@ -202,7 +202,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
   const overBalance = total > (fromAccount?.available ?? 0);
   const overLimit = limit !== undefined && numAmount > limit;
   const valid = Boolean(fromAccount) && verified && numAmount > 0 && !overBalance && !overLimit;
-  const path = approvalPath();
+  const path = approvalPath(actor?.name);
   // Leaves when the code is entered: a sole proprietor always; a Super Admin within their limit and today's room.
   const ownRelease = releasesOnSubmit(actor, numAmount, fromAccount?.id);
   const direct = soleTrader || ownRelease;

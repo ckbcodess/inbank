@@ -31,11 +31,12 @@ import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider";
+import { SuccessCheck } from "@/components/success/SuccessCheck";
 import { businessTransactions, findBusinessAccount } from "@/lib/corporate/accounts";
 import { findBatch, totals } from "@/lib/corporate/bulk";
 import { useControlsVersion } from "@/lib/corporate/controls";
 import { needsYou, tasksFor } from "@/lib/corporate/tasks";
-import { eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
+import { currentStep, eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
 import { approveStep, sendBack } from "@/lib/corporate/payments";
 import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
@@ -65,6 +66,7 @@ export default function PaymentApprovalPage({
   const [returning, setReturning] = useState(false);
   const [returnError, setReturnError] = useState("");
   const [otpOpen, setOtpOpen] = useState(false);
+  const [approvalResult, setApprovalResult] = useState<"approved" | "forwarded" | null>(null);
   // Set once the person has decided the last task waiting on them: what happened, for the dock to say.
   const [outcome, setOutcome] = useState("");
   const acted = Boolean(outcome);
@@ -103,8 +105,8 @@ export default function PaymentApprovalPage({
 
   function approve() {
     if (!actor || !item) return;
-    approveStep(item.id, actor.name, comment);
-    done("Payment authorised. It is on its way.");
+    const updated = approveStep(item.id, actor.name, comment);
+    if (updated) setApprovalResult(updated.status === "authorised" ? "approved" : "forwarded");
   }
 
   /** Returning needs a reason, so the comment opens in the dock as a required field, keeping anything already typed. */
@@ -204,6 +206,39 @@ export default function PaymentApprovalPage({
     </Button>
   );
   const reason = blockedReason && <p className="text-caption text-muted-foreground">{blockedReason}</p>;
+  const nextQueuedTask = tasks.find((task) => task.id !== item.id);
+  const nextAuthoriser = currentStep(item)?.assignedTo;
+
+  if (approvalResult) {
+    return (
+      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
+        <PageHeader title={approvalResult === "approved" ? "Payment Approved" : "Approval Recorded"} />
+        <section className="mx-auto flex w-full max-w-[560px] flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
+          <SuccessCheck compact />
+          <div className="flex flex-col gap-2">
+            <h2 className="text-h2 text-foreground">
+              {approvalResult === "approved" ? "Payment approved" : "Approval recorded"}
+            </h2>
+            <p className="text-body text-muted-foreground">
+              {approvalResult === "approved"
+                ? `${formatMoney(item.amount, item.currency, true)} to ${item.counterparty} is approved and on its way.`
+                : `Your approval is recorded. The payment is waiting for ${nextAuthoriser ?? "the next Authoriser"}.`}
+            </p>
+          </div>
+          {nextQueuedTask ? (
+            <Button size="xl" nativeButton={false} render={<Link href={nextQueuedTask.href} replace />}>
+              Next Task
+            </Button>
+          ) : (
+            <Button size="xl" nativeButton={false} render={<Link href="/business/tasks?view=done" replace />}>
+              Back to Tasks
+            </Button>
+          )}
+        </section>
+      </div>
+    );
+  }
+
   // Once acted on, the decision is gone: the page shows what happened and the next task.
   const deciding = mine && !acted;
 

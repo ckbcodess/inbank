@@ -211,7 +211,14 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         at: i.submittedAt,
         amount: i.amount,
         currency: i.currency,
-        href: record ? `/business/transactions/${record.id}` : "/business/transactions",
+        // Go straight to the read-only approval view for the initiator's pending payment. Routing through its
+        // transaction receipt first causes that page to mount and redirect back here, flashing the wrong screen.
+        href:
+          i.type === "payment"
+            ? `/business/tasks/payment/${i.id}`
+            : record
+              ? `/business/transactions/${record.id}`
+              : "/business/transactions",
         urgent: false,
       });
     }

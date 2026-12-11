@@ -66,6 +66,7 @@ import {
   type VerificationCallLog,
 } from "@/lib/enrolment-store";
 import { formatMoney } from "@/lib/mock-data";
+import { deliverWelcomeEmail } from "@/lib/corporate/mail-inbox";
 
 export default function AdminEnrolmentDetailPage({
   params,
@@ -206,8 +207,9 @@ export default function AdminEnrolmentDetailPage({
       application.assignedTo.type === "rm" ? "Relationship Manager" : "Corporate Operations User",
     );
     if (approved) {
+      deliverWelcomeEmail(approved);
       setApplication(approved);
-      setFeedbackMsg("Application approved! User setup invite links have been generated.");
+      setFeedbackMsg("Application approved! The requester has been emailed a link to set up their password and PIN.");
     }
   }
 

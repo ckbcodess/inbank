@@ -1155,6 +1155,15 @@ const business: Entry[] = [
   ["There is no one in this group yet.", "Il n’y a encore personne dans ce groupe.", "Aún no hay nadie en este grupo.", "此群组中还没有成员。"],
   ["A beneficiary in this group needs approval before it can be paid.", "Un bénéficiaire de ce groupe doit être approuvé avant de pouvoir être payé.", "Un beneficiario de este grupo requiere aprobación antes de poder recibir pagos.", "此群组中有收款人需先获批准才能付款。"],
   ["Removed beneficiary", "Bénéficiaire retiré", "Beneficiario eliminado", "已移除的收款人"],
+  ["Payment Approved", "Paiement approuvé", "Pago aprobado", "付款已批准"],
+  ["Approval Recorded", "Approbation enregistrée", "Aprobación registrada", "审批已记录"],
+  ["Approval recorded", "Approbation enregistrée", "Aprobación registrada", "审批已记录"],
+  ["{0} to {1} is approved and on its way.", "{0} à destination de {1} est approuvé et en cours d’envoi.", "{0} para {1} está aprobado y en camino.", "支付给 {1} 的 {0} 已获批准，正在处理。"],
+  ["Your approval is recorded. The payment is waiting for {0}.", "Votre approbation est enregistrée. Le paiement attend {0}.", "Su aprobación está registrada. El pago espera a {0}.", "您的审批已记录。该付款正等待 {0}。"],
+  ["Authoriser {0}", "Signataire {0}", "Autorizador {0}", "授权人 {0}"],
+  ["Your step · {0}", "Votre étape · {0}", "Su paso · {0}", "您的步骤 · {0}"],
+  ["Waiting for {0}", "En attente de {0}", "En espera de {0}", "正在等待 {0}"],
+  ["{0} Authorisers", "{0} signataires", "{0} autorizadores", "{0} 位授权人"],
 ];
 
 export default business;

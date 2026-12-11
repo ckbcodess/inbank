@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Inbox, Mail, Menu, Search, Settings, SlidersHorizontal } from "@/components/ui/icons";
-import { clearInbox, deliverSubmissionEmails, readInbox, type SimulatedEmail } from "@/lib/corporate/mail-inbox";
+import { clearInbox, deliverAcknowledgmentEmail, readInbox, type SimulatedEmail } from "@/lib/corporate/mail-inbox";
 import { CORPORATE_BANKING_TEAM } from "@/lib/corporate-enrolment";
 import { getEnrolment } from "@/lib/enrolment-store";
 
@@ -46,7 +46,7 @@ function AcknowledgmentBody({ message }: { message: SimulatedEmail }) {
         <h3 className="text-h4 font-medium">Your Request</h3>
         <ul className="flex flex-col gap-1 pl-4">
           <li className="list-disc">
-            Request ID: <span className="tabular">{message.reference}</span>
+            Reference Code: <span className="tabular">{message.reference}</span>
           </li>
         </ul>
       </section>
@@ -56,7 +56,7 @@ function AcknowledgmentBody({ message }: { message: SimulatedEmail }) {
         company&apos;s official email address.
       </p>
       <p>
-        Please quote your request ID whenever you contact us. Call <span className="tabular">{CORPORATE_BANKING_TEAM.phone}</span> or
+        Please quote your reference code whenever you contact us. Call <span className="tabular">{CORPORATE_BANKING_TEAM.phone}</span> or
         email {CORPORATE_BANKING_TEAM.email}.
       </p>
 
@@ -78,6 +78,15 @@ function EmailBody({ message }: { message: SimulatedEmail }) {
       <p>To get started, complete your profile setup by creating your password using the secure link below.</p>
 
       <section className="flex flex-col gap-2">
+        <h3 className="text-h4 font-medium">Your Request</h3>
+        <ul className="flex flex-col gap-1 pl-4">
+          <li className="list-disc">
+            Reference Code: <span className="tabular">{message.reference}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h3 className="text-h4 font-medium">Your Login Details</h3>
         <ul className="flex flex-col gap-1 pl-4">
           <li className="list-disc">
@@ -92,8 +101,7 @@ function EmailBody({ message }: { message: SimulatedEmail }) {
       <section className="flex flex-col gap-3">
         <h3 className="text-h4 font-medium">Set Up Your Password</h3>
         <p>
-          Click the button below to create your password. A verification code will be sent to your registered mobile number
-          ending in <span className="tabular">{message.lastFour}</span> to verify your identity.
+          Click the button below to create your password. A verification code will be sent to {message.maskedMobile} to verify your identity.
         </p>
         <Button size="md" className="w-full sm:w-auto" nativeButton={false} render={<Link href={message.setupHref} />}>
           Set Up Password
@@ -186,8 +194,8 @@ export default function BusinessInboxPage() {
   function previewSample() {
     const app = getEnrolment(SAMPLE_REFERENCE);
     if (!app) return;
-    // Both emails are delivered; the acknowledgment (newest, first in the list) is the one opened.
-    const [, acknowledgment] = deliverSubmissionEmails(app);
+    // The sample application is still in review, so only its acknowledgment is sent.
+    const acknowledgment = deliverAcknowledgmentEmail(app);
     setMessages(readInbox());
     setOpenId(acknowledgment.id);
   }

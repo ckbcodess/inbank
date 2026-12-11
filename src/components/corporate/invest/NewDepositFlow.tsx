@@ -103,7 +103,7 @@ export default function NewDepositFlow() {
         message={
           result.released
             ? `Your ${money(num)} term deposit is open. It matures on ${formatDate(maturity)}.`
-            : `Your ${money(num)} term deposit is waiting for ${describePath(approvalPath())}. Nothing leaves ${from?.name ?? "the account"} until it is approved.`
+            : `Your ${money(num)} term deposit is waiting for ${describePath(approvalPath(actor?.name))}. Nothing leaves ${from?.name ?? "the account"} until it is approved.`
         }
         transactionId={result.transactionId}
         customActionCards={[

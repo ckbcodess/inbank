@@ -105,7 +105,7 @@ export function submitBeneficiaryPayment(
     submittedBy,
     submittedAt,
     priority: "standard",
-    steps: approvalPath().map((kind) => ({ kind })),
+    steps: approvalPath(submittedBy),
     current: 0,
     status: "open",
     trail: [{ by: submittedBy, role: "Initiator", action: "submitted", at: submittedAt }],
@@ -131,7 +131,7 @@ function ledgerEntry(item: ApprovalItem): Transaction | undefined {
 export function approveStep(approvalId: string, by: string, comment?: string): ApprovalItem | undefined {
   const item = APPROVAL_QUEUE.find((a) => a.id === approvalId);
   const step = item ? currentStep(item) : undefined;
-  if (!item || !step) return undefined;
+  if (!item || !step || (step.assignedTo && step.assignedTo !== by)) return undefined;
   const at = nowStamp();
   const note = comment?.trim() || undefined;
   step.by = by;
@@ -159,7 +159,7 @@ export function approveStep(approvalId: string, by: string, comment?: string): A
 export function sendBack(approvalId: string, by: string, comment: string): ApprovalItem | undefined {
   const item = APPROVAL_QUEUE.find((a) => a.id === approvalId);
   const step = item ? currentStep(item) : undefined;
-  if (!item || !step) return undefined;
+  if (!item || !step || (step.assignedTo && step.assignedTo !== by)) return undefined;
   const at = nowStamp();
   item.status = "returned";
   item.trail.push({ by, role: "Authoriser", action: "returned", at, comment: comment.trim() });
@@ -196,11 +196,8 @@ export function authoriseOwn(approvalId: string, by: string): ApprovalItem | und
   const item = APPROVAL_QUEUE.find((a) => a.id === approvalId);
   if (!item || item.status !== "open") return undefined;
   const at = nowStamp();
-  for (const step of item.steps) {
-    step.by = by;
-    step.at = at;
-  }
-  item.current = item.steps.length - 1;
+  item.steps = [{ kind: "authorise", assignedTo: by, by, at }];
+  item.current = 0;
   item.status = "authorised";
   item.trail.push({ by, role: "Authoriser", action: "authorised", at });
   if (item.currency === "GHS") recordRelease(item.amount, item.accountId);

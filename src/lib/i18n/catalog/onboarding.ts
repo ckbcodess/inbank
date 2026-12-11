@@ -675,6 +675,14 @@ const onboarding: Entry[] = [
   ["Our Terms & Conditions have changed. The main change: you can now log in with a passkey on devices you choose to remember.", "Nos conditions générales ont changé. Principal changement : vous pouvez désormais vous connecter avec une clé d’accès sur les appareils que vous choisissez de mémoriser.", "Nuestros Términos y Condiciones han cambiado. El cambio principal: ahora puedes iniciar sesión con una llave de acceso en los dispositivos que elijas recordar.", "我们的条款与条件已更新。主要变化：您现在可以在选择记住的设备上使用通行密钥登录。"],
   ["You prepare payments. Someone else authorises them.", "Vous préparez les paiements. Une autre personne les autorise.", "Usted prepara los pagos. Otra persona los autoriza.", "您负责录入付款，由其他人员授权。"],
   ["You see balances, statements and history.", "Vous consultez les soldes, les relevés et l’historique.", "Usted consulta saldos, extractos e historial.", "您可查看余额、对账单和交易记录。"],
+  ["Reference Code", "Code de référence", "Código de referencia", "参考编号"],
+  ["Reference Code:", "Code de référence :", "Código de referencia:", "参考编号："],
+  ["Your Request Is Being Reviewed", "Votre demande est en cours d’examen", "Su solicitud está en revisión", "您的申请正在审核中"],
+  ["We will email you when it is approved, with a secure link to set up your password and PIN.", "Nous vous enverrons un e-mail dès son approbation, avec un lien sécurisé pour créer votre mot de passe et votre code PIN.", "Le enviaremos un correo cuando se apruebe, con un enlace seguro para crear su contraseña y PIN.", "申请获批后，我们会通过电子邮件发送安全链接，供您设置密码和 PIN 码。"],
+  ["A verification code has been sent to {0}.", "Un code de vérification a été envoyé à {0}.", "Se ha enviado un código de verificación a {0}.", "验证码已发送至 {0}。"],
+  ["After approval, you will receive an email with a secure link to create your password and PIN.", "Après approbation, vous recevrez un e-mail contenant un lien sécurisé pour créer votre mot de passe et votre code PIN.", "Tras la aprobación, recibirá un correo con un enlace seguro para crear su contraseña y PIN.", "申请获批后，您会收到一封电子邮件，其中包含用于创建密码和 PIN 码的安全链接。"],
+  ["Click the button below to create your password. A verification code will be sent to {0} to verify your identity.", "Cliquez sur le bouton ci-dessous pour créer votre mot de passe. Un code de vérification sera envoyé à {0} pour confirmer votre identité.", "Haga clic en el botón de abajo para crear su contraseña. Se enviará un código de verificación a {0} para confirmar su identidad.", "点击下方按钮创建密码。验证码将发送至 {0} 以验证您的身份。"],
+  ["Please quote your reference code whenever you contact us. Call {0} or email {1}.", "Veuillez indiquer votre code de référence lorsque vous nous contactez. Appelez le {0} ou écrivez à {1}.", "Indique su código de referencia cuando se ponga en contacto con nosotros. Llame al {0} o escriba a {1}.", "如需联系我们，请提供您的参考编号。请致电 {0} 或发送电子邮件至 {1}。"],
 ];
 
 export default onboarding;

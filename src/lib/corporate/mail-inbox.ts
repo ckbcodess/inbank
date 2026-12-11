@@ -3,11 +3,10 @@
 /**
  * Simulated email for business enrolment (Dev Mode).
  *
- * When a business request is submitted, two emails go out (designer, 2026-12-10): an acknowledgment, carrying the
- * request ID, to the requester with a copy to the company's official email; and the welcome email to the requester
- * alone, because it carries the set-up link. Nothing is really sent in the prototype: `deliverWelcomeEmail` and
- * `deliverAcknowledgmentEmail` drop the messages into a per-browser inbox (localStorage), and the Dev Mode inbox
- * (`/business/register/inbox`) shows them as mail messages. The welcome email's button opens the set-up-password journey.
+ * On submission, an acknowledgment carrying the reference code goes to the requester with a copy to the company's
+ * official email. After staff approve the request, a welcome email with the set-up link goes to the requester alone.
+ * Nothing is really sent in the prototype: both delivery functions add messages to a per-browser inbox (localStorage),
+ * and the Dev Mode inbox (`/business/register/inbox`) shows them as mail messages.
  *
  * Username is the requester's email address. The mobile number is shown masked, and the verification code is sent to it.
  */
@@ -32,18 +31,12 @@ export interface SimulatedEmail {
   customerName: string;
   username: string;
   maskedMobile: string;
-  lastFour: string;
   setupHref: string;
 }
 
 const INBOX_KEY = "nibs-sim-inbox";
 const FROM = "GCB Internet Banking <internetbanking@gcb.com.gh>";
 const WELCOME_SUBJECT = "Welcome to GCB Internet Banking | Complete Your Profile Setup";
-
-/** Last four digits of a phone number (the digits only, so spaces and the country code don't count). */
-function lastFourDigits(raw: string): string {
-  return raw.replace(/\D/g, "").slice(-4);
-}
 
 /** The welcome email for an application. Pure: the same request always gives the same message. */
 export function welcomeEmailFor(app: EnrolmentApplication, sentAt = new Date().toISOString()): SimulatedEmail {
@@ -59,7 +52,6 @@ export function welcomeEmailFor(app: EnrolmentApplication, sentAt = new Date().t
     customerName: applicant.name,
     username: applicant.email,
     maskedMobile: maskMobile(applicant.mobile),
-    lastFour: lastFourDigits(applicant.mobile),
     setupHref: `/business/register/set-up-password?ref=${encodeURIComponent(app.reference)}`,
   };
 }
@@ -79,7 +71,6 @@ export function acknowledgmentEmailFor(app: EnrolmentApplication, sentAt = new D
     customerName: applicant.name,
     username: applicant.email,
     maskedMobile: maskMobile(applicant.mobile),
-    lastFour: lastFourDigits(applicant.mobile),
     setupHref: "",
   };
 }
@@ -117,11 +108,6 @@ export function deliverWelcomeEmail(app: EnrolmentApplication): SimulatedEmail {
 /** Puts the acknowledgment for a submitted request into the simulated inbox, newest first. */
 export function deliverAcknowledgmentEmail(app: EnrolmentApplication): SimulatedEmail {
   return deliver(acknowledgmentEmailFor(app));
-}
-
-/** Both emails a submitted request sends: the welcome email, then the acknowledgment on top of it. */
-export function deliverSubmissionEmails(app: EnrolmentApplication): SimulatedEmail[] {
-  return [deliverWelcomeEmail(app), deliverAcknowledgmentEmail(app)];
 }
 
 export function clearInbox() {

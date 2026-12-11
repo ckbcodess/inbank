@@ -43,6 +43,9 @@ export function TaskTile({
       : "border-border bg-background dark:bg-card",
     extra,
   );
+  const activeBorderStyle = selected
+    ? { borderColor: `color-mix(in srgb, ${activeColor} 85%, transparent)` }
+    : undefined;
   const body = (
     <>
       <span
@@ -70,7 +73,7 @@ export function TaskTile({
     </>
   );
   return href ? (
-    <Link href={href} className={className} style={selected ? { borderColor: activeColor } : undefined}>
+    <Link href={href} className={className} style={activeBorderStyle}>
       {body}
     </Link>
   ) : (
@@ -79,7 +82,7 @@ export function TaskTile({
       aria-pressed={selected}
       onClick={onSelect}
       className={className}
-      style={selected ? { borderColor: activeColor } : undefined}
+      style={activeBorderStyle}
     >
       {body}
     </button>

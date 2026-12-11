@@ -72,7 +72,7 @@ import {
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
-import { deliverSubmissionEmails } from "@/lib/corporate/mail-inbox";
+import { deliverAcknowledgmentEmail } from "@/lib/corporate/mail-inbox";
 import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, resumableFor, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { useWideScreen } from "@/lib/use-wide-screen";
@@ -446,9 +446,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     setBusy(true);
     window.setTimeout(() => {
       const sent = uploadEnrolmentLetter(reference, { fileName: letter.name, fileSize: letter.size });
-      // The request is in: the welcome email goes to the requester and the acknowledgment (with the request ID) to them
-      // and the company's official email (simulated in the Dev Mode inbox).
-      if (sent) deliverSubmissionEmails(sent);
+      // At submission, send only the acknowledgment. The setup email is delivered after staff approve the request.
+      if (sent) deliverAcknowledgmentEmail(sent);
       setBusy(false);
       setStep("submitted");
     }, 700);
@@ -471,11 +470,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       >
         <div className="flex flex-col gap-6">
           <div className="flex items-baseline justify-between gap-4 rounded-2xl bg-tile px-4 py-3">
-            <span className="text-caption text-muted-foreground">Request ID</span>
+            <span className="text-caption text-muted-foreground">Reference Code</span>
             <span className="tabular text-body text-foreground">{reference}</span>
           </div>
           <p className="text-center text-caption text-muted-foreground">
-            Once approved, each user will receive login details by email.
+            After approval, you will receive an email with a secure link to create your password and PIN.
           </p>
           <Button size="md" className="w-full" onClick={() => router.push("/login?type=business")}>
             Return to Login

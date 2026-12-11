@@ -153,7 +153,7 @@ export default function BillsPaymentFlow() {
         message={
           submitted.released
             ? `${sent} to ${biller.name} from ${fromAccount.name}.`
-            : `${sent} to ${biller.name} is waiting for ${describePath(approvalPath())}.`
+            : `${sent} to ${biller.name} is waiting for ${describePath(approvalPath(actor?.name))}.`
         }
         beneficiaryName={biller.name}
         transactionId={submitted.transactionId}

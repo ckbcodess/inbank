@@ -6,18 +6,20 @@
 import type { TradeApprovalState } from "../states";
 import type { Actor } from "../roles";
 import { findBusinessAccount } from "./accounts";
-import { canSeeAccount, dailyRoom, paymentLimitFor, type DailyLimitScope } from "./controls";
+import { approvalPath, canSeeAccount, dailyRoom, paymentLimitFor, type DailyLimitScope } from "./controls";
 import { approvalStepsFor, type ApprovalStepKind } from "./roles";
 
 /* ── Approval queue ────────────────────────────────────────────────────────── */
 
 /**
- * A request moves through its steps in order (BRL-09). Today that is one step: an Authoriser, within their limit,
- * who didn't submit it (BRL-04), releases it or sends it back to the initiator with a comment (BRL-10). There is no
- * review step (designer, 2026-12-07). Only the last step releases the money.
+ * A request moves through its assigned Authoriser steps in order (BRL-09). Each Authoriser must be within their limit
+ * and must not have submitted or already approved it (BRL-04). Any Authoriser may return it with a comment (BRL-10);
+ * only the last approval releases the money. There is no separate Reviewer step (designer, 2026-12-07).
  */
 export interface ApprovalStep {
   kind: ApprovalStepKind;
+  /** The signatory assigned to this step, when the mandate names one. */
+  assignedTo?: string;
   /** Who took the step, once taken. */
   by?: string;
   at?: string;
@@ -54,10 +56,15 @@ export interface ApprovalItem {
   trail: ApprovalEvent[];
 }
 
+function assignedSteps(kinds: ApprovalStepKind[], submittedBy: string): ApprovalStep[] {
+  const path = approvalPath(submittedBy);
+  return kinds.map((kind, index) => ({ kind, assignedTo: path[index]?.assignedTo }));
+}
+
 function seed(item: Omit<ApprovalItem, "steps" | "current" | "status" | "trail">, steps: ApprovalStepKind[]): ApprovalItem {
   return {
     ...item,
-    steps: steps.map((kind) => ({ kind })),
+    steps: assignedSteps(steps, item.submittedBy),
     current: 0,
     status: "open",
     trail: [{ by: item.submittedBy, role: "Initiator", action: "submitted", at: item.submittedAt }],
@@ -209,7 +216,7 @@ function history(
 ): ApprovalItem {
   const result: ApprovalItem = {
     ...item,
-    steps: kinds.map((kind) => ({ kind })),
+    steps: assignedSteps(kinds, item.submittedBy),
     current: 0,
     status: "open",
     trail: [{ by: item.submittedBy, role: "Initiator", action: "submitted", at: item.submittedAt }],
@@ -217,7 +224,7 @@ function history(
   for (const e of events) {
     const step = result.steps[result.current];
     if (e.action === "submitted") {
-      result.steps = kinds.map((kind) => ({ kind }));
+      result.steps = assignedSteps(kinds, item.submittedBy);
       result.current = 0;
       result.status = "open";
       result.trail.push({ ...e, role: "Initiator" });
@@ -331,7 +338,7 @@ APPROVAL_QUEUE.push(
       submittedAt: "2026-08-08 15:10",
       priority: "standard",
     },
-    ["authorise"],
+    ["authorise", "authorise"],
     [
       { by: "Esther Appiah", action: "returned", at: "2026-08-09 09:20", comment: "The invoice is addressed to our Tema site. Please attach the one for Kumasi." },
       { by: "Ransford Gyasi", action: "submitted", at: "2026-08-11 15:30", comment: "Kumasi invoice attached." },
@@ -475,6 +482,7 @@ export function inQueueFor(actor: Actor | null | undefined, item: ApprovalItem):
   if (!actor) return false;
   const step = currentStep(item);
   if (!step || !approvalStepsFor(actor).includes(step.kind)) return false;
+  if (step.assignedTo && step.assignedTo !== actor.name) return false;
   if (item.accountId && !canSeeAccount(actor, item.accountId)) return false;
   if (item.submittedBy === actor.name) return false;
   return !item.steps.some((s) => s.by === actor.name);

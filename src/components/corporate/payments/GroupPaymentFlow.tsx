@@ -156,7 +156,7 @@ export default function GroupPaymentFlow() {
         message={
           submitted.released
             ? `${formatMoney(sent, "GHS", true)} to ${members.length} people from ${fromAccount.name}.`
-            : `${formatMoney(sent, "GHS", true)} to ${members.length} people is waiting for ${describePath(approvalPath())}.`
+            : `${formatMoney(sent, "GHS", true)} to ${members.length} people is waiting for ${describePath(approvalPath(actor?.name))}.`
         }
         showSaveBeneficiary={false}
         customActionCards={[

@@ -75,9 +75,24 @@ function SetUpPasswordContent() {
     );
   }
 
+  if (app.status !== "approved") {
+    return (
+      <AuthLayout
+        title="Your Request Is Being Reviewed"
+        description="We will email you when it is approved, with a secure link to set up your password and PIN."
+        icon={Clock}
+        align="center"
+        width="compact"
+      >
+        <Button size="md" className="w-full" nativeButton={false} render={<Link href="/login?type=business" />}>
+          Go to Login
+        </Button>
+      </AuthLayout>
+    );
+  }
+
   const request: EnrolmentApplication = app;
   const mobile = request.applicant.mobile;
-  const lastFour = mobile.replace(/\D/g, "").slice(-4);
 
   function verifyCode(incoming?: string) {
     const code = incoming ?? digits.join("");
@@ -157,7 +172,7 @@ function SetUpPasswordContent() {
     pin: "Create Your PIN",
   };
   const descriptions: Record<Step, string | undefined> = {
-    code: `Sent to ${maskMobile(mobile)} ending in ${lastFour}.`,
+    code: `A verification code has been sent to ${maskMobile(mobile)}.`,
     password: undefined,
     pin: "You will use it with your password to log in.",
   };

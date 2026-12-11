@@ -171,7 +171,7 @@ export default function PapssPaymentFlow() {
     return (
       <PaymentSuccessScreen
         title={submitted.released ? "Payment on its way" : "Submitted for approval"}
-        message={submitted.released ? `${what} from ${fromAccount.name}.` : `${what} is waiting for ${describePath(approvalPath())}.`}
+        message={submitted.released ? `${what} from ${fromAccount.name}.` : `${what} is waiting for ${describePath(approvalPath(actor?.name))}.`}
         beneficiaryName={name}
         transactionId={submitted.transactionId}
         showSaveBeneficiary={!alreadySaved}

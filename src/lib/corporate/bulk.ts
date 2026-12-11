@@ -390,7 +390,7 @@ export function submitBatch(input: {
     submittedBy: input.submittedBy,
     submittedAt,
     priority: "standard",
-    steps: approvalPath().map((kind) => ({ kind })),
+    steps: approvalPath(input.submittedBy),
     current: 0,
     status: "open",
     trail: [{ by: input.submittedBy, role: "Initiator", action: "submitted", at: submittedAt }],

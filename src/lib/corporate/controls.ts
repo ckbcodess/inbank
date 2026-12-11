@@ -147,17 +147,31 @@ export function paymentLimitFor(actor: Pick<Actor, "id"> | null | undefined): nu
   return user && roleHasLimit(user.role) ? limitOf(user) : undefined;
 }
 
-/**
- * The steps a payment passes, in order: one Authoriser, whatever the amount (designer, 2026-12-07; no Reviewer).
- * If the bank wants more than one Authoriser above an amount ("two to sign"), it goes here.
- */
-export function approvalPath(): ApprovalStepKind[] {
-  return ["authorise"];
+/** The named people who can take each approval step, ordered as the mandate requires. */
+export interface ApprovalPathStep {
+  kind: ApprovalStepKind;
+  assignedTo?: string;
 }
 
-/** "an Authoriser" */
-export function describePath(steps: ApprovalStepKind[]): string {
-  return steps.map(() => "an Authoriser").join(", then ");
+/**
+ * The payment path uses up to two different active signatories. The initiator cannot approve their own payment;
+ * each new step is assigned to a specific person so the trail and queue agree about who acts next.
+ */
+export function approvalPath(submittedBy?: string): ApprovalPathStep[] {
+  const authorisers = COMPANY_USERS.filter(
+    (user) =>
+      user.status === "Active" &&
+      user.onMandate &&
+      (user.role === "Authoriser" || user.role === "Super Admin") &&
+      user.name !== submittedBy,
+  ).slice(0, 2);
+  return (authorisers.length ? authorisers : [undefined]).map((user) => ({ kind: "authorise", assignedTo: user?.name }));
+}
+
+/** The customer-facing summary of the configured authorisation path. */
+export function describePath(steps: Array<ApprovalStepKind | ApprovalPathStep>): string {
+  const count = steps.length;
+  return count > 1 ? `${count} Authorisers` : "an Authoriser";
 }
 
 /**

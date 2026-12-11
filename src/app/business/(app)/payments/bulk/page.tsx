@@ -423,7 +423,7 @@ function BulkPayment() {
       {dev}
       <PaymentSuccessScreen
         title={released ? "Batch on its way" : "Submitted for approval"}
-        message={(released ? `${what} from ${from?.name ?? "your account"}.` : `${what} waiting for ${describePath(approvalPath())}.`) + notSent}
+        message={(released ? `${what} from ${from?.name ?? "your account"}.` : `${what} waiting for ${describePath(approvalPath(actor?.name))}.`) + notSent}
         showSaveBeneficiary={false}
         customActionCards={[
           { id: "feedback", label: "Share Feedback", icon: Bell },

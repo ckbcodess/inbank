@@ -50,9 +50,16 @@ function stepsOf(item: ApprovalItem, mine: boolean): StepModel[] {
     comment: event.comment,
   }));
   const waiting = item.status === "open" ? item.steps.slice(item.current) : [];
+  const authoriserCount = item.steps.filter((step) => step.kind === "authorise").length;
   const toCome: StepModel[] = waiting.map((step, i) => {
-    if (i === 0 && mine) return { key: "mine", icon: "mine", label: "Authorise", line: "Your step" };
-    return { key: `waiting-${i}`, icon: "waiting", label: "Authoriser", line: i === 0 ? "Waiting" : "Next" };
+    const stageNumber = item.steps.slice(0, item.current + i + 1).filter((entry) => entry.kind === "authorise").length;
+    const label = i === 0 ? "Pending" : authoriserCount > 1 ? `Authoriser ${stageNumber}` : "Next";
+    const assignedTo = step.assignedTo;
+    if (i === 0 && mine) {
+      return { key: "mine", icon: "mine", label, line: assignedTo ? `Your step · ${assignedTo}` : "Your step" };
+    }
+    const line = assignedTo ? `Waiting for ${assignedTo}` : i === 0 ? "Waiting" : "Next";
+    return { key: `waiting-${i}`, icon: "waiting", label, line };
   });
   return [...taken, ...toCome];
 }
