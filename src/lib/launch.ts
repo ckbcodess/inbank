@@ -7,8 +7,9 @@ import type { Actor } from "./roles";
  */
 const isDev = process.env.NODE_ENV !== "production";
 
-/** Hide retail only on the production deployment built from main. Local development and preview branches keep it available. */
-export const RETAIL_SIDE_OPEN = isDev || process.env.VERCEL_GIT_COMMIT_REF !== "main";
+/** Hide retail on production and main-branch previews; keep it available locally and on feature-branch previews. */
+export const RETAIL_SIDE_OPEN =
+  isDev || (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF !== "main");
 
 /** Whether retail options appear in the banking and login switchers. */
 export const RETAIL_SWITCHER_OPEN = RETAIL_SIDE_OPEN;
