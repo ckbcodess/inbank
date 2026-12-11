@@ -77,14 +77,14 @@ const SWIPE_PX = 28;
  * stopped following it, which reads as a shimmer at the end. `settle` lands exactly on the final pixel.
  */
 export const stepSwipe: Variants = {
-  enter: (dir: StepDirection) => ({ x: dir * SWIPE_PX, opacity: 0 }),
+  enter: (dir: StepDirection) => ({ x: -dir * SWIPE_PX, opacity: 0 }),
   center: {
     x: 0,
     opacity: 1,
     transition: { x: { duration: DURATION.move, ease: EASE.settle }, opacity: { duration: DURATION.entrance, ease: EASE.settle } },
   },
   exit: (dir: StepDirection) => ({
-    x: -dir * SWIPE_PX,
+    x: dir * SWIPE_PX,
     opacity: 0,
     transition: { x: { duration: DURATION.hover, ease: EASE.settle }, opacity: { duration: DURATION.hover } },
   }),
