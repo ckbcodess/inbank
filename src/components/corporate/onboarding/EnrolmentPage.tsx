@@ -1039,7 +1039,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
               </Button>
             ),
             card: letter ? (
-              <span key={letter.url} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3">
+              <span key={letter.url} className={`animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3 ${item.drop ? "col-span-2" : ""}`}>
                 <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <MiddleTruncate text={letter.name} />
@@ -1083,7 +1083,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             dim: !letter,
             drop: false,
             action: letter ? (
-              <RedoLink onClick={() => setTermsOpen(true)}>{agreed ? "Read Again" : "Read Terms"}</RedoLink>
+              <Button variant="outline" size="sm" onClick={() => setTermsOpen(true)}>
+                {agreed ? "Read Again" : "Read Terms"}
+              </Button>
             ) : null,
           },
         ].map((item, i, all) => (
@@ -1142,7 +1144,13 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                 <span className={`my-1 w-px flex-1 ${item.done ? "bg-warning-text/60" : "bg-border"}`} aria-hidden="true" />
               )}
             </span>
-            <span className="flex min-w-0 flex-1 flex-wrap content-start items-center justify-between gap-x-3 gap-y-2 pb-5">
+            <span
+              className={`${
+                item.drop
+                  ? "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2"
+                  : "flex min-w-0 flex-1 flex-wrap content-start items-center justify-between gap-x-3 gap-y-2"
+              } pb-5`}
+            >
               {/* As tall as the step's circle, so the two centre on one line. */}
               <span className={`flex min-h-6 min-w-0 flex-wrap items-baseline gap-x-2 ${item.drop ? "" : "flex-col justify-center"}`}>
                 {/* One weight throughout, so a step becoming current never reflows its title. */}
@@ -1351,18 +1359,5 @@ function MiddleTruncate({ text }: { text: string }) {
     <span className="block truncate text-body text-foreground" title={text}>
       {shown}
     </span>
-  );
-}
-
-/** A done step's way back: quiet, underlined, no button chrome. */
-function RedoLink({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="relative shrink-0 cursor-pointer text-caption text-muted-foreground underline after:absolute after:-inset-2 underline-offset-4 transition-colors duration-hover hover:text-foreground"
-    >
-      {children}
-    </button>
   );
 }
