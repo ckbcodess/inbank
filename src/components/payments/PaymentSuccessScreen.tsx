@@ -336,6 +336,12 @@ export function PaymentSuccessScreen({
     haptic("success");
   }, []);
 
+  // The page takes focus and clicks: once the front has cleared the screen, or when the run ends, whichever is first.
+  const release = useCallback(() => {
+    doneRef.current = true;
+    setDone(true);
+  }, []);
+
   // No wave (turned off, or fallen back): the page is there and the check lands, once.
   useEffect(() => {
     if (!waveOn) land();
@@ -386,13 +392,17 @@ export function PaymentSuccessScreen({
       watchdog = window.setTimeout(() => {
         if (!doneRef.current) fallBack();
       }, length + 5000);
-      // The check comes in as the front leaves its source, read off the wave itself rather than a parallel timer.
+      // Both moments are read off the wave itself rather than a parallel timer. The check comes in as the front leaves
+      // its source. The page takes clicks as soon as the front has cleared the screen (`clearAt`, when the package
+      // itself shows the page), not when the colour tail has faded and `onFinish` fires.
       const launch = waveLaunchAt(cfg.type, style);
       const watch = () => {
         if (cancelled) return;
         const state = handle.controller?.debug;
-        if (!state || state.progress >= launch || !state.running) {
-          land();
+        const over = !state || !state.running;
+        if (over || state.progress >= launch) land();
+        if (over || state.progress >= (state.clearAt ?? 1)) {
+          release();
           return;
         }
         raf = requestAnimationFrame(watch);
@@ -408,16 +418,15 @@ export function PaymentSuccessScreen({
       window.clearTimeout(watchdog);
       titleLanded.current = null;
     };
-  }, [waveOn, runKey, land, fallBack]);
+  }, [waveOn, runKey, land, release, fallBack]);
 
   const handleWaveFinish = useCallback(
     (revealed: boolean) => {
       if (!revealed) return;
-      doneRef.current = true;
       land();
-      setDone(true);
+      release();
     },
-    [land],
+    [land, release],
   );
 
   // Dev only: back to the splash and run it all again.
