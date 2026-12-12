@@ -983,7 +983,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     <section className="rounded-2xl border border-dashed border-[#e0e0e0] bg-[#f5f5f5] p-4 sm:p-5 dark:border-[#383838] dark:bg-[#111111]">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-h4 font-medium text-foreground">Prepared Letter</h2>
-        <span className="inline-flex shrink-0 rounded-full bg-warning/10 px-3 py-1 text-body font-medium text-warning-text">
+        <span className="inline-flex shrink-0 rounded-full bg-pill-warning px-3 py-1 text-body font-medium text-pill-warning-text">
           Suggested
         </span>
       </div>

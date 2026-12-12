@@ -522,24 +522,24 @@
   --chip-selected-foreground: var(--gray-950);
   --chip-foreground: var(--gray-600);
   /* Status pills ("Active", "Blocked", "Default"): a tint and the text on it. They follow the status colours until set. */
-  --pill-success: #86eeab4d;
+  --pill-success: var(--green-100);
   --pill-success-text: var(--green-800);
-  --pill-info: color-mix(in oklch, var(--info) 20%, transparent);
+  --pill-info: var(--blue-100);
   --pill-info-text: var(--blue-800);
-  --pill-warning: #fce68a80;
+  --pill-warning: var(--amber-100);
   --pill-warning-text: var(--amber-950);
-  --pill-destructive: color-mix(in oklch, var(--destructive) 20%, transparent);
+  --pill-destructive: var(--red-100);
   --pill-destructive-text: var(--red-700);
   --pill-neutral: var(--muted);
   --pill-neutral-text: var(--accent-foreground);
   /* Card status hues beyond success, info, warning and destructive, so each delivery state has its own colour. */
-  --pill-violet: #8b5ef433;
+  --pill-violet: var(--violet-100);
   --pill-violet-text: var(--violet-950);
-  --pill-slate: color-mix(in srgb, var(--smoke-600) 16%, transparent);
+  --pill-slate: var(--smoke-100);
   --pill-slate-text: var(--smoke-700);
-  --pill-teal: #35f3f03d;
-  --pill-teal-text: #0484ae;
-  --pill-orange: #fa72174d;
+  --pill-teal: var(--teal-100);
+  --pill-teal-text: var(--teal-800);
+  --pill-orange: var(--orange-100);
   --pill-orange-text: var(--orange-950);
   /* Initials circles on payees and billers: the same pastel in both modes, with dark ink on top. */
   --avatar-teal: #f1f8f9;
@@ -816,23 +816,23 @@
   --chip-foreground: var(--gray-600);
   --pill-success: var(--green-950);
   --pill-success-text: var(--green-400);
-  --pill-info: color-mix(in oklch, var(--info) 26%, transparent);
+  --pill-info: var(--blue-950);
   --pill-info-text: var(--blue-300);
-  --pill-warning: color-mix(in srgb, var(--amber-700) 25.1%, transparent);
+  --pill-warning: var(--amber-950);
   --pill-warning-text: var(--amber-300);
-  --pill-destructive: color-mix(in oklch, var(--destructive) 30%, transparent);
+  --pill-destructive: var(--red-950);
   --pill-destructive-text: var(--red-400);
   --pill-neutral: var(--muted);
   --pill-neutral-text: var(--accent-foreground);
   /* Card status hues beyond success, info, warning and destructive, so each delivery state has its own colour. */
-  --pill-violet: #a68bfb2e;
+  --pill-violet: var(--violet-950);
   --pill-violet-text: var(--violet-300);
-  --pill-slate: color-mix(in srgb, var(--smoke-400) 22%, transparent);
+  --pill-slate: var(--smoke-900);
   --pill-slate-text: var(--smoke-200);
-  --pill-teal: color-mix(in srgb, var(--teal-400) 22%, transparent);
+  --pill-teal: var(--teal-950);
   --pill-teal-text: var(--teal-300);
-  --pill-orange: color-mix(in srgb, var(--amber-900) 25.9%, transparent);
-  --pill-orange-text: var(--amber-500);
+  --pill-orange: var(--orange-950);
+  --pill-orange-text: var(--orange-300);
   --avatar-teal: #f1f8f9;
   --avatar-sand: #ebe8de;
   --avatar-green: #e0eedd;

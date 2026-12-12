@@ -11,9 +11,9 @@ const badgeVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
-          "bg-pill-neutral text-pill-neutral-text [a]:hover:bg-pill-neutral/80",
+          "bg-pill-neutral text-pill-neutral-text [a]:hover:brightness-105",
         destructive:
-          "bg-pill-destructive text-pill-destructive-text focus-visible:ring-destructive [a]:hover:bg-pill-destructive/80",
+          "bg-pill-destructive text-pill-destructive-text focus-visible:ring-destructive [a]:hover:brightness-105",
         success:
           "bg-pill-success text-pill-success-text",
         warning:
