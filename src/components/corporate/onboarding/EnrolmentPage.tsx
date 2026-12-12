@@ -1083,7 +1083,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             dim: !letter,
             drop: false,
             action: letter ? (
-              <Button variant="outline" size="sm" onClick={() => setTermsOpen(true)}>
+              <Button variant="outline" size="md" onClick={() => setTermsOpen(true)}>
                 {agreed ? "Read Again" : "Read Terms"}
               </Button>
             ) : null,
