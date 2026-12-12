@@ -23,7 +23,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { SuccessCheck } from "@/components/success/SuccessCheck";
-import { Check, Download, Eye, FileText, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
+import { Check, Download, Eye, FileText, Plus, Upload, X } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import EnrolmentDesktopShell, { type ShellStep } from "@/components/corporate/onboarding/EnrolmentDesktopShell";
 import { toAttachedFile, type AttachedFile } from "@/components/corporate/onboarding/LetterUpload";
@@ -229,7 +229,6 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         : null
       : { reference, business: { kind, ...businessOut }, applicant: requester, accounts, users };
   const letterKey = letterData ? JSON.stringify(letterData) : "";
-  const downloaded = step === "upload" || (downloadedAs !== null && downloadedAs === letterKey);
   const outOfDate = step === "letter" && downloadedAs !== null && downloadedAs !== letterKey;
 
   /* The steps down the left on a wide screen, the card otherwise. */
@@ -442,7 +441,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   }
 
   function handleSubmit() {
-    if (!letter || !agreed || !downloaded) return;
+    if (!letter || !agreed) return;
     setBusy(true);
     window.setTimeout(() => {
       const sent = uploadEnrolmentLetter(reference, { fileName: letter.name, fileSize: letter.size });
@@ -598,7 +597,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     letter: {
       title: "Letter of Request",
       nav: "Letter of request",
-      description: "Your letter has been prepared from the information provided.",
+      description: "Use the prepared letter or upload your own signed letter.",
     },
     upload: {
       title: "Upload the Signed Letter",
@@ -979,77 +978,66 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     />
   );
 
-  /* 6. The letter, as numbered steps that tick when done (amber, designer 2026-11-26). The upload screen is the same
-     list with the letter already in hand. */
-  // Only the next step carries buttons; done steps keep a quiet link to redo them (designer, 2026-12-01).
-  const letterAt = !downloaded ? 0 : !letter ? 1 : !agreed ? 2 : 3;
+  /* 6. The generated letter is optional; only upload and terms belong in the required progress path. */
+  const preparedLetterCard = step === "letter" && (
+    <section className="rounded-2xl border border-warning-text/30 bg-primary/5 p-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-body font-medium text-foreground">
+          Prepared Letter <span className="ml-1 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-caption font-medium text-warning-text">Suggested</span>
+        </h2>
+        <p className="text-caption text-muted-foreground">
+          {outOfDate && !letter
+            ? "Request details changed. Download the updated letter or upload your own with the current details."
+            : "Generated from your earlier responses. Download, sign and upload it below, or use your own signed letter."}
+        </p>
+      </div>
+      <div className="mt-3 flex w-full items-center gap-3 rounded-xl bg-tile py-2 pl-3 pr-2">
+        <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+        <span className="tabular min-w-0 flex-1 truncate text-body text-foreground">{reference}</span>
+        <span className="flex shrink-0 gap-1">
+          <SimpleTooltip content="Preview">
+            <Button variant="ghost" size="icon-lg" className="relative after:absolute after:-inset-0.5" aria-label="Preview" onClick={() => setPreviewOpen(true)}>
+              <Eye size={16} aria-hidden="true" />
+            </Button>
+          </SimpleTooltip>
+          <SimpleTooltip content="Download">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="relative after:absolute after:-inset-0.5"
+              aria-label="Download"
+              onClick={() => {
+                void downloadRequestLetter(letterData);
+                setDownloadedAs(letterKey);
+              }}
+            >
+              <Download size={16} aria-hidden="true" />
+            </Button>
+          </SimpleTooltip>
+        </span>
+      </div>
+    </section>
+  );
+
+  // Required steps form the progress path; the optional letter sits outside it.
   const letterContent = letterData && (
     <div className="flex flex-col gap-6">
+      {preparedLetterCard}
       <ol className="flex flex-col">
         {[
           {
-            title: step === "upload" ? "Your letter" : "Download the letter",
-            line: outOfDate ? (
-              <span className="block text-caption text-warning-text">
-                Your details have changed. Please download the letter again.
-              </span>
-            ) : step !== "upload" ? (
-              <span className="block text-caption text-muted-foreground">
-                You can also upload your own letter of request, as long as it gives these details and is signed by your authorised signatories.
-              </span>
-            ) : null,
-            done: downloaded,
-            dim: false,
-            drop: false,
-            action: null,
-            // The letter as a file card, with Preview staying after it has been downloaded (designer, 2026-12-08).
-            card: (
-              <span className="flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3">
-                <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-                <span className="tabular min-w-0 flex-1 truncate text-body text-foreground">{reference}</span>
-                <span className="flex shrink-0 gap-1">
-                  <SimpleTooltip content="Preview">
-                    <Button
-                      variant="ghost"
-                      size="icon-lg"
-                      className="relative after:absolute after:-inset-0.5"
-                      aria-label="Preview"
-                      onClick={() => setPreviewOpen(true)}
-                    >
-                      <Eye size={16} aria-hidden="true" />
-                    </Button>
-                  </SimpleTooltip>
-                  <SimpleTooltip content="Download">
-                    <Button
-                      variant="ghost"
-                      size="icon-lg"
-                      className="relative after:absolute after:-inset-0.5"
-                      aria-label="Download"
-                      onClick={() => {
-                        void downloadRequestLetter(letterData);
-                        setDownloadedAs(letterKey);
-                      }}
-                    >
-                      <Download size={16} aria-hidden="true" />
-                    </Button>
-                  </SimpleTooltip>
-                </span>
-              </span>
-            ),
-          },
-          {
-            title: "Upload it signed with authorised signatories (PDF or Word)",
-            line: null,
+            title: "Upload the Signed Letter",
+            line: <span className="block text-caption text-muted-foreground">PDF or Word, with current details and authorised signatories’ signatures.</span>,
             done: Boolean(letter),
-            dim: letterAt < 1,
-            drop: letterAt >= 1,
-            action:
-              letterAt === 1 ? (
-                <Button variant="outline" size="md" onClick={() => fileInput.current?.click()}>
-                  <Paperclip size={14} aria-hidden="true" />
-                  Choose File
-                </Button>
-              ) : null,
+            active: !letter,
+            dim: false,
+            drop: true,
+            action: (
+              <Button variant="outline" size="md" onClick={() => fileInput.current?.click()}>
+                <Upload size={14} aria-hidden="true" />
+                {letter ? "Replace File" : "Choose File"}
+              </Button>
+            ),
             card: letter ? (
               <span key={letter.url} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3">
                 <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
@@ -1091,16 +1079,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             title: "Accept the Terms & Conditions",
             line: null,
             done: agreed,
-            dim: letterAt < 2,
+            active: Boolean(letter) && !agreed,
+            dim: !letter,
             drop: false,
-            action:
-              letterAt === 2 ? (
-                <Button size="md" onClick={() => setTermsOpen(true)}>
-                  Read Here
-                </Button>
-              ) : agreed ? (
-                <RedoLink onClick={() => setTermsOpen(true)}>Read Again</RedoLink>
-              ) : null,
+            action: letter ? (
+              <RedoLink onClick={() => setTermsOpen(true)}>{agreed ? "Read Again" : "Read Terms"}</RedoLink>
+            ) : null,
           },
         ].map((item, i, all) => (
           // The upload row also takes a dropped file (designer, 2026-11-26), and lights up while one is over it.
@@ -1141,9 +1125,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                 className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-medium transition-colors duration-reveal ease-settle ${
                   item.done
                     ? "border-primary bg-primary text-primary-foreground"
-                    : item.dim
-                      ? "border-border text-muted-foreground"
-                      : "border-foreground/40 text-foreground"
+                    : item.active
+                      ? "border-warning-text/70 bg-primary/10 text-warning-text"
+                      : item.dim
+                        ? "border-border text-muted-foreground"
+                        : "border-foreground/40 text-foreground"
                 }`}
               >
                 {item.done ? (
@@ -1152,11 +1138,13 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                   i + 1
                 )}
               </span>
-              {i < all.length - 1 && <span className="my-1 w-px flex-1 bg-border" aria-hidden="true" />}
+              {i < all.length - 1 && (
+                <span className={`my-1 w-px flex-1 ${item.done ? "bg-warning-text/60" : "bg-border"}`} aria-hidden="true" />
+              )}
             </span>
             <span className="flex min-w-0 flex-1 flex-wrap content-start items-center justify-between gap-x-3 gap-y-2 pb-5">
               {/* As tall as the step's circle, so the two centre on one line. */}
-              <span className="flex min-h-6 min-w-0 flex-col justify-center">
+              <span className={`flex min-h-6 min-w-0 flex-wrap items-baseline gap-x-2 ${item.drop ? "" : "flex-col justify-center"}`}>
                 {/* One weight throughout, so a step becoming current never reflows its title. */}
                 <span
                   className={`block text-body font-medium transition-colors duration-reveal ease-settle ${item.dim ? "text-muted-foreground" : "text-foreground"}`}
@@ -1282,17 +1270,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       <Button
         size="xl"
         loading={busy}
-        disabled={!downloaded || !letter || !agreed}
+        disabled={!letter || !agreed}
         onClick={handleSubmit}
         className={actionWidth}
       >
-        {!downloaded
-          ? "Download the Letter"
-          : !letter
-            ? "Upload the Signed Letter"
-            : !agreed
-              ? "Accept the Terms"
-              : "Submit Request"}
+        Submit Request
       </Button>
     );
 
