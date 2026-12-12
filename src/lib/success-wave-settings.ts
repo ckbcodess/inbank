@@ -1,4 +1,4 @@
-import { defaultStyle, hexToRgb, type Palette, type WaveStyleInput, type WaveType } from "distortion-waves";
+import { defaultStyle, duration, hexToRgb, type Palette, type WaveStyleInput, type WaveType } from "distortion-waves";
 
 /**
  * How the distortion wave on `PaymentSuccessScreen` behaves. The defaults are what ships.
@@ -38,14 +38,11 @@ export interface WaveOrigin {
 }
 
 export interface SuccessWaveSettings {
-  /** Off: the screen appears with no wave at all. */
+  /** Off: no eagle splash and no wave; the success page appears with its check. */
   enabled: boolean;
-  /** Milliseconds after the content has revealed before the wave starts. Lets the entrance animations finish first. */
-  delayMs: number;
-  /** Milliseconds for the badge to morph from the eagle into the check. */
-  morphMs: number;
-  /** Milliseconds before the rest of the content (title text, cards, buttons) reveals. */
-  revealMs: number;
+  /** Milliseconds the still GCB eagle splash shows before the wave carries it into the success page. The wave also
+   waits until both pictures are taken, so this is the least it shows. */
+  holdMs: number;
   type: WaveType;
   /** Radius, in CSS pixels, used to shape the wave's edge around rounded content. */
   radius: number;
@@ -60,9 +57,7 @@ export interface SuccessWaveSettings {
 
 export const SUCCESS_WAVE_DEFAULTS: SuccessWaveSettings = {
   enabled: true,
-  delayMs: 0,
-  morphMs: 450,
-  revealMs: 850,
+  holdMs: 900,
   type: "vertical",
   radius: 62,
   squeezeAngle: 0.5,
@@ -94,6 +89,9 @@ export function wavePalette(p: WavePalette): Palette {
   };
 }
 
+/** Sparkles per unit of the Sparkle dial, over the package's own count (64 vertical, 89 centre). */
+export const SPARKLE_DENSITY = 3;
+
 /**
  * Turns the feel dials and squeeze angle into the wave's own numbers. Feel dials scale the type's defaults.
  * `speed` divides every time-based number, which is what sets the wave's duration (see `duration()` in the package).
@@ -119,7 +117,7 @@ export function waveStyleFor(type: WaveType, feel: WaveFeel, squeezeAngle = SUCC
     blurBehind: b.blurBehind * feel.softness * feel.viscosity,
     blur: b.blur * feel.softness,
     blurAhead: b.blurAhead * feel.softness,
-    particleCount: Math.round(b.particleCount * feel.sparkle),
+    particleCount: Math.round(b.particleCount * feel.sparkle * SPARKLE_DENSITY),
     particleSize: b.particleSize * feel.sparkle,
     orientation: squeezeAngle,
     anticipation: b.anticipation * time,
@@ -129,7 +127,17 @@ export function waveStyleFor(type: WaveType, feel: WaveFeel, squeezeAngle = SUCC
     hairlineLinger: b.hairlineLinger * time,
     hairlineFade: b.hairlineFade * time,
     particleLife: b.particleLife * time,
-    // No outline: the package's hairline draws a frame around the wave's area, which read as wireframes.
+    // No outline: the package's hairline draws a frame around the wave's area, which read as a line sweeping the screen.
     hairlineOpacity: 0,
+    hairlineWidth: 0,
   };
+}
+
+/** When the front leaves its source, as a share (0–1) of the whole run: where the eagle turns into the check. */
+export function waveLaunchAt(type: WaveType, style: WaveStyleInput): number {
+  const { palette: _palette, ...numbers } = style;
+  void _palette;
+  const full = { ...defaultStyle(type), ...numbers };
+  const total = duration(full);
+  return total > 0 ? full.anticipation / total : 0;
 }

@@ -37,7 +37,8 @@ function Switch({
       className={cn(
         "relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground/30 p-0.5 outline-none transition-colors duration-hover",
         SWITCH_SIZE[size].track,
-        "after:absolute after:-inset-2 after:content-['']",
+        // border-none: a pictured pseudo-element must not carry the base border style (see lib/wave-capture.ts).
+        "after:absolute after:-inset-2 after:border-none after:content-['']",
         "focus-visible:ring-1 focus-visible:ring-ring data-checked:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className
       )}

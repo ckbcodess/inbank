@@ -11,9 +11,11 @@ import {
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { DistortionWave, type DistortionWaveHandle } from "distortion-waves";
-import { SUCCESS_WAVE_DEFAULTS, wavePalette, waveStyleFor, type SuccessWaveSettings } from "@/lib/success-wave-settings";
+import { captureWithBorders } from "@/lib/wave-capture";
+import { WaveSparkles } from "./WaveSparkles";
+import { SUCCESS_WAVE_DEFAULTS, waveLaunchAt, wavePalette, waveStyleFor, type SuccessWaveSettings } from "@/lib/success-wave-settings";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -206,15 +208,33 @@ export function PaymentSuccessScreen({
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState<FeedbackRating | null>(null);
   const [feedbackComment, setFeedbackComment] = useState("");
-  const [burstKey, setBurstKey] = useState(0);
-  // The wave leaves from the badge: the moment the payment lands, not the page as a whole.
   const waveRef = useRef<DistortionWaveHandle>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
   const wave = useMemo(() => ({ ...SUCCESS_WAVE_DEFAULTS, ...waveSettings }), [waveSettings]);
   const wavePal = useMemo(() => wavePalette(wave.palette), [wave.palette]);
   const waveStyle = useMemo(() => waveStyleFor(wave.type, wave.feel, wave.squeezeAngle), [wave.type, wave.feel, wave.squeezeAngle]);
-  // Read at the moment each wave or morph starts, so the sandbox can change timing without restarting the screen.
-  const waveCfg = useRef(wave);
+  // The package's particles are white and vanish on a light page; `WaveSparkles` draws them in the palette instead.
+  const waveStyleNoDots = useMemo(() => ({ ...waveStyle, particleCount: 0 }), [waveStyle]);
+  // Every type's sparkles fly as the centre wave's do: a ring out from the start point.
+  const sparkleStyle = useMemo(() => waveStyleFor("center", wave.feel, wave.squeezeAngle), [wave.feel, wave.squeezeAngle]);
+  // Read when a run starts, so the sandbox can change timing without restarting the screen.
+  const waveCfg = useRef({ wave, waveStyle });
+  useEffect(() => {
+    waveCfg.current = { wave, waveStyle };
+  }, [wave, waveStyle]);
+
+  // Fixed for the life of the screen: turning the wave on or off mid-run would swap the whole tree.
+  const [waveOn] = useState(wave.enabled);
+
+  // The sequence: the still GCB eagle (the splash) shows first, with the success page already mounted, unseen, beneath it.
+  // Both are pictured, then the wave carries the splash into the page. Nothing in either view moves, so the picture the
+  // wave ends on is exactly the page left behind: no layout drift at the hand-off. The check is the one live thing: it
+  // springs in, in the overlay above the wave, the moment the front leaves the eagle.
+  const [done, setDone] = useState(!waveOn);
+  const [checkIn, setCheckIn] = useState(!waveOn);
+  const [runKey, setRunKey] = useState(0);
+  // Bumped each time the wave is played, to start the sparkles with it.
+  const [sparkRun, setSparkRun] = useState(0);
 
   // Full screen covers the shell's content pane (the scroll area under the header), so the sidebar and header stay visible.
   // Outside the shell there is no pane, and the wave covers the viewport.
@@ -236,16 +256,6 @@ export function PaymentSuccessScreen({
   }, [waveBounds]);
 
   const normalizedTitle = useMemo(() => formatSuccessTitle(title), [title]);
-
-  // Animation Phase: "eagle" (initial brand moment) -> "checked" (final settled green check)
-  const [badgePhase, setBadgePhase] = useState<"eagle" | "checked">("eagle");
-  // Gate: the rest of the content (subtitle, toggle, cards, buttons) stays hidden
-  // until the badge sequence has settled, so the entrance reads as one deliberate
-  // beat rather than everything arriving at once. The header is intentionally not
-  // gated — it rises in while the badge is still animating.
-  const [revealRest, setRevealRest] = useState(false);
-  const [contentSettled, setContentSettled] = useState(false);
-  const [badgeSettled, setBadgeSettled] = useState(false);
 
   // Determine effective beneficiary name and rail for notification
   const effectiveBenName = useMemo(() => {
@@ -300,85 +310,83 @@ export function PaymentSuccessScreen({
     return "Send to Wallet";
   }, [beneficiaryRail, title, message, receiptRows]);
 
-  // Orchestrate the entrance: eagle brand moment -> settles into the emerald check,
-  // then the rest of the content reveals. Runs once on mount; the only other caller
-  // is the dev-only Replay control. `initial` runs the content reveal too.
-  const triggerCelebration = useCallback((opts?: { initial?: boolean }) => {
-    setBadgePhase("eagle");
-    setBurstKey((k) => k + 1);
-
-    const morphTimer = setTimeout(() => {
-      setBadgePhase("checked");
-      playDelightChime();
-      haptic("success");
-    }, waveCfg.current.morphMs);
-
-    let revealTimer: ReturnType<typeof setTimeout> | undefined;
-    if (opts?.initial) {
-      // After the check has drawn and settled (~1050ms morph + ~350ms draw/settle).
-      revealTimer = setTimeout(() => setRevealRest(true), waveCfg.current.revealMs);
-    }
-
-    return () => {
-      clearTimeout(morphTimer);
-      if (revealTimer) clearTimeout(revealTimer);
-    };
+  // The check lands: it springs in with the chime and the haptic. Called once a run, when the front leaves the eagle.
+  const landedRef = useRef(false);
+  const land = useCallback(() => {
+    if (landedRef.current) return;
+    landedRef.current = true;
+    setCheckIn(true);
+    playDelightChime();
+    haptic("success");
   }, []);
 
-  // Holds the pending timers from the latest run so a replay can cancel them
-  // before starting over — otherwise a stale reveal timer would fire mid-replay.
-  const celebrationCleanup = useRef<(() => void) | null>(null);
-
+  // No wave: the page is there from the start and only the check animates.
   useEffect(() => {
-    waveCfg.current = wave;
-  }, [wave]);
+    if (waveOn) return;
+    playDelightChime();
+    haptic("success");
+  }, [waveOn]);
 
-  // Starts the wave after the configured delay. Returns a cancel for the pending start.
-  // The wave waits for the content to settle (see the effect below), then takes a fresh picture of it, so the
-  // lens shows the finished page rather than elements mid-entrance.
-  const playWave = useCallback(() => {
-    const cfg = waveCfg.current;
-    if (!cfg.enabled) return undefined;
-    const timer = setTimeout(() => {
-      const handle = waveRef.current;
-      if (!handle) return;
+  // Picture both views, hold the splash, then run the wave. Repeats on Replay.
+  useEffect(() => {
+    if (!waveOn) return undefined;
+    const handle = waveRef.current;
+    if (!handle) return undefined;
+    let cancelled = false;
+    let raf = 0;
+    const started = performance.now();
+    const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+    // Both pictures before anything moves. A capture that hangs must not strand the customer on the splash.
+    const pictured = Promise.race([handle.prepare().catch(() => undefined), wait(2500)]);
+    void pictured.then(async () => {
+      const { wave: cfg, waveStyle: style } = waveCfg.current;
+      const rest = cfg.holdMs - (performance.now() - started);
+      if (rest > 0) await wait(rest);
+      if (cancelled) return;
       const el = handle.element;
-      const go = () => {
-        if (cfg.origin.mode === "point" && el) {
-          // A point on the wave's own area, so the front starts where the sandbox put it.
-          handle.play({ source: { x: cfg.origin.x * el.clientWidth, y: cfg.origin.y * el.clientHeight, w: 1, h: 1 } });
-        } else {
-          handle.play();
+      const source =
+        cfg.origin.mode === "point" && el
+          ? { x: cfg.origin.x * el.clientWidth, y: cfg.origin.y * el.clientHeight, w: 1, h: 1 }
+          : badgeRef.current;
+      handle.play({ source, focus: el ? { x: el.clientWidth / 2, y: el.clientHeight / 2 } : null });
+      setSparkRun((n) => n + 1);
+      // The check comes in as the front leaves its source, read off the wave itself rather than a parallel timer.
+      const launch = waveLaunchAt(cfg.type, style);
+      const watch = () => {
+        if (cancelled) return;
+        const state = handle.controller?.debug;
+        if (!state || state.progress >= launch || !state.running) {
+          land();
+          return;
         }
+        raf = requestAnimationFrame(watch);
       };
-      // Let the success content settle before the package captures its live lens texture.
-      requestAnimationFrame(() => requestAnimationFrame(go));
-    }, cfg.delayMs);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    celebrationCleanup.current = triggerCelebration({ initial: true });
+      raf = requestAnimationFrame(watch);
+    });
     return () => {
-      celebrationCleanup.current?.();
+      cancelled = true;
+      cancelAnimationFrame(raf);
     };
-  }, [triggerCelebration]);
+  }, [waveOn, runKey, land]);
 
-  // Capture once after the entrance motion completes; the wave then distorts a stable, settled frame.
-  useEffect(() => {
-    if (!revealRest || !contentSettled || !badgeSettled) return undefined;
-    return playWave();
-  }, [revealRest, contentSettled, badgeSettled, playWave]);
+  const handleWaveFinish = useCallback(
+    (revealed: boolean) => {
+      if (!revealed) return;
+      land();
+      setDone(true);
+    },
+    [land],
+  );
 
-  // Replay the full choreography (badge + content cascade + wave) from the top.
+  // Dev only: back to the splash and run it all again.
   const handleReplay = useCallback(() => {
-    celebrationCleanup.current?.();
+    if (!waveOn) return;
     waveRef.current?.reset();
-    setContentSettled(false);
-    setBadgeSettled(false);
-    setRevealRest(false);
-    celebrationCleanup.current = triggerCelebration({ initial: true });
-  }, [triggerCelebration]);
+    landedRef.current = false;
+    setCheckIn(false);
+    setDone(false);
+    setRunKey((k) => k + 1);
+  }, [waveOn]);
 
   const handleToggleBeneficiary = () => {
     const next = !saveBeneficiary;
@@ -468,187 +476,176 @@ export function PaymentSuccessScreen({
     return card;
   }).filter((card) => !(hideReceipt && (card.id === "receipt" || card.id === "download")));
 
-  return (
-    <DistortionWave
-      ref={waveRef}
-      type={wave.type}
-      source={badgeRef}
-      focus={waveRef.current?.element ? {
-        x: waveRef.current.element.clientWidth / 2,
-        y: waveRef.current.element.clientHeight / 2,
-      } : undefined}
-      palette={wavePal}
-      waveStyle={waveStyle}
-      cornerRadius={wave.radius}
-      prewarm={false}
-      capture={wave.bend}
-      live={false}
-      style={waveBounds === "screen" && frame ? { position: "fixed", ...frame } : undefined}
-      className={cn(
-        waveBounds === "screen"
-          ? "z-[60] overflow-y-auto bg-background"
-          : "relative mx-auto w-full max-w-[500px] min-h-[75vh]",
-        "flex flex-col",
-      )}
-    >
+  /**
+   * One layout, drawn three ways so the three layers line up to the pixel:
+   * - "splash": the still eagle and the title; everything else holds its place unseen.
+   * - "page": the finished success page with an empty badge slot (the check is in the overlay).
+   * - "overlay": only the badge slot, where the check springs in, plus the dev Replay control.
+   * No layer animates its own entrance: the wave is the entrance.
+   */
+  const renderLayout = (variant: "splash" | "page" | "overlay", hidden = false) => {
+    const restHidden = variant !== "page";
+    const titleHidden = variant === "overlay";
+    return (
       <div
+        // The view not showing is out of reach: no focus, no screen reader.
+        inert={hidden}
+        aria-hidden={hidden || variant === "overlay" ? true : undefined}
         className={cn(
-          "relative mx-auto flex w-full max-w-[500px] min-h-[75vh] flex-col items-center justify-center gap-6 py-10 px-3 text-center",
-          // Same place on the page as before the wave: the pane's own top padding sits above the content.
-          waveBounds === "screen" && "my-auto pt-[84px] sm:pt-[88px]",
+          // Full width, so each layer is opaque edge to edge; the blocks inside cap themselves at 460px.
+          "relative flex w-full flex-col items-center justify-center gap-6 px-3 py-10 text-center",
+          waveBounds === "screen" ? "min-h-full pt-[84px] sm:pt-[88px]" : "min-h-[75vh]",
+          // Both views are opaque so the wave carries one picture into the other; the overlay stays clear.
+          variant === "overlay" ? "pointer-events-none" : "bg-background",
         )}
       >
-      {/* ── Replay control — DEV/testing only, stripped from production builds ── */}
-      {process.env.NODE_ENV !== "production" && (
-        <button
-          type="button"
-          onClick={handleReplay}
-          aria-label="Replay animation"
-          className="absolute right-1 top-1 z-30 flex items-center gap-2 rounded-full border border-border/70 bg-card/80 px-2 py-2 text-caption text-muted-foreground shadow-xs backdrop-blur transition-colors hover:bg-muted/60 hover:text-foreground cursor-pointer"
-        >
-          <RotateCcw size={13} />
-          <span>Replay</span>
-        </button>
-      )}
-
-      {/* ── 1. Hero (eagle + message) — starts centered on screen, then the layout
-             animation slides it up as the rest of the content mounts below ── */}
-      <motion.div
-        layout="position"
-        transition={{ layout: { duration: 0.62, ease: [0.22, 1, 0.36, 1] } }}
-        className="relative flex flex-col items-center gap-3 text-center w-full"
-      >
-        {/* Badge Anchor & Interactive Burst Area */}
-        <div ref={badgeRef} className="relative flex size-[112px] sm:size-[116px] items-center justify-center my-1 select-none">
-          {/* Subtle Dual Concentric Precision Pulse Rings during Checked Phase */}
-          {badgePhase === "checked" && (
-            <>
-              <motion.div
-                key={`pulse-ring-1-${burstKey}`}
-                initial={{ scale: 0.85, opacity: 0.45 }}
-                animate={{ scale: 1.55, opacity: 0 }}
-                transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute inset-0 rounded-full border border-success/40"
-              />
-              <motion.div
-                key={`pulse-ring-2-${burstKey}`}
-                initial={{ scale: 0.85, opacity: 0.25 }}
-                animate={{ scale: 2.0, opacity: 0 }}
-                transition={{ duration: 1.1, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                onAnimationComplete={() => setBadgeSettled(true)}
-                className="pointer-events-none absolute inset-0 rounded-full border border-success/20"
-              />
-            </>
-          )}
-
-          {/* ── Dynamic Hero Stage: Standalone Eagle -> Morph -> Emerald Check ── */}
-          <AnimatePresence mode="wait">
-            {badgePhase === "eagle" ? (
-              <motion.div
-                key="standalone-eagle-stage"
-                initial={{ scale: 0.5, opacity: 0, y: 6 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{
-                  scale: 1.18,
-                  opacity: 0,
-                  y: -4,
-                  filter: "blur(3px)",
-                  transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
-                }}
-                transition={{
-                  duration: 0.34,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                title="GCB Bank"
-                className="relative flex items-center justify-center size-full select-none"
-              >
-                {/* Standalone Eagle Emblem (No circle background, no light beam) */}
-                <GcbEagleEmblem className="w-[104px] sm:w-[114px] h-auto relative z-10" />
-              </motion.div>
-            ) : (
-              <SuccessCheck key="emerald-check-badge" />
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* ── 2. Header rises in while the badge animates; subtitle waits for the reveal ── */}
-        <div className="flex flex-col gap-2 items-center w-full max-w-[460px] text-center">
-          <motion.h1
-            key={`title-${burstKey}`}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.44, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-            className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground text-center"
+        {variant === "overlay" && process.env.NODE_ENV !== "production" && waveOn && (
+          <button
+            type="button"
+            onClick={handleReplay}
+            aria-label="Replay animation"
+            className="pointer-events-auto absolute right-1 top-1 z-30 flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-card/80 px-2 py-2 text-caption text-muted-foreground shadow-xs backdrop-blur transition-colors hover:bg-muted/60 hover:text-foreground"
           >
-            {normalizedTitle}
-          </motion.h1>
-          {revealRest && (
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="text-body sm:text-h4 leading-[23px] sm:leading-[25px] text-muted-foreground text-center max-w-[440px]"
+            <RotateCcw size={13} />
+            <span>Replay</span>
+          </button>
+        )}
+
+        {/* ── 1. Badge and message ── */}
+        <div className="relative flex w-full flex-col items-center gap-3 text-center">
+          <div
+            ref={variant === "splash" ? badgeRef : undefined}
+            className="relative my-1 flex size-[112px] select-none items-center justify-center sm:size-[116px]"
+          >
+            {variant === "splash" && (
+              <span title="GCB Bank" className="relative flex size-full items-center justify-center">
+                <GcbEagleEmblem still className="relative z-10 h-auto w-[104px] sm:w-[114px]" />
+              </span>
+            )}
+            {(variant === "overlay" || (variant === "page" && !waveOn)) && checkIn && (
+              <>
+                <motion.div
+                  key={`pulse-ring-1-${runKey}`}
+                  initial={{ scale: 0.85, opacity: 0.45 }}
+                  animate={{ scale: 1.55, opacity: 0 }}
+                  transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+                  className="pointer-events-none absolute inset-0 rounded-full border border-success/40"
+                />
+                <motion.div
+                  key={`pulse-ring-2-${runKey}`}
+                  initial={{ scale: 0.85, opacity: 0.25 }}
+                  animate={{ scale: 2.0, opacity: 0 }}
+                  transition={{ duration: 1.1, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  className="pointer-events-none absolute inset-0 rounded-full border border-success/20"
+                />
+                <SuccessCheck key={`check-${runKey}`} />
+              </>
+            )}
+          </div>
+
+          <div className="flex w-full max-w-[460px] flex-col items-center gap-2 text-center">
+            <h1 className={cn("text-center text-h1 font-medium tracking-[var(--ls-heading)] text-foreground", titleHidden && "invisible")}>
+              {normalizedTitle}
+            </h1>
+            <p
+              className={cn(
+                "max-w-[440px] text-center text-body leading-[23px] text-muted-foreground sm:text-h4 sm:leading-[25px]",
+                restHidden && "invisible",
+              )}
             >
               {emphasise(message, beneficiaryName)}
-            </motion.p>
-          )}
+            </p>
+          </div>
         </div>
-      </motion.div>
 
-      {/* ── 3. Action Cards Row ── */}
-      {actionCards.length > 0 && revealRest && (
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-2 flex w-full max-w-[460px] justify-center gap-6"
-        >
-          {actionCards.map((card) => (
-            <RoundAction
-              key={card.id}
-              icon={card.icon}
-              label={ACTION_LABEL[card.id] ?? card.label}
-              onClick={card.onClick}
-              chipClassName={cn("bg-action-chip text-foreground group-hover:bg-action-chip-hover", card.active && "bg-primary/15 ring-1 ring-primary/40")}
-              labelClassName="text-caption leading-[17px]"
-            />
-          ))}
-        </motion.div>
-      )}
-
-      {/* ── 4. Save As Beneficiary Toggle Row (Tactile Spring Flip), beneath the actions ── */}
-      {showSaveBeneficiary && revealRest && (
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="flex items-center justify-between px-[18px] py-[16px] rounded-xl border border-border dark:border-border bg-tile dark:bg-card w-full max-w-[460px] mt-2 shadow-xs"
-        >
-          <span id="save-beneficiary-label" className="text-body font-normal text-foreground">
-            {saveBeneficiaryLabel}
-          </span>
-          <Switch checked={saveBeneficiary} onCheckedChange={handleToggleBeneficiary} aria-labelledby="save-beneficiary-label" />
-        </motion.div>
-      )}
-
-      {/* ── 5. Bottom Action Buttons ── */}
-      {revealRest && (
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        onAnimationComplete={() => setContentSettled(true)}
-        className="flex items-stretch gap-3 w-full max-w-[460px] pt-2"
-      >
-        {onSecondaryAction && (
-          <Button size="xl" type="button" variant="outline" onClick={onSecondaryAction} className="flex-1">
-            {secondaryActionLabel}
-          </Button>
+        {/* ── 2. Actions ── */}
+        {actionCards.length > 0 && (
+          <div className={cn("mt-2 flex w-full max-w-[460px] justify-center gap-6", restHidden && "invisible")}>
+            {actionCards.map((card) => (
+              <RoundAction
+                key={card.id}
+                icon={card.icon}
+                label={ACTION_LABEL[card.id] ?? card.label}
+                onClick={card.onClick}
+                chipClassName={cn("bg-action-chip text-foreground group-hover:bg-action-chip-hover", card.active && "bg-primary/15 ring-1 ring-primary/40")}
+                labelClassName="text-caption leading-[17px]"
+              />
+            ))}
+          </div>
         )}
-        <Button size="xl" type="button" onClick={onPrimaryAction} className="flex-1">
-          <span className="relative z-10">{primaryActionLabel}</span>
-        </Button>
-      </motion.div>
+
+        {/* ── 3. Save as beneficiary, beneath the actions ── */}
+        {showSaveBeneficiary && (
+          <div
+            className={cn(
+              "mt-2 flex w-full max-w-[460px] items-center justify-between rounded-xl border border-border bg-tile px-[18px] py-[16px] shadow-xs dark:border-border dark:bg-card",
+              restHidden && "invisible",
+            )}
+          >
+            <span id={variant === "page" ? "save-beneficiary-label" : undefined} className="text-body font-normal text-foreground">
+              {saveBeneficiaryLabel}
+            </span>
+            <Switch checked={saveBeneficiary} onCheckedChange={handleToggleBeneficiary} aria-labelledby={variant === "page" ? "save-beneficiary-label" : undefined} />
+          </div>
+        )}
+
+        {/* ── 4. Buttons ── */}
+        <div className={cn("flex w-full max-w-[460px] items-stretch gap-3 pt-2", restHidden && "invisible")}>
+          {onSecondaryAction && (
+            <Button size="xl" type="button" variant="outline" onClick={onSecondaryAction} className="flex-1">
+              {secondaryActionLabel}
+            </Button>
+          )}
+          <Button size="xl" type="button" onClick={onPrimaryAction} className="flex-1">
+            <span className="relative z-10">{primaryActionLabel}</span>
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  const rootStyle = waveBounds === "screen" && frame ? ({ position: "fixed", ...frame } as const) : undefined;
+  const rootClass = cn(waveBounds === "screen" ? "z-[60] overflow-y-auto bg-background" : "relative mx-auto w-full max-w-[500px] bg-background");
+
+  return (
+    <>
+      {waveOn ? (
+        <DistortionWave
+          ref={waveRef}
+          type={wave.type}
+          palette={wavePal}
+          waveStyle={waveStyleNoDots}
+          cornerRadius={wave.radius}
+          // Pictures are taken on purpose, once both views are still: never mid-run, never on idle.
+          prewarm={false}
+          live={false}
+          // Our own capture: the package's drops zero border widths and draws grey boxes (see wave-capture.ts).
+          capture={wave.bend ? captureWithBorders : false}
+          onFinish={handleWaveFinish}
+          style={rootStyle}
+          className={rootClass}
+          // The page is mounted from the start, so it is laid out and pictured before the wave leaves.
+          revealedContent={renderLayout("page", !done)}
+          overlay={
+            <>
+              <WaveSparkles
+                wave={waveRef}
+                waveType={wave.type}
+                waveStyle={waveStyle}
+                sparkleStyle={sparkleStyle}
+                colors={wave.palette.colors}
+                run={sparkRun}
+              />
+              {renderLayout("overlay")}
+            </>
+          }
+        >
+          {renderLayout("splash", done)}
+        </DistortionWave>
+      ) : (
+        <div style={rootStyle} className={rootClass}>
+          {renderLayout("page")}
+        </div>
       )}
 
       {/* ── Share Feedback: one question first, the follow-up opens once they have answered ── */}
@@ -731,7 +728,6 @@ export function PaymentSuccessScreen({
           )}
         </DialogContent>
       </Dialog>
-      </div>
-    </DistortionWave>
+    </>
   );
 }

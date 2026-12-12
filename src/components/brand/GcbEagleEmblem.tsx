@@ -5,10 +5,11 @@ import { motion } from "framer-motion";
 
 /**
  * The GCB soaring golden eagle with its letters, drawn once for every place the brand moment appears (payment sent,
- * cash-out code, card request). A specular sheen crosses the eagle on mount. Size it with `className`; each instance
- * gets its own mask ids, so two on one page never collide.
+ * cash-out code, card request). A specular sheen crosses the eagle on mount; `still` leaves it out, for a picture that must
+ * not change (the payment success splash the wave carries away). Size it with `className`; each instance gets its own
+ * mask ids, so two on one page never collide.
  */
-export function GcbEagleEmblem({ className, idPrefix }: { className?: string; idPrefix?: string }) {
+export function GcbEagleEmblem({ className, idPrefix, still = false }: { className?: string; idPrefix?: string; still?: boolean }) {
   const uid = useId().replace(/:/g, "");
   const prefix = idPrefix ?? `gcb-eagle-${uid}`;
   const maskId = `${prefix}-mask`;
@@ -77,6 +78,7 @@ export function GcbEagleEmblem({ className, idPrefix }: { className?: string; id
       />
 
       {/* Specular White Sheen Passing Across the Eagle */}
+      {!still && (
       <g mask={`url(#${maskId})`}>
         <g transform="rotate(22 19 16)">
           <motion.rect
@@ -94,6 +96,7 @@ export function GcbEagleEmblem({ className, idPrefix }: { className?: string; id
           />
         </g>
       </g>
+      )}
     </svg>
   );
 }

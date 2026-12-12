@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * Success wave sandbox (`/sandbox/success-wave`): the real success screen, with the distortion wave's timing, colour
+ * Success wave sandbox (`/sandbox/success-wave`): the real success screen (still eagle splash, then the wave into the
+ * page and its check), with the distortion wave's timing, colour
  * gradient and feel open to tune. Changes apply on the next run ("Run wave", or Replay in the preview) and are kept in
  * this browser. "Copy settings" gives the object to bake into `lib/success-wave-settings.ts`. Development only.
  */
 
 import { useEffect, useState, type ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { useTheme } from "next-themes";
 import { type WaveType } from "distortion-waves";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import { SHOW_DEMO_TOOLS } from "@/lib/demo-tools";
+import { switchTheme } from "@/lib/theme-transition";
 import {
   SUCCESS_WAVE_DEFAULTS,
   WAVE_PRESETS,
@@ -22,7 +25,7 @@ import {
   type WaveFeel,
 } from "@/lib/success-wave-settings";
 
-const KEY = "nibs-success-wave-sandbox";
+const KEY = "nibs-success-wave-sandbox-v2";
 const MAX_STOPS = 7;
 
 const FEEL_DIALS: { key: keyof WaveFeel; label: string; hint: string; max?: number }[] = [
@@ -31,7 +34,7 @@ const FEEL_DIALS: { key: keyof WaveFeel; label: string; hint: string; max?: numb
   { key: "fill", label: "Fill", hint: "How strongly the wave colours fill the screen", max: 1.5 },
   { key: "viscosity", label: "Viscosity", hint: "How long and soft the coloured trail flows behind the wave" },
   { key: "softness", label: "Softness", hint: "How blurred the front is" },
-  { key: "sparkle", label: "Sparkle", hint: "How many particles fly off, and how big" },
+  { key: "sparkle", label: "Sparkle", hint: "How many particles fly off (3 for every 1 the package draws), and how big" },
   { key: "speed", label: "Speed", hint: "How fast the whole wave runs" },
 ];
 
@@ -56,6 +59,7 @@ export default function SuccessWaveSandboxPage() {
 }
 
 function Sandbox() {
+  const { resolvedTheme, setTheme } = useTheme();
   const [settings, setSettings] = useState<SuccessWaveSettings | null>(null);
   const [runKey, setRunKey] = useState(0);
   const [fullPreview, setFullPreview] = useState(false);
@@ -125,6 +129,15 @@ function Sandbox() {
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-h2">Success wave sandbox</h1>
           <div className="flex flex-wrap gap-2">
+            <SegmentedControl
+              aria-label="Theme"
+              value={resolvedTheme === "dark" ? "dark" : "light"}
+              onChange={(v) => switchTheme(v as "light" | "dark", () => setTheme(v))}
+              options={[
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+              ]}
+            />
             <Button type="button" variant="outline" size="md" onClick={reset}>
               Reset
             </Button>
@@ -158,9 +171,16 @@ function Sandbox() {
           <aside aria-label="Wave settings" className="flex flex-col gap-8 md:max-h-[calc(100dvh-7rem)] md:overflow-y-auto md:pr-2">
             <Group title="Timing">
               <Toggle label="Wave on" checked={settings.enabled} onChange={(enabled) => set({ enabled })} />
-              <Dial label="Delay after content appears" unit="ms" value={settings.delayMs} min={0} max={3000} step={50} onChange={(delayMs) => set({ delayMs })} />
-              <Dial label="Badge morph" unit="ms" value={settings.morphMs} min={300} max={2000} step={10} onChange={(morphMs) => set({ morphMs })} />
-              <Dial label="Content reveal" unit="ms" value={settings.revealMs} min={600} max={2400} step={10} onChange={(revealMs) => set({ revealMs })} />
+              <Dial
+                label="Eagle hold"
+                hint="How long the still GCB eagle shows before the wave carries it into the success page"
+                unit="ms"
+                value={settings.holdMs}
+                min={300}
+                max={3000}
+                step={50}
+                onChange={(holdMs) => set({ holdMs })}
+              />
             </Group>
 
             <Group title="Start">
@@ -169,7 +189,7 @@ function Sandbox() {
                 value={settings.origin.mode}
                 onChange={(v) => set({ origin: { ...settings.origin, mode: v as "badge" | "point" } })}
                 options={[
-                  { value: "badge", label: "Badge" },
+                  { value: "badge", label: "Eagle" },
                   { value: "point", label: "Point" },
                 ]}
               />
