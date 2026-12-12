@@ -980,10 +980,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
 
   /* 6. The generated letter is optional; only upload and terms belong in the required progress path. */
   const preparedLetterCard = step === "letter" && (
-    <section className="rounded-2xl border border-dashed border-[#d4d4d4] bg-white p-4 sm:p-5 dark:border-[#383838] dark:bg-[#111111]">
+    <section className="rounded-2xl border border-dashed border-[#e0e0e0] bg-[#f5f5f5] p-4 sm:p-5 dark:border-[#383838] dark:bg-[#111111]">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-h4 font-medium text-foreground">Prepared Letter</h2>
-        <span className="inline-flex shrink-0 rounded-full bg-pill-warning px-3 py-1 text-body font-medium text-pill-warning-text">
+        <span className="inline-flex shrink-0 rounded-full bg-warning/10 px-3 py-1 text-body font-medium text-warning-text">
           Suggested
         </span>
       </div>
@@ -992,7 +992,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           ? "Request details changed. Download the updated letter or upload your own with the current details."
           : "Generated from your earlier responses. Download, sign and upload it below, or use your own signed letter."}
       </p>
-      <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[#f5f5f5] py-3 pl-4 pr-3 dark:bg-[#292929]">
+      <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-white py-3 pl-4 pr-3 dark:bg-[#1f1f1f]">
         <FileText size={20} aria-hidden="true" className="shrink-0 text-muted-foreground" />
         <span className="tabular min-w-0 flex-1 truncate text-body text-foreground">{reference}</span>
         <span className="flex shrink-0 gap-1">
