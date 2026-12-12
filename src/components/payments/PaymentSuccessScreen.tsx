@@ -537,6 +537,10 @@ export function PaymentSuccessScreen({
         // The view not showing is out of reach: no focus, no screen reader.
         inert={hidden}
         aria-hidden={hidden || variant === "overlay" ? true : undefined}
+        // Inline, not a class: distortion-waves injects an unlayered `:where([data-dw-layer="overlay"]) > * { pointer-events:
+        // auto }`, which beats Tailwind's layered `pointer-events-none`. Without this the clear overlay, covering the whole
+        // page, swallows every click on the buttons beneath it. The Replay button opts back in with its own class.
+        style={variant === "overlay" ? { pointerEvents: "none" } : undefined}
         className={cn(
           // Full width, so each layer is opaque edge to edge; the blocks inside cap themselves at 460px.
           "relative flex w-full flex-col items-center justify-center gap-6 px-3 py-10 text-center",

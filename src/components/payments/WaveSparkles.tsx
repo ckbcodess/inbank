@@ -158,7 +158,15 @@ export function WaveSparkles({
     };
   }, [run, wave]);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 size-0" />;
+  // Pointer events off inline: the package's unlayered overlay rule beats the class (see PaymentSuccessScreen).
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute left-0 top-0 size-0"
+      style={{ pointerEvents: "none" }}
+    />
+  );
 }
 
 /** A wave's full style as the package builds it: the type's defaults with the given numbers over them. */
