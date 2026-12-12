@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import { Component, useMemo, useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -147,6 +147,11 @@ export interface PaymentSuccessScreenProps {
   waveSettings?: Partial<SuccessWaveSettings>;
   /** "screen" (default): the wave covers the whole viewport. "box": it stays inside the screen's own column (sandbox preview). */
   waveBounds?: "screen" | "box";
+  /**
+   * The outcome itself, where the check would be (a cash-out code's ticket). It is drawn still, so the wave can carry it
+   * in; the eagle holds in its space; and no check lands over it, since the hero already says it worked.
+   */
+  hero?: ReactNode;
 }
 
 
@@ -202,6 +207,7 @@ export function PaymentSuccessScreen({
   beneficiaryRail,
   waveSettings,
   waveBounds = "screen",
+  hero,
 }: PaymentSuccessScreenProps) {
   const router = useRouter();
   const [saveBeneficiary, setSaveBeneficiary] = useState(initialSaveBeneficiary);
@@ -223,14 +229,17 @@ export function PaymentSuccessScreen({
     waveCfg.current = { wave, waveStyle };
   }, [wave, waveStyle]);
 
-  // Fixed for the life of the screen: turning the wave on or off mid-run would swap the whole tree.
-  const [waveOn] = useState(wave.enabled);
+  // Set once for the life of the screen; the sandbox's switch does not swap the tree mid-run. The one way it turns off is
+  // `fallBack`: if the wave cannot finish, for any reason, the finished page is shown plainly. An outcome is never hidden.
+  const [waveOn, setWaveOn] = useState(wave.enabled);
+  const fallBack = useCallback(() => setWaveOn(false), []);
 
   // The sequence: the still GCB eagle (the splash) shows first, with the success page already mounted, unseen, beneath it.
   // Both are pictured, then the wave carries the splash into the page. Nothing in either view moves, so the picture the
   // wave ends on is exactly the page left behind: no layout drift at the hand-off. The check is the one live thing: it
   // springs in, in the overlay above the wave, the moment the front leaves the eagle.
   const [done, setDone] = useState(!waveOn);
+  const doneRef = useRef(!waveOn);
   const [checkIn, setCheckIn] = useState(!waveOn);
   const [runKey, setRunKey] = useState(0);
   // Bumped each time the wave is played, to start the sparkles with it.
@@ -251,8 +260,15 @@ export function PaymentSuccessScreen({
       }
     };
     measure();
+    // The pane changes size without the window doing so, when the sidebar folds.
+    const pane = document.querySelector<HTMLElement>("[data-scroll-root]");
+    const observer = pane && typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    if (pane) observer?.observe(pane);
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [waveBounds]);
 
   const normalizedTitle = useMemo(() => formatSuccessTitle(title), [title]);
@@ -320,28 +336,43 @@ export function PaymentSuccessScreen({
     haptic("success");
   }, []);
 
-  // No wave: the page is there from the start and only the check animates.
+  // No wave (turned off, or fallen back): the page is there and the check lands, once.
   useEffect(() => {
-    if (waveOn) return;
-    playDelightChime();
-    haptic("success");
-  }, [waveOn]);
+    if (!waveOn) land();
+  }, [waveOn, land]);
 
-  // Picture both views, hold the splash, then run the wave. Repeats on Replay.
+  // The splash title animates in the splash itself, so the wave can bend it; it calls this when its last word lands.
+  const titleLanded = useRef<(() => void) | null>(null);
+  const handleTitleLanded = useCallback(() => titleLanded.current?.(), []);
+
+  // Picture both views, let the title land, picture the splash again, hold, then run the wave. Repeats on Replay.
   useEffect(() => {
     if (!waveOn) return undefined;
     const handle = waveRef.current;
-    if (!handle) return undefined;
+    if (!handle) {
+      fallBack();
+      return undefined;
+    }
     let cancelled = false;
     let raf = 0;
+    let watchdog = 0;
     const started = performance.now();
     const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-    // Both pictures before anything moves. A capture that hangs must not strand the customer on the splash.
-    const pictured = Promise.race([handle.prepare().catch(() => undefined), wait(2500)]);
-    void pictured.then(async () => {
+    const landed = new Promise<void>((resolve) => {
+      titleLanded.current = resolve;
+    });
+    // A capture that hangs, or a title that never reports, must not strand the customer on the splash.
+    const picture = () => Promise.race([handle.prepare().catch(() => undefined), wait(2500)]);
+    const run = async () => {
+      // Both views while the title is still arriving: the page's picture is the large one, and it is done now.
+      await picture();
+      await Promise.race([landed, wait(1500)]);
       const { wave: cfg, waveStyle: style } = waveCfg.current;
       const rest = cfg.holdMs - (performance.now() - started);
       if (rest > 0) await wait(rest);
+      if (cancelled) return;
+      // The title moved since the first picture, so the splash is pictured again, settled. Only it is retaken.
+      await picture();
       if (cancelled) return;
       const el = handle.element;
       const source =
@@ -350,6 +381,11 @@ export function PaymentSuccessScreen({
           : badgeRef.current;
       handle.play({ source, focus: el ? { x: el.clientWidth / 2, y: el.clientHeight / 2 } : null });
       setSparkRun((n) => n + 1);
+      // A wave that has not finished well after its own length (a stalled frame loop, a lost context) gives way.
+      const length = (handle.controller?.debug.duration ?? 3) * 1000;
+      watchdog = window.setTimeout(() => {
+        if (!doneRef.current) fallBack();
+      }, length + 5000);
       // The check comes in as the front leaves its source, read off the wave itself rather than a parallel timer.
       const launch = waveLaunchAt(cfg.type, style);
       const watch = () => {
@@ -362,16 +398,22 @@ export function PaymentSuccessScreen({
         raf = requestAnimationFrame(watch);
       };
       raf = requestAnimationFrame(watch);
+    };
+    run().catch(() => {
+      if (!cancelled) fallBack();
     });
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      window.clearTimeout(watchdog);
+      titleLanded.current = null;
     };
-  }, [waveOn, runKey, land]);
+  }, [waveOn, runKey, land, fallBack]);
 
   const handleWaveFinish = useCallback(
     (revealed: boolean) => {
       if (!revealed) return;
+      doneRef.current = true;
       land();
       setDone(true);
     },
@@ -383,6 +425,7 @@ export function PaymentSuccessScreen({
     if (!waveOn) return;
     waveRef.current?.reset();
     landedRef.current = false;
+    doneRef.current = false;
     setCheckIn(false);
     setDone(false);
     setRunKey((k) => k + 1);
@@ -481,11 +524,14 @@ export function PaymentSuccessScreen({
    * - "splash": the still eagle and the title; everything else holds its place unseen.
    * - "page": the finished success page with an empty badge slot (the check is in the overlay).
    * - "overlay": only the badge slot, where the check springs in, plus the dev Replay control.
-   * No layer animates its own entrance: the wave is the entrance.
+   * The title is the one thing that animates inside a view, in the splash, and the splash is pictured again once it has
+   * landed. Everything else's entrance is the wave.
    */
   const renderLayout = (variant: "splash" | "page" | "overlay", hidden = false) => {
     const restHidden = variant !== "page";
-    const titleHidden = variant === "overlay";
+    // The title animates in where it first shows: the splash (pictured once it has landed, so the wave bends it), or
+    // the page when there is no wave. The page under a wave shows it still; the overlay holds only its place.
+    const titleAnimates = waveOn ? variant === "splash" : variant === "page";
     return (
       <div
         // The view not showing is out of reach: no focus, no screen reader.
@@ -515,14 +561,16 @@ export function PaymentSuccessScreen({
         <div className="relative flex w-full flex-col items-center gap-3 text-center">
           <div
             ref={variant === "splash" ? badgeRef : undefined}
-            className="relative my-1 flex size-[112px] select-none items-center justify-center sm:size-[116px]"
+            className={cn("relative my-1 flex select-none items-center justify-center", !hero && "size-[112px] sm:size-[116px]")}
           >
+            {/* A hero sets the slot's size in every layer, and shows only on the page. */}
+            {hero && <div className={cn("flex justify-center", variant !== "page" && "invisible")}>{hero}</div>}
             {variant === "splash" && (
-              <span title="GCB Bank" className="relative flex size-full items-center justify-center">
+              <span title="GCB Bank" className={cn("flex items-center justify-center", hero ? "absolute inset-0" : "relative size-full")}>
                 <GcbEagleEmblem still className="relative z-10 h-auto w-[104px] sm:w-[114px]" />
               </span>
             )}
-            {(variant === "overlay" || (variant === "page" && !waveOn)) && checkIn && (
+            {!hero && (variant === "overlay" || (variant === "page" && !waveOn)) && checkIn && (
               <>
                 <motion.div
                   key={`pulse-ring-1-${runKey}`}
@@ -544,8 +592,12 @@ export function PaymentSuccessScreen({
           </div>
 
           <div className="flex w-full max-w-[460px] flex-col items-center gap-2 text-center">
-            <h1 className={cn("text-center text-h1 font-medium tracking-[var(--ls-heading)] text-foreground", titleHidden && "invisible")}>
-              {normalizedTitle}
+            <h1 className={cn("text-center text-h1 font-medium tracking-[var(--ls-heading)] text-foreground", variant === "overlay" && "invisible")}>
+              {titleAnimates ? (
+                <RisingTitle key={`title-${runKey}`} text={normalizedTitle} onDone={variant === "splash" ? handleTitleLanded : undefined} />
+              ) : (
+                normalizedTitle
+              )}
             </h1>
             <p
               className={cn(
@@ -610,38 +662,40 @@ export function PaymentSuccessScreen({
   return (
     <>
       {waveOn ? (
-        <DistortionWave
-          ref={waveRef}
-          type={wave.type}
-          palette={wavePal}
-          waveStyle={waveStyleNoDots}
-          cornerRadius={wave.radius}
-          // Pictures are taken on purpose, once both views are still: never mid-run, never on idle.
-          prewarm={false}
-          live={false}
-          // Our own capture: the package's drops zero border widths and draws grey boxes (see wave-capture.ts).
-          capture={wave.bend ? captureWithBorders : false}
-          onFinish={handleWaveFinish}
-          style={rootStyle}
-          className={rootClass}
-          // The page is mounted from the start, so it is laid out and pictured before the wave leaves.
-          revealedContent={renderLayout("page", !done)}
-          overlay={
-            <>
-              <WaveSparkles
-                wave={waveRef}
-                waveType={wave.type}
-                waveStyle={waveStyle}
-                sparkleStyle={sparkleStyle}
-                colors={wave.palette.colors}
-                run={sparkRun}
-              />
-              {renderLayout("overlay")}
-            </>
-          }
-        >
-          {renderLayout("splash", done)}
-        </DistortionWave>
+        <WaveBoundary onFail={fallBack}>
+          <DistortionWave
+            ref={waveRef}
+            type={wave.type}
+            palette={wavePal}
+            waveStyle={waveStyleNoDots}
+            cornerRadius={wave.radius}
+            // Pictures are taken on purpose, once both views are still: never mid-run, never on idle.
+            prewarm={false}
+            live={false}
+            // Our own capture: the package's drops zero border widths and draws grey boxes (see wave-capture.ts).
+            capture={wave.bend ? captureWithBorders : false}
+            onFinish={handleWaveFinish}
+            style={rootStyle}
+            className={rootClass}
+            // The page is mounted from the start, so it is laid out and pictured before the wave leaves.
+            revealedContent={renderLayout("page", !done)}
+            overlay={
+              <>
+                <WaveSparkles
+                  wave={waveRef}
+                  waveType={wave.type}
+                  waveStyle={waveStyle}
+                  sparkleStyle={sparkleStyle}
+                  colors={wave.palette.colors}
+                  run={sparkRun}
+                />
+                {renderLayout("overlay")}
+              </>
+            }
+          >
+            {renderLayout("splash", done)}
+          </DistortionWave>
+        </WaveBoundary>
       ) : (
         <div style={rootStyle} className={rootClass}>
           {renderLayout("page")}
@@ -730,4 +784,38 @@ export function PaymentSuccessScreen({
       </Dialog>
     </>
   );
+}
+
+/**
+ * The title arrives: it rises a little, sharpens and fades in. It moves as one piece, not word by word: the page is
+ * translated by swapping whole text nodes (`dom-translator.ts`), and a title split into words would no longer match.
+ */
+function RisingTitle({ text, onDone }: { text: string; onDone?: () => void }) {
+  return (
+    <motion.span
+      className="inline-block"
+      // Opacity, filter and a whole transform run on the compositor, so the page being pictured on the main thread
+      // at the same moment cannot make the title stutter. (`y` would run on the main thread.)
+      initial={{ opacity: 0, transform: "translateY(8px)", filter: "blur(4px)" }}
+      animate={{ opacity: 1, transform: "translateY(0px)", filter: "blur(0px)" }}
+      transition={{ duration: DURATION.reveal, ease: EASE.settle }}
+      onAnimationComplete={onDone}
+    >
+      {text}
+    </motion.span>
+  );
+}
+
+/** If anything in the wave throws while rendering, the boundary hands over to the plain page. */
+class WaveBoundary extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }

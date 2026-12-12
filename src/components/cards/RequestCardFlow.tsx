@@ -2,7 +2,7 @@
 "use client";
 
 import PageHeader from "@/components/layout/PageHeader";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useContextualBack } from "@/lib/contextual-back";
 import { motion, AnimatePresence } from "framer-motion";
@@ -48,43 +48,10 @@ import { NetworkChip, NetworkLogo } from "@/components/cards/NetworkLogo";
 import { CARD_SCHEMES, NETWORK_TIERS, type CardScheme } from "@/lib/card-schemes";
 import { GcbCardLogo } from "@/components/cards/GcbCardLogo";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
-import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
-import { GcbEagleEmblem } from "@/components/brand/GcbEagleEmblem";
-
-// Subtle pleasant Web Audio confirmation chime
-function playDelightChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const playTone = (freq: number, startTime: number, duration: number) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, startTime);
-      gain.gain.setValueAtTime(0.05, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + duration);
-    };
-
-    // Upward cheerful major chord (D5 -> F#5 -> A5)
-    playTone(587.33, now, 0.28);
-    playTone(739.99, now + 0.06, 0.35);
-    playTone(880.0, now + 0.12, 0.48);
-  } catch {
-    // Audio contexts may be blocked by browser policy without user gesture; fail silently
-  }
-}
+import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 
 type FlowStep = "select-type" | "details" | "customize" | "review" | "success";
 
@@ -208,28 +175,6 @@ export function RequestCardFlow() {
   // Created card result state
   const [createdCard, setCreatedCard] = useState<PaymentCard | null>(null);
 
-  // Animation Phase for Success Screen: "eagle" -> "checked"
-  const [badgePhase, setBadgePhase] = useState<"eagle" | "checked">("eagle");
-  const [revealRest, setRevealRest] = useState(false);
-  const [burstKey, setBurstKey] = useState(0);
-
-  useEffect(() => {
-    if (step === "success") {
-      setBadgePhase("eagle");
-      setRevealRest(false);
-      setBurstKey((k) => k + 1);
-      const morphTimer = setTimeout(() => {
-        setBadgePhase("checked");
-        playDelightChime();
-      }, 1050);
-      const revealTimer = setTimeout(() => setRevealRest(true), 1400);
-      return () => {
-        clearTimeout(morphTimer);
-        clearTimeout(revealTimer);
-      };
-    }
-  }, [step]);
-
   const selectedAccount = useMemo(
     () => availableAccounts.find((a) => a.id === selectedAccountId) ?? availableAccounts[0],
     [availableAccounts, selectedAccountId]
@@ -334,11 +279,6 @@ export function RequestCardFlow() {
     if (replacing) setCardStatus(replacing.id, "Blocked");
     setCreatedCard(newCard);
     setStep("success");
-    toast.success(
-      isPhysical
-        ? `Your ${newCard.type.toLowerCase()} card request has been submitted for production.`
-        : `Virtual card "${newCard.name}" issued and active.`
-    );
   }
 
   return (
@@ -890,174 +830,21 @@ export function RequestCardFlow() {
       {/* ───────────────────────────────────────────────────────────── */}
       {/* STEP 5: SUCCESS SCREEN                                       */}
       {/* ───────────────────────────────────────────────────────────── */}
+      {/* The standard success screen: the still eagle, then the wave into the page. */}
       {step === "success" && createdCard && (
-        <motion.div
+        <PaymentSuccessScreen
           key="step-success"
-          custom={swipeDirection}
-          variants={stepSwipe}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          style={{ willChange: "transform, opacity" }}
-          className="relative mx-auto flex w-full max-w-[460px] min-h-[65vh] flex-col items-center justify-center gap-6 py-10 px-3 text-center overflow-visible"
-        >
-          {/* 1. Dynamic Hero Stage: Standalone Eagle -> Morph -> Emerald Check */}
-          <motion.div
-            layout="position"
-            transition={{ layout: { duration: 0.62, ease: [0.22, 1, 0.36, 1] } }}
-            className="relative flex flex-col items-center gap-3 text-center w-full"
-          >
-            {/* Badge Anchor */}
-            <div className="relative flex size-[130px] sm:size-[140px] items-center justify-center my-1 select-none">
-              {badgePhase === "checked" && (
-                <>
-                  <motion.div
-                    key={`pulse-ring-1-${burstKey}`}
-                    initial={{ scale: 0.85, opacity: 0.45 }}
-                    animate={{ scale: 1.55, opacity: 0 }}
-                    transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-                    className="pointer-events-none absolute inset-0 rounded-full border border-success/40"
-                  />
-                  <motion.div
-                    key={`pulse-ring-2-${burstKey}`}
-                    initial={{ scale: 0.85, opacity: 0.25 }}
-                    animate={{ scale: 2.0, opacity: 0 }}
-                    transition={{ duration: 1.1, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                    className="pointer-events-none absolute inset-0 rounded-full border border-success/20"
-                  />
-                </>
-              )}
-
-              {/* Dynamic Hero Stage */}
-              <AnimatePresence mode="wait">
-                {badgePhase === "eagle" ? (
-                  <motion.div
-                    key="standalone-eagle-stage"
-                    initial={{ scale: 0.5, opacity: 0, y: 6 }}
-                    animate={{ scale: 1, opacity: 1, y: 0 }}
-                    exit={{
-                      scale: 1.18,
-                      opacity: 0,
-                      y: -4,
-                      filter: "blur(3px)",
-                      transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
-                    }}
-                    transition={{
-                      duration: 0.34,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    title="GCB Bank"
-                    className="relative flex items-center justify-center size-full select-none"
-                  >
-                    <GcbEagleEmblem className="w-[104px] sm:w-[114px] h-auto relative z-10" />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="emerald-check-badge"
-                    initial={{ scale: 0.6, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 280,
-                      damping: 22,
-                      mass: 0.85,
-                    }}
-                    className="group relative z-10 flex size-[100px] sm:size-[108px] items-center justify-center rounded-full bg-gradient-to-br from-success to-success text-white shadow-[0_4px_16px_rgba(0,0,0,0.08)] ring-1 ring-white/20 select-none overflow-hidden"
-                  >
-                    <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/25 to-transparent" />
-
-                    {/* Animated SVG Path Drawing Checkmark */}
-                    <svg
-                      width="48"
-                      height="48"
-                      viewBox="0 0 48 48"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="overflow-visible relative z-10"
-                    >
-                      <motion.path
-                        d="M12 24.5L20.5 33L36 15"
-                        stroke="currentColor"
-                        strokeWidth="4.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        initial={{ pathLength: 0, opacity: 0 }}
-                        animate={{ pathLength: 1, opacity: 1 }}
-                        transition={{
-                          pathLength: { duration: 0.34, delay: 0.08, ease: "easeOut" },
-                          opacity: { duration: 0.08, delay: 0.08 },
-                        }}
-                      />
-                    </svg>
-
-                    {/* Single sheen pass */}
-                    <motion.div
-                      initial={{ x: "-160%", opacity: 0 }}
-                      animate={{ x: "160%", opacity: [0, 0.7, 0] }}
-                      transition={{
-                        delay: 0.45,
-                        duration: 1.2,
-                        ease: [0.4, 0, 0.2, 1],
-                      }}
-                      className="pointer-events-none absolute inset-0 -skew-x-20 bg-gradient-to-r from-transparent via-white/45 to-transparent w-[160%] z-20"
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* 2. Header rises in; subtitle waits for revealRest */}
-            <div className="flex flex-col gap-2 items-center w-full max-w-[420px] text-center">
-              <motion.h1
-                key={`title-${burstKey}`}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.44, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground text-center"
-              >
-                {isReplacement ? "Replacement Request Confirmed" : "Card Request Confirmed"}
-              </motion.h1>
-              {revealRest && (
-                <motion.p
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="text-body text-muted-foreground text-center"
-                >
-                  {isPhysical
-                    ? `Your ${createdCard.type.toLowerCase()} card request has been submitted for production.`
-                    : `Your virtual card is active and ready for use.`}
-                </motion.p>
-              )}
-            </div>
-          </motion.div>
-
-          {/* 3. Single Primary CTA Button: View Card */}
-          {revealRest && (
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-[420px]"
-            >
-              <Button
-                size="md"
-                type="button"
-                onClick={() => router.replace(`/cards/${createdCard.id}`)}
-                className="w-full"
-              >
-                {/* Single light sweep as the button arrives */}
-                <motion.div
-                  initial={{ x: "-100%" }}
-                  animate={{ x: "200%" }}
-                  transition={{ duration: 0.9, delay: 0.25, ease: "easeInOut" }}
-                  className="pointer-events-none absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-                />
-                <span className="relative z-10">View Card</span>
-              </Button>
-            </motion.div>
-          )}
-        </motion.div>
+          title={isReplacement ? "Replacement request confirmed" : "Card request confirmed"}
+          message={
+            isPhysical
+              ? `Your ${createdCard.type.toLowerCase()} card request has been submitted for production.`
+              : "Your virtual card is active and ready for use."
+          }
+          showSaveBeneficiary={false}
+          customActionCards={[]}
+          onPrimaryAction={() => router.replace(`/cards/${createdCard.id}`)}
+          primaryActionLabel="View Card"
+        />
       )}
       </AnimatePresence>
 

@@ -8,9 +8,7 @@
  */
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { CheckCircle2 } from "@/components/ui/icons";
+import { useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
@@ -18,6 +16,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
+import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import {
   AccountVerificationStatus,
   AmountInput,
@@ -47,6 +46,7 @@ const PURPOSES: Array<{ id: NonNullable<StandingInstruction["purpose"]>; label: 
 export default function StandingOrderForm() {
   const accounts = useMemo(() => businessAccounts().filter((a) => a.status === "Active"), []);
   // `?from=` opens on the account the person was looking at.
+  const router = useRouter();
   const fromParam = useSearchParams().get("from");
   const tomorrow = useMemo(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), []);
 
@@ -101,27 +101,21 @@ export default function StandingOrderForm() {
   }
 
   if (step === "done" && savedId) {
+    // The standard success screen, set as the personal scheduled payment's is: nothing has been paid yet, so no receipt.
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 pt-6">
-        <div className="flex flex-col items-start gap-3">
-          <CheckCircle2 size={24} className="text-success-text" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <h1 className="text-h1 font-medium tracking-[var(--ls-heading)] text-foreground">Scheduled payment set up</h1>
-            <p className="text-body leading-relaxed text-muted-foreground">
-              <span className="tabular">{formatMoney(numAmount, "GHS", true)}</span> will go to {beneficiaryName}{" "}
-              {cadencePhrase(preview).toLowerCase()}, starting {formatDate(startDate)}. You can pause or cancel it anytime.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button nativeButton={false} render={<Link href={`/business/payments/standing/${savedId}`} />}>
-            View Scheduled Payment
-          </Button>
-          <Button variant="ghost" nativeButton={false} render={<Link href="/business/payments/standing" />}>
-            Back to Scheduled Payments
-          </Button>
-        </div>
-      </div>
+      <PaymentSuccessScreen
+        title="Scheduled payment set up"
+        message={`${formatMoney(numAmount, "GHS", true)} will go to ${beneficiaryName} ${cadencePhrase(preview).toLowerCase()}, starting ${formatDate(startDate)}. You can pause or cancel it anytime.`}
+        transactionId={savedId}
+        beneficiaryName={beneficiaryName}
+        onSecondaryAction={() => router.push("/business/payments/standing")}
+        secondaryActionLabel="Back to Scheduled Payments"
+        onPrimaryAction={() => router.push(`/business/payments/standing/${savedId}`)}
+        primaryActionLabel="View Scheduled Payment"
+        showSaveBeneficiary={false}
+        hideSchedule
+        hideReceipt
+      />
     );
   }
 

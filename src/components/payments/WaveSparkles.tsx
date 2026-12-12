@@ -76,11 +76,17 @@ export function WaveSparkles({
     let source: Rect = { x: 0, y: 0, w: 1, h: 1 };
     let zero = -1; // When the wave started, on the frame clock.
     let raf = 0;
+    let waited = 0; // Frames spent waiting for the wave to start.
 
     const clear = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const tick = (now: number) => {
       const state = handle.controller?.debug;
+      // Sparkles fly only over a drawn wave: never over the package's plain crossfade (reduced motion, or no WebGL2).
+      if (state && (state.mode === "fade" || !state.webgl)) {
+        clear();
+        return;
+      }
       const geom = state?.geometry;
       // While the wave runs, its own progress sets the clock and the area; after, the clock runs on.
       if (state?.running && geom) {
@@ -95,7 +101,13 @@ export function WaveSparkles({
         }
       }
       if (zero < 0 || !ring) {
-        clear();
+        // Not started yet: keep looking for about a second and a half, then give up quietly.
+        waited += 1;
+        if (waited > 90) {
+          clear();
+          return;
+        }
+        raf = requestAnimationFrame(tick);
         return;
       }
       const t = (now - zero) / 1000 - (lead - ring.anticipation);

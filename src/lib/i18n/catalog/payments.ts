@@ -771,6 +771,13 @@ const payments: Entry[] = [
   ["Pay {0} to {1} from {2}.", "Payer {0} à {1} depuis {2}.", "Pagar {0} a {1} desde {2}.", "从 {2} 向 {1} 支付 {0}。"],
   ["Group payment", "Paiement de groupe", "Pago en grupo", "群组付款"],
   ["Amount due", "Montant dû", "Importe a pagar", "应付金额"],
+  // Success titles as the standard success screen renders them (sentence case, with "!").
+  ["Card request confirmed!", "Demande de carte confirmée !", "¡Solicitud de tarjeta confirmada!", "卡片申请已确认！"],
+  ["Replacement request confirmed!", "Demande de remplacement confirmée !", "¡Solicitud de reemplazo confirmada!", "补卡申请已确认！"],
+  ["Scheduled payment set up!", "Paiement programmé configuré !", "¡Pago programado configurado!", "定期付款已设置！"],
+  ["Code generated!", "Code généré !", "¡Código generado!", "取款码已生成！"],
+  ["This code expires after 24 hrs of creation", "Ce code expire 24 h après sa création", "Este código caduca 24 h después de su creación", "此取款码在生成 24 小时后失效"],
+  ["Share Code", "Partager le code", "Compartir código", "分享取款码"],
 ];
 
 export default payments;
