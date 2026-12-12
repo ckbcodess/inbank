@@ -25,9 +25,11 @@ import {
 const KEY = "nibs-success-wave-sandbox";
 const MAX_STOPS = 7;
 
-const FEEL_DIALS: { key: keyof WaveFeel; label: string; hint: string }[] = [
-  { key: "pinch", label: "Pinch", hint: "How hard the page is drawn in and bent by the lens. Needs Pinch on" },
+const FEEL_DIALS: { key: keyof WaveFeel; label: string; hint: string; max?: number }[] = [
+  { key: "pinch", label: "Pinch", hint: "How strongly the wave pulls and bends live content. Requires Bend live content." },
   { key: "ripple", label: "Ripple", hint: "The swell and coloured ring. Lower it to lose the ripple look" },
+  { key: "fill", label: "Fill", hint: "How strongly the wave colours fill the screen", max: 1.5 },
+  { key: "viscosity", label: "Viscosity", hint: "How long and soft the coloured trail flows behind the wave" },
   { key: "softness", label: "Softness", hint: "How blurred the front is" },
   { key: "sparkle", label: "Sparkle", hint: "How many particles fly off, and how big" },
   { key: "speed", label: "Speed", hint: "How fast the whole wave runs" },
@@ -40,7 +42,6 @@ function readSaved(): SuccessWaveSettings {
       ...SUCCESS_WAVE_DEFAULTS,
       ...saved,
       // Pinch (the picture) is an experiment: a saved "on" from an earlier visit must not bring the picture back on load.
-      bend: SUCCESS_WAVE_DEFAULTS.bend,
       palette: { ...SUCCESS_WAVE_DEFAULTS.palette, ...saved.palette },
       feel: { ...SUCCESS_WAVE_DEFAULTS.feel, ...saved.feel },
     };
@@ -220,11 +221,7 @@ function Sandbox() {
             </Group>
 
             <Group title="Shape">
-              <Toggle
-                label="Pinch the page (bends it under the lens)"
-                checked={settings.bend}
-                onChange={(bend) => set({ bend })}
-              />
+              <Toggle label="Bend live content" checked={settings.bend} onChange={(bend) => set({ bend })} />
               <SegmentedControl
                 aria-label="Wave type"
                 value={settings.type}
@@ -234,6 +231,27 @@ function Sandbox() {
                   { value: "horizontal", label: "Horizontal" },
                   { value: "center", label: "Center" },
                 ]}
+              />
+              <Dial
+                label="Radius"
+                hint="How far the wave follows rounded edges in the preview."
+                unit="px"
+                value={settings.radius}
+                min={0}
+                max={180}
+                step={1}
+                onChange={(radius) => set({ radius })}
+              />
+              <Dial
+                label="Squeeze angle"
+                hint="How much the wave front leans toward its focus."
+                unit="°"
+                display={Math.round(settings.squeezeAngle * 0.45 * (180 / Math.PI))}
+                value={settings.squeezeAngle}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(squeezeAngle) => set({ squeezeAngle })}
               />
             </Group>
 
@@ -303,7 +321,7 @@ function Sandbox() {
                   display={Math.round(settings.feel[d.key] * 100)}
                   value={settings.feel[d.key]}
                   min={0}
-                  max={2}
+                  max={d.max ?? 2}
                   step={0.05}
                   onChange={(v) => setFeel(d.key, v)}
                 />

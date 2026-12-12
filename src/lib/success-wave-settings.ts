@@ -5,12 +5,16 @@ import { defaultStyle, hexToRgb, type Palette, type WaveStyleInput, type WaveTyp
  * `/sandbox/success-wave` tunes these and copies a block to bake in here.
  */
 
-/** Five dials, each a multiplier on the wave type's own default. 1 = default, 0 = off, 2 = double. */
+/** Feel dials are multipliers on the wave type's own defaults. 1 = default, 0 = off, 2 = double. */
 export interface WaveFeel {
-  /** The pinch: the page is drawn toward the source and bent by the lens. Needs `bend` on to show. */
+  /** How strongly the wave gathers and pulls toward its source. */
   pinch: number;
   /** The ripple: the bulge and coloured ring that swell out from the front. Lower it to lose the ring look. */
   ripple: number;
+  /** Opacity multiplier for the colour fill across the wave. */
+  fill: number;
+  /** Trail length and trailing blur multiplier, used as a practical viscosity control. */
+  viscosity: number;
   /** How soft the blur is around the front. */
   softness: number;
   /** How many particles fly off the front, and how big they are. */
@@ -43,10 +47,11 @@ export interface SuccessWaveSettings {
   /** Milliseconds before the rest of the content (title text, cards, buttons) reveals. */
   revealMs: number;
   type: WaveType;
-  /**
-   * Off (default): the wave is colour, rim and particles drawn over the live page, with no picture of the content.
-   * On: the wave takes a picture of the content and bends it as it passes, which freezes the content under the wave.
-   */
+  /** Radius, in CSS pixels, used to shape the wave's edge around rounded content. */
+  radius: number;
+  /** How strongly the wave front leans toward its focus point, expressed as a fraction of its maximum angle. */
+  squeezeAngle: number;
+  /** Apply a live SVG displacement to the content; the WebGL wave itself never captures the page. */
   bend: boolean;
   palette: WavePalette;
   feel: WaveFeel;
@@ -59,13 +64,15 @@ export const SUCCESS_WAVE_DEFAULTS: SuccessWaveSettings = {
   morphMs: 450,
   revealMs: 850,
   type: "vertical",
-  bend: false,
+  radius: 62,
+  squeezeAngle: 0.5,
+  bend: true,
   palette: {
     colors: ["#35BA00", "#8CEB5A", "#00C46E", "#BEFA82", "#28A03C", "#6EE1A0", "#5AD228"],
     ahead: "#ffd500",
     behind: "#ffeb14",
   },
-  feel: { pinch: 0.35, ripple: 0.15, softness: 1.6, sparkle: 1.4, speed: 1 },
+  feel: { pinch: 0.35, ripple: 0.15, fill: 1, viscosity: 1, softness: 1.6, sparkle: 1.4, speed: 1 },
   origin: { mode: "point", x: 0.5011709869675829, y: 0.2857142857142857 },
 };
 
@@ -88,14 +95,14 @@ export function wavePalette(p: WavePalette): Palette {
 }
 
 /**
- * Turns the five dials into the wave's own numbers. Each dial scales the group of numbers it names, from the type's default.
+ * Turns the feel dials and squeeze angle into the wave's own numbers. Feel dials scale the type's defaults.
  * `speed` divides every time-based number, which is what sets the wave's duration (see `duration()` in the package).
  */
-export function waveStyleFor(type: WaveType, feel: WaveFeel): WaveStyleInput {
+export function waveStyleFor(type: WaveType, feel: WaveFeel, squeezeAngle = SUCCESS_WAVE_DEFAULTS.squeezeAngle): WaveStyleInput {
   const b = defaultStyle(type);
   const time = 1 / Math.max(feel.speed, 0.01);
   return {
-    // Pinch: the front draws the page in (pull, inhale) and the lens bends it (amplitude, aberration, lensWidth).
+    // Shape: pull and inhale gather the front. Bend values remain subtle since the page itself is not captured.
     pull: b.pull * feel.pinch,
     inhale: b.inhale * feel.pinch,
     amplitude: b.amplitude * feel.pinch,
@@ -106,11 +113,15 @@ export function waveStyleFor(type: WaveType, feel: WaveFeel): WaveStyleInput {
     rimStrength: b.rimStrength * feel.ripple,
     rimWidth: b.rimWidth * feel.ripple,
     rimPulse: b.rimPulse * feel.ripple,
+    // Fill and flow: fill sets colour opacity; viscosity thickens and softens the colour trail behind the front.
+    strength: b.strength * feel.fill,
+    tail: b.tail * feel.viscosity,
+    blurBehind: b.blurBehind * feel.softness * feel.viscosity,
     blur: b.blur * feel.softness,
     blurAhead: b.blurAhead * feel.softness,
-    blurBehind: b.blurBehind * feel.softness,
     particleCount: Math.round(b.particleCount * feel.sparkle),
     particleSize: b.particleSize * feel.sparkle,
+    orientation: squeezeAngle,
     anticipation: b.anticipation * time,
     travel: b.travel * time,
     linger: b.linger * time,

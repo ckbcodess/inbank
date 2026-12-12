@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import { useId, useMemo, useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -210,9 +210,11 @@ export function PaymentSuccessScreen({
   // The wave leaves from the badge: the moment the payment lands, not the page as a whole.
   const waveRef = useRef<DistortionWaveHandle>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
+  const bendFilterId = useId().replace(/:/g, "");
+  const [bending, setBending] = useState(false);
   const wave = useMemo(() => ({ ...SUCCESS_WAVE_DEFAULTS, ...waveSettings }), [waveSettings]);
   const wavePal = useMemo(() => wavePalette(wave.palette), [wave.palette]);
-  const waveStyle = useMemo(() => waveStyleFor(wave.type, wave.feel), [wave.type, wave.feel]);
+  const waveStyle = useMemo(() => waveStyleFor(wave.type, wave.feel, wave.squeezeAngle), [wave.type, wave.feel, wave.squeezeAngle]);
   // Read at the moment each wave or morph starts, so the sandbox can change timing without restarting the screen.
   const waveCfg = useRef(wave);
 
@@ -244,9 +246,6 @@ export function PaymentSuccessScreen({
   // beat rather than everything arriving at once. The header is intentionally not
   // gated — it rises in while the badge is still animating.
   const [revealRest, setRevealRest] = useState(false);
-  // True from the moment a pinched wave starts until it ends. The page's borders and shadows are switched off for that
-  // stretch, so the picture the lens bends has no outlines and no live edges sitting out of step with it.
-  const [waving, setWaving] = useState(false);
 
   // Determine effective beneficiary name and rail for notification
   const effectiveBenName = useMemo(() => {
@@ -352,9 +351,9 @@ export function PaymentSuccessScreen({
           handle.play();
         }
       };
-      // Two frames let the border switch-off land before the picture is taken.
-      setWaving(true);
-      requestAnimationFrame(() => requestAnimationFrame(() => void handle.prepare().then(go, go)));
+      // Let the success content settle before the overlay wave starts.
+      setBending(true);
+      requestAnimationFrame(() => requestAnimationFrame(go));
     }, cfg.delayMs);
     return () => clearTimeout(timer);
   }, []);
@@ -472,18 +471,23 @@ export function PaymentSuccessScreen({
       ref={waveRef}
       type={wave.type}
       source={badgeRef}
+      focus={waveRef.current?.element ? {
+        x: waveRef.current.element.clientWidth / 2,
+        y: waveRef.current.element.clientHeight / 2,
+      } : undefined}
       palette={wavePal}
       waveStyle={waveStyle}
+      cornerRadius={wave.radius}
       prewarm={false}
-      capture={wave.bend}
-      onFinish={() => setWaving(false)}
+      capture={false}
+      live={false}
+      onFinish={() => setBending(false)}
       style={waveBounds === "screen" && frame ? { position: "fixed", ...frame } : undefined}
       className={cn(
         waveBounds === "screen"
           ? "z-[60] overflow-y-auto bg-background"
           : "relative mx-auto w-full max-w-[500px] min-h-[75vh]",
         "flex flex-col",
-        waving && wave.bend && "[&_*]:!border-transparent [&_*]:!shadow-none [&_*]:!ring-0 [&_*]:!outline-none",
       )}
     >
       <div
@@ -492,7 +496,22 @@ export function PaymentSuccessScreen({
           // Same place on the page as before the wave: the pane's own top padding sits above the content.
           waveBounds === "screen" && "my-auto pt-[84px] sm:pt-[88px]",
         )}
+        style={bending && wave.bend ? { filter: `url(#${bendFilterId})` } : undefined}
       >
+      {wave.bend && (
+        <svg aria-hidden="true" className="pointer-events-none absolute size-0 overflow-hidden">
+          <defs>
+            <filter id={bendFilterId} x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.012 0.035" numOctaves="2" seed="4" result="water">
+                <animate attributeName="baseFrequency" values="0.012 0.035;0.022 0.052;0.012 0.035" dur="1.8s" repeatCount="indefinite" />
+              </feTurbulence>
+              <feDisplacementMap in="SourceGraphic" in2="water" scale="0" xChannelSelector="R" yChannelSelector="G">
+                <animate attributeName="scale" values="0;16;4;0" keyTimes="0;0.2;0.7;1" dur="1.8s" repeatCount="indefinite" />
+              </feDisplacementMap>
+            </filter>
+          </defs>
+        </svg>
+      )}
       {/* ── Replay control — DEV/testing only, stripped from production builds ── */}
       {process.env.NODE_ENV !== "production" && (
         <button
