@@ -1007,6 +1007,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
               className="relative after:absolute after:-inset-0.5"
               aria-label="Download"
               onClick={() => {
+                if (!letterData) return;
                 void downloadRequestLetter(letterData);
                 setDownloadedAs(letterKey);
               }}
@@ -1205,6 +1206,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             <Button
               size="md"
               onClick={() => {
+                if (!letterData) return;
                 void downloadRequestLetter(letterData);
                 setDownloadedAs(letterKey);
                 setPreviewOpen(false);
