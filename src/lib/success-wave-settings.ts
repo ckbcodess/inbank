@@ -1,4 +1,4 @@
-import { defaultStyle, hexToRgb, type Palette, type WaveStyleInput, type WaveType } from "distortion-waves";
+import { defaultStyle, duration, hexToRgb, type Palette, type WaveStyleInput, type WaveType } from "distortion-waves";
 
 /**
  * How the distortion wave on `PaymentSuccessScreen` behaves. The defaults are what ships.
@@ -132,4 +132,10 @@ export function waveStyleFor(type: WaveType, feel: WaveFeel, squeezeAngle = SUCC
     // No outline: the package's hairline draws a frame around the wave's area, which read as wireframes.
     hairlineOpacity: 0,
   };
+}
+
+/** The distortion library's duration for the same style the screen will play, in seconds. */
+export function waveDurationFor(type: WaveType, feel: WaveFeel, squeezeAngle = SUCCESS_WAVE_DEFAULTS.squeezeAngle): number {
+  const base = defaultStyle(type);
+  return duration({ ...base, ...waveStyleFor(type, feel, squeezeAngle), type, palette: base.palette });
 }

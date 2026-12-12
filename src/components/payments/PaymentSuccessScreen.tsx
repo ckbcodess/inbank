@@ -13,7 +13,7 @@ import { haptic } from "@/lib/haptics";
 
 import { motion, AnimatePresence } from "framer-motion";
 import { DistortionWave, type DistortionWaveHandle } from "distortion-waves";
-import { SUCCESS_WAVE_DEFAULTS, wavePalette, waveStyleFor, type SuccessWaveSettings } from "@/lib/success-wave-settings";
+import { SUCCESS_WAVE_DEFAULTS, waveDurationFor, wavePalette, waveStyleFor, type SuccessWaveSettings } from "@/lib/success-wave-settings";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -210,11 +210,14 @@ export function PaymentSuccessScreen({
   // The wave leaves from the badge: the moment the payment lands, not the page as a whole.
   const waveRef = useRef<DistortionWaveHandle>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
+  const bendFrequencyRef = useRef<SVGAnimateElement>(null);
+  const bendScaleRef = useRef<SVGAnimateElement>(null);
   const bendFilterId = useId().replace(/:/g, "");
   const [bending, setBending] = useState(false);
   const wave = useMemo(() => ({ ...SUCCESS_WAVE_DEFAULTS, ...waveSettings }), [waveSettings]);
   const wavePal = useMemo(() => wavePalette(wave.palette), [wave.palette]);
   const waveStyle = useMemo(() => waveStyleFor(wave.type, wave.feel, wave.squeezeAngle), [wave.type, wave.feel, wave.squeezeAngle]);
+  const waveDuration = useMemo(() => waveDurationFor(wave.type, wave.feel, wave.squeezeAngle), [wave.type, wave.feel, wave.squeezeAngle]);
   // Read at the moment each wave or morph starts, so the sandbox can change timing without restarting the screen.
   const waveCfg = useRef(wave);
 
@@ -353,7 +356,11 @@ export function PaymentSuccessScreen({
       };
       // Let the success content settle before the overlay wave starts.
       setBending(true);
-      requestAnimationFrame(() => requestAnimationFrame(go));
+      requestAnimationFrame(() => {
+        bendFrequencyRef.current?.beginElement();
+        bendScaleRef.current?.beginElement();
+        requestAnimationFrame(go);
+      });
     }, cfg.delayMs);
     return () => clearTimeout(timer);
   }, []);
@@ -374,6 +381,8 @@ export function PaymentSuccessScreen({
   // Replay the full choreography (badge + content cascade + wave) from the top.
   const handleReplay = useCallback(() => {
     celebrationCleanup.current?.();
+    waveRef.current?.reset();
+    setBending(false);
     setRevealRest(false);
     celebrationCleanup.current = triggerCelebration({ initial: true });
   }, [triggerCelebration]);
@@ -503,10 +512,10 @@ export function PaymentSuccessScreen({
           <defs>
             <filter id={bendFilterId} x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
               <feTurbulence type="fractalNoise" baseFrequency="0.012 0.035" numOctaves="2" seed="4" result="water">
-                <animate attributeName="baseFrequency" values="0.012 0.035;0.022 0.052;0.012 0.035" dur="1.8s" repeatCount="indefinite" />
+                <animate ref={bendFrequencyRef} attributeName="baseFrequency" values="0.012 0.035;0.022 0.052;0.012 0.035" dur={`${waveDuration}s`} repeatCount="1" fill="freeze" begin="indefinite" />
               </feTurbulence>
               <feDisplacementMap in="SourceGraphic" in2="water" scale="0" xChannelSelector="R" yChannelSelector="G">
-                <animate attributeName="scale" values="0;16;4;0" keyTimes="0;0.2;0.7;1" dur="1.8s" repeatCount="indefinite" />
+                <animate ref={bendScaleRef} attributeName="scale" values="0;16;4;0" keyTimes="0;0.2;0.7;1" dur={`${waveDuration}s`} repeatCount="1" fill="freeze" begin="indefinite" />
               </feDisplacementMap>
             </filter>
           </defs>
