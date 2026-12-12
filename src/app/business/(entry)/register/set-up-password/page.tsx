@@ -20,6 +20,7 @@ import { Clock } from "@/components/ui/icons";
 import { hasConsecutiveDigits, hasRepeatingDigits, maskMobile } from "@/lib/auth-shared";
 import { CORPORATE_ACTORS } from "@/lib/corporate/ledger";
 import { getEnrolment } from "@/lib/enrolment-store";
+import { readInbox } from "@/lib/corporate/mail-inbox";
 import type { EnrolmentApplication } from "@/lib/corporate-enrolment";
 import { useSession } from "@/lib/session-store";
 
@@ -36,6 +37,7 @@ function SetUpPasswordContent() {
   const ref = searchParams.get("ref") ?? "";
 
   const [app, setApp] = useState<EnrolmentApplication | null | undefined>(undefined);
+  const [welcomeLinkIssued, setWelcomeLinkIssued] = useState(false);
   const [step, setStep] = useState<Step>("code");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -48,7 +50,12 @@ function SetUpPasswordContent() {
 
   // The request is read from the browser's store, so it is looked up after mount.
   useEffect(() => {
-    setApp(ref ? getEnrolment(ref) ?? null : null);
+    if (!ref) {
+      setApp(null);
+      return;
+    }
+    setApp(getEnrolment(ref) ?? null);
+    setWelcomeLinkIssued(readInbox().some((email) => email.reference === ref && (email.kind === "welcome" || !email.kind)));
   }, [ref]);
 
   useEffect(() => {
@@ -75,7 +82,7 @@ function SetUpPasswordContent() {
     );
   }
 
-  if (app.status !== "approved") {
+  if (app.status !== "approved" && !welcomeLinkIssued) {
     return (
       <AuthLayout
         title="Your Request Is Being Reviewed"

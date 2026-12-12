@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Inbox, Mail, Menu, Search, Settings, SlidersHorizontal } from "@/components/ui/icons";
-import { clearInbox, deliverAcknowledgmentEmail, readInbox, type SimulatedEmail } from "@/lib/corporate/mail-inbox";
+import { clearInbox, deliverAcknowledgmentEmail, deliverWelcomeEmail, readInbox, type SimulatedEmail } from "@/lib/corporate/mail-inbox";
 import { CORPORATE_BANKING_TEAM } from "@/lib/corporate-enrolment";
 import { getEnrolment } from "@/lib/enrolment-store";
 
@@ -183,6 +183,11 @@ export default function BusinessInboxPage() {
   // The inbox lives in the browser, so it is read after mount.
   useEffect(() => {
     setMessages(readInbox());
+    const refreshInbox = (event: StorageEvent) => {
+      if (event.key === "nibs-sim-inbox") setMessages(readInbox());
+    };
+    window.addEventListener("storage", refreshInbox);
+    return () => window.removeEventListener("storage", refreshInbox);
   }, []);
 
   const open = messages.find((m) => m.id === openId) ?? null;
@@ -194,10 +199,9 @@ export default function BusinessInboxPage() {
   function previewSample() {
     const app = getEnrolment(SAMPLE_REFERENCE);
     if (!app) return;
-    // The sample application is still in review, so only its acknowledgment is sent.
-    const acknowledgment = deliverAcknowledgmentEmail(app);
+    const email = app.status === "approved" ? deliverWelcomeEmail(app) : deliverAcknowledgmentEmail(app);
     setMessages(readInbox());
-    setOpenId(acknowledgment.id);
+    setOpenId(email.id);
   }
 
   function clearAll() {

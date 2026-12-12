@@ -800,11 +800,11 @@ export function submitEnrolment(input: NewEnrolmentInput): EnrolmentApplication 
     companyTin: flexcube?.tin ?? "",
     companyAddress: input.company.address,
     companyEmail: input.company.email,
-    // Typed numbers only from the customer; staff see Flexcube's name, type and currency beside each. The id stays
-    // the typed number, because each person's accounts point at it.
+    // Staff see Flexcube's type and currency. Keep the applicant's supplied name when present, and keep the id as the
+    // typed number because each person's account access points at it.
     accounts: input.accounts.map((a) => {
       const held = flexcube?.accounts.find((f) => f.number === a.number);
-      return held ? { ...held, id: a.id } : a;
+      return held ? { ...held, name: a.name || held.name, id: a.id } : a;
     }),
     applicant: { ...input.applicant },
     users: input.users.map((u) => ({ ...u, inviteStatus: "pending" })),

@@ -11,13 +11,14 @@
  * given services there is refused, not quietly cleaned up. The Mobile Number column is required (2026-11-30): a file
  * without it is refused, and each row needs a Ghana mobile number.
  *
- * Every role on the request can come from the file. An Authoriser must be a signatory (BRL-03): the file says so by
- * the role, as the dialog does, and staff check it against the mandate.
+ * Every role on the request can come from the file. An Authoriser must be a signatory (BRL-03): the template's notes say
+ * so by the role, and staff check it against the mandate. The dialog no longer says it (designer, 2026-12-12).
  */
 
 import {
   CORPORATE_SERVICES,
   DEFAULT_USER_LIMIT,
+  MAX_USER_LIMIT,
   approvesPayments,
   roleActs,
   type CorporateAppRole,
@@ -136,7 +137,7 @@ export function downloadPeopleTemplate(accounts: readonly EnrolledAccountSummary
           "Services",
           `Not needed. Initiators and authorizers get every service (${CORPORATE_SERVICES.map((s) => s.code).join(", ")}) and viewers none. To change one person's, select them after uploading.`,
         ],
-        [COLUMNS.limit.header, `The most they may prepare or approve in one payment. Empty means GHS ${DEFAULT_USER_LIMIT.toLocaleString("en-GB")}.`],
+        [COLUMNS.limit.header, `The most they may prepare or approve in one payment, up to GHS ${MAX_USER_LIMIT.toLocaleString("en-GB")}. Empty means GHS ${DEFAULT_USER_LIMIT.toLocaleString("en-GB")}.`],
         [
           COLUMNS.accounts.header,
           `All, or the last four digits of each account, separated by semicolons. This request's accounts: ${lastFours.join(", ") || "none yet"}.`,
@@ -257,6 +258,9 @@ export function parsePeopleRows(
       );
     }
     if (roleActs(roles) && limit <= 0) return fail(`Please give a limit for ${name}.`);
+    if (roleActs(roles) && limit > MAX_USER_LIMIT) {
+      return fail(`${name}'s limit is too high. The global limit is GHS ${MAX_USER_LIMIT.toLocaleString("en-GB")}.00.`);
+    }
 
     seen.add(email.toLowerCase());
     people.push({

@@ -194,7 +194,8 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
         { label: "Email", width: 1800 },
         { label: "Mobile", width: 1150 },
         { label: "Date of birth", width: 1000 },
-        { label: "Passport or Ghana Card", width: 1500 },
+        { label: "ID type", width: 1000 },
+        { label: "ID number", width: 1500 },
       ];
       // The email column takes the width the signature column used to have.
       const used = cols.reduce((a, c) => a + c.width, 0);
@@ -210,6 +211,7 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
           u.email,
           u.mobile ?? "",
           displayDateOfBirth(u.dateOfBirth ?? ""),
+          u.identityType === "ghana-card" ? "Ghana Card" : "Passport",
           u.identityDocument ?? "",
         ];
       });
@@ -219,10 +221,11 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
       const headers = [
         { label: "#", width: 480 },
         { label: "Name", width: 2600 },
-        { label: "Email", width: USABLE - 480 - 2600 - 1500 - 1200 },
+        { label: "Email", width: USABLE - 480 - 2600 - 1500 - 1200 - 900 - 1600 },
         { label: "Mobile", width: 1500 },
         { label: "Date of birth", width: 1200 },
-        { label: "Passport or Ghana Card", width: 1800 },
+        { label: "ID type", width: 900 },
+        { label: "ID number", width: 1600 },
       ];
       const rows = people.map((u, i) => [
         String(i + 1),
@@ -230,6 +233,7 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
         u.email,
         u.mobile ?? "",
         displayDateOfBirth(u.dateOfBirth ?? ""),
+        u.identityType === "ghana-card" ? "Ghana Card" : "Passport",
         u.identityDocument ?? "",
       ]);
       out.push(grid(headers, rows));
@@ -296,9 +300,10 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
     grid(
       [
         { label: "#", width: 600 },
-        { label: "Account number", width: USABLE - 600 },
+        { label: "Account name", width: 3200 },
+        { label: "Account number", width: USABLE - 3800 },
       ],
-      accounts.map((a, i) => [String(i + 1), a.number]),
+      accounts.map((a, i) => [String(i + 1), a.name || "—", a.number]),
     ),
 
     heading("Transaction codes"),

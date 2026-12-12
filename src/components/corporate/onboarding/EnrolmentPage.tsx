@@ -34,7 +34,6 @@ import TermsDialog from "@/components/corporate/onboarding/TermsDialog";
 import {
   downloadRequestLetter,
   letterDataFrom,
-  requestLetterHtml,
   type RequestLetterData,
 } from "@/components/corporate/onboarding/request-letter";
 import { Button } from "@/components/ui/button";
@@ -130,17 +129,22 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const [services, setServices] = useState<CorporateService[]>([]);
 
   const [accountInputs, setAccountInputs] = useState<string[]>([""]);
+  const [accountNames, setAccountNames] = useState<string[]>([""]);
   const [touched, setTouched] = useState<number[]>([]);
+  // Account names left empty, said once they leave the field (like the numbers).
+  const [namesTouched, setNamesTouched] = useState<number[]>([]);
   const [uploadingAccounts, setUploadingAccounts] = useState(false);
 
   /** Adds numbers from a spreadsheet after the ones already typed, skipping any already in the form. */
   function addAccountNumbers(numbers: string[]) {
     const have = new Set(accountInputs.map(cleanAccountNumber).filter(Boolean));
-    const kept = accountInputs.filter((a) => cleanAccountNumber(a) !== "");
+    const kept = accountInputs.map((number, i) => ({ number, name: accountNames[i] ?? "" })).filter(({ number }) => cleanAccountNumber(number) !== "");
     const fresh = numbers.filter((n) => !have.has(n));
-    const next = [...kept, ...fresh];
-    setAccountInputs(next.length > 0 ? next : [""]);
+    const next = [...kept, ...fresh.map((number) => ({ number, name: "" }))];
+    setAccountInputs(next.length > 0 ? next.map((item) => item.number) : [""]);
+    setAccountNames(next.length > 0 ? next.map((item) => item.name) : [""]);
     setTouched([]);
+    setNamesTouched([]);
   }
   const [users, setUsers] = useState<CorporateUserDraft[]>([]);
 
@@ -206,6 +210,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     return "";
   });
   const filledAccounts = accountInputs.filter((a) => cleanAccountNumber(a));
+  // Every account typed needs the name shown on it: staff match the two against the bank's records.
+  const nameMissing = (i: number) => Boolean(cleanAccountNumber(accountInputs[i] ?? "")) && !(accountNames[i] ?? "").trim();
+  const nameErrors = accountInputs.map((_, i) =>
+    nameMissing(i) && namesTouched.includes(i) ? "Enter the name shown on the account." : "",
+  );
   const accountsLack =
     filledAccounts.length === 0
       ? "Enter an Account Number"
@@ -213,10 +222,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         ? "Correct the Account Numbers"
         : new Set(filledAccounts.map(cleanAccountNumber)).size !== filledAccounts.length
           ? "Remove the Duplicate Account"
-          : "";
+          : accountInputs.some((_, i) => nameMissing(i))
+            ? "Enter the Account Names"
+            : "";
   const accounts = useMemo(
-    () => [...new Set(accountInputs.map(cleanAccountNumber).filter((a) => a && !accountNumberProblem(a)))].map(typedAccount),
-    [accountInputs],
+    () => accountInputs.map((number, i) => ({ number: cleanAccountNumber(number), name: accountNames[i] ?? "" }))
+      .filter(({ number }) => number && !accountNumberProblem(number))
+      .filter(({ number }, i, all) => all.findIndex((item) => item.number === number) === i)
+      .map(({ number, name }) => typedAccount(number, name)),
+    [accountInputs, accountNames],
   );
 
   const peopleLack = usersReady(users, kind);
@@ -272,7 +286,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       setBusiness(ENROLMENT_DEMO.business);
       setBusinessPhoneCountry("GH");
     }
-    if (at > 3) setAccountInputs(ENROLMENT_DEMO.accounts);
+    if (at > 3) {
+      setAccountInputs(ENROLMENT_DEMO.accounts);
+      setAccountNames(ENROLMENT_DEMO.accounts.map(() => ENROLMENT_DEMO.business.name));
+    }
     if (at > 4) {
       setUsers(ENROLMENT_DEMO.users);
       setReference(DEMO_REFERENCE);
@@ -286,7 +303,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           ...ENROLMENT_DEMO.business,
           phone: displayInternationalPhone(ENROLMENT_DEMO.business.phone),
         }),
-        accounts: ENROLMENT_DEMO.accounts.map(typedAccount),
+        accounts: ENROLMENT_DEMO.accounts.map((number) => typedAccount(number, ENROLMENT_DEMO.business.name)),
         applicant: {
           ...ENROLMENT_DEMO.requester,
           mobile: displayInternationalPhone(ENROLMENT_DEMO.requester.mobile),
@@ -324,6 +341,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     setBusiness({ ...EMPTY_BUSINESS, ...d.business });
     setBusinessPhoneCountry(d.businessPhoneCountry);
     setAccountInputs(d.accountInputs.length > 0 ? d.accountInputs : [""]);
+    setAccountNames(d.accountNames?.length === d.accountInputs.length ? d.accountNames : d.accountInputs.map(() => ""));
     setUsers(d.users);
     setStep(d.step);
     toast.success("Your answers are as you left them.");
@@ -350,6 +368,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       businessPhoneCountry,
       services,
       accountInputs,
+      accountNames,
       users,
     });
     if (first) {
@@ -374,6 +393,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     businessPhoneCountry,
     services,
     accountInputs,
+    accountNames,
     users,
   ]);
 
@@ -905,13 +925,14 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         }
       >
         {accountInputs.map((value, i) => (
-          <div key={i} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
-            <Field
-              label={accountInputs.length > 1 ? `Account Number ${i + 1}` : "Account Number"}
-              htmlFor={`account-${i}`}
-              error={accountErrors[i]}
-            >
-              <div className="flex items-center gap-2">
+          // Number and name side by side from `sm`, stacked on a phone; the remove control ends the row.
+          <div key={i} className="flex animate-in items-end gap-2 fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
+            <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 sm:grid-cols-2">
+              <Field
+                label={accountInputs.length > 1 ? `Account ${i + 1} Number` : "Account Number"}
+                htmlFor={`account-${i}`}
+                error={accountErrors[i]}
+              >
                 <Input
                   id={`account-${i}`}
                   inputMode="numeric"
@@ -929,30 +950,48 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                   }}
                   onBlur={() => setTouched((t) => (t.includes(i) ? t : [...t, i]))}
                 />
-                {accountInputs.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-lg"
-                    className="relative after:absolute after:-inset-0.5"
-                    aria-label={`Remove account number ${i + 1}`}
-                    onClick={() => {
-                      setAccountInputs(accountInputs.filter((_, j) => j !== i));
-                      setTouched([]);
-                    }}
-                  >
-                    <X size={16} aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-            </Field>
+              </Field>
+              <Field
+                label={accountInputs.length > 1 ? `Account ${i + 1} Name` : "Account Name"}
+                htmlFor={`account-name-${i}`}
+                error={nameErrors[i]}
+              >
+                <Input
+                  id={`account-name-${i}`}
+                  autoComplete="off"
+                  placeholder="Enter the name shown on the account"
+                  value={accountNames[i] ?? ""}
+                  aria-invalid={Boolean(nameErrors[i])}
+                  aria-required="true"
+                  onChange={(e) => setAccountNames(accountNames.map((name, j) => (j === i ? e.target.value : name)))}
+                  onBlur={() => setNamesTouched((t) => (t.includes(i) ? t : [...t, i]))}
+                />
+              </Field>
+            </div>
+            {accountInputs.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                className="relative after:absolute after:-inset-0.5"
+                aria-label={`Remove account ${i + 1}`}
+                onClick={() => {
+                  setAccountInputs(accountInputs.filter((_, j) => j !== i));
+                  setAccountNames(accountNames.filter((_, j) => j !== i));
+                  setTouched([]);
+                  setNamesTouched([]);
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+              </Button>
+            )}
           </div>
         ))}
       </div>
       {/* Add Another Account types one more field; Upload a List reads many from the Excel template or a CSV, and shows
           them before they're added (same as the people step). */}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="md" onClick={() => setAccountInputs([...accountInputs, ""])}>
+        <Button type="button" variant="outline" size="md" onClick={() => { setAccountInputs([...accountInputs, ""]); setAccountNames([...accountNames, ""]); }}>
           <Plus size={15} aria-hidden="true" />
           Add Another Account
         </Button>
@@ -1219,12 +1258,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           </>
         }
       >
-        {/* The letter is a printed page with its own white paper, in either theme. */}
-        <iframe
-          title="Letter of request"
-          srcDoc={requestLetterHtml(letterData, { printButton: false })}
-          className="size-full"
-        />
+        <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+          <FileText size={32} aria-hidden="true" />
+          <p className="text-h3">Your request letter is a Word document</p>
+          <p className="max-w-md text-body text-muted-foreground">Download the styled .docx file to review, print on your letterhead, sign and upload it.</p>
+        </div>
       </Modal>
     </div>
   );

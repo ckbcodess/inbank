@@ -13,7 +13,7 @@
  * and staff check it against the mandate.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -28,10 +28,12 @@ import { DateOfBirthInput } from "@/components/ui/date-of-birth-input";
 import { Modal } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
   CORPORATE_SERVICES,
   DEFAULT_USER_LIMIT,
+  MAX_USER_LIMIT,
   approvesPayments,
   lastFour,
   preparesPayments,
@@ -66,7 +68,7 @@ const REQUEST_ROLES: { role: CorporateAppRole; line: string }[] = [
   },
   {
     role: "Authorizer",
-    line: "May approve payments prepared by others. Must be a signatory.",
+    line: "May approve payments prepared by others.",
   },
   {
     role: "Viewer",
@@ -401,15 +403,25 @@ function PersonDialog({
     initial.dateOfBirth ? displayDateOfBirth(initial.dateOfBirth) : "",
   );
   const [identityDocument, setIdentityDocument] = useState(initial.identityDocument ?? "");
+  const [identityType, setIdentityType] = useState<"ghana-card" | "passport" | "">(initial.identityType ?? "");
   const [roles, setRoles] = useState<CorporateAppRole[]>(initial.roles);
   const [services, setServices] = useState(initial.services);
   const [accountIds, setAccountIds] = useState(initial.accountIds);
   // Empty means the bank's default, which the placeholder says.
   const [limit, setLimit] = useState(
     roleActs(initial.roles) && initial.limit
-      ? initial.limit.toLocaleString("en-GB")
+      ? `${initial.limit.toLocaleString("en-GB")}.00`
       : "",
   );
+  // The ".00" stays on while typing, with the caret held in front of it: digits go into the cedis and Backspace takes
+  // the last one off.
+  const limitRef = useRef<HTMLInputElement>(null);
+  const keepCaretBeforeCents = () => {
+    const el = limitRef.current;
+    if (!el || !el.value.endsWith(".00") || el.selectionStart !== el.selectionEnd) return;
+    const end = el.value.length - 3;
+    if ((el.selectionStart ?? 0) > end) el.setSelectionRange(end, end);
+  };
 
   const dateOfBirth = parseDateOfBirth(birth);
   const birthError =
@@ -422,6 +434,10 @@ function PersonDialog({
   const mobileError =
     mobile && !isCompletePhone(mobile, mobileCountry) ? "Please enter a complete mobile number." : "";
   const acts = roleActs(roles);
+  const limitValue = Number(limit.split(".")[0].replace(/\D/g, ""));
+  // Said under the field as soon as it is typed; Save waits until it is brought down.
+  const limitError =
+    acts && limitValue > MAX_USER_LIMIT ? `The global limit is ${formatMoney(MAX_USER_LIMIT, "GHS", true)}.` : "";
 
   const problem = !name.trim()
     ? "Enter the Full Name"
@@ -431,17 +447,18 @@ function PersonDialog({
         ? "Enter the Mobile Number"
       : !dateOfBirth
         ? "Enter the Date of Birth"
-        : !identityDocument.trim()
+      : !identityType || !identityDocument.trim() || (identityType === "ghana-card" && !/^GHA-\d{9}-\d$/.test(identityDocument))
           ? "Enter the Passport or Ghana Card Number"
         : acts && services.length === 0
             ? "Select a Service"
             : accountIds.length === 0
               ? "Select an Account"
-              : "";
+              : limitError
+                ? "Lower the Limit"
+                : "";
 
   function save() {
     if (problem) return;
-    const limitValue = Number(limit.split(".")[0].replace(/\D/g, ""));
     onSave({
       ...initial,
       name: name.trim(),
@@ -449,6 +466,7 @@ function PersonDialog({
       mobile: displayInternationalPhone(mobile, mobileCountry),
       dateOfBirth,
       identityDocument: identityDocument.trim(),
+      identityType: identityType as "ghana-card" | "passport",
       roles,
       isFromMandate: approvesPayments(roles),
       // Viewers see only the accounts ticked here, and act on none.
@@ -537,15 +555,31 @@ function PersonDialog({
               aria-invalid={Boolean(birthError)}
             />
           </Field>
-          <Field label="Passport or Ghana Card Number" htmlFor="personIdentityDocument">
-            <Input
-              id="personIdentityDocument"
-              autoComplete="off"
-              value={identityDocument}
-              onChange={(e) => setIdentityDocument(e.target.value)}
-              placeholder="Enter passport or Ghana Card number"
-            />
+          <Field label="ID Type" htmlFor="personIdentityType">
+            <Select value={identityType} onValueChange={(value) => {
+              const type = value as "ghana-card" | "passport" | "";
+              setIdentityType(type);
+              setIdentityDocument("");
+            }}>
+              <SelectTrigger id="personIdentityType"><SelectValue placeholder="Select ID type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ghana-card">Ghana Card</SelectItem>
+                <SelectItem value="passport">Passport</SelectItem>
+              </SelectContent>
+            </Select>
           </Field>
+          {identityType && <Field label={identityType === "ghana-card" ? "Ghana Card Number" : "Passport Number"} htmlFor="personIdentityDocument">
+            <Input id="personIdentityDocument" autoComplete="off" value={identityDocument}
+              onChange={(e) => {
+                if (identityType === "ghana-card") {
+                  const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+                  setIdentityDocument(digits.length > 9 ? `GHA-${digits.slice(0, 9)}-${digits.slice(9)}` : digits.length > 0 ? `GHA-${digits}` : "");
+                } else {
+                  setIdentityDocument(e.target.value.replace(/[^a-z\d]/gi, "").toUpperCase().slice(0, 20));
+                }
+              }}
+              placeholder={identityType === "ghana-card" ? "GHA-XXXXXXXXX-X" : "Enter passport number"} />
+          </Field>}
         </div>
 
         {/* Checkboxes, so one person can hold both Initiator and Authorizer (designer, 2026-12-01). Each keeps its one
@@ -626,20 +660,44 @@ function PersonDialog({
                 ))}
               </div>
             </Field>
-            <Field label="Limit for One Payment (GHS)" htmlFor="personLimit">
+            <Field label="Limit for One Payment (GHS)" htmlFor="personLimit" error={limitError}>
               <Input
                 id="personLimit"
                 inputMode="numeric"
                 className="tabular"
                 placeholder={`${formatMoney(DEFAULT_USER_LIMIT, "GHS", true)} if left empty`}
+                ref={limitRef}
                 value={limit}
-                // Whole cedis, shown with thousands separators as they type.
+                aria-invalid={Boolean(limitError)}
+                // Whole cedis with thousands separators and ".00". Only what is before the point is read, so the
+                // cents' zeros are never taken for more digits.
                 onChange={(e) => {
-                  const whole = Number(
-                    e.target.value.split(".")[0].replace(/\D/g, ""),
-                  );
-                  setLimit(whole ? whole.toLocaleString("en-GB") : "");
+                  const el = e.target;
+                  // The caret's place counted from the end, which survives a separator coming or going; never past
+                  // the ".00".
+                  const fromEnd = Math.max(el.value.length - (el.selectionStart ?? el.value.length), 3);
+                  let digits = el.value.split(".")[0].replace(/\D/g, "");
+                  // Backspace on a thousands separator: it would only come straight back, so take the digit before it.
+                  const backspace = (e.nativeEvent as InputEvent).inputType === "deleteContentBackward";
+                  if (backspace && digits === limit.split(".")[0].replace(/\D/g, "")) {
+                    const before = el.value.slice(0, el.selectionStart ?? 0).replace(/\D/g, "").length;
+                    if (before > 0) digits = digits.slice(0, before - 1) + digits.slice(before);
+                  }
+                  // Not clamped: an amount over the global limit stays as typed, and the error says why. Twelve
+                  // digits at most, so a held key can't run off the field.
+                  const next = digits ? `${Number(digits.slice(0, 12)).toLocaleString("en-GB")}.00` : "";
+                  // Written to the field and the caret placed here, in the same keystroke: React then finds the
+                  // field already matching and leaves both alone. Placing the caret later, after React had reset the
+                  // text (which it does even when the value comes out unchanged), made it jump to the end and back.
+                  el.value = next;
+                  if (next) {
+                    const at = Math.max(0, next.length - fromEnd);
+                    el.setSelectionRange(at, at);
+                  }
+                  setLimit(next);
                 }}
+                onFocus={() => requestAnimationFrame(keepCaretBeforeCents)}
+                onSelect={keepCaretBeforeCents}
               />
             </Field>
           </>

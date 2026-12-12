@@ -140,6 +140,10 @@ export function serviceLabels(services: readonly CorporateService[]): string {
 /** What the bank sets when the form's limit is left empty: GHS 10,000 for one payment (bank walkthrough, 2026-11-18). */
 export const DEFAULT_USER_LIMIT = 10_000;
 
+/** The global limit: the most a user's limit for one payment may be (designer, 2026-12-12). The dialog and the
+ *  spreadsheet both refuse more, with the same words. */
+export const MAX_USER_LIMIT = 999_999_999;
+
 /** The bank's form this application replaces; its terms are the ones signatories accept. */
 export const BANK_FORM_NUMBER = "GCB/IBCAF/2014/038";
 
@@ -232,6 +236,7 @@ export interface CorporateUserDraft {
   dateOfBirth?: string;
   /** Passport or Ghana Card number supplied for this user in the business request. */
   identityDocument?: string;
+  identityType?: "ghana-card" | "passport";
   dateAppointed?: string;
   /** Whether they sign for the business, as the applicant says. Staff confirm it against the mandate. Only
    *  signatories can authorise (BRL-03). */
@@ -378,9 +383,9 @@ export function accountNumberProblem(raw: string): string {
 }
 
 /** A typed account as the request carries it. Staff fill in the name, type and currency from Flexcube. */
-export function typedAccount(number: string): EnrolledAccountSummary {
+export function typedAccount(number: string, name = ""): EnrolledAccountSummary {
   const clean = cleanAccountNumber(number);
-  return { id: clean, name: "", number: clean, currency: "", type: "" };
+  return { id: clean, name: name.trim(), number: clean, currency: "", type: "" };
 }
 
 /** The business as the submission needs it, from what was typed. Staff add the rest from the letter and Flexcube. */

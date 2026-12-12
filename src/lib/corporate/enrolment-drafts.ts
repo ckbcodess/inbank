@@ -26,6 +26,7 @@ export interface EnrolmentDraft {
   businessPhoneCountry: string;
   services?: CorporateService[];
   accountInputs: string[];
+  accountNames?: string[];
   users: CorporateUserDraft[];
 }
 
