@@ -242,6 +242,7 @@
   --color-field-border: var(--field-border);
   --color-field-border-hover: var(--field-border-hover);
   --color-field-border-focus: var(--field-border-focus);
+  --color-control-border: var(--control-border);
   --color-menu: var(--menu);
   --color-menu-item-hover: var(--menu-item-hover);
   --color-accent-foreground: var(--accent-foreground);
@@ -577,6 +578,7 @@
   --field-border-hover: color-mix(in srgb, var(--gray-900) 12%, var(--gray-200));
   --field-drop: rgba(0, 0, 0, 0.04);
   --field-border-focus: var(--gray-875);
+  --control-border: color-mix(in srgb, var(--gray-200) 75%, var(--gray-400));
   /* Dropdown menus. */
   --menu: var(--white);
   --menu-item-hover: var(--gray-50);
@@ -861,6 +863,7 @@
   --field-border-hover: color-mix(in srgb, var(--white) 10%, #212121);
   --field-drop: color-mix(in srgb, var(--black) 30%, transparent);
   --field-border-focus: var(--gray-500);
+  --control-border: color-mix(in srgb, var(--gray-825) 70%, var(--gray-700));
   --menu: var(--gray-850);
   --menu-item-hover: var(--gray-800);
   --device-frame: #2a2a2a;

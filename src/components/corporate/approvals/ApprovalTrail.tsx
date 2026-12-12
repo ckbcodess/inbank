@@ -6,7 +6,7 @@
  * Each taken step is two short lines, what was done, then who did it and when, so nothing wraps in a narrow column.
  * A comment sits under its step one ink step down, so it reads as what was said rather than another step. The
  * person's own step is the form (designer, 2026-12-06): pass `decision` and it opens under that step. Steps to come
- * are a dashed circle; yours is ringed in amber. No connecting line (designer cleanup).
+ * are a dashed circle; yours is ringed in amber. Each step connects to the next as one continuous trail.
  */
 
 import type { ReactNode } from "react";
@@ -85,8 +85,8 @@ export default function ApprovalTrail({
 
   const column = (
     <ol className={cn("flex flex-col", layout === "row" && "sm:hidden")}>
-      {steps.map((s) => (
-        <Step key={s.key} icon={s.icon}>
+      {steps.map((s, i) => (
+        <Step key={s.key} icon={s.icon} last={i === steps.length - 1}>
           <span className={cn("text-body", s.icon === "waiting" ? "text-muted-foreground" : "text-foreground")}>{s.label}</span>
           <span className="tabular truncate text-caption text-muted-foreground">{s.line}</span>
           {s.comment && layout === "column" && <p className="pt-1 text-body leading-relaxed text-muted-foreground">“{s.comment}”</p>}
@@ -138,10 +138,10 @@ function Dot({ icon }: { icon: Icon }) {
   );
 }
 
-function Step({ icon, children }: { icon: Icon; children: ReactNode }) {
+function Step({ icon, children, last }: { icon: Icon; children: ReactNode; last: boolean }) {
   return (
-    <li className="flex gap-3 pb-5 last:pb-0">
-      <span className="mt-0.5 flex">
+    <li className={cn("relative flex gap-3 pb-5 last:pb-0", !last && "after:absolute after:left-[7px] after:top-4 after:bottom-[-10px] after:w-px after:bg-border")}>
+      <span className="z-10 mt-0.5 flex">
         <Dot icon={icon} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
