@@ -980,19 +980,20 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
 
   /* 6. The generated letter is optional; only upload and terms belong in the required progress path. */
   const preparedLetterCard = step === "letter" && (
-    <section className="rounded-2xl border border-warning-text/30 bg-primary/5 p-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-body font-medium text-foreground">
-          Prepared Letter <span className="ml-1 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-caption font-medium text-warning-text">Suggested</span>
-        </h2>
-        <p className="text-caption text-muted-foreground">
-          {outOfDate && !letter
-            ? "Request details changed. Download the updated letter or upload your own with the current details."
-            : "Generated from your earlier responses. Download, sign and upload it below, or use your own signed letter."}
-        </p>
+    <section className="rounded-2xl border border-dashed border-border bg-background p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-h4 font-medium text-foreground">Prepared Letter</h2>
+        <span className="inline-flex shrink-0 rounded-full bg-primary/10 px-3 py-1 text-body font-medium text-warning-text">
+          Suggested
+        </span>
       </div>
-      <div className="mt-3 flex w-full items-center gap-3 rounded-xl bg-tile py-2 pl-3 pr-2">
-        <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      <p className="mt-2 text-body text-muted-foreground">
+        {outOfDate && !letter
+          ? "Request details changed. Download the updated letter or upload your own with the current details."
+          : "Generated from your earlier responses. Download, sign and upload it below, or use your own signed letter."}
+      </p>
+      <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3">
+        <FileText size={20} aria-hidden="true" className="shrink-0 text-muted-foreground" />
         <span className="tabular min-w-0 flex-1 truncate text-body text-foreground">{reference}</span>
         <span className="flex shrink-0 gap-1">
           <SimpleTooltip content="Preview">
