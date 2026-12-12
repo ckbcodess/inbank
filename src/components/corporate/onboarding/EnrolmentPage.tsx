@@ -1039,7 +1039,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
               </Button>
             ),
             card: letter ? (
-              <span key={letter.url} className={`animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3 ${item.drop ? "col-span-2" : ""}`}>
+              <span key={letter.url} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle col-span-2 flex w-full items-center gap-3 rounded-2xl bg-tile py-3 pl-4 pr-3">
                 <FileText size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <MiddleTruncate text={letter.name} />
