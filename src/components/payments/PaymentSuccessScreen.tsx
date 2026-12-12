@@ -244,6 +244,8 @@ export function PaymentSuccessScreen({
   // beat rather than everything arriving at once. The header is intentionally not
   // gated — it rises in while the badge is still animating.
   const [revealRest, setRevealRest] = useState(false);
+  const [contentSettled, setContentSettled] = useState(false);
+  const [badgeSettled, setBadgeSettled] = useState(false);
 
   // Determine effective beneficiary name and rail for notification
   const effectiveBenName = useMemo(() => {
@@ -362,16 +364,18 @@ export function PaymentSuccessScreen({
     };
   }, [triggerCelebration]);
 
-  // The wave starts once the content has revealed (and its entrance has run), so its picture matches the live page.
+  // Capture once after the entrance motion completes; the wave then distorts a stable, settled frame.
   useEffect(() => {
-    if (!revealRest) return undefined;
+    if (!revealRest || !contentSettled || !badgeSettled) return undefined;
     return playWave();
-  }, [revealRest, playWave]);
+  }, [revealRest, contentSettled, badgeSettled, playWave]);
 
   // Replay the full choreography (badge + content cascade + wave) from the top.
   const handleReplay = useCallback(() => {
     celebrationCleanup.current?.();
     waveRef.current?.reset();
+    setContentSettled(false);
+    setBadgeSettled(false);
     setRevealRest(false);
     celebrationCleanup.current = triggerCelebration({ initial: true });
   }, [triggerCelebration]);
@@ -478,7 +482,7 @@ export function PaymentSuccessScreen({
       cornerRadius={wave.radius}
       prewarm={false}
       capture={wave.bend}
-      live={wave.bend ? "animations" : false}
+      live={false}
       style={waveBounds === "screen" && frame ? { position: "fixed", ...frame } : undefined}
       className={cn(
         waveBounds === "screen"
@@ -531,6 +535,7 @@ export function PaymentSuccessScreen({
                 initial={{ scale: 0.85, opacity: 0.25 }}
                 animate={{ scale: 2.0, opacity: 0 }}
                 transition={{ duration: 1.1, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                onAnimationComplete={() => setBadgeSettled(true)}
                 className="pointer-events-none absolute inset-0 rounded-full border border-success/20"
               />
             </>
@@ -632,6 +637,7 @@ export function PaymentSuccessScreen({
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        onAnimationComplete={() => setContentSettled(true)}
         className="flex items-stretch gap-3 w-full max-w-[460px] pt-2"
       >
         {onSecondaryAction && (
@@ -640,13 +646,6 @@ export function PaymentSuccessScreen({
           </Button>
         )}
         <Button size="xl" type="button" onClick={onPrimaryAction} className="flex-1">
-          {/* Single light sweep as the button arrives — then it stays still */}
-          <motion.div
-            initial={{ x: "-100%" }}
-            animate={{ x: "200%" }}
-            transition={{ duration: 0.9, delay: 0.4, ease: "easeInOut" }}
-            className="pointer-events-none absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-          />
           <span className="relative z-10">{primaryActionLabel}</span>
         </Button>
       </motion.div>

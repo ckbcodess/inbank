@@ -26,7 +26,7 @@ const KEY = "nibs-success-wave-sandbox";
 const MAX_STOPS = 7;
 
 const FEEL_DIALS: { key: keyof WaveFeel; label: string; hint: string; max?: number }[] = [
-  { key: "pinch", label: "Pinch", hint: "How strongly the wave pulls and bends live content. Requires Bend live content." },
+  { key: "pinch", label: "Pinch", hint: "How strongly the wave pulls and bends the page. Requires Refract page content." },
   { key: "ripple", label: "Ripple", hint: "The swell and coloured ring. Lower it to lose the ripple look" },
   { key: "fill", label: "Fill", hint: "How strongly the wave colours fill the screen", max: 1.5 },
   { key: "viscosity", label: "Viscosity", hint: "How long and soft the coloured trail flows behind the wave" },
@@ -221,7 +221,7 @@ function Sandbox() {
             </Group>
 
             <Group title="Shape">
-              <Toggle label="Bend live content" checked={settings.bend} onChange={(bend) => set({ bend })} />
+              <Toggle label="Refract page content" checked={settings.bend} onChange={(bend) => set({ bend })} />
               <SegmentedControl
                 aria-label="Wave type"
                 value={settings.type}

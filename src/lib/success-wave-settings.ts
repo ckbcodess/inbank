@@ -51,7 +51,7 @@ export interface SuccessWaveSettings {
   radius: number;
   /** How strongly the wave front leans toward its focus point, expressed as a fraction of its maximum angle. */
   squeezeAngle: number;
-  /** Apply a live SVG displacement to the content; the WebGL wave itself never captures the page. */
+  /** Capture the settled success screen so the WebGL wave can refract its content. */
   bend: boolean;
   palette: WavePalette;
   feel: WaveFeel;
