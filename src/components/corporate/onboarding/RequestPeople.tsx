@@ -14,6 +14,8 @@
  */
 
 import { useRef, useState } from "react";
+import { ListProblems, ListRow, ListRows, ListSection } from "./ListReview";
+import { CSV_ACCEPT } from "@/lib/csv";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -216,7 +218,7 @@ export default function RequestPeople({
         </ul>
       )}
 
-      {/* Add a User opens the form; Upload a List is its own button and dialog for many users from the Excel template or a CSV
+      {/* Add a User opens the form; Upload a List is its own button and dialog for many users from the CSV template
           (designer, 2026-11-26). */}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="md" onClick={() => add()}>
@@ -230,108 +232,19 @@ export default function RequestPeople({
       </div>
 
       {review && (
-        <Modal
-          open
-          onOpenChange={(o) => !o && setReview(null)}
-          title="Review the List"
-          bodyClassName="gap-5"
-          footer={
-            <>
-              <Button
-                variant="outline"
-                size="md"
-                onClick={() => setReview(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="md"
-                disabled={review.people.length === 0}
-                onClick={() => {
-                  onUsersChange([...users, ...review.people]);
-                  toast.success(
-                    review.people.length === 1
-                      ? "1 user has been added"
-                      : `${review.people.length} users have been added`,
-                  );
-                  setReview(null);
-                }}
-              >
-                {review.people.length === 0
-                  ? "No Users to Add"
-                  : review.people.length === 1
-                    ? "Add 1 User"
-                    : `Add ${review.people.length} Users`}
-              </Button>
-            </>
-          }
-        >
-          <p className="text-body text-muted-foreground">
-            Nobody is added until you confirm.
-          </p>
-          {review.people.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <h3 className="text-body font-medium text-foreground">
-                {review.people.length === 1
-                  ? "1 User to Add"
-                  : `${review.people.length} Users to Add`}
-              </h3>
-              <ul className="flex flex-col">
-                {review.people.map((u) => (
-                  <li
-                    key={u.id}
-                    className="flex items-center justify-between gap-3 border-b border-border py-2"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-body text-foreground">
-                        {u.name}
-                      </span>
-                      <span className="block truncate text-caption text-muted-foreground">
-                        {u.email}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right text-caption">
-                      <span className="block text-body text-foreground">
-                        {roleLabel(u.roles)}
-                      </span>
-                      {roleActs(u.roles) && (
-                        // What they'll get, before anyone is added: the file doesn't ask, so it's said here.
-                        <span className="tabular block text-muted-foreground">
-                          {`${formatMoney(u.limit, "GHS", true)} · ${serviceCodes(u.services)}`}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {review.problems.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <h3 className="text-body font-medium text-foreground">
-                {review.problems.length === 1
-                  ? "1 Row Will Not Be Added"
-                  : `${review.problems.length} Rows Will Not Be Added`}
-              </h3>
-              <ul className="flex flex-col gap-1">
-                {review.problems.map((p) => (
-                  <li key={p.row} className="text-body text-warning-text">
-                    {`Row ${p.row}: ${p.reason}`}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-caption text-muted-foreground">
-                Correct these rows in the file and upload it again, or add them
-                one at a time.
-              </p>
-            </section>
-          )}
-        </Modal>
+        <ReviewListDialog
+          review={review}
+          onClose={() => setReview(null)}
+          onAdd={(people) => {
+            onUsersChange([...users, ...people]);
+            toast.success(people.length === 1 ? "1 user has been added" : `${people.length} users have been added`);
+            setReview(null);
+          }}
+        />
       )}
 
       {uploading && (
         <UploadListDialog
-          accounts={accounts}
           onClose={() => setUploading(false)}
           onFile={(file) => {
             setUploading(false);
@@ -707,15 +620,85 @@ function PersonDialog({
   );
 }
 
+/* ── Reviewing a chosen list ─────────────────────────────────────────────────────────── */
+
+/** What a chosen file holds, shown before anyone is added: the users it adds and the rows it can't. */
+export function ReviewListDialog({
+  review,
+  onClose,
+  onAdd,
+}: {
+  review: PeopleListResult;
+  onClose: () => void;
+  /** Called with the users to add; the caller adds them and closes. */
+  onAdd: (people: CorporateUserDraft[]) => void;
+}) {
+  return (
+    <Modal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Review the List"
+      bodyClassName="gap-8"
+      footer={
+        <>
+          <Button
+            variant="outline"
+            size="md"
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="md"
+            disabled={review.people.length === 0}
+            onClick={() => onAdd(review.people)}
+          >
+            {review.people.length === 0
+              ? "No Users to Add"
+              : review.people.length === 1
+                ? "Add 1 User"
+                : `Add ${review.people.length} Users`}
+          </Button>
+        </>
+      }
+    >
+      {review.people.length === 0 ? (
+        <p className="text-body text-muted-foreground">Nobody in this file can be added yet.</p>
+      ) : (
+        <ListSection title={review.people.length === 1 ? "1 User to Add" : `${review.people.length} Users to Add`}>
+          <ListRows>
+            {review.people.map((u) => (
+              <ListRow key={u.id}>
+                <span className="min-w-0">
+                  <span className="block truncate text-body font-medium text-foreground">{u.name}</span>
+                  <span className="block truncate text-caption text-muted-foreground">{u.email}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-body text-foreground">{roleLabel(u.roles)}</span>
+                  {roleActs(u.roles) && (
+                    // What they'll get, before anyone is added: the file doesn't ask, so it's said here.
+                    <span className="tabular block text-caption text-muted-foreground">
+                      {`${formatMoney(u.limit, "GHS", true)} · ${serviceCodes(u.services)}`}
+                    </span>
+                  )}
+                </span>
+              </ListRow>
+            ))}
+          </ListRows>
+        </ListSection>
+      )}
+      <ListProblems problems={review.problems} />
+    </Modal>
+  );
+}
+
 /* ── Many users from a spreadsheet ──────────────────────────────────────────────────── */
 
 /** Upload a List: a drop zone and the template. The file is read and reviewed before anyone is added. */
-function UploadListDialog({
-  accounts,
+export function UploadListDialog({
   onClose,
   onFile,
 }: {
-  accounts: EnrolledAccountSummary[];
   onClose: () => void;
   onFile: (file: File) => void;
 }) {
@@ -746,24 +729,25 @@ function UploadListDialog({
           if (dropped) onList(dropped);
         }}
         className={cn(
-          "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-10 text-center transition-colors duration-hover",
+          // A 2px dashed control stroke, so the drop area reads as one before anything is dragged over it.
+          "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-hover",
           dragging
             ? "border-primary bg-primary/10"
-            : "border-border hover:bg-muted/50",
+            : "border-control-border hover:border-muted-foreground hover:bg-muted/50",
         )}
       >
         <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-muted text-foreground">
           <FileSpreadsheet size={18} aria-hidden="true" />
         </span>
         <span className="text-body font-medium text-foreground">
-          Upload Excel or CSV
+          Upload a CSV File
         </span>
         <span className="text-caption text-muted-foreground">
           Drag a file here or click to browse
         </span>
         <input
           type="file"
-          accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+          accept={CSV_ACCEPT}
           aria-label="Choose a list of users"
           className="sr-only"
           onChange={(e) => {
@@ -776,10 +760,10 @@ function UploadListDialog({
       <p className="text-center text-caption">
         <button
           type="button"
-          onClick={() => downloadPeopleTemplate(accounts)}
+          onClick={downloadPeopleTemplate}
           className="cursor-pointer text-foreground underline underline-offset-4"
         >
-          Download the Excel template
+          Download the CSV template
         </button>
       </p>
     </Modal>

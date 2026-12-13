@@ -3,21 +3,21 @@
  *
  * One account per row: its number under "Account Number" and the name shown on it under "Account Name" (designer,
  * 2026-12-13). The name column is optional, so files made from the older one-column template still read; a row without a
- * name comes in with an empty one, which the Accounts step then asks for. The Excel template, or a CSV. Each number is checked with
+ * name comes in with an empty one, which the Accounts step then asks for. CSV only (designer, 2026-12-13). Each number is checked with
  * the same rules as a typed one (`accountNumberProblem`). Good numbers come back; the rest come back with their row and
  * the reason, so one bad row doesn't send the whole file back. Nothing is added here: the dialog shows the numbers and
  * the Accounts step adds them once the person confirms.
  */
 
 import { accountNumberProblem, cleanAccountNumber } from "@/lib/corporate-enrolment";
-import { splitCsvRow } from "@/lib/csv";
-import { downloadXlsx, readXlsxRows, type SheetRow } from "@/lib/xlsx";
+import { CSV_ACCEPT, CSV_ONLY, downloadCsv, looksLikeExcelScientific, splitCsvRow } from "@/lib/csv";
+import type { SheetRow } from "@/lib/xlsx";
 
 export const ACCOUNT_LIST_HEADER = "Account Number";
 export const ACCOUNT_NAME_HEADER = "Account Name";
 
 /** The file types the upload accepts. */
-export const ACCOUNT_LIST_ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
+export const ACCOUNT_LIST_ACCEPT = CSV_ACCEPT;
 
 /** Headings the reader accepts for each column, compared without case, spaces or punctuation. */
 const HEADINGS = ["accountnumber", "account", "number"];
@@ -32,43 +32,24 @@ export interface AccountListResult {
   problems: { row: number; reason: string }[];
 }
 
-/** The template: the number, text-formatted so a typed number stays whole, and the name shown on the account. */
+/** The template: the heading row only, so no example account is uploaded by mistake. */
 export function downloadAccountTemplate(): void {
-  downloadXlsx("GCB-accounts-template.xlsx", [
-    {
-      name: "Accounts",
-      columns: [
-        { header: ACCOUNT_LIST_HEADER, width: 24, text: true },
-        { header: ACCOUNT_NAME_HEADER, width: 40 },
-      ],
-      rows: [],
-    },
-  ]);
+  downloadCsv("GCB-accounts-template.csv", [[ACCOUNT_LIST_HEADER, ACCOUNT_NAME_HEADER]]);
 }
 
-/** The file's rows as cells, from an Excel workbook's first sheet or a CSV. Row numbers match what a spreadsheet shows. */
+/** The file's rows as cells. CSV only; row numbers match what a spreadsheet shows. */
 export async function readAccountFile(file: File): Promise<{ rows: SheetRow[] } | { problem: string }> {
-  const unreadable = "This file cannot be read. Please save it as an Excel workbook (.xlsx) and try again.";
-  if (/\.xlsx$/i.test(file.name)) {
-    try {
-      return { rows: await readXlsxRows(await file.arrayBuffer()) };
-    } catch {
-      return { problem: unreadable };
-    }
+  if (!/\.csv$/i.test(file.name)) return { problem: CSV_ONLY };
+  try {
+    const text = (await file.text()).replace(/^\uFEFF/, "");
+    const rows = text
+      .split(/\r\n|\r|\n/)
+      .map((line, i) => ({ row: i + 1, cells: splitCsvRow(line) }))
+      .filter((r) => r.cells.some((c) => c !== ""));
+    return { rows };
+  } catch {
+    return { problem: "This file cannot be read. Please save it as a CSV file and try again." };
   }
-  if (/\.csv$/i.test(file.name)) {
-    try {
-      const text = (await file.text()).replace(/^﻿/, "");
-      const rows = text
-        .split(/\r\n|\r|\n/)
-        .map((line, i) => ({ row: i + 1, cells: splitCsvRow(line) }))
-        .filter((r) => r.cells.some((c) => c !== ""));
-      return { rows };
-    } catch {
-      return { problem: unreadable };
-    }
-  }
-  return { problem: "Please upload the Excel template (.xlsx) or a CSV file." };
 }
 
 /** Checks the rows: the heading row first, then one account per row. Blank rows are skipped. */
@@ -83,6 +64,10 @@ export function parseAccountRows(rows: readonly SheetRow[]): AccountListResult |
   for (const { row, cells } of rows.slice(1)) {
     const raw = (cells[column] ?? "").trim();
     if (!raw) continue;
+    if (looksLikeExcelScientific(raw)) {
+      problems.push({ row, reason: "Excel has shortened this number. Format the column as Text, type it again and save." });
+      continue;
+    }
     const problem = accountNumberProblem(raw);
     if (problem) {
       problems.push({ row, reason: problem });

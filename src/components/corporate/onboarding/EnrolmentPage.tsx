@@ -993,7 +993,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           </div>
         ))}
       </div>
-      {/* Add Another Account types one more field; Upload a List reads many from the Excel template or a CSV, and shows
+      {/* Add Another Account types one more field; Upload a List reads many from the CSV template, and shows
           them before they're added (same as the people step). */}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="md" onClick={() => { setAccountInputs([...accountInputs, ""]); setAccountNames([...accountNames, ""]); }}>

@@ -146,10 +146,10 @@ function DialogContent({
             render={
               <button
                 type="button"
-                className="absolute top-3 right-3.5 sm:right-5 flex size-6 items-center justify-center rounded-full bg-muted after:absolute after:-inset-1.5 after:content-[''] text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+                className={cn(closeButtonClass, "absolute top-4 right-3 sm:top-5 sm:right-4")}
                 aria-label="Close"
               >
-                <X size={15} strokeWidth={1.8} />
+                <X size={16} />
               </button>
             }
           />
@@ -158,6 +158,13 @@ function DialogContent({
     </DialogPortal>
   )
 }
+
+/**
+ * The close button every dialog shares: a quiet 32px circle that fills on hover, with its hit area grown to 40px
+ * (CONSTITUTION §3). Pulled 8px into the padding so the X lines up optically with the content's right edge.
+ */
+const closeButtonClass =
+  "relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-[color,background-color] duration-hover ease-settle after:absolute after:-inset-1 after:content-[''] hover:bg-muted hover:text-foreground"
 
 export interface DialogHeaderProps extends React.ComponentProps<"div"> {
   showCloseButton?: boolean
@@ -175,7 +182,8 @@ function DialogHeader({
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex items-center justify-between px-4 sm:px-5 py-3 sm:py-3 border-b border-border/60 shrink-0",
+        // Whitespace, not a hairline, separates the title from the body (CONSTITUTION §3).
+        "flex min-h-10 items-center justify-between px-5 pt-4 pb-2 sm:px-6 sm:pt-5 shrink-0",
         className
       )}
       {...props}
@@ -189,20 +197,20 @@ function DialogHeader({
           <button
             type="button"
             onClick={onClose}
-            className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-muted after:absolute after:-inset-1.5 after:content-[''] text-muted-foreground hover:text-foreground transition-colors cursor-pointer ml-2"
+            className={cn(closeButtonClass, "-mr-2 ml-2")}
             aria-label="Close"
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         ) : (
           <DialogClose
             render={
               <button
                 type="button"
-                className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-muted after:absolute after:-inset-1.5 after:content-[''] text-muted-foreground hover:text-foreground transition-colors cursor-pointer ml-2"
+                className={cn(closeButtonClass, "-mr-2 ml-2")}
                 aria-label="Close"
               >
-                <X size={15} strokeWidth={1.8} />
+                <X size={16} />
               </button>
             }
           />
@@ -217,7 +225,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-body"
       className={cn(
-        "custom-scrollbar scroll-fade max-h-[calc(90vh-130px)] sm:max-h-[75vh] overflow-y-auto px-4 sm:px-5 py-4 flex flex-col gap-3",
+        "custom-scrollbar scroll-fade max-h-[calc(90vh-130px)] sm:max-h-[75vh] overflow-y-auto overscroll-contain px-5 sm:px-6 py-4 flex flex-col gap-3",
         className
       )}
       {...props}
@@ -237,7 +245,8 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex items-center justify-end gap-2 px-4 sm:px-5 py-3 border-t border-border/60 shrink-0 max-sm:gap-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[&>*]:flex-1",
+        // No hairline: the body's scroll fade says when more sits above the buttons.
+        "flex items-center justify-end gap-2 px-5 pt-2 pb-5 sm:px-6 sm:pb-6 shrink-0 max-sm:gap-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-sm:[&>*]:flex-1",
         className
       )}
       {...props}
@@ -256,7 +265,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-h3 text-foreground tracking-[var(--ls-tight)] font-normal truncate", className)}
+      className={cn("text-h3 font-medium text-foreground tracking-[var(--ls-tight)] truncate", className)}
       {...props}
     />
   )

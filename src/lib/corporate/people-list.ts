@@ -4,7 +4,8 @@
  * companies with more attach a list; some have over a hundred people. Good rows are added, and the rest come back
  * with the reason, so one mistake doesn't send the whole file back. Nothing is added until the review is confirmed.
  *
- * The template is an Excel file so Role can be a dropdown (designer, 2026-11-27). It asks nothing about services:
+ * The template is a CSV with the heading row only (designer, 2026-12-13: uploads take CSV only, replacing the Excel
+ * template with its Role dropdown); the dialog and the errors say how to fill each column. It asks nothing about services:
  * initiators and authorisers get every service (FT, TI, BU), viewers none, so there is no choice to make and no way to
  * give a viewer a service. The review shows each person's codes, and anyone can be narrowed in the dialog after the
  * upload. Older files still read: a CSV's single services column, and the brief FT / TI / BU Yes columns. A viewer
@@ -29,10 +30,8 @@ import {
 import { csvRows, splitCsvRow } from "../csv";
 import { parseDateOfBirth } from "../date-of-birth";
 import { displayInternationalPhone, isCompletePhone } from "../phone";
-import { downloadXlsx, excelSerialToText, readXlsxRows, type SheetRow } from "../xlsx";
-
-/** The role choices in the template's dropdown. A person who both prepares and approves gets the combined choice. */
-const ROLES = ["Viewer", "Initiator", "Authorizer", "Initiator & Authorizer"];
+import { excelSerialToText, type SheetRow } from "../xlsx";
+import { CSV_ONLY, downloadCsv } from "../csv";
 
 /** The words the role column reads. The earlier names (Initiator, Authoriser) still work in old files. */
 const ROLE_WORDS: Partial<Record<string, CorporateAppRole>> = {
@@ -90,60 +89,18 @@ const SERVICE_WORDS: Record<CorporateService, string[]> = {
 
 const YES = /^(yes|y|true|1|x|✓|✔)$/i;
 
-/**
- * The Excel template: one sheet for the users, with dropdowns for Role and Accounts, and a second sheet saying how to
- * fill it in. The users sheet starts empty, so no example person is uploaded by mistake.
- * The date column is text, so "14 May 1990" stays as typed; a month name can't be misread the way 05/14 can.
- */
-export function downloadPeopleTemplate(accounts: readonly EnrolledAccountSummary[]): void {
-  const lastFours = accounts.map((a) => a.number.slice(-4));
-  downloadXlsx("GCB-authorised-users-template.xlsx", [
-    {
-      name: "Authorised Users",
-      columns: [
-        { header: COLUMNS.name.header, width: 26 },
-        { header: COLUMNS.email.header, width: 32 },
-        // Text, so a number that starts with 0 keeps it.
-        { header: COLUMNS.mobile.header, width: 18, text: true },
-        { header: COLUMNS.dateOfBirth.header, width: 16, text: true },
-        {
-          header: COLUMNS.role.header,
-          width: 14,
-          options: ROLES,
-          optionsError: "Please choose Viewer, Initiator, Authorizer or Initiator & Authorizer.",
-        },
-        { header: COLUMNS.limit.header, width: 26 },
-        // A suggestion list: "All" or one account, and several can still be typed ("7890; 7100").
-        { header: COLUMNS.accounts.header, width: 18, text: true, options: ["All", ...lastFours], optionsStrict: false },
-      ],
-      rows: [],
-    },
-    {
-      name: "How to Fill",
-      columns: [
-        { header: "Column", width: 34 },
-        { header: "What to enter", width: 90 },
-      ],
-      rows: [
-        [COLUMNS.name.header, "As it appears on their ID."],
-        [COLUMNS.email.header, "Their own work email. They log in with it, so each user needs a different one."],
-        [COLUMNS.mobile.header, "A Ghana mobile number, for example 024 123 4567."],
-        [COLUMNS.dateOfBirth.header, "With the month's name, for example 14 May 1990."],
-        [COLUMNS.role.header, "Viewer: views balances, statements and history on every account listed. Viewer can't be combined."],
-        ["", "Initiator: prepares payments for an authorizer to approve."],
-        ["", "Authorizer: approves payments prepared by others. Must be a signatory."],
-        ["", "Initiator & Authorizer: prepares and approves payments. Someone else must approve the ones they prepare."],
-        [
-          "Services",
-          `Not needed. Initiators and authorizers get every service (${CORPORATE_SERVICES.map((s) => s.code).join(", ")}) and viewers none. To change one person's, select them after uploading.`,
-        ],
-        [COLUMNS.limit.header, `The most they may prepare or approve in one payment, up to GHS ${MAX_USER_LIMIT.toLocaleString("en-GB")}. Empty means GHS ${DEFAULT_USER_LIMIT.toLocaleString("en-GB")}.`],
-        [
-          COLUMNS.accounts.header,
-          `All, or the last four digits of each account, separated by semicolons. This request's accounts: ${lastFours.join(", ") || "none yet"}.`,
-        ],
-      ],
-    },
+/** The template: the heading row only, so no example person is uploaded by mistake. */
+export function downloadPeopleTemplate(): void {
+  downloadCsv("GCB-authorised-users-template.csv", [
+    [
+      COLUMNS.name.header,
+      COLUMNS.email.header,
+      COLUMNS.mobile.header,
+      COLUMNS.dateOfBirth.header,
+      COLUMNS.role.header,
+      COLUMNS.limit.header,
+      COLUMNS.accounts.header,
+    ],
   ]);
 }
 
@@ -155,21 +112,14 @@ export interface PeopleListResult {
 
 type ListOutcome = PeopleListResult | { problem: string };
 
-/** Reads a chosen file: the Excel template, or a CSV. */
+/** Reads a chosen file. CSV only. */
 export async function readPeopleFile(
   file: File,
   accounts: readonly EnrolledAccountSummary[],
   existing: readonly Pick<CorporateUserDraft, "email">[],
 ): Promise<ListOutcome> {
-  if (/\.xlsx$/i.test(file.name)) {
-    try {
-      return parsePeopleRows(await readXlsxRows(await file.arrayBuffer()), accounts, existing);
-    } catch {
-      return { problem: "This file cannot be read. Please save it as an Excel workbook (.xlsx) and try again." };
-    }
-  }
-  if (/\.csv$/i.test(file.name)) return parsePeopleCsv(await file.text(), accounts, existing);
-  return { problem: "Please upload the Excel template (.xlsx) or a CSV file." };
+  if (!/\.csv$/i.test(file.name)) return { problem: CSV_ONLY };
+  return parsePeopleCsv(await file.text(), accounts, existing);
 }
 
 export function parsePeopleCsv(
