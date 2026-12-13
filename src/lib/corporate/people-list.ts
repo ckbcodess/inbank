@@ -21,7 +21,9 @@ import {
   DEFAULT_USER_LIMIT,
   MAX_USER_LIMIT,
   approvesPayments,
+  isPaymentService,
   roleActs,
+  withViewing,
   type CorporateAppRole,
   type CorporateService,
   type CorporateUserDraft,
@@ -81,6 +83,7 @@ const serviceHeader = (s: (typeof CORPORATE_SERVICES)[number]) => `${s.code} · 
 
 /** The words the earlier template's services column takes, per service. */
 const SERVICE_WORDS: Record<CorporateService, string[]> = {
+  viewing: ["viewing", "account viewing", "view", "av"],
   transfers: ["transfer", "transfers", "funds transfer", "ft"],
   bulk: ["bulk", "bulk uploads", "salary", "bu"],
   trade: ["trade", "trade payments", "trade inquiries", "trade enquiries", "ti"],
@@ -102,6 +105,44 @@ export function downloadPeopleTemplate(): void {
       COLUMNS.accounts.header,
     ],
   ]);
+}
+
+/**
+ * How to fill each column of the template, in the template's order, for the upload dialog's guide. Built from the
+ * same headers the reader checks, so the guide and the file can't drift apart.
+ */
+export function peopleFillGuide(
+  accounts: readonly EnrolledAccountSummary[],
+): { column: string; optional: boolean; what: string }[] {
+  const lastFours = accounts.map((a) => a.number.slice(-4));
+  return [
+    { column: COLUMNS.name.header, optional: false, what: "As it appears on their ID." },
+    {
+      column: COLUMNS.email.header,
+      optional: false,
+      what: "Their own work email. They log in with it, so each user needs a different one.",
+    },
+    { column: COLUMNS.mobile.header, optional: false, what: "A Ghana mobile number, for example 024 123 4567." },
+    { column: COLUMNS.dateOfBirth.header, optional: false, what: "With the month's name, for example 14 May 1990." },
+    {
+      column: COLUMNS.role.header,
+      optional: false,
+      what: "Viewer, Initiator, Authorizer, or Initiator & Authorizer. A viewer can't hold another role.",
+    },
+    {
+      column: COLUMNS.limit.header,
+      optional: true,
+      what: `The most they may prepare or approve in one payment, up to GHS ${MAX_USER_LIMIT.toLocaleString("en-GB")}. Left empty, it is GHS ${DEFAULT_USER_LIMIT.toLocaleString("en-GB")}.`,
+    },
+    {
+      column: COLUMNS.accounts.header,
+      optional: false,
+      what:
+        lastFours.length > 0
+          ? `All, or the last four digits of each account, separated by semicolons. This request's accounts end in ${lastFours.join(", ")}.`
+          : "All, or the last four digits of each account, separated by semicolons.",
+    },
+  ];
 }
 
 export interface PeopleListResult {
@@ -181,6 +222,9 @@ export function parsePeopleRows(
     const answered = serviceColumns.some((s) => (cells[s.at] ?? "").trim() !== "");
     const ticked = serviceColumns.filter((s) => YES.test((cells[s.at] ?? "").trim())).map((s) => s.id);
     const given = serviceWords.length > 0 || ticked.length > 0;
+    // Account Viewing is everyone's, so only a payment service given to a viewer is a mistake.
+    const paymentWords = serviceWords.filter((w) => !SERVICE_WORDS.viewing.includes(w));
+    const paymentGiven = paymentWords.length > 0 || ticked.some(isPaymentService);
     const services: CorporateService[] =
       answered
         ? ticked
@@ -199,11 +243,11 @@ export function parsePeopleRows(
     if (!roles) return fail(`${name}'s role must be Viewer, Initiator, Authorizer or Initiator & Authorizer.`);
     if (unknown.length > 0) return fail(`Account ${unknown[0]} is not one of the accounts on this request.`);
     if (roleActs(roles) && accountIds.length === 0) return fail(`Please give an account for ${name}.`);
-    if (!roleActs(roles) && given) return fail(`${name} is a Viewer, so can only view. Remove their services, or change the role.`);
-    if (roleActs(roles) && services.length === 0) {
+    if (!roleActs(roles) && paymentGiven) return fail(`${name} is a Viewer, so can only view. Remove their services, or change the role.`);
+    if (roleActs(roles) && !services.some(isPaymentService)) {
       return fail(
         answered
-          ? `Please choose Yes under at least one of ${CORPORATE_SERVICES.map((s) => s.code).join(", ")} for ${name}.`
+          ? `Please choose Yes under at least one of ${CORPORATE_SERVICES.filter((s) => isPaymentService(s.id)).map((s) => s.code).join(", ")} for ${name}.`
           : `${name}'s services must be transfer, bulk, trade or all.`,
       );
     }
@@ -224,7 +268,8 @@ export function parsePeopleRows(
       limit: roleActs(roles) ? limit : 0,
       // Viewers see every account on the request, as in the dialog.
       accountIds: roleActs(roles) ? accountIds : accounts.map((a) => a.id),
-      services: roleActs(roles) ? services : [],
+      // Everyone gets Account Viewing; a viewer gets only that.
+      services: withViewing(roleActs(roles) ? services : []),
     });
   });
 

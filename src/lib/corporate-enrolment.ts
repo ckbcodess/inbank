@@ -105,7 +105,7 @@ export function roleLabel(roles: readonly CorporateAppRole[]): string {
 }
 
 /** What a person may do, beyond seeing accounts. The bank's form also lists term deposits and trade inquiries. */
-export type CorporateService = "transfers" | "bulk" | "trade" | "statutory";
+export type CorporateService = "viewing" | "transfers" | "bulk" | "trade" | "statutory";
 
 /**
  * The services a user can be given, named and coded as the bank's form does (FT, TI, BU), in the form's order, so the
@@ -115,11 +115,29 @@ export type CorporateService = "transfers" | "bulk" | "trade" | "statutory";
  */
 export const CORPORATE_SERVICES: readonly { id: CorporateService; code: string; label: string }[] = [
   // Alphabetical, with Trade Transactions & Payments last because it adds a step (designer, 2026-12-09).
+  // Account Viewing (designer, 2026-12-13): balances, statements and history. The only service that moves no money, so
+  // every user holds it when the business has it, viewers included, and a business may enrol with it alone. AV is our
+  // code until the bank gives its own.
+  { id: "viewing", code: "AV", label: "Account Viewing" },
   { id: "bulk", code: "BU", label: "Bulk Uploads" },
   { id: "transfers", code: "FT", label: "Funds Transfer" },
   { id: "statutory", code: "SP", label: "Statutory Payments" },
   { id: "trade", code: "TI", label: "Trade Transactions & Payments" },
 ];
+
+/** A service that moves money: everything but Account Viewing. Only these need an initiator or authorizer. */
+export function isPaymentService(id: CorporateService): boolean {
+  return id !== "viewing";
+}
+
+/**
+ * Account Viewing goes with every user when the business has it: on its own for a viewer, alongside the payment
+ * services for anyone who acts. `allowed` is the business's own services; undefined means every service.
+ */
+export function withViewing(services: readonly CorporateService[], allowed?: readonly CorporateService[]): CorporateService[] {
+  const rest = services.filter((id) => id !== "viewing");
+  return !allowed || allowed.includes("viewing") ? ["viewing", ...rest] : rest;
+}
 
 /** A user's services as the letter's codes, in the form's order: "FT, TI, BU". */
 export function serviceCodes(services: readonly CorporateService[]): string {
@@ -199,7 +217,7 @@ export function userMissing(user: CorporateUserDraft): string[] {
   if (!user.identityDocument?.trim()) missing.push("passport or Ghana Card number");
   if (user.roles.length === 0) missing.push("role");
   else if (roleActs(user.roles)) {
-    if (user.services.length === 0) missing.push("services");
+    if (!user.services.some(isPaymentService)) missing.push("services");
     if (user.accountIds.length === 0) missing.push("accounts");
   }
   return missing;
@@ -435,7 +453,7 @@ export const ENROLMENT_DEMO = {
       roles: ["Initiator"],
       limit: 50_000,
       accountIds: ["1001234567890", "1001234577100"],
-      services: ["transfers", "bulk"],
+      services: ["viewing", "transfers", "bulk"],
     },
     {
       id: "u-demo-2",
@@ -447,7 +465,7 @@ export const ENROLMENT_DEMO = {
       isFromMandate: true,
       limit: 500_000,
       accountIds: ["1001234567890", "1001234577100"],
-      services: ["transfers", "bulk"],
+      services: ["viewing", "transfers", "bulk"],
     },
     {
       id: "u-demo-3",
@@ -458,7 +476,7 @@ export const ENROLMENT_DEMO = {
       roles: ["Viewer"],
       limit: 0,
       accountIds: ["1001234567890", "1001234577100"],
-      services: [],
+      services: ["viewing"],
     },
   ] satisfies CorporateUserDraft[],
 };

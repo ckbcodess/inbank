@@ -60,9 +60,12 @@ import {
   GHANA_REGIONS,
   ghanaPostalCode,
   isGhanaPostalCode,
+  isPaymentService,
   newEnrolmentReference,
+  roleActs,
   typedAccount,
   usersReady,
+  withViewing,
   type BusinessKind,
   type CompanyApplicant,
   type CorporateEnrolmentStep,
@@ -70,6 +73,7 @@ import {
   type CorporateUserDraft,
   type EnrolmentApplication,
 } from "@/lib/corporate-enrolment";
+import { cn } from "@/lib/utils";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
 import { deliverAcknowledgmentEmail } from "@/lib/corporate/mail-inbox";
 import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, resumableFor, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
@@ -816,25 +820,58 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     >
       <div className="flex flex-col gap-1">
         {CORPORATE_SERVICES.map((s) => {
-          const checked = services.includes(s.id);
+          // Paying from an account means seeing it, so Account Viewing comes on with the first payment service and
+          // stays on, fixed, while any is ticked (designer, 2026-12-13). On its own it can be ticked or not.
+          const locked = s.id === "viewing" && services.some(isPaymentService);
+          const checked = locked || services.includes(s.id);
           return (
             <label
               key={s.id}
-              className="-mx-2 flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2.5 transition-colors duration-hover hover:bg-muted/50"
+              className={cn(
+                "-mx-2 flex items-start gap-3 rounded-xl px-2 py-2.5",
+                !locked && "cursor-pointer transition-colors duration-hover hover:bg-muted/50",
+              )}
             >
               <Checkbox
-                className="mt-0.5"
+                className={cn(
+                  "mt-0.5",
+                  locked &&
+                    "cursor-not-allowed data-checked:border-muted-foreground/40 data-checked:bg-muted-foreground/40 data-checked:text-background dark:data-checked:bg-muted-foreground/40",
+                )}
                 checked={checked}
+                disabled={locked}
                 onCheckedChange={(on) => {
-                  const next = on ? [...services, s.id] : services.filter((id) => id !== s.id);
+                  const ticked = on ? [...services, s.id] : services.filter((id) => id !== s.id);
+                  const next: CorporateService[] = ticked.some(isPaymentService)
+                    ? ["viewing", ...ticked.filter((id) => id !== "viewing")]
+                    : ticked;
                   setServices(next);
+                  // Each user keeps only what the business still has, and Account Viewing follows the business: on
+                  // for everyone when ticked, off for everyone when not. If the business no longer pays with anything,
+                  // nobody can prepare or approve, so everyone becomes a viewer.
+                  const pays = next.some(isPaymentService);
                   setUsers((prev) =>
-                    prev.map((u) => ({ ...u, services: u.services.filter((id) => next.includes(id)) }))
+                    prev.map((u) => {
+                      const acting = pays && roleActs(u.roles);
+                      return {
+                        ...u,
+                        roles: acting ? u.roles : ["Viewer"],
+                        limit: acting ? u.limit : 0,
+                        services: withViewing(acting ? u.services.filter((id) => next.includes(id)) : [], next),
+                      };
+                    })
                   );
                 }}
               />
               <span className="min-w-0 flex-1">
                 <span className="block text-body text-foreground">{s.label}</span>
+                {s.id === "viewing" && (
+                  <span className="block text-caption text-muted-foreground">
+                    {locked
+                      ? "Included with every payment service"
+                      : "Balances, statements and history, for every user"}
+                  </span>
+                )}
                 {s.id === "trade" && (
                   <span className="block text-caption text-muted-foreground">
                     Requires additional billing address details

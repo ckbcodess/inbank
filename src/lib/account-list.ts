@@ -9,7 +9,7 @@
  * the Accounts step adds them once the person confirms.
  */
 
-import { accountNumberProblem, cleanAccountNumber } from "@/lib/corporate-enrolment";
+import { GCB_ACCOUNT_DIGITS, accountNumberProblem, cleanAccountNumber } from "@/lib/corporate-enrolment";
 import { CSV_ACCEPT, CSV_ONLY, downloadCsv, looksLikeExcelScientific, splitCsvRow } from "@/lib/csv";
 import type { SheetRow } from "@/lib/xlsx";
 
@@ -30,6 +30,22 @@ export interface AccountListResult {
   accounts: { number: string; name: string }[];
   /** One per row that wasn't added. `row` is the row number a spreadsheet shows. */
   problems: { row: number; reason: string }[];
+}
+
+/** How to fill each column of the template, for the upload dialog's guide, from the same headers the reader checks. */
+export function accountFillGuide(): { column: string; optional: boolean; what: string }[] {
+  return [
+    {
+      column: ACCOUNT_LIST_HEADER,
+      optional: false,
+      what: `The ${GCB_ACCOUNT_DIGITS}-digit GCB account number, one per row. In Excel, format the column as Text first so the number isn't shortened.`,
+    },
+    {
+      column: ACCOUNT_NAME_HEADER,
+      optional: true,
+      what: "The name on the account, as on a statement. Left empty, you enter it on the next screen.",
+    },
+  ];
 }
 
 /** The template: the heading row only, so no example account is uploaded by mistake. */

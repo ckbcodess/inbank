@@ -14,7 +14,7 @@
  */
 
 import { useRef, useState } from "react";
-import { ListProblems, ListRow, ListRows, ListSection } from "./ListReview";
+import { FillGuide, ListProblems, ListRow, ListRows, ListSection } from "./ListReview";
 import { CSV_ACCEPT } from "@/lib/csv";
 import { toast } from "sonner";
 import {
@@ -37,11 +37,13 @@ import {
   DEFAULT_USER_LIMIT,
   MAX_USER_LIMIT,
   approvesPayments,
+  isPaymentService,
   lastFour,
   preparesPayments,
   roleActs,
   roleLabel,
   serviceCodes,
+  withViewing,
   type BusinessKind,
   type CorporateAppRole,
   type CorporateService,
@@ -50,6 +52,7 @@ import {
 } from "@/lib/corporate-enrolment";
 import {
   downloadPeopleTemplate,
+  peopleFillGuide,
   readPeopleFile,
   type PeopleListResult,
 } from "@/lib/corporate/people-list";
@@ -123,10 +126,13 @@ export default function RequestPeople({
   const [review, setReview] = useState<PeopleListResult | null>(null);
   const [uploading, setUploading] = useState(false);
 
-  async function readList(file: File) {
+  /** Reads a chosen file. A file that can't be read stays in the upload dialog with the reason; one that can goes to
+   *  the review. */
+  async function readList(file: File): Promise<string | undefined> {
     const result = await readPeopleFile(file, accounts, users);
-    if ("problem" in result) toast.error(result.problem);
-    else setReview(result);
+    if ("problem" in result) return result.problem;
+    setUploading(false);
+    setReview(result);
   }
 
   const blank = (
@@ -135,12 +141,12 @@ export default function RequestPeople({
     id: `u-added-${Date.now()}`,
     name: "",
     email: "",
-    // Viewer by default: no services and no approval power until someone ticks Initiator or Authorizer.
+    // Viewer by default: Account Viewing only, and no approval power until someone ticks Initiator or Authorizer.
     roles: ["Viewer"],
     limit: 0,
     // With one account there is nothing to choose, so it's ticked.
     accountIds: accounts.length === 1 ? [accounts[0].id] : [],
-    services: [],
+    services: withViewing([], allowedServices),
     ...known,
   });
 
@@ -245,11 +251,9 @@ export default function RequestPeople({
 
       {uploading && (
         <UploadListDialog
+          accounts={accounts}
           onClose={() => setUploading(false)}
-          onFile={(file) => {
-            setUploading(false);
-            void readList(file);
-          }}
+          onFile={readList}
         />
       )}
 
@@ -347,6 +351,9 @@ function PersonDialog({
   const mobileError =
     mobile && !isCompletePhone(mobile, mobileCountry) ? "Please enter a complete mobile number." : "";
   const acts = roleActs(roles);
+  const offered = CORPORATE_SERVICES.filter((s) => !allowedServices || allowedServices.includes(s.id));
+  const paysAtAll = offered.some((s) => isPaymentService(s.id));
+  const viewing = offered.some((s) => s.id === "viewing");
   const limitValue = Number(limit.split(".")[0].replace(/\D/g, ""));
   // Said under the field as soon as it is typed; Save waits until it is brought down.
   const limitError =
@@ -362,7 +369,7 @@ function PersonDialog({
         ? "Enter the Date of Birth"
       : !identityType || !identityDocument.trim() || (identityType === "ghana-card" && !/^GHA-\d{9}-\d$/.test(identityDocument))
           ? "Enter the Passport or Ghana Card Number"
-        : acts && services.length === 0
+        : acts && !services.some(isPaymentService)
             ? "Select a Service"
             : accountIds.length === 0
               ? "Select an Account"
@@ -382,8 +389,8 @@ function PersonDialog({
       identityType: identityType as "ghana-card" | "passport",
       roles,
       isFromMandate: approvesPayments(roles),
-      // Viewers see only the accounts ticked here, and act on none.
-      services: acts ? services : [],
+      // Viewers see only the accounts ticked here, and act on none. Everyone holds Account Viewing.
+      services: withViewing(acts ? services : [], allowedServices),
       accountIds,
       limit: acts ? limitValue || DEFAULT_USER_LIMIT : 0,
     });
@@ -499,7 +506,8 @@ function PersonDialog({
           line, so the roles are explained where they're ticked. */}
         <Field label="Roles">
           <div className="flex flex-col gap-1">
-            {REQUEST_ROLES.map((r) => {
+            {/* A view-only business (Account Viewing alone) has nothing to prepare or approve, so only Viewer shows. */}
+            {REQUEST_ROLES.filter((r) => r.role === "Viewer" || paysAtAll).map((r) => {
               // Always on: nobody can be added without it.
               const fixed = r.role === "Viewer";
               return (
@@ -551,28 +559,45 @@ function PersonDialog({
           </div>
         </Field>
 
+        {/* Everyone sees Services: Account Viewing is held by every user, ticked and fixed like Viewer above. A viewer
+            sees only that; anyone who acts also picks the payment services. */}
+        {(acts || viewing) && (
+          <Field label="Services">
+            <div className="flex flex-col gap-1">
+              {offered
+                .filter((s) => acts || s.id === "viewing")
+                .map((s) => {
+                  const fixed = s.id === "viewing";
+                  return (
+                    <label
+                      key={s.id}
+                      className={cn(
+                        "-mx-2 flex items-center gap-3 rounded-xl px-2 py-2",
+                        !fixed && "cursor-pointer transition-colors duration-hover hover:bg-muted/50",
+                      )}
+                    >
+                      <Checkbox
+                        checked={fixed || services.includes(s.id)}
+                        disabled={fixed}
+                        className={cn(
+                          fixed &&
+                            "cursor-not-allowed data-checked:border-muted-foreground/40 data-checked:bg-muted-foreground/40 data-checked:text-background dark:data-checked:bg-muted-foreground/40",
+                        )}
+                        onCheckedChange={(on) => setServices(toggle(services, s.id, Boolean(on)))}
+                      />
+                      {/* The code the letter ticks for it. */}
+                      <span className="min-w-0 flex-1 text-body text-foreground">{s.label}</span>
+                      <span className="text-caption text-muted-foreground">{s.code}</span>
+                    </label>
+                  );
+                })}
+            </div>
+            {viewing && <p className="text-caption text-muted-foreground">Every user has Account Viewing.</p>}
+          </Field>
+        )}
+
         {acts && (
           <>
-            <Field label="Services">
-              <div className="flex flex-col gap-1">
-                {CORPORATE_SERVICES.filter((s) => !allowedServices || allowedServices.includes(s.id)).map((s) => (
-                  <label
-                    key={s.id}
-                    className="-mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50"
-                  >
-                    <Checkbox
-                      checked={services.includes(s.id)}
-                      onCheckedChange={(on) =>
-                        setServices(toggle(services, s.id, Boolean(on)))
-                      }
-                    />
-                    {/* The code the letter ticks for it. */}
-                    <span className="min-w-0 flex-1 text-body text-foreground">{s.label}</span>
-                    <span className="text-caption text-muted-foreground">{s.code}</span>
-                  </label>
-                ))}
-              </div>
-            </Field>
             <Field label="Limit for One Payment (GHS)" htmlFor="personLimit" error={limitError}>
               <Input
                 id="personLimit"
@@ -675,11 +700,15 @@ export function ReviewListDialog({
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block text-body text-foreground">{roleLabel(u.roles)}</span>
-                  {roleActs(u.roles) && (
-                    // What they'll get, before anyone is added: the file doesn't ask, so it's said here.
+                  {/* What they'll get, before anyone is added: the file doesn't ask, so it's said here. */}
+                  {roleActs(u.roles) ? (
                     <span className="tabular block text-caption text-muted-foreground">
                       {`${formatMoney(u.limit, "GHS", true)} · ${serviceCodes(u.services)}`}
                     </span>
+                  ) : (
+                    u.services.length > 0 && (
+                      <span className="block text-caption text-muted-foreground">{serviceCodes(u.services)}</span>
+                    )
                   )}
                 </span>
               </ListRow>
@@ -696,14 +725,28 @@ export function ReviewListDialog({
 
 /** Upload a List: a drop zone and the template. The file is read and reviewed before anyone is added. */
 export function UploadListDialog({
+  accounts,
   onClose,
   onFile,
+  initialProblem,
 }: {
+  /** The request's accounts: the guide names their last four digits for the Accounts column. */
+  accounts: readonly EnrolledAccountSummary[];
   onClose: () => void;
-  onFile: (file: File) => void;
+  /** Reads the file. Returns why it was refused, which the dialog shows under the drop zone, or nothing when the
+   *  caller has moved on to the review. */
+  onFile: (file: File) => Promise<string | undefined>;
+  /** Opens already showing a refused file. The upload sandbox (`/sandbox/upload-modals`) uses it; the app does not. */
+  initialProblem?: string;
 }) {
   const [dragging, setDragging] = useState(false);
-  const onList = onFile;
+  const [problem, setProblem] = useState<string | null>(initialProblem ?? null);
+  // A refused file says why under the drop zone (CONSTITUTION §9: an error about what was just given sits inline),
+  // and the next file clears it.
+  const onList = async (file: File) => {
+    setProblem(null);
+    setProblem((await onFile(file)) ?? null);
+  };
   return (
     <Modal
       open
@@ -726,7 +769,7 @@ export function UploadListDialog({
           e.preventDefault();
           setDragging(false);
           const dropped = e.dataTransfer.files[0];
-          if (dropped) onList(dropped);
+          if (dropped) void onList(dropped);
         }}
         className={cn(
           // A 2px dashed control stroke, so the drop area reads as one before anything is dragged over it.
@@ -753,10 +796,15 @@ export function UploadListDialog({
           onChange={(e) => {
             const chosen = e.target.files?.[0];
             e.target.value = "";
-            if (chosen) onList(chosen);
+            if (chosen) void onList(chosen);
           }}
         />
       </label>
+      {problem && (
+        <p role="alert" className="text-body leading-relaxed text-warning-text">
+          {problem}
+        </p>
+      )}
       <p className="text-center text-caption">
         <button
           type="button"
@@ -766,6 +814,11 @@ export function UploadListDialog({
           Download the CSV template
         </button>
       </p>
+
+      <FillGuide
+        rows={peopleFillGuide(accounts)}
+        note="Services aren't in the file. Everyone gets Account Viewing, and initiators and authorizers every payment service too; change anyone's after uploading."
+      />
     </Modal>
   );
 }

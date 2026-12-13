@@ -64,7 +64,7 @@ const PEOPLE_REFUSED = ["Full Name,Email Address", "Adwoa Mensah,adwoa.mensah@ad
 
 type Open =
   | { kind: "accounts"; initial?: { result?: AccountListResult; problem?: string } }
-  | { kind: "people-upload" }
+  | { kind: "people-upload"; problem?: string }
   | { kind: "people-review"; review: PeopleListResult }
   | null;
 
@@ -160,10 +160,10 @@ function Sandbox() {
             variant="outline"
             size="md"
             onClick={() => {
-              if ("problem" in peopleRefused) toast.error(peopleRefused.problem);
+              if ("problem" in peopleRefused) setOpen({ kind: "people-upload", problem: peopleRefused.problem });
             }}
           >
-            File Refused (Toast)
+            File Refused
           </Button>
         </Group>
       </div>
@@ -177,10 +177,13 @@ function Sandbox() {
       )}
       {open?.kind === "people-upload" && (
         <UploadListDialog
+          accounts={ACCOUNTS}
+          initialProblem={open.problem}
           onClose={close}
-          onFile={(file) => {
+          onFile={async (file) => {
             close();
             toast.success(`Would read ${file.name}`);
+            return undefined;
           }}
         />
       )}

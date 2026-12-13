@@ -11,9 +11,10 @@ import { Modal } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { ListProblems, ListRow, ListRows, ListSection } from "./ListReview";
+import { FillGuide, ListProblems, ListRow, ListRows, ListSection } from "./ListReview";
 import {
   ACCOUNT_LIST_ACCEPT,
+  accountFillGuide,
   downloadAccountTemplate,
   parseAccountRows,
   readAccountFile,
@@ -146,6 +147,7 @@ export function UploadAccountsDialog({
               Download the CSV template
             </button>
           </p>
+          <FillGuide rows={accountFillGuide()} />
         </>
       )}
 
