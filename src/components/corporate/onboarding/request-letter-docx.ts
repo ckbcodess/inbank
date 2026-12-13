@@ -182,62 +182,38 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
       }),
     );
 
-    if (acts) {
-      // Fixed widths in twips, totalling the usable width.
-      const codeW = 430;
-      const cols = [
-        { label: "#", width: 360 },
-        { label: "Name", width: 1600 },
-        ...CORPORATE_SERVICES.map((s) => ({ label: s.code, width: codeW, align: AlignmentType.CENTER })),
-        { label: "Limit per payment", width: 1200, align: AlignmentType.RIGHT },
-        { label: "Accounts", width: 1100 },
-        { label: "Email", width: 1800 },
-        { label: "Mobile", width: 1150 },
-        { label: "Date of birth", width: 1000 },
-        { label: "ID type", width: 1000 },
-        { label: "ID number", width: 1500 },
-      ];
-      // The email column takes the width the signature column used to have.
-      const used = cols.reduce((a, c) => a + c.width, 0);
-      const headers = cols.map((c) => (c.label === "Email" ? { ...c, width: c.width + (USABLE - used) } : c));
-      const rows = people.map((u, i) => {
-        const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
-        return [
-          String(i + 1),
-          u.name,
-          ...CORPORATE_SERVICES.map((s) => (u.services.includes(s.id) ? "✓" : "")),
-          formatMoney(u.limit, "GHS", true),
-          theirs.length === accounts.length ? "All" : theirs.map((a) => lastFour(a.number)).join(", "),
-          u.email,
-          u.mobile ?? "",
-          displayDateOfBirth(u.dateOfBirth ?? ""),
-          u.identityType === "ghana-card" ? "Ghana Card" : "Passport",
-          u.identityDocument ?? "",
-        ];
-      });
-      const aligns = headers.map((h) => h.align ?? AlignmentType.LEFT);
-      out.push(grid(headers, rows, aligns));
-    } else {
-      const headers = [
-        { label: "#", width: 480 },
-        { label: "Name", width: 2600 },
-        { label: "Email", width: USABLE - 480 - 2600 - 1500 - 1200 - 900 - 1600 },
-        { label: "Mobile", width: 1500 },
-        { label: "Date of birth", width: 1200 },
-        { label: "ID type", width: 900 },
-        { label: "ID number", width: 1600 },
-      ];
-      const rows = people.map((u, i) => [
+    // One layout for every table, as in the HTML letter; viewers have no limit column. Widths are relative and scaled
+    // to the page, so adding a code column can never push the table past the margin.
+    const cols = [
+      { label: "#", width: 360 },
+      { label: "Name", width: 1600 },
+      ...CORPORATE_SERVICES.map((s) => ({ label: s.code, width: 430, align: AlignmentType.CENTER })),
+      ...(acts ? [{ label: "Limit per payment", width: 1200, align: AlignmentType.RIGHT }] : []),
+      { label: "Accounts", width: 1000 },
+      { label: "Email", width: 1900 },
+      { label: "Mobile", width: 1150 },
+      { label: "Date of birth", width: 1000 },
+      { label: "ID type", width: 900 },
+      { label: "ID number", width: 1400 },
+    ];
+    const total = cols.reduce((a, c) => a + c.width, 0);
+    const headers = cols.map((c) => ({ ...c, width: Math.floor((c.width * USABLE) / total) }));
+    const rows = people.map((u, i) => {
+      const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
+      return [
         String(i + 1),
         u.name,
+        ...CORPORATE_SERVICES.map((s) => (u.services.includes(s.id) ? "✓" : "")),
+        ...(acts ? [formatMoney(u.limit, "GHS", true)] : []),
+        theirs.length === accounts.length ? "All" : theirs.map((a) => lastFour(a.number)).join(", "),
         u.email,
         u.mobile ?? "",
         displayDateOfBirth(u.dateOfBirth ?? ""),
         u.identityType === "ghana-card" ? "Ghana Card" : "Passport",
         u.identityDocument ?? "",
-      ]);
-      out.push(grid(headers, rows));
-    }
+      ];
+    });
+    out.push(grid(headers, rows, headers.map((h) => h.align ?? AlignmentType.LEFT)));
   }
   return out;
 }
@@ -321,7 +297,6 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
 
     heading("Authorised users"),
     ...roleSections(users, data),
-    muted("Initiators and Authorisers may also view."),
 
     para(
       `We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms & Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.`,

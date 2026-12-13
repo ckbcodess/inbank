@@ -1,8 +1,9 @@
 /**
  * The letter of request, written from the form's answers (designer, 2026-11-26): the business, its accounts and each
  * person's details, role, limit, services and accounts. As on the bank's form, users are listed in a table per role
- * and their services are ticked under the form's transaction codes (FT, TI, BU), which the letter defines above them
- * (designer, 2026-11-27). Each user's mobile number sits beside their email (added 2026-11-30). The signatories sign it as their mandate requires.
+ * and their services are ticked under the form's transaction codes (AV, BU, FT, SP, TI), which the letter defines above
+ * them (designer, 2026-11-27). Every table, the viewers' included, ticks codes and names accounts: viewers hold Account
+ * Viewing and choose their accounts (designer, 2026-12-13); only the limit column is the payers' alone. Each user's mobile number sits beside their email (added 2026-11-30). The signatories sign it as their mandate requires.
  * Users don't sign it one by one (designer, 2026-12-10): the letter lists them and the signatories' signatures cover the whole list.
  *
  * Signatories' names are left for them to write: nothing is looked up online, so the form doesn't know them.
@@ -89,7 +90,7 @@ export function requestLetterHtml(
   ].join("");
 
   // One table per group of roles, as on the bank's form. Someone who holds both Initiator and Authorizer is listed once,
-  // in the group that names both. Viewers act on nothing and see every account, so their table is only who they are.
+  // in the group that names both. Viewers pay with nothing, so theirs is the one table without a limit.
   const groupRolesOf = (u: CorporateUserDraft) => CORPORATE_ROLES.filter((r) => u.roles.includes(r));
   const groupKeys = [...new Set(users.map((u) => roleLabel(groupRolesOf(u))))];
   const roleTables = groupKeys.map((key) => {
@@ -102,20 +103,17 @@ export function requestLetterHtml(
       groupRoles.length === 1
         ? CORPORATE_ROLE_LINE[groupRoles[0]]
         : "Prepares payments and gives the final approval that sends them.";
-    const head = acts
-      ? `<th class="n">#</th><th>Name</th>${CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("")}<th>Limit for one payment</th><th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>ID type</th><th>ID number</th>`
-      : `<th class="n">#</th><th>Name</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>ID type</th><th>ID number</th>`;
+    const codesHead = CORPORATE_SERVICES.map((s) => `<th class="code">${s.code}</th>`).join("");
+    const head = `<th class="n">#</th><th>Name</th>${codesHead}${acts ? "<th>Limit for one payment</th>" : ""}<th>Accounts</th><th>Email</th><th>Mobile number</th><th>Date of birth</th><th>ID type</th><th>ID number</th>`;
     const rows = people
       .map((u, i) => {
         const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
         const ticks = CORPORATE_SERVICES.map(
           (s) => `<td class="code">${u.services.includes(s.id) ? `<span aria-label="Yes">&#10003;</span>` : ""}</td>`,
         ).join("");
-        const who = `<td class="num n">${i + 1}</td><td>${esc(u.name)}</td>`;
-        const rest = `<td>${esc(u.email)}</td><td class="num">${esc(u.mobile ?? "")}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td><td>${u.identityType === "ghana-card" ? "Ghana Card" : "Passport"}</td><td class="num">${esc(u.identityDocument ?? "")}</td>`;
-        return acts
-          ? `<tr>${who}${ticks}<td class="num">${esc(formatMoney(u.limit, "GHS", true))}</td><td class="num">${theirs.length === accounts.length ? "All" : esc(theirs.map((a) => lastFour(a.number)).join(", "))}</td>${rest}</tr>`
-          : `<tr>${who}${rest}</tr>`;
+        const limit = acts ? `<td class="num">${esc(formatMoney(u.limit, "GHS", true))}</td>` : "";
+        const theirAccounts = theirs.length === accounts.length ? "All" : esc(theirs.map((a) => lastFour(a.number)).join(", "));
+        return `<tr><td class="num n">${i + 1}</td><td>${esc(u.name)}</td>${ticks}${limit}<td class="num">${theirAccounts}</td><td>${esc(u.email)}</td><td class="num">${esc(u.mobile ?? "")}</td><td class="num">${esc(displayDateOfBirth(u.dateOfBirth ?? ""))}</td><td>${u.identityType === "ghana-card" ? "Ghana Card" : "Passport"}</td><td class="num">${esc(u.identityDocument ?? "")}</td></tr>`;
       })
       .join("");
     return `<h3>${esc(heading)} <span class="muted">· ${esc(line)}</span></h3>
@@ -185,7 +183,6 @@ ${printButton ? `<button class="print" onclick="window.print()">Print</button>` 
 
 <h2>Authorised users</h2>
 ${roleTables}
-<p class="muted">Initiators and Authorisers may also view.</p>
 
 <p>We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms &amp; Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.</p>
 

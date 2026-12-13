@@ -1068,11 +1068,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           Suggested
         </span>
       </div>
-      <p className="mt-2 text-body text-muted-foreground">
-        {outOfDate && !letter
-          ? "Request details changed. Download the updated letter or upload your own with the current details."
-          : "Generated from your earlier responses. Download, sign and upload it below, or use your own signed letter."}
-      </p>
+      {/* The letter itself first (designer, 2026-12-13), then what to do with it. */}
       <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-white py-3 pl-4 pr-3 dark:bg-[#1f1f1f]">
         <FileText size={20} aria-hidden="true" className="shrink-0 text-muted-foreground" />
         <span className="tabular min-w-0 flex-1 truncate text-body text-foreground">{reference}</span>
@@ -1099,6 +1095,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           </SimpleTooltip>
         </span>
       </div>
+      <p className="mt-3 text-body text-muted-foreground">
+        {outOfDate && !letter
+          ? "Request details changed. Download the updated letter or upload your own with the current details."
+          : "Generated from your earlier responses. Download, sign and upload it below, or use your own signed letter."}
+      </p>
     </section>
   );
 
