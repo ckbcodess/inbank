@@ -182,8 +182,8 @@ function DialogHeader({
     <div
       data-slot="dialog-header"
       className={cn(
-        // Whitespace, not a hairline, separates the title from the body (CONSTITUTION §3).
-        "flex min-h-10 items-center justify-between px-5 pt-4 pb-2 sm:px-6 sm:pt-5 shrink-0",
+        // A hairline under the title (designer, 2026-12-13), so a scrolling body passes under a fixed header.
+        "flex min-h-10 items-center justify-between border-b border-border/60 px-5 py-3 sm:px-6 sm:py-4 shrink-0",
         className
       )}
       {...props}
