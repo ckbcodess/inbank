@@ -135,12 +135,17 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const [namesTouched, setNamesTouched] = useState<number[]>([]);
   const [uploadingAccounts, setUploadingAccounts] = useState(false);
 
-  /** Adds numbers from a spreadsheet after the ones already typed, skipping any already in the form. */
-  function addAccountNumbers(numbers: string[]) {
-    const have = new Set(accountInputs.map(cleanAccountNumber).filter(Boolean));
-    const kept = accountInputs.map((number, i) => ({ number, name: accountNames[i] ?? "" })).filter(({ number }) => cleanAccountNumber(number) !== "");
-    const fresh = numbers.filter((n) => !have.has(n));
-    const next = [...kept, ...fresh.map((number) => ({ number, name: "" }))];
+  /** Adds accounts from a spreadsheet after the ones already typed. A number already in the form keeps its row; the
+   *  file's name fills it only where none was typed. */
+  function addAccounts(list: { number: string; name: string }[]) {
+    const fromFile = new Map(list.map((a) => [a.number, a.name]));
+    const kept = accountInputs
+      .map((number, i) => ({ number, name: accountNames[i] ?? "" }))
+      .filter(({ number }) => cleanAccountNumber(number) !== "")
+      .map((a) => (a.name.trim() ? a : { ...a, name: fromFile.get(cleanAccountNumber(a.number)) ?? a.name }));
+    const have = new Set(kept.map((a) => cleanAccountNumber(a.number)));
+    const fresh = list.filter((a) => !have.has(a.number));
+    const next = [...kept, ...fresh];
     setAccountInputs(next.length > 0 ? next.map((item) => item.number) : [""]);
     setAccountNames(next.length > 0 ? next.map((item) => item.name) : [""]);
     setTouched([]);
@@ -1001,7 +1006,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         </Button>
       </div>
       {uploadingAccounts && (
-        <UploadAccountsDialog onClose={() => setUploadingAccounts(false)} onAdd={addAccountNumbers} />
+        <UploadAccountsDialog onClose={() => setUploadingAccounts(false)} onAdd={addAccounts} />
       )}
     </form>
   );

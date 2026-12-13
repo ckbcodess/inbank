@@ -851,6 +851,11 @@ const business: Entry[] = [
   ["Account Operations, Cheque Operations and Customer Services", "Opérations de compte, opérations sur chèques et service client", "Operaciones de cuenta, operaciones con cheques y atención al cliente", "账户操作、支票操作和客户服务"],
   // Upload a List on the Accounts step (components/corporate/onboarding/UploadAccountsDialog.tsx)
   ["Put one account number per row, under a column headed “Account Number”.", "Inscrivez un numéro de compte par ligne, sous une colonne intitulée « Account Number ».", "Escriba un número de cuenta por fila, bajo una columna titulada “Account Number”.", "每行填写一个账号，并放在标题为“Account Number”的列下。"],
+  ["Put one account per row: its number under “Account Number” and the name shown on it under “Account Name”.", "Inscrivez un compte par ligne : son numéro sous « Account Number » et le nom indiqué sur le compte sous « Account Name ».", "Escriba una cuenta por fila: su número bajo «Account Number» y el nombre que figura en ella bajo «Account Name».", "每行填写一个账户：账号填在“Account Number”下，账户上显示的名称填在“Account Name”下。"],
+  ["Choose a list of accounts", "Choisir une liste de comptes", "Elegir una lista de cuentas", "选择账户列表"],
+  ["No name given", "Aucun nom indiqué", "Sin nombre", "未提供名称"],
+  ["1 account has no name. You can enter it on the next screen.", "1 compte n’a pas de nom. Vous pourrez le saisir à l’écran suivant.", "1 cuenta no tiene nombre. Podrá introducirlo en la siguiente pantalla.", "1 个账户没有名称。您可以在下一个页面输入。"],
+  ["{0} accounts have no name. You can enter them on the next screen.", "{0} comptes n’ont pas de nom. Vous pourrez les saisir à l’écran suivant.", "{0} cuentas no tienen nombre. Podrá introducirlos en la siguiente pantalla.", "{0} 个账户没有名称。您可以在下一个页面输入。"],
   ["1 Account Ready to Add", "1 compte prêt à être ajouté", "1 cuenta lista para añadir", "1 个账户可添加"],
   ["{0} Accounts Ready to Add", "{0} comptes prêts à être ajoutés", "{0} cuentas listas para añadir", "{0} 个账户可添加"],
   ["Choose Another File", "Choisir un autre fichier", "Elegir otro archivo", "选择其他文件"],

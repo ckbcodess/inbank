@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * "Upload a List" on the Accounts step: a spreadsheet of GCB account numbers, checked and shown before any are added.
+ * "Upload a List" on the Accounts step: a spreadsheet of GCB accounts (number and name), checked and shown before any
+ * are added.
  * Same drop zone and template as the people list. Nothing reaches the form until the person confirms here.
  */
 
@@ -23,8 +24,8 @@ export function UploadAccountsDialog({
   onAdd,
 }: {
   onClose: () => void;
-  /** Called with the good numbers, in file order. The caller adds them to the form. */
-  onAdd: (numbers: string[]) => void;
+  /** Called with the good accounts, in file order. The caller adds them to the form. */
+  onAdd: (accounts: { number: string; name: string }[]) => void;
 }) {
   const [dragging, setDragging] = useState(false);
   const [result, setResult] = useState<AccountListResult | null>(null);
@@ -47,7 +48,8 @@ export function UploadAccountsDialog({
     setResult(parsed);
   }
 
-  const count = result?.numbers.length ?? 0;
+  const count = result?.accounts.length ?? 0;
+  const unnamed = result?.accounts.filter((a) => !a.name).length ?? 0;
 
   return (
     <Modal
@@ -64,7 +66,7 @@ export function UploadAccountsDialog({
             <Button
               size="md"
               onClick={() => {
-                onAdd(result.numbers);
+                onAdd(result.accounts);
                 onClose();
               }}
             >
@@ -77,7 +79,8 @@ export function UploadAccountsDialog({
       {!result && (
         <>
           <p className="text-body leading-relaxed text-muted-foreground">
-            Put one account number per row, under a column headed &ldquo;Account Number&rdquo;.
+            Put one account per row: its number under &ldquo;Account Number&rdquo; and the name shown on it under
+            &ldquo;Account Name&rdquo;.
           </p>
           <label
             onDragOver={(e) => {
@@ -104,7 +107,7 @@ export function UploadAccountsDialog({
             <input
               type="file"
               accept={ACCOUNT_LIST_ACCEPT}
-              aria-label="Choose a list of account numbers"
+              aria-label="Choose a list of accounts"
               className="sr-only"
               onChange={(e) => {
                 const chosen = e.target.files?.[0];
@@ -147,12 +150,20 @@ export function UploadAccountsDialog({
 
           {count > 0 && (
             <ul className="custom-scrollbar flex max-h-60 flex-col gap-1 overflow-y-auto">
-              {result.numbers.map((n) => (
-                <li key={n} className="text-body text-muted-foreground tabular">
-                  {n}
+              {result.accounts.map((a) => (
+                <li key={a.number} className="flex items-baseline justify-between gap-4 text-body">
+                  <span className="tabular text-foreground">{a.number}</span>
+                  <span className="min-w-0 truncate text-muted-foreground">{a.name || "No name given"}</span>
                 </li>
               ))}
             </ul>
+          )}
+          {unnamed > 0 && (
+            <p className="text-caption text-muted-foreground">
+              {unnamed === 1
+                ? "1 account has no name. You can enter it on the next screen."
+                : `${unnamed} accounts have no name. You can enter them on the next screen.`}
+            </p>
           )}
 
           {result.problems.length > 0 && (
