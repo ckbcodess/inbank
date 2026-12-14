@@ -126,6 +126,7 @@ const services: Entry[] = [
   ["Sent to the address on your profile.", "Envoyé à l’adresse de votre profil.", "Se envía a la dirección de tu perfil.", "发送至您资料中的邮箱。"],
   ["Sent to your registered mobile number.", "Envoyé à votre numéro de mobile enregistré.", "Se envía a tu número de móvil registrado.", "发送至您的注册手机号。"],
   ["Notifications", "Notifications", "Notificaciones", "通知"],
+  ["View all notifications", "Voir toutes les notifications", "Ver todas las notificaciones", "查看所有通知"],
   ["Mark all read", "Tout marquer comme lu", "Marcar todo como leído", "全部标为已读"],
   ["We could not load your notifications. Nothing has been dismissed — try again.", "Impossible de charger vos notifications. Rien n’a été supprimé — réessayez.", "No pudimos cargar tus notificaciones. No se descartó nada; inténtalo de nuevo.", "无法加载通知。没有通知被清除，请重试。"],
   ["Nothing to catch up on", "Rien de nouveau", "No hay nada pendiente", "没有新通知"],

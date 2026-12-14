@@ -18,6 +18,7 @@ import {
   ScheduleFrequency,
   resolveAccountName,
   BankSelect,
+  SortCodeSelect,
   PaymentMethodSelect,
 } from "./shared";
 
@@ -25,6 +26,7 @@ import { Field } from "@/components/ui/field";
 export interface OtherBankFormState {
   fromId: string;
   bank: string;
+  sortCode: string;
   benAcct: string;
   benName: string;
   paymentMethod?: string;
@@ -78,14 +80,14 @@ export function OtherBankFlow({
   const cleanAcct = state.benAcct.replace(/[\s-]/g, "");
   const isAcctValid = cleanAcct.length >= 8;
   const isBankValid = Boolean(state.bank);
-  const isDetailsValid = isBankValid && isAcctValid;
+  const isDetailsValid = isBankValid && Boolean(state.sortCode) && isAcctValid;
 
   // Other banks can't be checked as the person types, so the name is looked up when they press Verify.
   const [verifiedKey, setVerifiedKey] = useState<string | null>(() =>
-    state.benName && state.bank && cleanAcct.length >= 8 ? `${state.bank}|${cleanAcct}` : null
+    state.benName && state.bank && state.sortCode && cleanAcct.length >= 8 ? `${state.bank}|${state.sortCode}|${cleanAcct}` : null
   );
   const [resolving, setResolving] = useState(false);
-  const currentKey = `${state.bank}|${cleanAcct}`;
+  const currentKey = `${state.bank}|${state.sortCode}|${cleanAcct}`;
 
   // A saved recipient picked from outside arrives with its name already resolved
   useEffect(() => {
@@ -141,12 +143,24 @@ export function OtherBankFlow({
               onChange={(val) => {
                 if (val === state.bank) return;
                 onChange("bank", val);
+                onChange("sortCode", "");
                 // The number belongs to the bank it was typed for.
                 onChange("benAcct", "");
                 onChange("benName", "");
               }}
               options={OTHER_BANKS}
             />
+
+            {state.bank && (
+              <SortCodeSelect
+                bank={state.bank}
+                value={state.sortCode}
+                onChange={(val) => {
+                  onChange("sortCode", val);
+                  onChange("benName", "");
+                }}
+              />
+            )}
 
             <LookupInput
               value={state.benAcct}

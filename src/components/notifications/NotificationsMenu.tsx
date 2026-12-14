@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The header bell. Notifications open from it, not as a page, in one of two shapes:
+ * The header bell opens a quick panel, with a link to the dedicated notifications page:
  *
  *   - Wide screens: a panel under the bell, the way YouTube's notifications do.
  *   - Phones: a full-screen panel that slides in from the right, the same way the Dev Mode panel does. A popover
@@ -53,6 +53,7 @@ import { formatRelative, NOTIFICATIONS, type AppNotification, type NotificationI
 import { openSettings } from "@/lib/settings-modal";
 import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import PageHeader from "@/components/layout/PageHeader";
 import {
   useHasNewNotifications,
   useNotificationFeed,
@@ -251,9 +252,13 @@ function TabButton({
 export function NotificationsMenu({
   store = useNotificationsStore,
   feed: source = NOTIFICATIONS,
+  fullPage = false,
+  pageHref = "/notifications",
 }: {
   store?: NotificationsStore;
   feed?: readonly AppNotification[];
+  fullPage?: boolean;
+  pageHref?: string;
 } = {}) {
   const desktop = useDesktop();
   const [open, setOpen] = useState(false);
@@ -266,6 +271,7 @@ export function NotificationsMenu({
 
   const feed = useNotificationFeed(store, source);
   const hasNew = useHasNewNotifications(store, source);
+  const active = fullPage || open;
   const setArchived = store((s) => s.setArchived);
   const remove = store((s) => s.remove);
   const markPanelOpened = store((s) => s.markPanelOpened);
@@ -278,15 +284,15 @@ export function NotificationsMenu({
 
   // "Seen" is when the panel closes, so the new dots stay up while it's open and clear once it shuts.
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     return () => markPanelOpened();
-  }, [open, markPanelOpened]);
+  }, [active, markPanelOpened]);
 
   // Load the next page when the sentinel below the last row scrolls into view.
   useEffect(() => {
     const sentinel = sentinelRef.current;
     const root = scrollRef.current;
-    if (!open || !sentinel || !root || !hasMore || loadingMore) return;
+    if (!active || !sentinel || !root || !hasMore || loadingMore) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) setLoadingMore(true);
@@ -295,7 +301,7 @@ export function NotificationsMenu({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [open, desktop, hasMore, loadingMore, view]);
+  }, [active, desktop, hasMore, loadingMore, view]);
 
   // The next page comes in after a short wait, the way a list fetches its next page.
   useEffect(() => {
@@ -358,19 +364,24 @@ export function NotificationsMenu({
   // The same panel in both shapes. On a phone it fills the screen, so it takes the full height.
   const body = (
     // `contain: paint` clips anything the list draws, so a skeleton or row can't add a scrollbar to the page behind.
-    <div className={cn("flex flex-col [contain:paint]", desktop ? "h-[min(72vh,600px)]" : "h-full")}>
-      <div className="flex h-12 shrink-0 items-center gap-1 pl-4 pr-2">
-        {!desktop && <IconButton label="Close notifications" icon={X} onClick={close} />}
-        <h2 className="min-w-0 flex-1 truncate text-h4 font-medium text-foreground">Notifications</h2>
-        <IconButton
-          label="Notification settings"
-          icon={Settings}
-          onClick={() => {
-            close();
-            openSettings("alerts");
-          }}
-        />
-      </div>
+    <div className={cn("flex flex-col [contain:paint]", fullPage || desktop ? "h-[min(72vh,800px)]" : "h-full")}>
+      {!fullPage && (
+        <div className="flex h-12 shrink-0 items-center gap-1 pl-4 pr-2">
+          {!desktop && <IconButton label="Close notifications" icon={X} onClick={close} />}
+          <h2 className="min-w-0 flex-1 truncate text-h4 font-medium text-foreground">Notifications</h2>
+          <Link href={pageHref} onClick={close} className="text-body text-foreground underline underline-offset-4">
+            View all notifications
+          </Link>
+          <IconButton
+            label="Notification settings"
+            icon={Settings}
+            onClick={() => {
+              close();
+              openSettings("alerts");
+            }}
+          />
+        </div>
+      )}
 
       <div role="tablist" aria-label="Notifications" className="flex shrink-0 gap-5 border-b border-border/60 px-4">
         <TabButton active={view === "inbox"} onClick={() => switchView("inbox")}>
@@ -414,7 +425,7 @@ export function NotificationsMenu({
 
   return (
     <>
-      {desktop ? (
+      {fullPage ? body : desktop ? (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
             render={<Button variant="ghost" size="icon-sm" className="relative shrink-0" aria-label={bellLabel} />}
@@ -484,5 +495,32 @@ export function NotificationsMenu({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** The dedicated inbox page uses the same feed, archive controls and paging as the header panel. */
+export function NotificationsPage({
+  store = useNotificationsStore,
+  feed = NOTIFICATIONS,
+  pageHref = "/notifications",
+}: {
+  store?: NotificationsStore;
+  feed?: readonly AppNotification[];
+  pageHref?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Notifications"
+        actions={
+          <IconButton
+            label="Notification settings"
+            icon={Settings}
+            onClick={() => openSettings("alerts")}
+          />
+        }
+      />
+      <NotificationsMenu store={store} feed={feed} fullPage pageHref={pageHref} />
+    </div>
   );
 }

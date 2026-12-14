@@ -270,7 +270,7 @@ export default function TopHeader({
 
         {actor.shell === "customer" && <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />}
 
-        {/* FR-22 — notifications open in a panel under the bell, not a page */}
+        {/* FR-22 — notifications open in a panel under the bell, with a dedicated full-page inbox */}
         {actor.shell === "customer" && (business ? <BusinessNotificationsMenu /> : <NotificationsMenu />)}
 
         <DropdownMenu>

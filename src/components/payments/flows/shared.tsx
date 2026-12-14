@@ -1671,7 +1671,6 @@ export function BankSelect({
   placeholder = "Select bank",
   title = "Select a Bank",
   invalid,
-  showCodes = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -1679,22 +1678,17 @@ export function BankSelect({
   placeholder?: string;
   title?: string;
   invalid?: boolean;
-  /** Each bank's sort code and branch sort code under its name, and searchable (mock data, `lib/bank-codes-mock.ts`). */
-  showCodes?: boolean;
 }) {
   const items = useMemo<PickerItem[]>(
     () =>
       options.map((b) => {
-        const codes = showCodes ? MOCK_BANK_CODES[b] : undefined;
         return {
           id: b,
           label: b,
-          sublabel: codes ? `Sort code ${codes.sortCode} · Branch ${codes.branchSortCode}` : undefined,
-          keywords: codes ? [codes.sortCode, codes.branchSortCode] : undefined,
           mark: (size: number) => <BankMark name={b} size={size} />,
         };
       }),
-    [options, showCodes],
+    [options],
   );
   return (
     <SearchPicker
@@ -1712,6 +1706,42 @@ export function BankSelect({
       }
       invalid={invalid}
     />
+  );
+}
+
+/** The destination bank is chosen first; its mock routing codes are selected in this field. */
+export function SortCodeSelect({
+  bank,
+  value,
+  onChange,
+}: {
+  bank: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const codes = MOCK_BANK_CODES[bank];
+  const options = codes
+    ? [
+        { value: codes.sortCode, label: codes.sortCode },
+        { value: codes.branchSortCode, label: codes.branchSortCode },
+      ]
+    : [];
+
+  return (
+    <Field label="Sort Code">
+      <Select value={value} onValueChange={(next) => next && onChange(next)}>
+        <SelectTrigger>
+          <SelectValue placeholder="Select sort code" />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value} label={option.label}>
+              <span className="tabular">{option.label}</span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
   );
 }
 
@@ -1744,7 +1774,9 @@ export function PaymentMethodSelect({
                 <span className="text-caption font-normal text-muted-foreground">{m.description}</span>
               </div>
               <div className="shrink-0 text-right">
-                <span className="tabular block text-body font-medium text-foreground">{m.feeText}</span>
+                {m.id !== "ach" && m.id !== "ach-nrt" && (
+                  <span className="tabular block text-body font-medium text-foreground">{m.feeText}</span>
+                )}
                 <span className="text-caption font-normal text-muted-foreground">{m.speed}</span>
               </div>
             </div>

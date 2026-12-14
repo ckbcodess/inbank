@@ -16,6 +16,7 @@ import {
   NetworkSelect,
   OTHER_BANKS,
   resolveAccountName,
+  SortCodeSelect,
 } from "@/components/payments/flows/shared";
 import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -31,6 +32,7 @@ const DESTINATIONS: { value: Destination; label: string }[] = [
 export interface RecipientValue {
   bank: string;
   account: string;
+  sortCode?: string;
   /** Already known (a saved recipient, an own account, a repeated payment), so it isn't looked up again (BRL-18). */
   name: string;
 }
@@ -48,7 +50,7 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
   const [resolving, setResolving] = useState(false);
   // A searched number that matched no account. Editing it clears the message.
   const [notFound, setNotFound] = useState("");
-  const { bank, account } = value;
+  const { bank, account, sortCode } = value;
 
   useEffect(() => {
     if (!resolving) return;
@@ -66,7 +68,7 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
       ? bank && isCompleteGhanaMobile(account)
         ? resolveAccountName(account, value.name)
         : ""
-      : bank && !resolving
+      : bank && (kind !== "bank" || sortCode) && !resolving
         ? value.name
         : "";
 
@@ -80,11 +82,12 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
     kind,
     bank,
     account,
+    sortCode,
     /** Empty until the recipient is confirmed. */
     name,
     resolving,
     error: notFound !== "" && notFound === account ? `No account has ${account.length} digits. Check the number.` : undefined,
-    canSearch: kind !== "momo" && Boolean(bank) && account.length >= 10,
+    canSearch: kind !== "momo" && Boolean(bank) && (kind !== "bank" || Boolean(sortCode)) && account.length >= 10,
     search: () => setResolving(true),
     setKind: (next: Destination) => {
       if (next === kind) return;
@@ -93,8 +96,9 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
     },
     /** The number belongs to the bank it was typed for. A wallet's number stays when only the network changes. */
     setBank: (next: string) => {
-      if (next !== bank) change(kind === "momo" ? { bank: next } : { bank: next, account: "" });
+      if (next !== bank) change(kind === "momo" ? { bank: next } : { bank: next, account: "", sortCode: "" });
     },
+    setSortCode: (next: string) => change({ sortCode: next }),
     setAccount: (next: string) => change({ account: next }),
     /** A number on a known network moves the network to match it. */
     setWalletNumber: (next: string) => change({ account: next, bank: detectTelcoNetwork(next)?.walletName ?? bank }),
@@ -159,7 +163,12 @@ export default function RecipientFields({ recipient, kinds, labelled = false }: 
         </>
       ) : (
         <>
-          {kind === "bank" && named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} showCodes />)}
+          {kind === "bank" && (
+            <>
+              {named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} />)}
+              {bank && <SortCodeSelect bank={bank} value={recipient.sortCode ?? ""} onChange={recipient.setSortCode} />}
+            </>
+          )}
           {named("Account Number", (
           <LookupInput
             value={account}

@@ -8,8 +8,8 @@ import { findPlan } from "@/lib/insurance-plans";
 /** The full name of each Send & Pay flow, as the person knows it, never a clipped form of it. */
 const RAIL_BREADCRUMB_LABELS: Record<string, string> = {
   bill: "Bills",
-  bank: "Bank Transfer",
-  ach: "Bank Transfer",
+  bank: "To Bank",
+  ach: "Other Local Banks",
   wallet: "Mobile Money Transfer",
   momo: "Mobile Money Transfer",
   "wallet-to-bank": "Wallet to Bank Transfer",
@@ -34,6 +34,7 @@ const ROUTE_LABELS: Record<string, string> = {
   expenses: "My Spends",
   requests: "Place a Request",
   payments: "Send & Pay",
+  bank: "Bank Transfer",
   send: "Send Money",
   standing: "Scheduled Payments",
   payees: "Beneficiaries",
@@ -160,6 +161,7 @@ export default function HeaderBreadcrumbs() {
   if (segments.length === 0) return null;
 
   const rail = searchParams.get("rail") ?? "";
+  const paymentCategory = searchParams.get("category") ?? "";
 
   // Dedicated handling for Groups routes under Beneficiaries: Beneficiaries > Create Group / Beneficiaries > Edit Group
   const isBeneficiariesGroups =
@@ -301,7 +303,18 @@ export default function HeaderBreadcrumbs() {
 
     // Send Money names itself after the rail it is on.
     if (key === "send" && rail && RAIL_BREADCRUMB_LABELS[rail]) {
-      label = RAIL_BREADCRUMB_LABELS[rail];
+      const bankCategoryLabels: Record<string, string> = {
+        own: "Between My Accounts",
+        "between-accounts": "Between My Accounts",
+        gcb: "Other GCB Accounts",
+        "other-gcb": "Other GCB Accounts",
+        other: "Other Local Banks",
+        international: "Outside Ghana",
+      };
+      const bankCategoryLabel = (rail === "bank" || rail === "swift") ? bankCategoryLabels[paymentCategory] : undefined;
+      label = bankCategoryLabel
+        ? bankCategoryLabels[paymentCategory]
+        : RAIL_BREADCRUMB_LABELS[rail];
     }
 
     // Under Cards, "request" is the Request a Card flow.

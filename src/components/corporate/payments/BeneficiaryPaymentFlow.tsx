@@ -100,7 +100,6 @@ function asSaved(list: Beneficiary[]): (SavedRecipient & { initials: string })[]
 export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank" | "wallet" }) {
   const wallet = payRail === "wallet";
   // To Wallet pays mobile money wallets only; To Bank pays a GCB account or an account at another bank.
-  const title = wallet ? "To Wallet" : "To Bank";
   const here = `/business/payments/${payRail}`;
   const search = useSearchParams();
   const router = useRouter();
@@ -150,6 +149,15 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
     if (destinationOf(initialRecipient.bank) !== "gcb") return "other";
     return accounts.some((a) => digits(a.number) === initialRecipient.account) ? "own" : "gcb";
   });
+  const title = wallet
+    ? "To Wallet"
+    : category === "own"
+      ? "Between My Accounts"
+      : category === "gcb"
+        ? "Other GCB Accounts"
+        : category === "other"
+          ? "Other Local Banks"
+          : "To Bank";
   const kinds: Destination[] = wallet ? ["momo"] : category === "other" ? ["bank"] : ["gcb"];
   const [otpOpen, setOtpOpen] = useState(false);
   const [submitted, setSubmitted] = useState<{ transactionId: string; reference: string; released: boolean; saveable: boolean } | null>(null);
@@ -201,7 +209,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
   const total = roundMoney(numAmount + fee);
   const overBalance = total > (fromAccount?.available ?? 0);
   const overLimit = limit !== undefined && numAmount > limit;
-  const valid = Boolean(fromAccount) && verified && numAmount > 0 && !overBalance && !overLimit;
+  const valid = Boolean(fromAccount) && verified && (kind !== "bank" || Boolean(recipient.sortCode)) && numAmount > 0 && !overBalance && !overLimit;
   const path = approvalPath(actor?.name);
   // Leaves when the code is entered: a sole proprietor always; a Super Admin within their limit and today's room.
   const ownRelease = releasesOnSubmit(actor, numAmount, fromAccount?.id);
@@ -218,6 +226,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
       { label: "To", value: beneficiaryName },
       { label: kind === "momo" ? "Mobile Number" : "Account Number", value: shownAccount, tabular: true },
       { label: kind === "momo" ? "Network" : "Bank", value: bank },
+      ...(kind === "bank" && recipient.sortCode ? [{ label: "Sort Code", value: recipient.sortCode, tabular: true }] : []),
       { label: "Payment Method", value: sentAs },
       ...(reference ? [{ label: "Narration", value: reference }] : []),
       { label: direct ? "Arrives" : "Arrives Once Approved", value: kind === "bank" ? railOption.speed : "Instantly" },
@@ -431,7 +440,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
               {verified && collapsed ? (
                 <CollapsedDetailsBadge
                   title={beneficiaryName}
-                  subtitle={`${ownAccount ? "Your account" : bank} · ${shownAccount}`}
+                  subtitle={`${ownAccount ? "Your account" : bank}${kind === "bank" && recipient.sortCode ? ` · ${recipient.sortCode}` : ""} · ${shownAccount}`}
                   icon={operatorBadgeIcon(bank)}
                   provider={bank}
                   nameCheck={ownAccount ? undefined : { confirmed: true, by: bank }}

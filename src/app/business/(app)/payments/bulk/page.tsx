@@ -360,7 +360,7 @@ function BulkPayment() {
         <StepSwipe stepKey={step} direction={swipe.dir} className={cn("mx-auto flex w-full min-w-0 flex-col gap-5", wide ? "xl:pl-[168px]" : "max-w-[560px]")}>
           <PageHeader
             title={head.title}
-            backTo={
+            backTo={at === 0 ? undefined :
               leaveSheet
                 ? { href: "/business/payments/bulk", label: STEPS[at - 1].title, onClick: leaveSheet }
                 : intake

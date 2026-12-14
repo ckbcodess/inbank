@@ -190,8 +190,8 @@ const RAIL_FACTS: Record<Rail, { fee: number; arrives: string; instant: boolean 
 };
 
 const RAIL_LABEL: Record<Rail, string> = {
-  bank: "To Bank",
-  ach: "Other Bank",
+  bank: "Bank Transfer",
+  ach: "Other Local Bank Transfer",
   wallet: "To Mobile Wallet",
   proxy: "To Proxy",
   group: "To Group",
@@ -1003,6 +1003,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     benName: "",
     benAcct: "",
     bank: "",
+    sortCode: "",
     paymentMethod: "",
     bankAmount: "",
     bankRef: "",
@@ -1083,6 +1084,19 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     setStage1Collapsed(true);
   };
 
+  const syncBankCategoryUrl = (category: "own" | "gcb" | "other" | "international" | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!category) {
+      params.set("rail", "bank");
+      params.delete("category");
+    } else {
+      params.set("rail", category === "international" ? "swift" : "bank");
+      params.set("category", category);
+    }
+    const query = params.toString();
+    router.replace(`/payments/send${query ? `?${query}` : ""}`, { scroll: false });
+  };
+
   const selectBeneficiary = (item: RecentPayeeAvatar) => {
     if (item.rail === "bill") {
       setRail("bill");
@@ -1128,7 +1142,9 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
         bank: item.bank,
         paymentMethod: item.bank.includes("GCB") ? "" : (p.paymentMethod || "gip"),
       }));
-      setBankCategory(item.bank.includes("GCB") ? "gcb" : "other");
+      const category = item.bank.includes("GCB") ? "gcb" : "other";
+      setBankCategory(category);
+      syncBankCategoryUrl(category);
       setStage(1);
       setStage1Collapsed(true);
       return;
@@ -2199,6 +2215,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
               ] as [string, string][])
             : []),
           ["Payment Method", isOwnTransfer ? "OWN ACCOUNT TRANSFER" : ((rail === "bank" && bankCategory === "other") || rail === "ach") && f.paymentMethod ? getPaymentMethodName(f.paymentMethod) : rail.toUpperCase()],
+          ...((((rail === "bank" && bankCategory === "other") || rail === "ach") && f.sortCode) ? [["Sort Code", f.sortCode] as [string, string]] : []),
           ["Delivery Speed", isDualMandate ? "Upon Co-Signatory Approval" : (f.isScheduled ? `Scheduled for ${scheduleWhen(f)}` : deliverySpeed)],
           ["Payment Timing", f.isScheduled ? `Pay Later · ${scheduleWhen(f)}` : "Immediate Transfer"],
           ["Fee", feeDetails.feeAmount === 0 ? "Free (GHS 0.00)" : formatMoney(feeDetails.feeAmount, "GHS", true)],
@@ -2275,7 +2292,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     if (rail === "bank") {
       if (bankCategory === "own") return "Between My Accounts";
       if (bankCategory === "gcb") return "Other GCB Accounts";
-      if (bankCategory === "other") return "Other Local Bank Transfer";
+      if (bankCategory === "other") return "Other Local Banks";
       return "Bank Transfer";
     }
     if (rail === "wallet-to-bank") {
@@ -2353,6 +2370,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             benName: "",
             benAcct: "",
             bank: "",
+            sortCode: "",
             bankAmount: "",
             bankRef: "",
             wPhone: "",
@@ -2505,6 +2523,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             title="Between My Accounts"
             onClick={() => {
               setBankCategory("own");
+              syncBankCategoryUrl("own");
               setF((p) => ({
                 ...p,
                 bank: "GCB Bank",
@@ -2526,7 +2545,8 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             title="Other GCB Accounts"
             onClick={() => {
               setBankCategory("gcb");
-              setF((p) => ({ ...p, bank: "GCB Bank", benAcct: "", benName: "", bankAmount: "", bankRef: "" }));
+              syncBankCategoryUrl("gcb");
+              setF((p) => ({ ...p, bank: "GCB Bank", sortCode: "", benAcct: "", benName: "", bankAmount: "", bankRef: "" }));
               setStage(1);
               setStage1Collapsed(false);
             }}
@@ -2539,7 +2559,8 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             title="Other Local Banks"
             onClick={() => {
               setBankCategory("other");
-              setF((p) => ({ ...p, bank: "", benAcct: "", benName: "", paymentMethod: "", bankAmount: "", bankRef: "" }));
+              syncBankCategoryUrl("other");
+              setF((p) => ({ ...p, bank: "", sortCode: "", benAcct: "", benName: "", paymentMethod: "", bankAmount: "", bankRef: "" }));
               setStage(1);
               setStage1Collapsed(false);
             }}
@@ -2552,6 +2573,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             title="Outside Ghana"
             onClick={() => {
               setBankCategory("international");
+              syncBankCategoryUrl("international");
               setRail("swift");
               setF((p) => ({ ...p, wCountry: "", wCurrency: "USD", wBenName: "", wIban: "", wBank: "", wSwift: "", wForeign: "", wGhs: "", wMode: "", wBankAddress: "", wBenEmail: "", wBenPhone: "", wBenAddress: "", wCharges: "shared", wireRef: "" }));
               setStage(1);
@@ -3152,6 +3174,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
       setStage1Collapsed(false);
     } else if (rail === "bank" && bankCategory) {
       setBankCategory(null);
+      syncBankCategoryUrl(null);
     } else if ((rail === "wallet" || rail === "momo" || rail === "wallet-to-bank") && walletCategory) {
       setWalletCategory(null);
     } else if ((rail === "airtime" || rail === "data") && topupCategory) {
@@ -3261,6 +3284,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
                 state={{
                   fromId: f.fromId,
                   bank: f.bank,
+                  sortCode: f.sortCode,
                   benAcct: f.benAcct,
                   benName: f.benName,
                   paymentMethod: f.paymentMethod,
