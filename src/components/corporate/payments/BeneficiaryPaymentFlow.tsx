@@ -420,6 +420,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
                 placeholder="Select account"
                 accounts={ownTargets}
                 value={ownAccount && ownAccount.id !== fromId ? ownAccount.id : ""}
+                showBalance={false}
                 onChange={(id) => {
                   const a = ownTargets.find((x) => x.id === id);
                   if (a) recipient.fill({ bank: GCB_BANK, account: digits(a.number), name: a.name });

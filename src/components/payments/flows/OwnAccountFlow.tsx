@@ -139,6 +139,7 @@ export function OwnAccountFlow({
               <AccountSelectTriggerContent
                 account={toAccount}
                 placeholder="Select destination account"
+                showBalance={false}
               />
             </SelectTrigger>
             <SelectContent>
@@ -146,7 +147,7 @@ export function OwnAccountFlow({
                 .filter((a) => a.id !== state.fromId)
                 .map((a) => (
                   <SelectItem key={a.id} value={a.id} className="py-2">
-                    <AccountSelectTriggerContent account={a} />
+                    <AccountSelectTriggerContent account={a} showBalance={false} />
                   </SelectItem>
                 ))}
             </SelectContent>

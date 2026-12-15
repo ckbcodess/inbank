@@ -1003,7 +1003,6 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     benName: "",
     benAcct: "",
     bank: "",
-    sortCode: "",
     paymentMethod: "",
     bankAmount: "",
     bankRef: "",
@@ -2215,7 +2214,6 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
               ] as [string, string][])
             : []),
           ["Payment Method", isOwnTransfer ? "OWN ACCOUNT TRANSFER" : ((rail === "bank" && bankCategory === "other") || rail === "ach") && f.paymentMethod ? getPaymentMethodName(f.paymentMethod) : rail.toUpperCase()],
-          ...((((rail === "bank" && bankCategory === "other") || rail === "ach") && f.sortCode) ? [["Sort Code", f.sortCode] as [string, string]] : []),
           ["Delivery Speed", isDualMandate ? "Upon Co-Signatory Approval" : (f.isScheduled ? `Scheduled for ${scheduleWhen(f)}` : deliverySpeed)],
           ["Payment Timing", f.isScheduled ? `Pay Later · ${scheduleWhen(f)}` : "Immediate Transfer"],
           ["Fee", feeDetails.feeAmount === 0 ? "Free (GHS 0.00)" : formatMoney(feeDetails.feeAmount, "GHS", true)],
@@ -2370,7 +2368,6 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             benName: "",
             benAcct: "",
             bank: "",
-            sortCode: "",
             bankAmount: "",
             bankRef: "",
             wPhone: "",
@@ -2546,7 +2543,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             onClick={() => {
               setBankCategory("gcb");
               syncBankCategoryUrl("gcb");
-              setF((p) => ({ ...p, bank: "GCB Bank", sortCode: "", benAcct: "", benName: "", bankAmount: "", bankRef: "" }));
+              setF((p) => ({ ...p, bank: "GCB Bank", benAcct: "", benName: "", bankAmount: "", bankRef: "" }));
               setStage(1);
               setStage1Collapsed(false);
             }}
@@ -2560,7 +2557,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             onClick={() => {
               setBankCategory("other");
               syncBankCategoryUrl("other");
-              setF((p) => ({ ...p, bank: "", sortCode: "", benAcct: "", benName: "", paymentMethod: "", bankAmount: "", bankRef: "" }));
+              setF((p) => ({ ...p, bank: "", benAcct: "", benName: "", paymentMethod: "", bankAmount: "", bankRef: "" }));
               setStage(1);
               setStage1Collapsed(false);
             }}
@@ -3284,7 +3281,6 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
                 state={{
                   fromId: f.fromId,
                   bank: f.bank,
-                  sortCode: f.sortCode,
                   benAcct: f.benAcct,
                   benName: f.benName,
                   paymentMethod: f.paymentMethod,

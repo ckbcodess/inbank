@@ -42,6 +42,7 @@ import { useSession } from "@/lib/session-store";
 import { DeliveryModeFields } from "@/components/ui/delivery-mode-fields";
 import { CARD_THEMES, type CardTheme } from "@/components/cards/card-themes";
 import { TiltCard3D } from "@/components/cards/TiltCard3D";
+import { CardFace } from "@/components/cards/CardFace";
 import { EmvChip } from "@/components/cards/EmvChip";
 import { ActionTile } from "@/components/ui/action-tile";
 import { NetworkChip, NetworkLogo } from "@/components/cards/NetworkLogo";
@@ -839,6 +840,13 @@ export function RequestCardFlow() {
             isPhysical
               ? `Your ${createdCard.type.toLowerCase()} card request has been submitted for production.`
               : "Your virtual card is active and ready for use."
+          }
+          hero={
+            <div className="w-[min(84vw,420px)]">
+              <TiltCard3D className="w-full">
+                <CardFace card={createdCard} />
+              </TiltCard3D>
+            </div>
           }
           showSaveBeneficiary={false}
           customActionCards={[]}

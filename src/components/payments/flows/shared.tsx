@@ -640,9 +640,11 @@ export const RATES: Record<string, number> = {
 export function AccountSelectTriggerContent({
   account,
   placeholder = "Select account",
+  showBalance = true,
 }: {
   account?: Account | null;
   placeholder?: string;
+  showBalance?: boolean;
 }) {
   if (!account) {
     return (
@@ -674,12 +676,13 @@ export function AccountSelectTriggerContent({
         </div>
       </div>
 
-      {/* Right: Balance */}
-      <div className="text-right shrink-0">
-        <span className="text-body text-foreground font-medium tabular tracking-[var(--ls-tight)]">
-          {formatMoney(account.available ?? 0, account.currency || "GHS", true)}
-        </span>
-      </div>
+      {showBalance && (
+        <div className="text-right shrink-0">
+          <span className="text-body text-foreground font-medium tabular tracking-[var(--ls-tight)]">
+            {formatMoney(account.available ?? 0, account.currency || "GHS", true)}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -690,12 +693,14 @@ export function FromAccountSelector({
   onChange,
   label = "From Account",
   placeholder = "Select account",
+  showBalance = true,
 }: {
   accounts: Account[];
   value: string;
   onChange: (id: string) => void;
   label?: string;
   placeholder?: string;
+  showBalance?: boolean;
 }) {
   const selected = useMemo(
     () => accounts.find((a) => a.id === value),
@@ -709,12 +714,13 @@ export function FromAccountSelector({
           <AccountSelectTriggerContent
             account={selected}
             placeholder={placeholder}
+            showBalance={showBalance}
           />
         </SelectTrigger>
         <SelectContent>
           {accounts.map((a) => (
             <SelectItem key={a.id} value={a.id} className="py-2">
-              <AccountSelectTriggerContent account={a} />
+              <AccountSelectTriggerContent account={a} showBalance={showBalance} />
             </SelectItem>
           ))}
         </SelectContent>

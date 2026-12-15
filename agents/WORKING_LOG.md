@@ -2007,6 +2007,8 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ### 2026-12-14
 - Decision: Notifications keeps its header panel and also has full-page inboxes at `/notifications` and `/business/notifications`; each uses its own feed and archive store.
-- Decision: an other-bank transfer selects bank, then sort code, then account number. The ACH and ACH NRT choices omit fee amounts from their dropdown rows.
+- Decision: business other-bank transfers select bank, then sort code, then account number; retail selects a bank before showing the account number, with no sort-code field. ACH and ACH NRT omit fee amounts from their dropdown rows.
 - Decision: Send & Pay breadcrumbs and transfer page headers follow the selected destination option (for example, “Between My Accounts”); the initial Bulk Upload step has no Back action.
+- Decision: Between My Accounts hides the available balance in the destination-account picker in both retail and business; the source account picker keeps showing its balance.
+- Reuse: card-request success shows the created card as its `PaymentSuccessScreen` hero, using `CardFace` inside the shared `TiltCard3D` interaction.
 - Override (designer): the Authorizer option in the business people dialog no longer says "Must be a signatory." (BRL-03 still holds: staff check it against the mandate, and the spreadsheet template's notes still say it). `RequestPeople.tsx`.

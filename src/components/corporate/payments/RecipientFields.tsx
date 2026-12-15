@@ -125,6 +125,21 @@ export default function RecipientFields({ recipient, kinds, labelled = false }: 
   const options = kinds ? DESTINATIONS.filter((d) => kinds.includes(d.value)) : DESTINATIONS;
   // Wraps a control in its label when the dialog asks for labels, and leaves it bare otherwise.
   const named = (label: string, control: ReactNode) => (labelled ? <Field label={label}>{control}</Field> : control);
+  const accountField = named("Account Number", (
+    <LookupInput
+      value={account}
+      placeholder="Enter account number"
+      onChange={(raw) => recipient.setAccount(raw.replace(/\D/g, "").slice(0, kind === "gcb" ? 13 : 16))}
+      canVerify={recipient.canSearch}
+      verified={Boolean(name)}
+      resolving={resolving}
+      verifiedName={name}
+      onVerify={() => {
+        if (recipient.canSearch && !name) recipient.search();
+      }}
+      inputProps={{ "aria-label": "Account number" }}
+    />
+  ));
 
   return (
     <div className={labelled ? "flex flex-col gap-5" : "flex flex-col gap-3"}>
@@ -166,24 +181,15 @@ export default function RecipientFields({ recipient, kinds, labelled = false }: 
           {kind === "bank" && (
             <>
               {named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} />)}
-              {bank && <SortCodeSelect bank={bank} value={recipient.sortCode ?? ""} onChange={recipient.setSortCode} />}
+              {bank && (
+                <div className="flex flex-col gap-3 animate-in fade-in duration-200 ease-out">
+                  <SortCodeSelect bank={bank} value={recipient.sortCode ?? ""} onChange={recipient.setSortCode} />
+                  {accountField}
+                </div>
+              )}
             </>
           )}
-          {named("Account Number", (
-          <LookupInput
-            value={account}
-            placeholder="Enter account number"
-            onChange={(raw) => recipient.setAccount(raw.replace(/\D/g, "").slice(0, kind === "gcb" ? 13 : 16))}
-            canVerify={recipient.canSearch}
-            verified={Boolean(name)}
-            resolving={resolving}
-            verifiedName={name}
-            onVerify={() => {
-              if (recipient.canSearch && !name) recipient.search();
-            }}
-            inputProps={{ "aria-label": "Account number" }}
-          />
-          ))}
+          {kind !== "bank" && accountField}
         </>
       )}
     </div>
