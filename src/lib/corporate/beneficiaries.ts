@@ -12,6 +12,7 @@
  * Mock data, in memory, like the rest of the prototype's store.
  */
 
+import { MOCK_BANK_CODES, routeSortCode } from "../bank-codes-mock";
 import { operatorFromName } from "../operators";
 import type { Actor } from "../roles";
 import { queueChanged } from "./controls";
@@ -23,6 +24,9 @@ export interface Beneficiary {
   name: string;
   bank: string;
   account: string;
+  /** Another bank only: how it is paid (gip, ach or ach-nrt) and the sort code that goes with it. */
+  method?: string;
+  sortCode?: string;
   status: "approved" | "pending" | "returned";
   addedBy: string;
   /** "2026-08-11 10:02" */
@@ -65,11 +69,22 @@ export const DESTINATION_LABEL: Record<Destination, { one: string; many: string 
 export const payHref = (b: { id: string; bank: string }) =>
   `/business/payments/${destinationOf(b.bank) === "momo" ? "wallet" : "bank"}?beneficiary=${b.id}`;
 
-const seed = (id: string, name: string, bank: string, account: string): Beneficiary => ({
+/**
+ * How a payment to this bank travels. Only another bank in Ghana has a method and sort code (a PAPSS bank has neither);
+ * one saved without a method goes by GIP.
+ */
+export function routeFor(bank: string, method?: string, branchCode?: string): { method?: string; sortCode?: string } {
+  if (destinationOf(bank) !== "bank" || !MOCK_BANK_CODES[bank]) return {};
+  const by = method || "gip";
+  return { method: by, sortCode: routeSortCode(bank, by, branchCode) || undefined };
+}
+
+const seed = (id: string, name: string, bank: string, account: string, method?: string, branchCode?: string): Beneficiary => ({
   id,
   name,
   bank,
   account,
+  ...routeFor(bank, method, branchCode),
   status: "approved",
   addedBy: "Ransford Gyasi",
   addedAt: "2026-07-02 09:15",
@@ -77,7 +92,7 @@ const seed = (id: string, name: string, bank: string, account: string): Benefici
 
 const beneficiaries: Beneficiary[] = [
   seed("sup-1", "Accra Fabrics Ltd", "Ecobank Ghana Ltd", "1441002219087"),
-  seed("sup-2", "Tema Dye Works", "Absa Bank Ghana Limited", "0119220045518"),
+  seed("sup-2", "Tema Dye Works", "Absa Bank Ghana Limited", "0119220045518", "ach", "030104"),
   seed("sup-3", "Kumasi Threads Enterprise", "Fidelity Bank Limited", "2400110032764"),
   { ...seed("sup-4", "Volta Packaging Co", "Stanbic Bank", "9040003318820"), status: "pending", addedAt: "2026-08-11 14:20" },
   seed("sup-5", "Madina Haulage Services", GCB_BANK, "1001223478011"),
@@ -114,7 +129,7 @@ export function beneficiaryWith(bank: string, account: string, exceptId?: string
 export const approvesOwnBeneficiaries = (actor: Actor | null | undefined) => can(actor, "straight-through");
 
 /** Add a beneficiary, or save new bank details on one. Either way it needs approval unless the person approves their own. */
-export function saveBeneficiary(actor: Actor, input: { id?: string; name: string; bank: string; account: string }): Beneficiary {
+export function saveBeneficiary(actor: Actor, input: { id?: string; name: string; bank: string; account: string; method?: string; sortCode?: string }): Beneficiary {
   const own = approvesOwnBeneficiaries(actor);
   const at = nowStamp();
   const record: Beneficiary = {
@@ -122,6 +137,7 @@ export function saveBeneficiary(actor: Actor, input: { id?: string; name: string
     name: input.name,
     bank: input.bank,
     account: digits(input.account),
+    ...(input.method ? { method: input.method, sortCode: input.sortCode } : {}),
     status: own ? "approved" : "pending",
     addedBy: actor.name,
     addedAt: at,

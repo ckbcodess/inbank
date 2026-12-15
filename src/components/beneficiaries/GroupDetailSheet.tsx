@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetCard } from "@/
 import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import { RoundAction } from "@/components/ui/round-action";
 import { type PaymentGroup } from "@/lib/groups-store";
+import { getPaymentMethodShortName } from "@/components/payments/flows/shared";
 import { sumMoney } from "@/lib/money";
 
 interface GroupDetailSheetProps {
@@ -50,7 +51,10 @@ export function GroupDetailSheet({ group, open, onOpenChange, onEdit, onDelete }
                   {/* The number is what you check, so it never gets cut; the network name gives way instead */}
                   <span className="flex min-w-0 text-caption text-muted-foreground tabular">
                     <span className="truncate">{m.networkOrBank || "GCB Bank"}</span>
-                    <span className="shrink-0">&nbsp;· {m.destination}</span>
+                    <span className="shrink-0">
+                      &nbsp;· {m.destination}
+                      {m.paymentMethod && ` · ${getPaymentMethodShortName(m.paymentMethod)}`}
+                    </span>
                   </span>
                 </div>
                 <span className="shrink-0 text-body text-foreground tabular">GHS {fmt(amountFor(m))}</span>

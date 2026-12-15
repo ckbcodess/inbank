@@ -15,12 +15,14 @@ import {
   NETWORKS,
   NetworkSelect,
   OTHER_BANKS,
+  PaymentMethodSelect,
   resolveAccountName,
   SortCodeSelect,
 } from "@/components/payments/flows/shared";
 import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { destinationOf, GCB_BANK, type Destination } from "@/lib/corporate/beneficiaries";
+import { needsBranch, routeSortCode } from "@/lib/bank-codes-mock";
 import { isCompleteGhanaMobile } from "@/lib/phone";
 
 const DESTINATIONS: { value: Destination; label: string }[] = [
@@ -32,6 +34,8 @@ const DESTINATIONS: { value: Destination; label: string }[] = [
 export interface RecipientValue {
   bank: string;
   account: string;
+  /** Another bank only: how the money travels (gip unless said), and on ACH and ACH NRT the branch's sort code. */
+  method?: string;
   sortCode?: string;
   /** Already known (a saved recipient, an own account, a repeated payment), so it isn't looked up again (BRL-18). */
   name: string;
@@ -50,7 +54,11 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
   const [resolving, setResolving] = useState(false);
   // A searched number that matched no account. Editing it clears the message.
   const [notFound, setNotFound] = useState("");
-  const { bank, account, sortCode } = value;
+  const { bank, account } = value;
+  const method = value.method || "gip";
+  // What the payment carries: the bank's code on GIP, the chosen branch's on ACH. Empty while a branch is still to be chosen.
+  const sortCode = kind === "bank" ? routeSortCode(bank, method, value.sortCode) : "";
+  const routed = kind !== "bank" || !needsBranch(method) || Boolean(sortCode);
 
   useEffect(() => {
     if (!resolving) return;
@@ -68,7 +76,7 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
       ? bank && isCompleteGhanaMobile(account)
         ? resolveAccountName(account, value.name)
         : ""
-      : bank && (kind !== "bank" || sortCode) && !resolving
+      : bank && routed && !resolving
         ? value.name
         : "";
 
@@ -82,12 +90,14 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
     kind,
     bank,
     account,
+    /** gip, ach or ach-nrt. Only means something when the destination is another bank. */
+    method,
     sortCode,
     /** Empty until the recipient is confirmed. */
     name,
     resolving,
     error: notFound !== "" && notFound === account ? `No account has ${account.length} digits. Check the number.` : undefined,
-    canSearch: kind !== "momo" && Boolean(bank) && (kind !== "bank" || Boolean(sortCode)) && account.length >= 10,
+    canSearch: kind !== "momo" && Boolean(bank) && routed && account.length >= 10,
     search: () => setResolving(true),
     setKind: (next: Destination) => {
       if (next === kind) return;
@@ -98,17 +108,19 @@ export function useRecipient(initial?: RecipientValue, initialKind?: Destination
     setBank: (next: string) => {
       if (next !== bank) change(kind === "momo" ? { bank: next } : { bank: next, account: "", sortCode: "" });
     },
-    setSortCode: (next: string) => change({ sortCode: next }),
+    // The name belongs to the bank and number, so choosing another method or branch doesn't look it up again.
+    setMethod: (next: string) => setValue((v) => ({ ...v, method: next })),
+    setSortCode: (next: string) => setValue((v) => ({ ...v, sortCode: next })),
     setAccount: (next: string) => change({ account: next }),
     /** A number on a known network moves the network to match it. */
     setWalletNumber: (next: string) => change({ account: next, bank: detectTelcoNetwork(next)?.walletName ?? bank }),
     fill: (next: RecipientValue) => {
       setKind(destinationOf(next.bank));
-      change(next);
+      change({ ...next, sortCode: next.sortCode ?? "" });
     },
     reset: () => {
       setKind("gcb");
-      change(emptyFor("gcb"));
+      change({ ...emptyFor("gcb"), method: undefined, sortCode: "" });
     },
   };
 }
@@ -180,10 +192,12 @@ export default function RecipientFields({ recipient, kinds, labelled = false }: 
         <>
           {kind === "bank" && (
             <>
-              {named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} />)}
+              {/* Single Transfer asks for the method above this group; a dialog has no such place, so it is asked here. */}
+              {labelled && <Field label="Payment Method"><PaymentMethodSelect value={recipient.method} onChange={recipient.setMethod} /></Field>}
+              {named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} showCodes={!needsBranch(recipient.method)} />)}
               {bank && (
-                <div className="flex flex-col gap-3 animate-in fade-in duration-200 ease-out">
-                  <SortCodeSelect bank={bank} value={recipient.sortCode ?? ""} onChange={recipient.setSortCode} />
+                <div className={`flex flex-col animate-in fade-in duration-200 ease-out ${labelled ? "gap-5" : "gap-3"}`}>
+                  {needsBranch(recipient.method) && <SortCodeSelect bank={bank} value={recipient.sortCode} onChange={recipient.setSortCode} />}
                   {accountField}
                 </div>
               )}

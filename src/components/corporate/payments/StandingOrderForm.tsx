@@ -24,10 +24,17 @@ import {
   FromAccountSelector,
   InsufficientFundsAlert,
   NarrationInput,
+  PaymentMethodSelect,
   ProceedButton,
+  SortCodeSelect,
+  getPaymentMethodName,
   resolveAccountName,
 } from "@/components/payments/flows/shared";
 import { businessAccounts } from "@/lib/corporate/accounts";
+import { destinationOf } from "@/lib/corporate/beneficiaries";
+import { feeFor } from "@/lib/corporate/bulk";
+import { needsBranch, routeSortCode, sortCodeText } from "@/lib/bank-codes-mock";
+import { roundMoney } from "@/lib/money";
 import { formatDate, formatMoney, saveStandingInstruction, type InstructionFrequency, type StandingInstruction } from "@/lib/mock-data";
 import { FREQUENCY_OPTIONS, cadencePhrase, todayIso } from "@/lib/standing-display";
 
@@ -54,6 +61,8 @@ export default function StandingOrderForm() {
   const swipeDirection = useStepSwipeDirection(step, ["details", "review", "done"]);
   const [fromId, setFromId] = useState(accounts.find((a) => a.id === fromParam)?.id ?? accounts[0]?.id ?? "");
   const [bank, setBank] = useState("");
+  const [method, setMethod] = useState("gip");
+  const [branchCode, setBranchCode] = useState("");
   const [account, setAccount] = useState("");
   const [amount, setAmount] = useState("");
   const [frequency, setFrequency] = useState<InstructionFrequency>("Monthly");
@@ -67,9 +76,15 @@ export default function StandingOrderForm() {
   const [savedId, setSavedId] = useState<string | null>(null);
 
   const fromAccount = accounts.find((a) => a.id === fromId);
-  const beneficiaryName = bank && account.length >= 8 ? resolveAccountName(account) : "";
+  // Another bank also needs a method, and a branch when that method goes to one. GCB needs neither.
+  const toOtherBank = Boolean(bank) && destinationOf(bank) === "bank";
+  const sortCode = toOtherBank ? routeSortCode(bank, method, branchCode) : "";
+  const missingBranch = toOtherBank && needsBranch(method) && !sortCode;
+  const beneficiaryName = bank && !missingBranch && account.length >= 8 ? resolveAccountName(account) : "";
   const numAmount = Number(amount.replace(/[^0-9.]/g, "")) || 0;
-  const overBalance = numAmount > (fromAccount?.available ?? 0);
+  const fee = feeFor(toOtherBank ? method : "gcb");
+  const total = roundMoney(numAmount + fee);
+  const overBalance = total > (fromAccount?.available ?? 0);
   const days = Math.max(1, Number(intervalDays) || 1);
 
   const startError = startDate && startDate < todayIso() ? "The first payment cannot be in the past." : null;
@@ -95,6 +110,8 @@ export default function StandingOrderForm() {
       purpose,
       transactionType: "To Bank",
       narration: narration || undefined,
+      bank: bank || undefined,
+      ...(toOtherBank ? { paymentMethod: method, sortCode } : {}),
     });
     setSavedId(created.id);
     setStep("done");
@@ -124,6 +141,8 @@ export default function StandingOrderForm() {
       ["From", fromAccount.name],
       ["To", beneficiaryName],
       ["Beneficiary's bank", `${bank} · ${account}`],
+      ...(sortCode ? ([["Branch code", sortCodeText(bank, sortCode)]] as Array<[string, string]>) : []),
+      ...(toOtherBank ? ([["Payment method", getPaymentMethodName(method)]] as Array<[string, string]>) : []),
       ["Purpose", PURPOSES.find((p) => p.id === purpose)?.label ?? "Miscellaneous"],
       ["How often", cadencePhrase(preview)],
       ["First payment", formatDate(startDate)],
@@ -139,7 +158,11 @@ export default function StandingOrderForm() {
         />
         <ReviewSummary
           details={rows.map(([label, value]) => ({ label, value }))}
-          total={formatMoney(numAmount, "GHS", true)}
+          breakdown={[
+            { label: "Amount", value: formatMoney(numAmount, "GHS", true), tabular: true },
+            { label: "Fee", value: fee === 0 ? "Free" : formatMoney(fee, "GHS", true), tabular: true },
+          ]}
+          total={formatMoney(total, "GHS", true)}
           totalLabel="Each payment"
         />
         <p className="text-body leading-relaxed text-muted-foreground">
@@ -176,7 +199,19 @@ export default function StandingOrderForm() {
 
           <Field label="Beneficiary">
             <div className="flex flex-col gap-3">
-              <BankSelect value={bank} onChange={setBank} />
+              <BankSelect
+                value={bank}
+                onChange={(next) => {
+                  if (next === bank) return;
+                  // The branch and the number belong to the bank they were given for.
+                  setBank(next);
+                  setBranchCode("");
+                  setAccount("");
+                }}
+                showCodes={!needsBranch(method)}
+              />
+              {toOtherBank && <PaymentMethodSelect value={method} onChange={setMethod} />}
+              {toOtherBank && needsBranch(method) && <SortCodeSelect bank={bank} value={branchCode} onChange={setBranchCode} />}
               <Input
                 inputMode="numeric"
                 value={account}

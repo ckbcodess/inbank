@@ -19,6 +19,7 @@ import {
   CategorySelect,
   ProceedButton,
   getDetailedFeeBreakdown,
+  getPaymentMethodShortName,
 } from "./shared";
 
 import EditGroupModal from "@/components/payments/EditGroupModal";
@@ -259,7 +260,7 @@ export function GroupMemberBreakdown({
                 <span className="flex min-w-0 flex-col">
                   <span className={cn("truncate text-body", amount > 0 ? "text-foreground" : "text-muted-foreground")}>{m.name}</span>
                   <span className="tabular truncate text-caption text-muted-foreground">
-                    {m.networkOrBank ? `${m.networkOrBank} · ${m.destination}` : m.destination}
+                    {[m.networkOrBank, m.destination, getPaymentMethodShortName(m.paymentMethod)].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {amount > 0 ? (

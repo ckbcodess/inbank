@@ -22,6 +22,8 @@ import {
 } from "@/lib/mock-data";
 import { cadencePhrase, orderPayee, orderTitle, orderType } from "@/lib/standing-display";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
+import { getPaymentMethodName } from "@/components/payments/flows/shared";
+import { sortCodeText } from "@/lib/bank-codes-mock";
 import { cn } from "@/lib/utils";
 
 const DASHED =
@@ -91,6 +93,9 @@ export function ScheduledPaymentSheet({
 
   const who: Array<[string, string]> = [
     ["To", orderPayee(si)],
+    ...(si.bank ? ([["Bank", si.bank]] as Array<[string, string]>) : []),
+    ...(si.sortCode ? ([["Branch code", sortCodeText(si.bank ?? "", si.sortCode)]] as Array<[string, string]>) : []),
+    ...(si.paymentMethod ? ([["Payment method", getPaymentMethodName(si.paymentMethod)]] as Array<[string, string]>) : []),
     ["From", source?.name ?? "Your account"],
   ];
   const when: Array<[string, string]> = [

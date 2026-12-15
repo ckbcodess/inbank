@@ -8,6 +8,7 @@
  */
 
 import { detectTelcoNetwork } from "@/components/payments/flows/shared";
+import { sortCodeText } from "@/lib/bank-codes-mock";
 import { findAccount, type Transaction } from "@/lib/mock-data";
 
 export interface ReceiptField {
@@ -27,9 +28,9 @@ const COUNTRY_BY_CODE: Record<string, string> = {
 };
 
 const TRANSFER_RAIL: Record<string, string> = {
-  gip: "GhIPSS Instant Pay",
-  ach: "ACH Direct Credit",
-  "ach-nrt": "ACH Near Real Time",
+  gip: "GhIPSS Instant Pay (GIP)",
+  ach: "Direct Credit (ACH)",
+  "ach-nrt": "Near Real Time (NRT)",
   rtgs: "RTGS",
 };
 
@@ -135,6 +136,7 @@ export function receiptFields(t: Transaction): ReceiptField[] {
       // A bank transfer (GIP, ACH, RTGS) or anything without a more specific kind
       add(who, name);
       add("Bank Name", t.counterpartyBank);
+      add("Branch Code", sortCodeText(t.counterpartyBank ?? "", t.sortCode));
       add("Account Number", acct);
       add("Payment Method", t.paymentMethod ? TRANSFER_RAIL[t.paymentMethod] : undefined);
     }

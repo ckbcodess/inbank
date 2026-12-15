@@ -34,6 +34,7 @@ export function getTransactionType(t: Transaction): string {
   switch (t.paymentMethod) {
     case "gip":
     case "ach":
+    case "ach-nrt":
     case "rtgs":
       return incoming ? "From Bank" : "To Bank";
     case "momo":

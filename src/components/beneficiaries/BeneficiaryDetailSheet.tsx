@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import { type BeneficiaryRecord, type TransactionType } from "@/lib/beneficiaries-store";
 import { RoundAction } from "@/components/ui/round-action";
+import { getPaymentMethodName } from "@/components/payments/flows/shared";
+import { sortCodeText } from "@/lib/bank-codes-mock";
 
 interface BeneficiaryDetailSheetProps {
   beneficiary: BeneficiaryRecord | null;
@@ -174,6 +176,12 @@ export function BeneficiaryDetailSheet({
                 label={beneficiary.transactionType === "bill" || beneficiary.transactionType === "qr" ? "Biller" : "Bank / Provider"}
                 value={providerName}
               />
+            )}
+            {beneficiary.transactionType === "bank" && beneficiary.paymentMethod && (
+              <SheetRow label="Payment Method" value={getPaymentMethodName(beneficiary.paymentMethod)} />
+            )}
+            {beneficiary.transactionType === "bank" && beneficiary.sortCode && (
+              <SheetRow label="Branch Code" value={<span className="tabular">{sortCodeText(beneficiary.bankName ?? "", beneficiary.sortCode)}</span>} />
             )}
             {beneficiary.currency && <SheetRow label="Currency" value={beneficiary.currency} />}
             {beneficiary.country && <SheetRow label="Country" value={beneficiary.country} />}

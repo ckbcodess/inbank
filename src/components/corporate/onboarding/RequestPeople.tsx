@@ -4,7 +4,7 @@
  * The authorised users on the business's online request (/business/register/company). The bank's form has three
  * tables (viewers, initiators, authorisers) cross-referenced to account codes A to H; here it is one list, one role
  * per person, so nobody can both prepare and approve (BRL-04). Adding or editing someone opens a dialog with what the
- * form asks: name, email, mobile number, date of birth, then role, and for anyone who acts, their services, accounts and
+ * form asks: name, email, mobile number, date of birth, then role and accounts, and for anyone who acts, their services and
  * a limit for one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). The mobile number is
  * what the user logs in with (designer, 2026-12-07).
  *

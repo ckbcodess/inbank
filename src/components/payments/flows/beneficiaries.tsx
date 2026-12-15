@@ -26,6 +26,9 @@ export interface RecentPayeeAvatar {
   category?: string;
   country?: string;
   subtitle?: string;
+  /** An account at another bank: how it was saved to be paid, and its sort code. */
+  paymentMethod?: string;
+  sortCode?: string;
 }
 
 const GROUP_AVATAR_TINTS = [

@@ -26,7 +26,8 @@ import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import { SearchField } from "@/components/ui/search-field";
-import { AmountInput } from "@/components/payments/flows/shared";
+import { AmountInput, LocalBankFields, getPaymentMethodShortName } from "@/components/payments/flows/shared";
+import { routeSortCode } from "@/lib/bank-codes-mock";
 import { MemberAmountInput } from "@/components/payments/MemberAmountInput";
 import { RadioGroup } from "@/components/ui/radio-group";
 
@@ -45,19 +46,6 @@ interface EditGroupModalProps {
   onSuccess?: (group: PaymentGroup) => void;
   onDeleted?: (groupId: string) => void;
 }
-
-const GHANA_BANKS = [
-  "GCB Bank",
-  "Standard Bank Ghana",
-  "Ecobank Ghana",
-  "Absa Ghana",
-  "Fidelity Bank",
-  "Stanbic Bank Ghana",
-  "CalBank",
-  "CBG",
-  "Access Bank",
-  "Zenith Bank Ghana",
-];
 
 const WALLET_NETWORKS = ["MTN Mobile Money", "Telecel Cash", "AT Money", "GhanaPay", "G-Money"];
 
@@ -90,8 +78,24 @@ export default function EditGroupModal({
   // New contact states
   const [customName, setCustomName] = useState("");
   const [customDest, setCustomDest] = useState("");
-  const [customType, setCustomType] = useState<"wallet" | "bank">("wallet");
-  const [customBankOrNet, setCustomBankOrNet] = useState("MTN Mobile Money");
+  const [customType, setCustomType] = useState<"gcb" | "other_bank" | "wallet">("wallet");
+  const [customNetwork, setCustomNetwork] = useState(WALLET_NETWORKS[0]);
+  const [customBank, setCustomBank] = useState("");
+  const [customMethod, setCustomMethod] = useState("gip");
+  const [customBranch, setCustomBranch] = useState("");
+  // GIP has the bank's own code; ACH and ACH NRT have none until a branch is chosen.
+  const customSortCode = customType === "other_bank" ? routeSortCode(customBank, customMethod, customBranch) : "";
+  const missingRoute = customType === "other_bank" && !customSortCode;
+  // Closing the new contact modal, or adding the contact, clears everything it held.
+  const resetNewContact = () => {
+    setCustomName("");
+    setCustomDest("");
+    setCustomType("wallet");
+    setCustomNetwork(WALLET_NETWORKS[0]);
+    setCustomBank("");
+    setCustomMethod("gip");
+    setCustomBranch("");
+  };
 
   // Deletion Confirmation Dialog States
   const [memberToDelete, setMemberToDelete] = useState<GroupMember | null>(null);
@@ -121,8 +125,7 @@ export default function EditGroupModal({
       setShowNewContact(false);
       setPickedIds([]);
       setSavedSearch("");
-      setCustomName("");
-      setCustomDest("");
+      resetNewContact();
       setMemberToDelete(null);
       setShowDeleteGroupConfirm(false);
       setErrors({});
@@ -202,6 +205,8 @@ export default function EditGroupModal({
     destination: b.accountNumber || b.phoneNumber || b.proxyId || b.detail || b.id,
     type: b.transactionType === "bank" ? "bank" : "wallet",
     networkOrBank: b.bankName || b.network || "GCB Bank",
+    paymentMethod: b.paymentMethod,
+    sortCode: b.sortCode,
     defaultAmount: parseFloat(amountPerPerson) || 0,
   });
 
@@ -228,20 +233,21 @@ export default function EditGroupModal({
       toast.error("Please enter an account or phone number.");
       return;
     }
+    if (missingRoute) return;
 
     const amt = parseFloat(amountPerPerson) || 0;
     const newMember: GroupMember = {
       id: `m-custom-${Date.now()}`,
       name: customName.trim(),
       destination: customDest.trim(),
-      type: customType,
-      networkOrBank: customBankOrNet,
+      type: customType === "wallet" ? "wallet" : "bank",
+      networkOrBank: customType === "wallet" ? customNetwork : customType === "gcb" ? "GCB Bank" : customBank,
+      ...(customType === "other_bank" ? { paymentMethod: customMethod, sortCode: customSortCode } : {}),
       defaultAmount: amt,
     };
 
     setMembers((prev) => [...prev, newMember]);
-    setCustomName("");
-    setCustomDest("");
+    resetNewContact();
     setShowNewContact(false);
     if (errors.members) setErrors((prev) => ({ ...prev, members: undefined }));
     toast.success(`Added ${newMember.name} to ${name || "group"}.`);
@@ -395,7 +401,8 @@ export default function EditGroupModal({
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate text-body text-foreground">{m.name}</span>
                         <span className="truncate text-caption text-muted-foreground">
-                          {m.networkOrBank || "GCB Bank"} • {m.destination}
+                          {m.networkOrBank || "GCB Bank"} <span className="tabular">· {m.destination}</span>
+                          {m.paymentMethod && ` · ${getPaymentMethodShortName(m.paymentMethod)}`}
                         </span>
                       </span>
                     </div>
@@ -549,10 +556,7 @@ export default function EditGroupModal({
         open={showNewContact}
         onOpenChange={(o) => {
           setShowNewContact(o);
-          if (!o) {
-            setCustomName("");
-            setCustomDest("");
-          }
+          if (!o) resetNewContact();
         }}
         title="Add new contact"
         size="md"
@@ -560,7 +564,7 @@ export default function EditGroupModal({
           <Button
             type="button"
             onClick={handleAddCustomMember}
-            disabled={!customName.trim() || !customDest.trim()}
+            disabled={!customName.trim() || !customDest.trim() || missingRoute}
             className="w-full"
           >
             Add Member
@@ -576,36 +580,53 @@ export default function EditGroupModal({
             <Select
               value={customType}
               onValueChange={(v) => {
-                if (!v) return;
-                const t = v as "wallet" | "bank";
-                setCustomType(t);
-                setCustomBankOrNet(t === "wallet" ? WALLET_NETWORKS[0] : GHANA_BANKS[0]);
+                if (!v || v === customType) return;
+                setCustomType(v as typeof customType);
+                setCustomDest("");
               }}
             >
               <SelectTrigger aria-label="Account type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="gcb" label="GCB Account">GCB Account</SelectItem>
+                <SelectItem value="other_bank" label="Other Local Bank">Other Local Bank</SelectItem>
                 <SelectItem value="wallet" label="Mobile Wallet">Mobile Wallet</SelectItem>
-                <SelectItem value="bank" label="Bank Account">Bank Account</SelectItem>
               </SelectContent>
             </Select>
           </Field>
 
-          <Field label={customType === "wallet" ? "Mobile Wallet" : "Bank"}>
-            <Select value={customBankOrNet} onValueChange={(v) => v && setCustomBankOrNet(v)}>
-              <SelectTrigger aria-label={customType === "wallet" ? "Mobile wallet" : "Bank"}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(customType === "wallet" ? WALLET_NETWORKS : GHANA_BANKS).map((opt) => (
-                  <SelectItem key={opt} value={opt} label={opt}>
-                    {opt}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+          {customType === "wallet" && (
+            <Field label="Mobile Wallet">
+              <Select value={customNetwork} onValueChange={(v) => v && setCustomNetwork(v)}>
+                <SelectTrigger aria-label="Mobile wallet">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {WALLET_NETWORKS.map((opt) => (
+                    <SelectItem key={opt} value={opt} label={opt}>
+                      {opt}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
+          {customType === "other_bank" && (
+            <LocalBankFields
+              method={customMethod}
+              bank={customBank}
+              branchCode={customBranch}
+              onMethodChange={setCustomMethod}
+              onBankChange={(v) => {
+                setCustomBank(v);
+                setCustomBranch("");
+                setCustomDest("");
+              }}
+              onBranchChange={setCustomBranch}
+            />
+          )}
 
           <Field label={customType === "wallet" ? "Mobile number" : "Account number"}>
             <Input

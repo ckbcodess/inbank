@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import { RoundAction } from "@/components/ui/round-action";
 import { Sheet, SheetCard, SheetContent, SheetDescription, SheetRow, SheetTitle } from "@/components/ui/sheet";
-import { formatGhPhone } from "@/components/payments/flows/shared";
+import { formatGhPhone, getPaymentMethodName } from "@/components/payments/flows/shared";
+import { sortCodeText } from "@/lib/bank-codes-mock";
 import { DESTINATION_LABEL, destinationOf, payHref, type Beneficiary } from "@/lib/corporate/beneficiaries";
 import { can, canInitiate } from "@/lib/corporate/roles";
 import type { Actor } from "@/lib/roles";
@@ -89,6 +90,8 @@ export default function BeneficiaryDetailSheet({
               </button>
             </SheetRow>
             <SheetRow label={wallet ? "Wallet" : "Bank"} value={beneficiary.bank} />
+            {beneficiary.method && <SheetRow label="Payment Method" value={getPaymentMethodName(beneficiary.method)} />}
+            {beneficiary.sortCode && <SheetRow label="Branch Code" value={<span className="tabular">{sortCodeText(beneficiary.bank, beneficiary.sortCode)}</span>} />}
             <SheetRow label="Added By" value={beneficiary.addedBy} />
             {beneficiary.status === "returned" && beneficiary.comment && <SheetRow label="Returned" value={beneficiary.comment} />}
           </SheetCard>

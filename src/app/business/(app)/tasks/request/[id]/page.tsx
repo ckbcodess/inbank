@@ -12,7 +12,8 @@ import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import { DashedDivider } from "@/components/ui/dashed-divider";
 import { decideBeneficiary, destinationOf, DESTINATION_LABEL, findBeneficiary } from "@/lib/corporate/beneficiaries";
 import { can } from "@/lib/corporate/roles";
-import { formatGhPhone } from "@/components/payments/flows/shared";
+import { formatGhPhone, getPaymentMethodName } from "@/components/payments/flows/shared";
+import { sortCodeText } from "@/lib/bank-codes-mock";
 import { formatShortDate } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
 
@@ -91,6 +92,8 @@ export default function ApprovalRequestPage({ params }: { params: Promise<{ id: 
             <dl className="grid gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">
               <DetailFact label={isWallet ? "Mobile number" : "Account number"} value={isWallet ? formatGhPhone(beneficiary.account) : beneficiary.account} />
               <DetailFact label={isWallet ? "Wallet" : "Bank"} value={beneficiary.bank} />
+              {beneficiary.method && <DetailFact label="Payment method" value={getPaymentMethodName(beneficiary.method)} />}
+              {beneficiary.sortCode && <DetailFact label="Branch code" value={sortCodeText(beneficiary.bank, beneficiary.sortCode)} />}
               <DetailFact label="Requested by" value={beneficiary.addedBy} />
               <DetailFact label="Submitted" value={formatShortDate(submitted)} />
             </dl>

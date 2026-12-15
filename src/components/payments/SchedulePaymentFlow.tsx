@@ -104,6 +104,7 @@ export function SchedulePaymentFlow() {
       startDate: firstRun,
       endDate: recurring && endCondition === "date" && endDate ? endDate : undefined,
       status: "Active",
+      ...draft!.route,
     });
     setCreatedId(id);
     setScreen("success");

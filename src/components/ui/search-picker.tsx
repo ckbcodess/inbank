@@ -13,6 +13,8 @@ export interface PickerItem {
   sublabel?: string;
   /** More words that should find it. */
   keywords?: string[];
+  /** A value at the far right, such as a bank's sort code. Searched too. */
+  trailing?: string;
   /** Its mark (a logo, or a quiet icon), drawn at the size asked for. */
   mark: (size: number) => React.ReactNode;
 }
@@ -54,7 +56,7 @@ export function SearchPicker({
 
   const rows = useMemo(() => {
     if (!q) return items;
-    return items.filter((i) => [i.label, i.sublabel ?? "", ...(i.keywords ?? [])].some((v) => v.toLowerCase().includes(q)));
+    return items.filter((i) => [i.label, i.sublabel ?? "", i.trailing ?? "", ...(i.keywords ?? [])].some((v) => v.toLowerCase().includes(q)));
   }, [items, q]);
 
   function close(next: boolean) {
@@ -114,6 +116,7 @@ export function SearchPicker({
                     {item.sublabel && <span className="truncate text-caption text-muted-foreground">{item.sublabel}</span>}
                   </span>
                   {item.id === value && <Check size={14} className="shrink-0 text-foreground" aria-hidden="true" />}
+                  {item.trailing && <span className="tabular shrink-0 text-body text-muted-foreground">{item.trailing}</span>}
                 </button>
               ))}
             </div>

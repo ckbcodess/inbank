@@ -6,7 +6,7 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { ArrowLeftRight, Landmark, AlertCircle, Check, User } from "@/components/ui/icons";
 import { BankMark } from "@/components/ui/bank-mark";
 import { SearchPicker, type PickerItem } from "@/components/ui/search-picker";
-import { MOCK_BANK_CODES } from "@/lib/bank-codes-mock";
+import { bankBranches, LOCAL_BANK_METHODS, routeSortCode, needsBranch } from "@/lib/bank-codes-mock";
 import { AppLoader } from "@/components/ui/loader";
 import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
@@ -75,7 +75,6 @@ export interface PaymentMethodOption {
   description: string;
   speed: string;
   fee: number;
-  feeText: string;
 }
 
 export const PAYMENT_METHODS: PaymentMethodOption[] = [
@@ -83,28 +82,25 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
     id: "gip",
     name: "GhIPSS Instant Pay (GIP)",
     shortName: "GIP",
-    description: "Instant (24/7) · Real-time interbank settlement",
+    description: "Any time, 24/7",
     speed: "Instant",
     fee: 5.0,
-    feeText: "GHS 5.00",
   },
   {
     id: "ach",
-    name: "ACH Direct Credit",
+    name: "Direct Credit (ACH)",
     shortName: "ACH",
-    description: "Standard clearing · Same day or next clearing cycle",
-    speed: "Same day",
+    description: "Standard clearing",
+    speed: "Next clearing cycle",
     fee: 12.5,
-    feeText: "GHS 12.50",
   },
   {
     id: "ach-nrt",
-    name: "ACH Near Real Time (NRT)",
-    shortName: "ACH NRT",
-    description: "Express clearing · Clears within 15–30 minutes",
+    name: "Near Real Time (NRT)",
+    shortName: "NRT",
+    description: "Express clearing",
     speed: "15–30 mins",
     fee: 8.0,
-    feeText: "GHS 8.00",
   },
   {
     id: "rtgs",
@@ -113,7 +109,6 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
     description: "Real-time gross settlement · Bank hours only",
     speed: "1–2 hours",
     fee: 25.0,
-    feeText: "GHS 25.00",
   },
 ];
 
@@ -121,6 +116,11 @@ export function getPaymentMethodName(id?: string): string {
   if (!id) return "GhIPSS Instant Pay (GIP)";
   const found = PAYMENT_METHODS.find((m) => m.id === id);
   return found?.name || id;
+}
+
+/** "GIP", "ACH": the method in a list row, after the bank and number. Empty for a GCB account or a wallet. */
+export function getPaymentMethodShortName(id?: string): string {
+  return PAYMENT_METHODS.find((m) => m.id === id)?.shortName ?? "";
 }
 
 export interface DetailedFeeBreakdown {
@@ -195,7 +195,7 @@ export function getDetailedFeeBreakdown({
       };
     }
     return {
-      feeName: "ACH Direct Credit Clearing Fee",
+      feeName: "Direct Credit (ACH) Fee",
       feeShortName: "ACH",
       feeAmount: 12.5,
       eLevyText: "GHS 0.00 (Exempt)",
@@ -1677,6 +1677,7 @@ export function BankSelect({
   placeholder = "Select bank",
   title = "Select a Bank",
   invalid,
+  showCodes = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -1684,6 +1685,8 @@ export function BankSelect({
   placeholder?: string;
   title?: string;
   invalid?: boolean;
+  /** Each bank's own sort code at the right. On for GIP only: ACH and ACH NRT go to a branch, chosen next. */
+  showCodes?: boolean;
 }) {
   const items = useMemo<PickerItem[]>(
     () =>
@@ -1691,10 +1694,11 @@ export function BankSelect({
         return {
           id: b,
           label: b,
+          trailing: showCodes ? routeSortCode(b, "gip") : undefined,
           mark: (size: number) => <BankMark name={b} size={size} />,
         };
       }),
-    [options],
+    [options, showCodes],
   );
   return (
     <SearchPicker
@@ -1715,7 +1719,10 @@ export function BankSelect({
   );
 }
 
-/** The destination bank is chosen first; its mock routing codes are selected in this field. */
+/**
+ * The receiving branch on ACH and ACH NRT, where the sort code depends on it: the bank and branch, then the sort code at
+ * the far right. Head Office is first. GIP has one sort code per bank, shown in the bank list, so it never asks.
+ */
 export function SortCodeSelect({
   bank,
   value,
@@ -1725,24 +1732,24 @@ export function SortCodeSelect({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const codes = MOCK_BANK_CODES[bank];
-  const options = codes
-    ? [
-        { value: codes.sortCode, label: codes.sortCode },
-        { value: codes.branchSortCode, label: codes.branchSortCode },
-      ]
-    : [];
+  const branches = bankBranches(bank);
+  const row = (branch: { name: string; sortCode: string }) => (
+    <span className="flex w-full min-w-0 items-center justify-between gap-4">
+      <span className="min-w-0 whitespace-normal text-left">{`${bank} - ${branch.name}`}</span>
+      <span className="tabular shrink-0 text-muted-foreground">{branch.sortCode}</span>
+    </span>
+  );
+  const chosen = branches.find((b) => b.sortCode === value);
 
   return (
-    <Field label="Sort Code">
-      <Select value={value} onValueChange={(next) => next && onChange(next)}>
-        <SelectTrigger>
-          <SelectValue placeholder="Select sort code" />
-        </SelectTrigger>
+    <Field label="Select Branch">
+      <Select value={chosen ? value : ""} onValueChange={(next) => next && onChange(next)}>
+        <SelectTrigger aria-label="Select branch">{chosen ? row(chosen) : <span className="text-muted-foreground">Select branch</span>}</SelectTrigger>
         <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value} label={option.label}>
-              <span className="tabular">{option.label}</span>
+          {/* The label is the branch, so typing "Ho" jumps to it. */}
+          {branches.map((branch) => (
+            <SelectItem key={branch.sortCode} value={branch.sortCode} label={branch.name}>
+              {row(branch)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -1751,18 +1758,12 @@ export function SortCodeSelect({
   );
 }
 
-/** Payment method picker for other-bank transfers: name and description on the left, fee and speed on the right. */
-export function PaymentMethodSelect({
-  value,
-  onChange,
-  only,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  /** The ids on offer, when a surface doesn't carry every rail. */
-  only?: readonly string[];
-}) {
-  const methods = only ? PAYMENT_METHODS.filter((m) => only.includes(m.id)) : PAYMENT_METHODS;
+/**
+ * Payment method picker for other-bank transfers: name and description on the left, speed on the right. No fee here
+ * (designer, 2026-12-15); it is on the review, before anything is sent.
+ */
+export function PaymentMethodSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const methods = PAYMENT_METHODS.filter((m) => (LOCAL_BANK_METHODS as readonly string[]).includes(m.id));
   const selected = methods.find((m) => m.id === value);
   return (
     <Select value={value} onValueChange={(val) => val && onChange(val)}>
@@ -1779,17 +1780,45 @@ export function PaymentMethodSelect({
                 <span className="font-medium text-foreground">{m.name}</span>
                 <span className="text-caption font-normal text-muted-foreground">{m.description}</span>
               </div>
-              <div className="shrink-0 text-right">
-                {m.id !== "ach" && m.id !== "ach-nrt" && (
-                  <span className="tabular block text-body font-medium text-foreground">{m.feeText}</span>
-                )}
-                <span className="text-caption font-normal text-muted-foreground">{m.speed}</span>
-              </div>
+              <span className="shrink-0 text-right text-caption font-normal text-muted-foreground">{m.speed}</span>
             </div>
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/**
+ * Everything that says where another local bank is and how to pay it, as three labelled fields: the method, the bank,
+ * then the branch when the method needs one. For dialogs that save someone (a payment group's new contact).
+ */
+export function LocalBankFields({
+  method,
+  bank,
+  branchCode,
+  onMethodChange,
+  onBankChange,
+  onBranchChange,
+}: {
+  method: string;
+  bank: string;
+  branchCode: string;
+  onMethodChange: (value: string) => void;
+  /** The branch and the account number belong to the old bank, so the caller clears them. */
+  onBankChange: (value: string) => void;
+  onBranchChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <Field label="Payment Method">
+        <PaymentMethodSelect value={method} onChange={onMethodChange} />
+      </Field>
+      <Field label="Bank">
+        <BankSelect value={bank} onChange={(v) => v !== bank && onBankChange(v)} options={OTHER_BANKS} showCodes={!needsBranch(method)} />
+      </Field>
+      {bank && needsBranch(method) && <SortCodeSelect bank={bank} value={branchCode} onChange={onBranchChange} />}
+    </>
   );
 }
 

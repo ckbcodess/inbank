@@ -430,8 +430,8 @@ export const TRANSACTION_PAYMENT_METHODS = [
   { id: "airtime", name: "Airtime" },
   { id: "wallet-to-bank", name: "Wallet to Bank" },
   { id: "data", name: "Data" },
-  { id: "gip", name: "GhIPSS Instant (GIP)" },
-  { id: "ach", name: "ACH Direct Credit" },
+  { id: "gip", name: "GhIPSS Instant Pay (GIP)" },
+  { id: "ach", name: "Direct Credit (ACH)" },
   { id: "rtgs", name: "RTGS High Value" },
   { id: "momo", name: "Mobile Money (MoMo)" },
   { id: "own-account", name: "Between My Accounts" },
@@ -455,6 +455,8 @@ export interface Transaction {
   counterpartyAccount: string;
   /** The bank behind a bank transfer (GIP, ACH, RTGS, PAPSS), when there is one. */
   counterpartyBank?: string;
+  /** The sort code a transfer to another local bank went to: the bank's on GIP, the branch's on ACH and ACH NRT. */
+  sortCode?: string;
   accountId: string;
   currency: string;
   amount: number;
@@ -1736,6 +1738,10 @@ export interface StandingInstruction {
   purpose?: "utility" | "rent" | "other";
   /** What appears on each payment's statement line. */
   narration?: string;
+  /** A payment to another local bank: the bank, how the money travels, and the sort code it goes to. */
+  bank?: string;
+  paymentMethod?: string;
+  sortCode?: string;
 }
 
 export const STANDING_INSTRUCTIONS: StandingInstruction[] = [

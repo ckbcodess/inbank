@@ -19,7 +19,9 @@ import {
   resolveAccountName,
   BankSelect,
   PaymentMethodSelect,
+  SortCodeSelect,
 } from "./shared";
+import { needsBranch, routeSortCode } from "@/lib/bank-codes-mock";
 
 import { Field } from "@/components/ui/field";
 export interface OtherBankFormState {
@@ -28,6 +30,8 @@ export interface OtherBankFormState {
   benAcct: string;
   benName: string;
   paymentMethod?: string;
+  /** The branch chosen on ACH and ACH NRT. GIP uses the bank's own code and needs nothing here. */
+  sortCode?: string;
   amount: string;
   narration: string;
   category: string;
@@ -78,13 +82,17 @@ export function OtherBankFlow({
   const cleanAcct = state.benAcct.replace(/[\s-]/g, "");
   const isAcctValid = cleanAcct.length >= 8;
   const isBankValid = Boolean(state.bank);
-  const isDetailsValid = isBankValid && isAcctValid;
+  const method = state.paymentMethod || "gip";
+  const toBranch = needsBranch(method);
+  const sortCode = routeSortCode(state.bank, method, state.sortCode);
+  const isDetailsValid = isBankValid && (!toBranch || Boolean(sortCode)) && isAcctValid;
 
   // Other banks can't be checked as the person types, so the name is looked up when they press Verify.
   const [verifiedKey, setVerifiedKey] = useState<string | null>(() =>
     state.benName && state.bank && cleanAcct.length >= 8 ? `${state.bank}|${cleanAcct}` : null
   );
   const [resolving, setResolving] = useState(false);
+  // The account belongs to the bank, so a change of method or branch keeps the name that was looked up.
   const currentKey = `${state.bank}|${cleanAcct}`;
 
   // A saved recipient picked from outside arrives with its name already resolved
@@ -118,12 +126,20 @@ export function OtherBankFlow({
         onChange={(id) => onChange("fromId", id)}
       />
 
-      {/* 2. Destination Bank & Account Number */}
+      {/* 2. How it travels: it decides whether the bank is enough or a branch is needed too */}
+      <Field label="Payment Method">
+        <PaymentMethodSelect
+          value={method}
+          onChange={(val) => onChange("paymentMethod", val)}
+        />
+      </Field>
+
+      {/* 3. Destination bank, its branch on ACH and ACH NRT, and the account number */}
       <Field label="Beneficiary Details" action={!(isVerified && isCollapsed) && <SavedRecipientLink provider={state.bank} value={state.benAcct} />}>
         {isVerified && isCollapsed ? (
           <CollapsedDetailsBadge
             title={verifiedName || state.benName || `Account ${state.benAcct}`}
-            subtitle={`${state.bank || "Other Bank"} · ${state.benAcct}`}
+            subtitle={`${state.bank || "Other Bank"}${sortCode ? ` · ${sortCode}` : ""} · ${state.benAcct}`}
             provider={state.bank || undefined}
             nameCheck={{ confirmed: Boolean(verifiedName), by: state.bank || undefined }}
             onChange={() => {
@@ -141,15 +157,18 @@ export function OtherBankFlow({
               onChange={(val) => {
                 if (val === state.bank) return;
                 onChange("bank", val);
+                onChange("sortCode", "");
                 // The number belongs to the bank it was typed for.
                 onChange("benAcct", "");
                 onChange("benName", "");
               }}
               options={OTHER_BANKS}
+              showCodes={!toBranch}
             />
 
             {state.bank && (
               <div className="flex flex-col gap-2 animate-in fade-in duration-200 ease-out">
+                {toBranch && <SortCodeSelect bank={state.bank} value={sortCode} onChange={(val) => onChange("sortCode", val)} />}
                 <LookupInput
                   value={state.benAcct}
                   onChange={(raw) => {
@@ -169,14 +188,9 @@ export function OtherBankFlow({
         )}
 </Field>
 
-      {/* Progressive Disclosure: Only reveal Payment Method, Amount & onwards after details are verified */}
+      {/* Progressive Disclosure: only reveal amount and onwards after details are verified */}
       {isVerified && (
         <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
-          {/* 3. Payment Method */}
-          <Field label="Payment Method">
-            <PaymentMethodSelect value={state.paymentMethod || "gip"} onChange={(val) => onChange("paymentMethod", val)} />
-</Field>
-
           {/* 4. Amount */}
           <AmountInput
             value={state.amount}

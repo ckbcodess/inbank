@@ -69,7 +69,8 @@ import {
 } from "@/lib/beneficiaries-store";
 import { useGroupsStore, type PaymentGroup } from "@/lib/groups-store";
 import { usePolicyBeneficiaries } from "@/lib/policy-beneficiaries";
-import { BROADBAND_PROVIDERS, BankSelect } from "@/components/payments/flows/shared";
+import { BROADBAND_PROVIDERS, BankSelect, OTHER_BANKS, PAYMENT_METHODS, PaymentMethodSelect, SortCodeSelect } from "@/components/payments/flows/shared";
+import { listedBank, needsBranch, routeSortCode } from "@/lib/bank-codes-mock";
 import { BillerPicker } from "@/components/payments/flows/BillerPicker";
 import CreateGroupModal from "@/components/payments/CreateGroupModal";
 import EditGroupModal from "@/components/payments/EditGroupModal";
@@ -123,18 +124,21 @@ function namePlaceholder(t: TransactionType): string {
   return "e.g. Kojo Mensah";
 }
 
-const GHANA_BANKS = [
-  "GCB Bank",
-  "Standard Bank Ghana",
-  "Ecobank Ghana",
-  "Absa Ghana",
-  "Fidelity Bank",
-  "Stanbic Bank Ghana",
-  "CalBank",
-  "CBG (Consolidated Bank Ghana)",
-  "Access Bank",
-  "Zenith Bank Ghana",
-];
+/**
+ * What the form asks for first. A bank account is one kind of beneficiary, but where it is decides the questions: GCB
+ * needs only the number, another local bank needs a payment method and sort code too (the same split as Send & Pay).
+ */
+type FormRail = "gcb" | "other-bank" | Exclude<TransactionType, "bank">;
+const FORM_RAILS: FormRail[] = ["gcb", "other-bank", ...[...PEOPLE_TYPES, ...BILLER_TYPES].filter((t): t is Exclude<TransactionType, "bank"> => t !== "bank")];
+const formRailMeta = (r: FormRail): { label: string; icon: React.ElementType } =>
+  r === "gcb" ? { label: "GCB Account", icon: Landmark } : r === "other-bank" ? { label: "Other Local Bank", icon: Landmark } : TYPE_CONFIG[r];
+const isGcb = (bank: string) => /\bGCB\b/i.test(bank);
+
+/** The line under a name in the list. An account at another bank also says how it is paid. */
+function detailLine(b: BeneficiaryRecord): string {
+  const method = b.transactionType === "bank" ? PAYMENT_METHODS.find((m) => m.id === b.paymentMethod)?.shortName : undefined;
+  return method ? `${b.detail} · ${method}` : b.detail;
+}
 
 const WALLET_NETWORKS = ["MTN Mobile Money", "Telecel Cash", "AT Money", "GhanaPay", "G-Money"];
 const AIRTIME_NETWORKS = ["MTN Ghana", "Telecel Ghana", "AT Ghana", "GhanaPay", "G-Money"];
@@ -297,6 +301,9 @@ interface FormState {
   transactionType: TransactionType;
   bankName: string;
   accountNumber: string;
+  /** How an account at another bank is paid, and the branch chosen for ACH and ACH NRT. */
+  paymentMethod: string;
+  branchCode: string;
   currency: string;
   network: string;
   phoneNumber: string;
@@ -315,6 +322,8 @@ const INITIAL_FORM: FormState = {
   transactionType: "bank",
   bankName: "GCB Bank",
   accountNumber: "",
+  paymentMethod: "gip",
+  branchCode: "",
   currency: "GHS",
   network: "MTN Mobile Money",
   phoneNumber: "",
@@ -463,8 +472,10 @@ function BeneficiariesContent() {
       id: b.id,
       name: b.name,
       transactionType: b.transactionType,
-      bankName: b.bankName || "GCB Bank",
+      bankName: b.transactionType === "bank" && b.bankName && !isGcb(b.bankName) ? listedBank(b.bankName) : b.bankName || "GCB Bank",
       accountNumber: b.accountNumber || "",
+      paymentMethod: b.paymentMethod || "gip",
+      branchCode: needsBranch(b.paymentMethod) ? b.sortCode || "" : "",
       currency: b.currency || "GHS",
       network: b.network || "MTN Mobile Money",
       phoneNumber: b.phoneNumber || "",
@@ -477,13 +488,20 @@ function BeneficiariesContent() {
     setFormOpen(true);
   }
 
+  // An account at another bank is saved with how it is paid, and can't be saved before its bank and branch are chosen.
+  const toOtherBank = form.transactionType === "bank" && !isGcb(form.bankName);
+  const sortCode = toOtherBank ? routeSortCode(form.bankName, form.paymentMethod, form.branchCode) : "";
+  const missingRoute = toOtherBank && (!form.bankName || (needsBranch(form.paymentMethod) && !sortCode));
+  const formRail: FormRail = form.transactionType === "bank" ? (toOtherBank ? "other-bank" : "gcb") : form.transactionType;
+
   function handleSaveBeneficiary() {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || missingRoute) return;
+    const route = toOtherBank ? { paymentMethod: form.paymentMethod, sortCode } : { paymentMethod: undefined, sortCode: undefined };
 
     let detail = "";
     switch (form.transactionType) {
       case "bank":
-        detail = `${form.bankName} · ${form.accountNumber || "Account"} · ${form.currency}`;
+        detail = `${form.bankName} · ${form.accountNumber || "Account"}`;
         break;
       case "wallet":
         detail = `${form.network} · ${form.phoneNumber || "Wallet"}`;
@@ -523,6 +541,7 @@ function BeneficiariesContent() {
         detail,
         bankName: form.bankName,
         accountNumber: form.accountNumber,
+        ...route,
         currency: form.currency,
         network: form.network,
         phoneNumber: form.phoneNumber,
@@ -542,6 +561,7 @@ function BeneficiariesContent() {
         verified,
         bankName: form.bankName,
         accountNumber: form.accountNumber,
+        ...route,
         currency: form.currency,
         network: form.network,
         phoneNumber: form.phoneNumber,
@@ -620,7 +640,7 @@ function BeneficiariesContent() {
               {!b.verified && <Badge variant="warning" className="text-caption py-0 px-2">Pending approval</Badge>}
             </div>
             <div className="mt-0.5 flex items-center gap-2 text-caption text-muted-foreground tabular flex-wrap">
-              <span>{b.detail}</span>
+              <span>{detailLine(b)}</span>
             </div>
           </div>
         </div>
@@ -906,15 +926,17 @@ function BeneficiariesContent() {
             {/* Step 1: Destination Rail (Dropdown) */}
             <Field label="Payment Rail">
               <Select
-                value={form.transactionType}
+                value={formRail}
                 onValueChange={(val) => {
-                  if (!val) return;
-                  const next = val as TransactionType;
+                  if (!val || val === formRail) return;
+                  const rail = val as FormRail;
+                  const next: TransactionType = rail === "gcb" || rail === "other-bank" ? "bank" : rail;
                   setForm((p) => ({
                     ...p,
                     transactionType: next,
+                    ...(rail === "gcb" ? { bankName: "GCB Bank" } : rail === "other-bank" ? { bankName: "", branchCode: "" } : {}),
                     // Fields one kind fills must not leak into the next
-                    accountNumber: next === "card" ? "" : p.accountNumber,
+                    accountNumber: next === "card" || next === "bank" ? "" : p.accountNumber,
                     network: next === "broadband" ? "" : p.network || "MTN Mobile Money",
                     phoneNumber: next === "broadband" ? "" : p.phoneNumber,
                     billerName: next === "qr" ? "" : p.billerName || "ECG Prepaid",
@@ -925,7 +947,7 @@ function BeneficiariesContent() {
                 <SelectTrigger>
                   <div className="flex items-center gap-2 truncate">
                     {(() => {
-                      const meta = TYPE_CONFIG[form.transactionType] || TYPE_CONFIG.bank;
+                      const meta = formRailMeta(formRail);
                       const Icon = meta.icon;
                       return (
                         <>
@@ -937,8 +959,8 @@ function BeneficiariesContent() {
                   </div>
                 </SelectTrigger>
                 <SelectContent className="min-w-[260px]">
-                  {[...PEOPLE_TYPES, ...BILLER_TYPES].map((t) => {
-                    const meta = TYPE_CONFIG[t];
+                  {FORM_RAILS.map((t) => {
+                    const meta = formRailMeta(t);
                     const Icon = meta.icon;
                     return (
                       <SelectItem key={t} value={t} className="text-body py-2">
@@ -988,21 +1010,35 @@ function BeneficiariesContent() {
             {/* Domestic Bank Rail (GCB / Other Banks) */}
             {form.transactionType === "bank" && (
               <div className="flex flex-col gap-2">
-                <Field label="Destination Bank">
-                  <BankSelect
-                    value={form.bankName}
-                    onChange={(val) => setForm((p) => ({ ...p, bankName: val }))}
-                    options={GHANA_BANKS}
-                    placeholder="Select destination bank"
-                  />
-</Field>
+                {toOtherBank && (
+                  <>
+                    <Field label="Payment Method">
+                      <PaymentMethodSelect value={form.paymentMethod} onChange={(val) => setForm((p) => ({ ...p, paymentMethod: val }))} />
+                    </Field>
+
+                    <Field label="Destination Bank">
+                      <BankSelect
+                        value={form.bankName}
+                        // The branch and the number belong to the bank they were given for.
+                        onChange={(val) => setForm((p) => (val === p.bankName ? p : { ...p, bankName: val, branchCode: "", accountNumber: "" }))}
+                        options={OTHER_BANKS}
+                        placeholder="Select destination bank"
+                        showCodes={!needsBranch(form.paymentMethod)}
+                      />
+                    </Field>
+
+                    {form.bankName && needsBranch(form.paymentMethod) && (
+                      <SortCodeSelect bank={form.bankName} value={sortCode} onChange={(val) => setForm((p) => ({ ...p, branchCode: val }))} />
+                    )}
+                  </>
+                )}
 
                 <Field label="Account Number">
                   <Input
                     type="text"
                     value={form.accountNumber}
                     onChange={(e) => setForm((p) => ({ ...p, accountNumber: e.target.value }))}
-                    placeholder={form.bankName === "GCB Bank" ? "13-digit GCB Account" : "Recipient account number"}
+                    placeholder={!toOtherBank ? "13-digit GCB Account" : "Recipient account number"}
                     className="tabular shadow-xs"
                   />
 </Field>
@@ -1298,7 +1334,7 @@ function BeneficiariesContent() {
             <Button variant="ghost" onClick={() => setFormOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSaveBeneficiary} disabled={!form.name.trim()}>
+            <Button onClick={handleSaveBeneficiary} disabled={!form.name.trim() || missingRoute}>
               {form.id ? "Save Changes" : "Save Beneficiary"}
             </Button>
           </DialogFooter>

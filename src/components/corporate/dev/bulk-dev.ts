@@ -61,25 +61,26 @@ export function bulkDevGroups(value: BulkScenario, onChange: (id: string) => voi
 }
 
 const GOOD = [
-  "Ama Darko,Absa Bank Ghana Limited,0119223477120,ACH,3800.00,October salary",
-  "Yaw Mensah,Ecobank Ghana Ltd,1441009873311,GIP,4100.00,October salary",
-  "Akua Boakye,GCB Bank PLC,1001223477990,GCB,3950.00,October salary",
-  "Kofi Boateng,AT Money,0277456789,MOMO,1200.00,October salary",
+  "Ama Darko,Absa Bank Ghana Limited,030104,0119223477120,ACH,3800.00,October salary",
+  "Yaw Mensah,Ecobank Ghana Ltd,080101,1441009873311,GIP,4100.00,October salary",
+  "Akua Boakye,GCB Bank PLC,,1001223477990,GCB,3950.00,October salary",
+  "Kofi Boateng,AT Money,,0277456789,MOMO,1200.00,October salary",
 ];
 
 /** One line for each thing that can be wrong with a payment. The last repeats the first. */
 const BROKEN = [
   GOOD[0],
-  ",Ecobank Ghana Ltd,1441009873311,GIP,4100.00,October salary",
-  "Kofi Nyarko,,9040007712345,ACH,4400.00,October salary",
-  "Efua Owusu,Fidelity Bank Limited,,GIP,3650.00,October salary",
-  "Yaw Darko,Stanbic Bank,12345,GIP,2900.00,October salary",
-  "Akua Boakye,GCB Bank PLC,10012234779,GCB,3950.00,October salary",
-  "Abena Sarpong,GCB Bank PLC,1001223478011,GIP,3100.00,October salary",
-  "Kwame Asante,,0221234567,MOMO,900.00,October salary",
-  "Kofi Boateng,AT Money,02774567,MOMO,1200.00,October salary",
-  "Esi Quaye,Absa Bank Ghana Limited,0119223477333,WIRE,1500.00,October salary",
-  "Kwesi Amoah,Absa Bank Ghana Limited,0119223477810,ACH,0,October salary",
+  ",Ecobank Ghana Ltd,080101,1441009873311,GIP,4100.00,October salary",
+  "Kofi Nyarko,,,9040007712345,ACH,4400.00,October salary",
+  "Efua Owusu,Fidelity Bank Limited,,,GIP,3650.00,October salary",
+  "Yaw Darko,Stanbic Bank,,12345,GIP,2900.00,October salary",
+  "Akua Boakye,GCB Bank PLC,,10012234779,GCB,3950.00,October salary",
+  "Abena Sarpong,GCB Bank PLC,,1001223478011,GIP,3100.00,October salary",
+  "Kwame Asante,,,0221234567,MOMO,900.00,October salary",
+  "Kofi Boateng,AT Money,,02774567,MOMO,1200.00,October salary",
+  "Esi Quaye,Absa Bank Ghana Limited,030104,0119223477333,WIRE,1500.00,October salary",
+  "Adjoa Frimpong,Stanbic Bank,,9040007712399,ACH,2750.00,October salary",
+  "Kwesi Amoah,Absa Bank Ghana Limited,030104,0119223477810,ACH,0,October salary",
   GOOD[0],
 ];
 
@@ -89,7 +90,7 @@ const LAST = ["Darko", "Mensah", "Boakye", "Nyarko", "Owusu", "Amoah", "Sarpong"
 /** A payroll of a hundred, each with their own name and account. */
 const HUNDRED = Array.from({ length: 100 }, (_, i) => {
   const name = `${FIRST[i % 10]} ${LAST[(i + Math.floor(i / 10)) % 10]}`;
-  return `${name},Absa Bank Ghana Limited,0119223${String(100000 + i)},ACH,${3200 + (i % 12) * 100}.00,October salary`;
+  return `${name},Absa Bank Ghana Limited,030104,0119223${String(100000 + i)},ACH,${3200 + (i % 12) * 100}.00,October salary`;
 });
 
 /** The same payroll with a few bad rows spread through it, where they are hard to find by scrolling. */
@@ -97,9 +98,9 @@ const HUNDRED_BROKEN = HUNDRED.map((row, i) => {
   const c = row.split(",");
   if (i === 13) c[0] = "";
   if (i === 28) c[1] = "";
-  if (i === 46) c[2] = "12345";
-  if (i === 62) c[3] = "WIRE";
-  if (i === 77) c[4] = "0";
+  if (i === 46) c[3] = "12345";
+  if (i === 62) c[4] = "WIRE";
+  if (i === 77) c[5] = "0";
   if (i === 94) return HUNDRED[0];
   return c.join(",");
 });
@@ -118,8 +119,8 @@ function problemOf(text: string): string {
 function worth(total: number): BulkLine[] {
   const half = Math.floor(total / 2);
   return read([
-    `Accra Steel Works,Absa Bank Ghana Limited,0119223477120,ACH,${half},Invoice 2041`,
-    `Tema Logistics,Ecobank Ghana Ltd,1441009873311,GIP,${total - half},Invoice 2042`,
+    `Accra Steel Works,Absa Bank Ghana Limited,030104,0119223477120,ACH,${half},Invoice 2041`,
+    `Tema Logistics,Ecobank Ghana Ltd,080101,1441009873311,GIP,${total - half},Invoice 2042`,
   ]);
 }
 

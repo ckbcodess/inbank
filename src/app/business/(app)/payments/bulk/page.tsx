@@ -82,7 +82,7 @@ function groupLines(group: BeneficiaryGroup | undefined): BulkLine[] {
     const s = findBeneficiary(m.beneficiaryId);
     if (s?.status !== "approved") return [];
     const to = destinationOf(s.bank);
-    return [{ row: 0, name: s.name, bank: s.bank, account: s.account, rail: to === "bank" ? "gip" : to, amount: m.amount, reference: "" }];
+    return [{ row: 0, name: s.name, bank: s.bank, sortCode: s.sortCode, account: s.account, rail: to === "bank" ? s.method || "gip" : to, amount: m.amount, reference: "" }];
   });
   return renumber(lines);
 }
@@ -94,6 +94,7 @@ const SEARCH_FROM = 8;
 const FIELD_NAME: Record<LineField, string> = {
   name: "Name",
   bank: "Bank",
+  sortCode: "Branch code",
   account: "Account",
   rail: "Type",
   reference: "Reference",
@@ -660,7 +661,7 @@ function BulkPayment() {
               {/* Vertical gridlines on every cell, hairlines between rows, 12px cell height as in the rates table, the row number as quiet text, and an outline on the cell being used (designer, 2026-12-10: direction B, with the vertical lines kept). */}
               <Table
                 className={cn(
-                  "min-w-[640px] border-collapse",
+                  "min-w-[720px] border-collapse",
                   "[&_td]:border-r [&_td]:border-border [&_td]:py-3 [&_td:last-child]:border-r-0",
                   "[&_th]:border-r [&_th]:border-border [&_th]:py-3 [&_th:last-child]:border-r-0",
                   "[&_td:focus-within]:outline-2 [&_td:focus-within]:-outline-offset-2 [&_td:focus-within]:outline-[var(--active-border)]",
@@ -669,7 +670,7 @@ function BulkPayment() {
               >
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    {["#", "Name", "Bank", "Account", "Type", "Reference", "Amount (GHS)", ...(showIssues ? ["Issue"] : [])].map((heading, i) => (
+                    {["#", "Name", "Bank", "Branch Code", "Account", "Type", "Reference", "Amount (GHS)", ...(showIssues ? ["Issue"] : [])].map((heading, i) => (
                       <TableHead
                         key={heading}
                         style={{ top: toolbarHeight }}
@@ -679,7 +680,7 @@ function BulkPayment() {
                           fits && "sticky z-[9]",
                           i === 0 && "w-10",
                           i > 0 && "px-2",
-                          i === 6 && "text-right",
+                          heading === "Amount (GHS)" && "text-right",
                           heading === "Issue" && "w-56",
                         )}
                       >
@@ -694,6 +695,7 @@ function BulkPayment() {
                       <TableCell className={cn("tabular text-caption", issues.length > 0 ? "font-medium text-destructive-text" : "text-muted-foreground")}>{line.row}</TableCell>
                       <TableCell className="max-w-[140px] min-w-[120px] px-2">{line.name}</TableCell>
                       <TableCell className="max-w-[200px] min-w-[120px] px-2">{line.bank}</TableCell>
+                      <TableCell className="tabular px-2">{line.sortCode}</TableCell>
                       <TableCell className="tabular min-w-[132px] px-2">{line.account}</TableCell>
                       <TableCell className="px-2">{railLabel(line.rail)}</TableCell>
                       <TableCell className="max-w-[130px] min-w-[110px] px-2">{line.reference}</TableCell>
@@ -713,7 +715,7 @@ function BulkPayment() {
                   ))}
                   {visible.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={showIssues ? 8 : 7} className="text-muted-foreground">
+                      <TableCell colSpan={showIssues ? 9 : 8} className="text-muted-foreground">
                         No payment matches that.
                       </TableCell>
                     </TableRow>

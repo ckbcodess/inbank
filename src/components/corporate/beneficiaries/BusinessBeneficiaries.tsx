@@ -40,6 +40,7 @@ import {
   type BeneficiaryGroup,
   type Destination,
 } from "@/lib/corporate/beneficiaries";
+import { railLabel } from "@/lib/corporate/bulk";
 import { useControlsVersion } from "@/lib/corporate/controls";
 import { canInitiate } from "@/lib/corporate/roles";
 import { formatMoney } from "@/lib/mock-data";
@@ -339,7 +340,7 @@ function BeneficiaryRow({
               </Badge>
             )}
           </div>
-          <div className="mt-0.5 text-caption text-muted-foreground tabular">{`${b.bank} · ${b.account}`}</div>
+          <div className="mt-0.5 text-caption text-muted-foreground tabular">{`${b.bank} · ${b.account}${b.method ? ` · ${railLabel(b.method)}` : ""}`}</div>
         </div>
       </div>
 

@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { listedBank, routeSortCode } from "./bank-codes-mock";
 
 export type TransactionType =
   | "bank"
@@ -28,6 +29,9 @@ export interface BeneficiaryRecord {
   verified: boolean;
   bankName?: string;
   accountNumber?: string;
+  /** An account at another local bank: how it is paid (gip, ach or ach-nrt) and the sort code that goes with it. */
+  paymentMethod?: string;
+  sortCode?: string;
   currency?: string;
   network?: string;
   phoneNumber?: string;
@@ -75,10 +79,12 @@ export const SEED_BENEFICIARIES: BeneficiaryRecord[] = [
     name: "Tema Logistics",
     transactionType: "bank",
     category: "person",
-    bankName: "Ecobank Ghana",
+    bankName: "Ecobank Ghana Ltd",
+    paymentMethod: "gip",
+    sortCode: "080101",
     accountNumber: "055477812200",
     currency: "GHS",
-    detail: "Ecobank Ghana · 055477812200",
+    detail: "Ecobank Ghana Ltd · 055477812200",
     verified: true,
     createdAt: "2026-06-10",
   },
@@ -87,10 +93,12 @@ export const SEED_BENEFICIARIES: BeneficiaryRecord[] = [
     name: "Volta Machinery Ltd",
     transactionType: "bank",
     category: "person",
-    bankName: "Absa Ghana",
+    bankName: "Absa Bank Ghana Limited",
+    paymentMethod: "ach",
+    sortCode: "030104",
     accountNumber: "066199023345",
     currency: "GHS",
-    detail: "Absa Ghana · 066199023345",
+    detail: "Absa Bank Ghana Limited · 066199023345",
     verified: true,
     createdAt: "2026-06-20",
   },
@@ -111,10 +119,12 @@ export const SEED_BENEFICIARIES: BeneficiaryRecord[] = [
     name: "Abena Osei",
     transactionType: "bank",
     category: "person",
-    bankName: "Stanbic Bank Ghana",
+    bankName: "Stanbic Bank",
+    paymentMethod: "gip",
+    sortCode: "200101",
     accountNumber: "108933221100",
     currency: "GHS",
-    detail: "Stanbic Bank Ghana · 108933221100",
+    detail: "Stanbic Bank · 108933221100",
     verified: true,
     createdAt: "2026-07-15",
   },
@@ -536,6 +546,23 @@ export function saveBeneficiaryOnce(record: Omit<BeneficiaryRecord, "id" | "crea
   return { id: store.addBeneficiary(record).id, created: true };
 }
 
+/**
+ * An account at another bank, as saved before payment methods were kept: given the bank's listed name, and GIP with the
+ * bank's sort code, which is how those were paid. A wallet, a GCB account or one that already has a method is untouched.
+ */
+function withPaymentMethod(b: BeneficiaryRecord): BeneficiaryRecord {
+  if (b.transactionType !== "bank" || !b.bankName || b.bankName.includes("GCB")) return b;
+  const bankName = listedBank(b.bankName);
+  const paymentMethod = b.paymentMethod || "gip";
+  return {
+    ...b,
+    bankName,
+    paymentMethod,
+    sortCode: routeSortCode(bankName, paymentMethod, b.sortCode) || undefined,
+    detail: `${bankName} · ${b.accountNumber ?? ""}`,
+  };
+}
+
 interface BeneficiariesState {
   beneficiaries: BeneficiaryRecord[];
   setBeneficiaries: (list: BeneficiaryRecord[]) => void;
@@ -601,15 +628,16 @@ export const useBeneficiariesStore = create<BeneficiariesState>()(
       name: "nibs_beneficiaries_store",
       // Browsers that ran the later beneficiaries experiments saved this store as version 3. Keep reading it (extra
       // fields are ignored) instead of throwing it away with a "couldn't be migrated" error.
-      version: 4,
+      version: 5,
       // Version 4 added broadband, card and merchant beneficiaries: bring their demo entries to saved lists.
+      // Version 5 gave accounts at other banks a payment method and sort code.
       migrate: (persisted) => {
         const state = persisted as BeneficiariesState;
         const have = new Set((state.beneficiaries ?? []).map((b) => b.id));
         const added = SEED_BENEFICIARIES.filter(
           (b) => ["broadband", "card", "qr"].includes(b.transactionType) && !have.has(b.id),
         );
-        return { ...state, beneficiaries: [...(state.beneficiaries ?? []), ...added] };
+        return { ...state, beneficiaries: [...(state.beneficiaries ?? []), ...added].map(withPaymentMethod) };
       },
     }
   )

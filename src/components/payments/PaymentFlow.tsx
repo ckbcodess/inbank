@@ -118,6 +118,7 @@ import {
 } from "./flows/shared";
 import { useBeneficiariesStore, saveBeneficiaryOnce, categoryFor, type BeneficiaryRecord, type TransactionType } from "@/lib/beneficiaries-store";
 import { useContextualBack } from "@/lib/contextual-back";
+import { listedBank, needsBranch, routeSortCode, sortCodeText } from "@/lib/bank-codes-mock";
 
 export type FlowGroup = "send" | "bills";
 
@@ -171,7 +172,7 @@ const REPEAT_AMOUNT_FIELD: Partial<Record<Rail, "bankAmount" | "wAmount" | "airt
 
 const RAIL_FACTS: Record<Rail, { fee: number; arrives: string; instant: boolean }> = {
   bank: { fee: 0, arrives: "Instantly", instant: true },
-  ach: { fee: 12.5, arrives: "Same day", instant: false },
+  ach: { fee: 12.5, arrives: "Next clearing cycle", instant: false },
   wallet: { fee: 0, arrives: "Instantly", instant: true },
   proxy: { fee: 0.5, arrives: "Instantly", instant: true },
   group: { fee: 0.5, arrives: "Instantly", instant: true },
@@ -223,6 +224,8 @@ interface RecentPayeeAvatar {
   colorDarkBg?: string;
   colorDarkText?: string;
   billerId?: string;
+  sortCode?: string;
+  paymentMethod?: string;
   govService?: string;
   govProduct?: string;
   govDetails?: string;
@@ -283,7 +286,7 @@ function avatarsFromStore(list: BeneficiaryRecord[]): RecentPayeeAvatar[] {
     const base = { id: `sav-${b.id}`, name: b.name, initials, colorBg: AVATAR_TINTS[i % AVATAR_TINTS.length] };
     switch (b.transactionType) {
       case "bank":
-        out.push({ ...base, rail: "bank", bank: b.bankName || "GCB Bank", acct: b.accountNumber || "" });
+        out.push({ ...base, rail: "bank", bank: b.bankName || "GCB Bank", acct: b.accountNumber || "", sortCode: b.sortCode, paymentMethod: b.paymentMethod });
         break;
       case "wallet":
         out.push({ ...base, rail: "wallet", bank: b.network || "", acct: b.phoneNumber || "" });
@@ -935,13 +938,16 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     // also has the demo regulars, and whatever they have saved is added to those.
     const regulars = simUserType === "clean" || simUserType === "single" ? [] : ALL_RECENT_AVATARS;
     const known = new Set(regulars.map((r) => recipientKey(r.rail, r.acct)));
-    const saved = avatarsFromStore(storedBeneficiaries).filter((r) => {
+    const stored = avatarsFromStore(storedBeneficiaries);
+    // A regular who is also saved is paid the way the customer saved them.
+    const routes = new Map(stored.map((r) => [recipientKey(r.rail, r.acct), { paymentMethod: r.paymentMethod, sortCode: r.sortCode }]));
+    const saved = stored.filter((r) => {
       const key = recipientKey(r.rail, r.acct);
       if (known.has(key)) return false;
       known.add(key);
       return true;
     });
-    return [...regulars, ...saved];
+    return [...regulars.map((r) => ({ ...r, ...routes.get(recipientKey(r.rail, r.acct)) })), ...saved];
   }, [simUserType, storedBeneficiaries]);
 
   const auth = useAuthorisation();
@@ -1003,6 +1009,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     benName: "",
     benAcct: "",
     bank: "",
+    sortCode: "",
     paymentMethod: "",
     bankAmount: "",
     bankRef: "",
@@ -1134,12 +1141,14 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
 
     if (item.rail === "bank" || item.rail === "ach") {
       setRail("bank");
+      // They are paid the way they were saved. Someone saved without a method keeps the one already chosen here.
       setF((p) => ({
         ...p,
         benName: item.name,
         benAcct: item.acct,
-        bank: item.bank,
-        paymentMethod: item.bank.includes("GCB") ? "" : (p.paymentMethod || "gip"),
+        bank: item.bank.includes("GCB") ? item.bank : listedBank(item.bank),
+        sortCode: item.sortCode || "",
+        paymentMethod: item.bank.includes("GCB") ? "" : (item.paymentMethod || p.paymentMethod || "gip"),
       }));
       const category = item.bank.includes("GCB") ? "gcb" : "other";
       setBankCategory(category);
@@ -1469,13 +1478,25 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
 
   const fee = feeDetails.feeAmount;
 
+  /** A payment to another local bank: how it travels, and the sort code it carries (the bank's on GIP, else the branch's). */
+  const toOtherBank = (rail === "bank" && bankCategory === "other") || rail === "ach";
+  const bankMethod = f.paymentMethod || "gip";
+  const bankSortCode = toOtherBank ? routeSortCode(f.bank, bankMethod, f.sortCode) : "";
+
   const deliverySpeed = useMemo(() => {
-    if ((rail === "bank" && bankCategory === "other") || rail === "ach") {
-      const pm = PAYMENT_METHODS.find((m) => m.id === f.paymentMethod);
+    if (toOtherBank) {
+      const pm = PAYMENT_METHODS.find((m) => m.id === bankMethod);
+      if (pm) return pm.speed;
+    }
+    // A group lands when its slowest member is paid.
+    if (rail === "group" && selectedGroupObj) {
+      const paid = selectedGroupObj.members.filter((m) => groupMemberAmount(selectedGroupObj, f.grpAmount, grpMemberAmounts, m.id) > 0);
+      const slowest = ["ach", "ach-nrt"].find((id) => paid.some((m) => m.paymentMethod === id));
+      const pm = PAYMENT_METHODS.find((m) => m.id === slowest);
       if (pm) return pm.speed;
     }
     return RAIL_FACTS[rail]?.arrives || "Same day";
-  }, [rail, bankCategory, f.paymentMethod]);
+  }, [rail, toOtherBank, bankMethod, selectedGroupObj, f.grpAmount, grpMemberAmounts]);
 
   const rate = RATES[f.wCurrency] ?? 1;
   // PAPSS and Outside Ghana both quote in the recipient's currency and debit in GHS.
@@ -1734,9 +1755,13 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
       case "gip":
       default: {
         // Another bank: the bank rail picks GCB or other-bank from the name, the same as a saved recipient
-        selectBeneficiary(payee("bank", txn.counterpartyBank ?? "GCB Bank"));
-        if (txn.paymentMethod === "ach") setRail("ach");
-        setF((p) => ({ ...p, benAcct: digits || acct, bank: txn.counterpartyBank ?? "GCB Bank", bankAmount: amount, bankRef: txn.description }));
+        const bank = txn.counterpartyBank ?? "GCB Bank";
+        const toBranch = needsBranch(txn.paymentMethod);
+        const method = toBranch ? txn.paymentMethod : "gip";
+        selectBeneficiary({ ...payee("bank", bank), paymentMethod: method, sortCode: txn.sortCode });
+        setF((p) => ({ ...p, benAcct: digits || acct, bankAmount: amount, bankRef: txn.description }));
+        // An older ACH payment doesn't say which branch it went to, so the form asks before the review.
+        if (toBranch && !bank.includes("GCB") && !routeSortCode(bank, method, txn.sortCode)) complete = false;
         break;
       }
     }
@@ -1941,7 +1966,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
         } else {
           // ?bank= names the recipient's bank (e.g. a payee carried over from the old internet banking).
           const bankParam = searchParams.get("bank");
-          if (bankParam) setF((p) => ({ ...p, bank: bankParam }));
+          if (bankParam) setF((p) => ({ ...p, bank: bankParam.includes("GCB") ? bankParam : listedBank(bankParam) }));
           handleLookup("benAcct", decoded);
         }
       }
@@ -1965,6 +1990,8 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     let billerName: string | undefined = biller?.name;
     let billerReference: string | undefined = f.billRef;
     let proxyId: string | undefined;
+    let paymentMethod: string | undefined;
+    let sortCode: string | undefined;
     let name = nickname || resolvedName || f.benName || f.wName || "New Payee";
 
     if (rail === "wallet" || rail === "momo") {
@@ -2025,6 +2052,10 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
       detail = `${billerName} · ${billerReference}`;
     } else {
       bankName = bankCategory === "gcb" ? "GCB Bank" : (f.bank || "Commercial Bank");
+      if (toOtherBank) {
+        paymentMethod = bankMethod;
+        sortCode = bankSortCode;
+      }
       detail = `${bankName} · ${accountNumber}`;
     }
 
@@ -2036,6 +2067,8 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
       verified: true,
       bankName,
       accountNumber,
+      sortCode,
+      paymentMethod,
       network,
       phoneNumber,
       proxyId,
@@ -2213,7 +2246,8 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
                 ["Signing Mandate", "Either to Sign (Single Authority - Executed)"],
               ] as [string, string][])
             : []),
-          ["Payment Method", isOwnTransfer ? "OWN ACCOUNT TRANSFER" : ((rail === "bank" && bankCategory === "other") || rail === "ach") && f.paymentMethod ? getPaymentMethodName(f.paymentMethod) : rail.toUpperCase()],
+          ["Payment Method", isOwnTransfer ? "OWN ACCOUNT TRANSFER" : toOtherBank ? getPaymentMethodName(bankMethod) : rail.toUpperCase()],
+          ...(bankSortCode ? ([["Branch Code", sortCodeText(f.bank, bankSortCode)]] as [string, string][]) : []),
           ["Delivery Speed", isDualMandate ? "Upon Co-Signatory Approval" : (f.isScheduled ? `Scheduled for ${scheduleWhen(f)}` : deliverySpeed)],
           ["Payment Timing", f.isScheduled ? `Pay Later · ${scheduleWhen(f)}` : "Immediate Transfer"],
           ["Fee", feeDetails.feeAmount === 0 ? "Free (GHS 0.00)" : formatMoney(feeDetails.feeAmount, "GHS", true)],
@@ -2267,7 +2301,9 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
         direction: "debit",
         kind: "single",
         state: "completed",
-        paymentMethod: rail === "card-topup" ? "card" : rail === "airtime" ? "airtime" : rail === "data" ? "data" : rail === "wallet" ? "momo" : rail === "bill" ? "bill" : rail === "ecg" ? "bill" : rail === "ghanagov" ? "bill" : rail === "papss" ? "papss" : "gip",
+        paymentMethod: rail === "card-topup" ? "card" : rail === "airtime" ? "airtime" : rail === "data" ? "data" : rail === "wallet" ? "momo" : rail === "bill" ? "bill" : rail === "ecg" ? "bill" : rail === "ghanagov" ? "bill" : rail === "papss" ? "papss" : toOtherBank ? bankMethod : "gip",
+        counterpartyBank: toOtherBank ? f.bank : undefined,
+        sortCode: bankSortCode || undefined,
         channel: "Internet Banking",
         profileKind: "RETAIL",
         category: (f.category || (rail === "data" || rail === "airtime" ? "Data" : rail === "bill" || rail === "ecg" ? "Bills" : "Family & Friends")) as SpendCategory,
@@ -2368,6 +2404,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             benName: "",
             benAcct: "",
             bank: "",
+            sortCode: "",
             bankAmount: "",
             bankRef: "",
             wPhone: "",
@@ -2454,7 +2491,6 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
           const showBank = !["ecg", "ghanagov", "proxy", "qr"].includes(rail);
           const bankLabel = viaNumber ? "Network" : rail === "bill" ? "Biller" : rail === "card-topup" ? "Card type" : "Bank";
           const method = receipt.rows.find(([label]) => label === "Payment Method")?.[1];
-          const isOtherBank = (rail === "bank" && bankCategory === "other") || rail === "ach";
           useScheduleHandoff.getState().setDraft({
             kind: rail === "data" && topupCategory === "broadband" ? "Broadband" : RAIL_LABEL[rail] || "Payment",
             recipient: receipt.recipient,
@@ -2463,7 +2499,8 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
               ...(showBank && receipt.bank ? ([[bankLabel, receipt.bank]] as Array<[string, string]>) : []),
               ...(rail === "data" && bundle ? ([["Bundle", bundle.name]] as Array<[string, string]>) : []),
               ...(rail === "group" ? ([["Members", groupPeople]] as Array<[string, string]>) : []),
-              ...(isOtherBank && method ? ([["Payment method", method]] as Array<[string, string]>) : []),
+              ...(bankSortCode ? ([["Branch code", sortCodeText(f.bank, bankSortCode)]] as Array<[string, string]>) : []),
+              ...(toOtherBank && method ? ([["Payment method", method]] as Array<[string, string]>) : []),
             ],
             amount: receipt.amount,
             fee: receipt.fee,
@@ -2471,6 +2508,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             fromId: account?.id ?? f.fromId,
             fromLabel: receipt.rows.find(([label]) => label === "From Account")?.[1] ?? account?.name ?? "",
             narration: f.bankRef || f.wRef || f.pxRef || f.grpRef || "",
+            route: toOtherBank ? { bank: f.bank, paymentMethod: bankMethod, sortCode: bankSortCode } : undefined,
           });
           router.push("/payments/schedule");
         }}
@@ -2557,7 +2595,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
             onClick={() => {
               setBankCategory("other");
               syncBankCategoryUrl("other");
-              setF((p) => ({ ...p, bank: "", benAcct: "", benName: "", paymentMethod: "", bankAmount: "", bankRef: "" }));
+              setF((p) => ({ ...p, bank: "", sortCode: "", benAcct: "", benName: "", paymentMethod: "gip", bankAmount: "", bankRef: "" }));
               setStage(1);
               setStage1Collapsed(false);
             }}
@@ -3281,6 +3319,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
                 state={{
                   fromId: f.fromId,
                   bank: f.bank,
+                  sortCode: f.sortCode,
                   benAcct: f.benAcct,
                   benName: f.benName,
                   paymentMethod: f.paymentMethod,
@@ -3815,9 +3854,8 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
                       .filter(([, value]) => value)
                       .map(([label, value]) => ({ label, value }))
                   : []),
-                ...(((rail === "bank" && bankCategory === "other") || rail === "ach") && f.paymentMethod
-                  ? [{ label: "Payment Method", value: getPaymentMethodName(f.paymentMethod) }]
-                  : []),
+                ...(bankSortCode ? [{ label: "Branch Code", value: sortCodeText(f.bank, bankSortCode), tabular: true }] : []),
+                ...(toOtherBank ? [{ label: "Payment Method", value: getPaymentMethodName(bankMethod) }] : []),
                 ...(f.bankRef || f.wRef || f.pxRef || f.grpRef || (rail === "data" ? bundle?.name : "")
                   ? [{ label: "Reference", value: f.bankRef || f.wRef || f.pxRef || f.grpRef || (rail === "data" ? bundle?.name : "") }]
                   : []),

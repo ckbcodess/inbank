@@ -24,6 +24,8 @@ export interface ScheduleDraft {
   /** How that account reads ("Current Account (∗∗4821)"). */
   fromLabel: string;
   narration: string;
+  /** A payment to another local bank: where it goes and how, kept on the order. */
+  route?: { bank: string; paymentMethod: string; sortCode: string };
 }
 
 interface ScheduleHandoffState {

@@ -13,12 +13,14 @@
  *
  * Payment types are the single transfer's: GCB, GIP, ACH, ACH NRT and mobile money, with fees from the shared table, so
  * a fee reads the same here as on a single payment. A mobile money line carries the network in the bank column and the
- * number in the account column. Express, GhanaPay rules and OBVAM wait on the bank (see WORKING_LOG).
+ * number in the account column. ACH and ACH NRT go to a branch, so their lines need its sort code; GIP takes the bank's
+ * own and fills it in. Express, GhanaPay rules and OBVAM wait on the bank (see WORKING_LOG).
  *
  * Mock data, in memory, like the rest of the prototype's store.
  */
 
 import { detectTelcoNetwork, getDetailedFeeBreakdown, NETWORKS, PAYMENT_METHODS } from "@/components/payments/flows/shared";
+import { LOCAL_BANK_METHODS, needsBranch, routeSortCode } from "../bank-codes-mock";
 import { csvRows, splitCsvRow } from "../csv";
 import { recordTransaction, type Transaction } from "../mock-data";
 import { operatorFromName } from "../operators";
@@ -29,7 +31,7 @@ import { destinationOf, GCB_BANK } from "./beneficiaries";
 import { approvalPath, queueChanged } from "./controls";
 
 /** The ways money reaches an account at another bank. */
-export const BANK_RAILS = ["gip", "ach", "ach-nrt"] as const;
+export const BANK_RAILS = LOCAL_BANK_METHODS;
 export const BULK_RAILS = ["gcb", ...BANK_RAILS, "momo"] as const;
 export type BulkRail = (typeof BULK_RAILS)[number];
 
@@ -51,6 +53,8 @@ export interface BulkLine {
   row: number;
   name: string;
   bank: string;
+  /** Another bank only: the bank's sort code on GIP, the branch's on ACH and ACH NRT. */
+  sortCode?: string;
   account: string;
   rail: string;
   amount: number;
@@ -93,7 +97,7 @@ export interface BulkBatch {
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
-export type LineField = "name" | "bank" | "account" | "rail" | "reference" | "amount";
+export type LineField = "name" | "bank" | "sortCode" | "account" | "rail" | "reference" | "amount";
 
 export interface LineIssue {
   /** The column at fault. A repeat sits with the reference: changing it, or removing the line, is the way out. */
@@ -115,13 +119,17 @@ export function lineIssues(line: BulkLine, all: BulkLine[]): LineIssue[] {
     if (!isCompleteGhanaMobile(line.account)) add("account", "Needs 10 digits", "The mobile number should be 10 digits.");
   } else {
     if (!line.bank.trim()) add("bank", "Add bank", "Add the recipient's bank.");
+    if (line.bank.trim() && needsBranch(line.rail) && !routeSortCode(line.bank, line.rail, line.sortCode)) {
+      if (!line.sortCode) add("sortCode", "Add branch code", "Add the branch code. ACH and NRT need one.");
+      else add("sortCode", "Not at this bank", "This branch code isn't one of the bank's branches.");
+    }
     if (n === 0) add("account", "Add number", "Add the account number.");
     else if (line.rail === "gcb" && n !== 10 && n !== 13) add("account", "Needs 10 or 13 digits", "A GCB account number is 10 or 13 digits.");
     else if (n < 10 || n > 16 || /[^\d\s-]/.test(line.account)) add("account", "Needs 10 to 16 digits", "The account number should be 10 to 16 digits.");
     if (line.rail !== "gcb" && line.bank && destinationOf(line.bank) === "gcb") add("rail", "Use GCB", "Use GCB as the payment type for a GCB account.");
   }
   if (line.rail === "gcb" && line.bank && destinationOf(line.bank) !== "gcb") add("rail", "Bank isn't GCB", "GCB is only for GCB accounts.");
-  if (!BULK_RAILS.includes(line.rail as BulkRail)) add("rail", "Unknown type", "Use GCB, GIP, ACH, ACH NRT or MOMO as the payment type.");
+  if (!BULK_RAILS.includes(line.rail as BulkRail)) add("rail", "Unknown type", "Use GCB, GIP, ACH, NRT or MOMO as the payment type.");
   if (!(line.amount > 0)) add("amount", "Add amount", "The amount should be more than zero.");
   const twin = all.find(
     (o) =>
@@ -162,7 +170,7 @@ function alreadyIn(line: BulkLine): BulkBatch | undefined {
 
 /** Left-out payments as lines to work on again. */
 export function toDrafts(leftOut: LeftOutLine[]): BulkLine[] {
-  return renumber(leftOut.map(({ row, name, bank, account, rail, amount, reference }) => ({ row, name, bank, account, rail, amount, reference })));
+  return renumber(leftOut.map(({ row, name, bank, sortCode, account, rail, amount, reference }) => ({ row, name, bank, sortCode, account, rail, amount, reference })));
 }
 
 export function renumber(lines: BulkLine[]): BulkLine[] {
@@ -177,19 +185,20 @@ export function totals(lines: BulkLine[]) {
 
 /* ── CSV ───────────────────────────────────────────────────────────────────── */
 
-export const CSV_HEADER = "name,bank,account_number,payment_type,amount,reference";
+export const CSV_HEADER = "name,bank,branch_code,account_number,payment_type,amount,reference";
 
 /** A template with two example lines, so the first upload has the right columns. */
 export const CSV_TEMPLATE = `${CSV_HEADER}
-Ama Darko,Absa Bank Ghana Limited,0119223477120,ACH,3800.00,October salary
-Yaw Mensah,Ecobank Ghana Ltd,1441009873311,GIP,4100.00,October salary
-Akua Boakye,GCB Bank PLC,1001223477990,GCB,3950.00,October salary
-Kofi Boateng,AT Money,0277456789,MOMO,1200.00,October salary
+Ama Darko,Absa Bank Ghana Limited,030104,0119223477120,ACH,3800.00,October salary
+Yaw Mensah,Ecobank Ghana Ltd,080101,1441009873311,GIP,4100.00,October salary
+Akua Boakye,GCB Bank PLC,,1001223477990,GCB,3950.00,October salary
+Kofi Boateng,AT Money,,0277456789,MOMO,1200.00,October salary
 `;
 
-/** Fills what the payment type already says: GCB's name, a wallet's network, a number's leading zero. */
+/** Fills what the payment type already says: GCB's name, the bank's sort code on GIP, a wallet's network, a number's leading zero. */
 function normaliseLine(line: BulkLine): BulkLine {
   if (line.rail === "gcb") return { ...line, bank: line.bank || GCB_BANK };
+  if (line.rail === "gip") return { ...line, sortCode: routeSortCode(line.bank, "gip") || undefined };
   if (line.rail !== "momo") return line;
   const account = toLocalMobile(line.account) || line.account;
   const operator = operatorFromName(line.bank);
@@ -202,12 +211,17 @@ export const FILE_NOT_CSV = "That isn't a CSV file. Save it as CSV, then upload 
 export const FILE_UNREADABLE = "We couldn't read the file. Try again.";
 export const duplicateProblem = (b: BulkBatch) => `Already submitted as ${b.id} on ${b.submittedAt.slice(0, 10)}.`;
 
+/** A spreadsheet drops a code's leading zero ("030104" comes back as 30104), so it is put back. */
+const sortCodeCell = (v: string) => (digits(v) ? digits(v).padStart(6, "0") : undefined);
+
 /** Reads a CSV in the template's columns. Returns the lines, or why the file can't be read at all. */
 export function parseCsv(text: string): { lines: BulkLine[] } | { problem: string } {
   const rows = csvRows(text);
   if (rows.length === 0) return { problem: "The file is empty." };
   const header = splitCsvRow(rows[0]).map((h) => h.toLowerCase());
   const col = (name: string) => header.indexOf(name);
+  // Files made from the first template call this column sort_code.
+  const branchCol = Math.max(col("branch_code"), col("sort_code"));
   const needed = ["name", "bank", "account_number", "payment_type", "amount"];
   const missing = needed.filter((n) => col(n) < 0);
   if (missing.length > 0) {
@@ -221,6 +235,7 @@ export function parseCsv(text: string): { lines: BulkLine[] } | { problem: strin
       row: i + 1,
       name: c[col("name")] ?? "",
       bank: c[col("bank")] ?? "",
+      sortCode: branchCol >= 0 ? sortCodeCell(c[branchCol] ?? "") : undefined,
       account: c[col("account_number")] ?? "",
       rail: type === "nrt" ? "ach-nrt" : type === "mobile-money" ? "momo" : type,
       amount: Number((c[col("amount")] ?? "").replace(/[^0-9.]/g, "")) || 0,
@@ -237,7 +252,7 @@ export function errorReportCsv(lines: BulkLine[]): string {
     .map((l) => ({ l, errors: lineErrors(l, lines) }))
     .filter((x) => x.errors.length > 0)
     .map(({ l, errors }) =>
-      [String(l.row), l.name, l.bank, l.account, l.rail.toUpperCase(), String(l.amount), l.reference, errors.join(" ")].map(esc).join(","),
+      [String(l.row), l.name, l.bank, l.sortCode ?? "", l.account, l.rail.toUpperCase(), String(l.amount), l.reference, errors.join(" ")].map(esc).join(","),
     );
   return [`line,${CSV_HEADER},problem`, ...rows].join("\n");
 }

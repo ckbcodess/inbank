@@ -28,6 +28,8 @@ export interface BeneficiaryPaymentRequest {
   fee: number;
   /** How it travels: gcb, gip, ach, ach-nrt or momo. */
   method: string;
+  /** Another bank only: the bank's sort code on GIP, the branch's on ACH and ACH NRT. */
+  sortCode?: string;
   /** What the invoice or reference says; it becomes the payment's narration. */
   reference: string;
   /** The ledger category, where it isn't a beneficiary payment (a term deposit files under Savings). */
@@ -61,6 +63,7 @@ function buildBeneficiaryTransaction(
     counterparty: request.beneficiaryName,
     counterpartyAccount: request.beneficiaryAccount,
     counterpartyBank: request.beneficiaryBank,
+    sortCode: request.sortCode,
     accountId: request.fromAccountId,
     currency: "GHS",
     amount: roundMoney(request.amount),

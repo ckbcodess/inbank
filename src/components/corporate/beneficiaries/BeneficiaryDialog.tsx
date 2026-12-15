@@ -14,6 +14,7 @@ import {
   approvesOwnBeneficiaries,
   beneficiaryWith,
   removeBeneficiary,
+  routeFor,
   saveBeneficiary,
   type Beneficiary,
 } from "@/lib/corporate/beneficiaries";
@@ -33,11 +34,15 @@ export default function BeneficiaryDialog({
   step: BeneficiaryStep;
   onClose: () => void;
 }) {
-  const recipient = useRecipient(beneficiary && { bank: beneficiary.bank, account: beneficiary.account, name: beneficiary.name });
+  const recipient = useRecipient(
+    beneficiary && { bank: beneficiary.bank, account: beneficiary.account, name: beneficiary.name, method: beneficiary.method, sortCode: beneficiary.sortCode },
+  );
   if (step === "edit") {
     const { bank, account, name } = recipient;
     const twin = name ? beneficiaryWith(bank, account, beneficiary?.id) : undefined;
-    const unchanged = Boolean(beneficiary && bank === beneficiary.bank && account === beneficiary.account && beneficiary.status !== "returned");
+    const route = routeFor(bank, recipient.method, recipient.sortCode);
+    const sameRoute = route.method === beneficiary?.method && route.sortCode === beneficiary?.sortCode;
+    const unchanged = Boolean(beneficiary && bank === beneficiary.bank && account === beneficiary.account && sameRoute && beneficiary.status !== "returned");
     const own = approvesOwnBeneficiaries(actor);
     const error = twin ? `Already saved as ${twin.name}.` : recipient.error;
     return (
@@ -51,7 +56,7 @@ export default function BeneficiaryDialog({
             <Button
               disabled={!name || Boolean(twin) || unchanged}
               onClick={() => {
-                saveBeneficiary(actor, { id: beneficiary?.id, name, bank, account });
+                saveBeneficiary(actor, { id: beneficiary?.id, name, bank, account, ...route });
                 toast.success(own ? `${name} saved` : `${name} sent for approval`);
                 onClose();
               }}

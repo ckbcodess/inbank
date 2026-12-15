@@ -58,12 +58,13 @@ import {
   saveBeneficiary,
   beneficiaryWith,
 } from "@/lib/corporate/beneficiaries";
-import { destinationOf, type Destination, type Beneficiary } from "@/lib/corporate/beneficiaries";
+import { destinationOf, routeFor, type Destination, type Beneficiary } from "@/lib/corporate/beneficiaries";
 import { settleTaskFor } from "@/lib/corporate/tasks";
 import { authoriseOwn, releasesOnSubmit, sendBeneficiaryPayment, submitBeneficiaryPayment } from "@/lib/corporate/payments";
 import { approvalPath, dailyRoomLeft, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { can, canInitiate, paysWithoutApproval } from "@/lib/corporate/roles";
 import { BANK_RAILS, feeFor } from "@/lib/corporate/bulk";
+import { listedBank, sortCodeText } from "@/lib/bank-codes-mock";
 import { findTransaction, formatMoney } from "@/lib/mock-data";
 import { roundMoney } from "@/lib/money";
 import { useSession } from "@/lib/session-store";
@@ -77,6 +78,8 @@ type BankCategory = "own" | "gcb" | "other";
 function bankFromLedger(name: string | undefined): string {
   if (!name) return "";
   if (NETWORKS.includes(name)) return name;
+  const listed = listedBank(name);
+  if (BANKS.includes(listed)) return listed;
   const first = name.toLowerCase().split(" ")[0];
   return BANKS.find((b) => b.toLowerCase().startsWith(first)) ?? "";
 }
@@ -127,10 +130,12 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
 
   // A saved beneficiary or a repeated payment arrives already named.
   const initialRecipient = useMemo(() => {
-    if (picked) return { bank: picked.bank, account: picked.account, name: picked.name };
+    if (picked) return { bank: picked.bank, account: picked.account, name: picked.name, method: picked.method, sortCode: picked.sortCode };
     const bank = bankFromLedger(copy?.counterpartyBank);
     if (!copy || !bank) return undefined;
-    return { bank, account: digits(copy.counterpartyAccount), name: copy.counterparty };
+    // An older ACH payment doesn't say which branch it went to; the form then asks for the sort code.
+    const method = BANK_RAILS.find((r) => r === copy.paymentMethod);
+    return { bank, account: digits(copy.counterpartyAccount), name: copy.counterparty, method, sortCode: copy.sortCode };
   }, [picked, copy]);
 
   const [step, setStep] = useState<Step>("details");
@@ -140,7 +145,6 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
   );
   const recipient = useRecipient(initialRecipient, wallet ? "momo" : copy ? "bank" : "gcb");
   const [amount, setAmount] = useState(copy ? String(copy.amount) : "");
-  const [rail, setRail] = useState<string>(() => BANK_RAILS.find((r) => r === copy?.paymentMethod) ?? "gip");
   const [reference, setReference] = useState(copy?.description ?? "");
   const [collapsed, setCollapsed] = useState(Boolean(initialRecipient));
   // The answer to "Select a bank to send to". A saved beneficiary or a repeated payment arrives with it already answered.
@@ -185,7 +189,9 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
   /** A saved beneficiary picked on the chooser or in the form: the form opens on them, under the answer that fits. */
   function pickSaved(item: SavedRecipient) {
     setCategory(wallet ? null : destinationOf(item.bank) === "gcb" ? "gcb" : "other");
-    recipient.fill({ bank: item.bank, account: item.acct, name: item.name });
+    // Paid the way they were saved.
+    const b = findBeneficiary(item.id);
+    recipient.fill({ bank: item.bank, account: item.acct, name: item.name, method: b?.method, sortCode: b?.sortCode });
     setCollapsed(true);
   }
   function choose(next: BankCategory) {
@@ -203,13 +209,14 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
 
   const numAmount = Number(amount.replace(/[^0-9.]/g, "")) || 0;
   // GCB and mobile money have one way to travel; another bank asks which.
+  const rail = recipient.method;
   const method = kind === "bank" ? rail : kind;
   const railOption = PAYMENT_METHODS.find((m) => m.id === rail) ?? PAYMENT_METHODS[0];
   const fee = feeFor(method);
   const total = roundMoney(numAmount + fee);
   const overBalance = total > (fromAccount?.available ?? 0);
   const overLimit = limit !== undefined && numAmount > limit;
-  const valid = Boolean(fromAccount) && verified && (kind !== "bank" || Boolean(recipient.sortCode)) && numAmount > 0 && !overBalance && !overLimit;
+  const valid = Boolean(fromAccount) && verified && numAmount > 0 && !overBalance && !overLimit;
   const path = approvalPath(actor?.name);
   // Leaves when the code is entered: a sole proprietor always; a Super Admin within their limit and today's room.
   const ownRelease = releasesOnSubmit(actor, numAmount, fromAccount?.id);
@@ -226,7 +233,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
       { label: "To", value: beneficiaryName },
       { label: kind === "momo" ? "Mobile Number" : "Account Number", value: shownAccount, tabular: true },
       { label: kind === "momo" ? "Network" : "Bank", value: bank },
-      ...(kind === "bank" && recipient.sortCode ? [{ label: "Sort Code", value: recipient.sortCode, tabular: true }] : []),
+      ...(kind === "bank" && recipient.sortCode ? [{ label: "Branch Code", value: sortCodeText(bank, recipient.sortCode), tabular: true }] : []),
       { label: "Payment Method", value: sentAs },
       ...(reference ? [{ label: "Narration", value: reference }] : []),
       { label: direct ? "Arrives" : "Arrives Once Approved", value: kind === "bank" ? railOption.speed : "Instantly" },
@@ -244,6 +251,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
       amount: numAmount,
       fee,
       method,
+      sortCode: recipient.sortCode || undefined,
       reference,
     };
     if (soleTrader) {
@@ -297,7 +305,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
           removed: `${beneficiaryName} has been removed from your beneficiaries`,
         }}
         onSaveBeneficiaryChange={(saved) => {
-          if (saved && actor) setSavedId(saveBeneficiary(actor, { name: beneficiaryName, bank, account }).id);
+          if (saved && actor) setSavedId(saveBeneficiary(actor, { name: beneficiaryName, bank, account, ...routeFor(bank, rail, recipient.sortCode) }).id);
           else if (savedId) {
             removeBeneficiary(savedId);
             setSavedId(null);
@@ -409,7 +417,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
           {/* Another bank asks how the money travels before naming the beneficiary (designer, 2026-12-10). */}
           {kind === "bank" && (
             <Field label="Payment Method">
-              <PaymentMethodSelect value={rail} onChange={setRail} only={BANK_RAILS} />
+              <PaymentMethodSelect value={rail} onChange={recipient.setMethod} />
             </Field>
           )}
 

@@ -37,6 +37,7 @@ const RAIL_FOR_METHOD: Record<string, Rail | undefined> = {
   data: "data",
   gip: "bank",
   ach: "bank",
+  "ach-nrt": "bank",
   bill: "bill",
 };
 

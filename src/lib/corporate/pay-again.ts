@@ -27,7 +27,7 @@ export interface BusinessPayee {
 }
 
 const MAX_PAYEES = 6;
-const REPEATABLE_METHODS = ["gip", "ach", "momo"];
+const REPEATABLE_METHODS = ["gip", "ach", "ach-nrt", "momo"];
 
 const onlyDigits = (s: string) => s.replace(/\D/g, "");
 /** A phone number or account number, as against a biller reference like "ECG-5540021". */

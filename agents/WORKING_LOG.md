@@ -281,8 +281,6 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - `Decision` (designer, 2026-12-10): on To Bank, Payment Method comes before the beneficiary, once "Other Local Banks" is chosen (business only; the review keeps its order).
 - `Decision` (designer, 2026-12-10): To Group has an "Equal Amounts" choice (one figure for everyone, typed once). PAPSS beneficiaries are saved with their country on the bank ("Access Bank Nigeria (Nigeria)"), are picked from the PAPSS page, and stay out of To Bank and To Group (`components/corporate/payments/papss-saved.ts`).
 - `Gap` PAPSS beneficiaries still show under "Other Banks" on the business Beneficiaries page.
-- `Decision` (designer, 2026-12-10): the business bank picker (To Bank, Other Bank) shows each bank's sort code and branch sort code, searchable. The numbers are mock (`lib/bank-codes-mock.ts`), not the banks' real codes. Replace with the bank's list when supplied. Retail's bank picker is unchanged (`showCodes` is off there).
-- `Gap` The sort-code line is English only: it is one string with the numbers in it, so it has no catalog row.
 - `Gap` A stray empty file was created by mistake at the drive root (`/x`, outside the repo) during this session. Delete it by hand.
 - `Decision` (designer, 2026-12-10): business bills look up a name-checked biller's reference on Search, as personal does (`BillsPaymentFlow` in corporate), and the amount waits for the name. Personal already did this and is unchanged.
 - `Decision` (designer, 2026-12-10): Trusted devices lists a Windows laptop beside the iPhone (`lib/trusted-devices.ts`).
@@ -2007,7 +2005,6 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ### 2026-12-14
 - Decision: Notifications keeps its header panel and also has full-page inboxes at `/notifications` and `/business/notifications`; each uses its own feed and archive store.
-- Decision: business other-bank transfers select bank, then sort code, then account number; retail selects a bank before showing the account number, with no sort-code field. ACH and ACH NRT omit fee amounts from their dropdown rows.
 - Decision: Send & Pay breadcrumbs and transfer page headers follow the selected destination option (for example, “Between My Accounts”); the initial Bulk Upload step has no Back action.
 - Decision: Between My Accounts hides the available balance in the destination-account picker in both retail and business; the source account picker keeps showing its balance.
 - Reuse: card-request success shows the created card as its `PaymentSuccessScreen` hero, using `CardFace` inside the shared `TiltCard3D` interaction.
@@ -2015,3 +2012,13 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ### 2026-12-15
 - Reuse: the committed `ib-landing-page` `main` design is now the public entry at `/`, with its business variant at `/business`; on production and main-branch previews, `/` redirects to business and the audience switcher is hidden while retail is closed. Its copy says GCB sets up users and limits, never the company (2026-12-07 decision). Local development keeps the personal landing available. Keep landing theme tokens scoped to `.landing-site` so app screens retain their own styling.
+- Decision (designer): a payment to another local bank is routed the same way everywhere, personal and business. GIP: each bank has one sort code, shown in the bank list. ACH and ACH NRT: after the bank, a Branch Code field lists "Bank - Branch" with the code at the far right, Head Office first, then A to Z. The rule is `routeSortCode` in `lib/bank-codes-mock.ts`; never work a sort code out on a screen. Replaces the 2026-12-10 and 2026-12-14 notes.
+- Decision (designer): customers see "Branch Code", never "Sort Code", for payments to local banks, GIP included. The code keeps `sortCode`. Outside Ghana keeps "Sort Code", the real name of the UK code.
+- Decision (designer): the payment method list shows no fees, only the speed. The fee is first seen on the review.
+- Decision (designer): a beneficiary at another local bank is saved with its payment method and sort code, and paying it uses them. Personal's form asks "GCB Account" or "Other Local Bank" first (both are still the `bank` type in the store).
+- Decision: bulk files have a `branch_code` column (`sort_code` is still read). ACH and ACH NRT lines need a branch of that bank; GIP fills in its own. A leading zero dropped by Excel is put back.
+- Question: RTGS was on personal's payment method list and is gone (only GIP, ACH and NRT were named). Bring it back for large transfers? Its name still resolves on old receipts.
+- Question: the branch codes and branch list are mock (same 15 branches for every bank, 6 digits). The designer's examples have 7. Replace with GhIPSS's directory; with a real bank's 50 or more branches the Branch Code dropdown will need a search (`SearchPicker`).
+- Decision: scheduled payments and personal payment groups follow the same rule. Both scheduled forms ask for the method and, on ACH, the branch, and the order keeps them (`bank`, `paymentMethod`, `sortCode` on `StandingInstruction`). A new group contact is a GCB account, another local bank or a wallet (`LocalBankFields` in `flows/shared.tsx`), and a saved beneficiary brings their method into the group.
+- Discovery: business New Scheduled Payment now counts the transfer fee in the review and the balance check; before, it showed no fee at all.
+- Decision (designer): a personal payment group keeps its flat fee of GHS 0.50 a member, whatever method each member is paid by. Business To Group still charges per method.

@@ -24,6 +24,8 @@ import {
   setStandingStatus,
 } from "@/lib/mock-data";
 import { cadencePhrase, orderPayee, orderTitle, orderType } from "@/lib/standing-display";
+import { getPaymentMethodName } from "@/components/payments/flows/shared";
+import { sortCodeText } from "@/lib/bank-codes-mock";
 import { cn } from "@/lib/utils";
 
 export default function BusinessStandingOrderDetailPage() {
@@ -100,6 +102,9 @@ export default function BusinessStandingOrderDetailPage() {
   const facts: Array<[string, string]> = [
     ["Payment type", orderType(si)],
     ["To", orderPayee(si)],
+    ...(si.bank ? ([["Bank", si.bank]] as Array<[string, string]>) : []),
+    ...(si.sortCode ? ([["Branch code", sortCodeText(si.bank ?? "", si.sortCode)]] as Array<[string, string]>) : []),
+    ...(si.paymentMethod ? ([["Payment method", getPaymentMethodName(si.paymentMethod)]] as Array<[string, string]>) : []),
     ["From", source?.name ?? "Your account"],
     ["Start date", formatDate(si.startDate ?? si.nextRun)],
     [paused ? "Was due" : "Next payment", formatDate(si.nextRun)],

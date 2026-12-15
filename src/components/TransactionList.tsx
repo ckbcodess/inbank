@@ -117,8 +117,9 @@ function getPaymentMethodDisplay(t: Transaction): string {
   if (t.paymentMethod === "airtime") return "Airtime";
   if (t.paymentMethod === "data") return "Data";
   if (t.paymentMethod === "wallet-to-bank") return "Wallet to Bank";
-  if (t.paymentMethod === "gip") return "GhIPSS Instant (GIP)";
-  if (t.paymentMethod === "ach") return "ACH Direct Credit";
+  if (t.paymentMethod === "gip") return "GhIPSS Instant Pay (GIP)";
+  if (t.paymentMethod === "ach") return "Direct Credit (ACH)";
+  if (t.paymentMethod === "ach-nrt") return "Near Real Time (NRT)";
   if (t.paymentMethod === "rtgs") return "RTGS High Value";
   if (t.paymentMethod === "momo") return "Mobile Money (MoMo)";
   if (t.paymentMethod === "own-account") return "Between My Accounts";

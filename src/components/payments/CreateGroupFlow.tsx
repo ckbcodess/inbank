@@ -12,7 +12,8 @@ import { useGroupsStore, type PaymentGroup, type GroupMember } from "@/lib/group
 import { useBeneficiariesStore } from "@/lib/beneficiaries-store";
 import { Button } from "@/components/ui/button";
 import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
-import { LookupInput, AmountInput, OTHER_BANKS, resolveAccountName } from "@/components/payments/flows/shared";
+import { LookupInput, AmountInput, LocalBankFields, getPaymentMethodShortName, resolveAccountName } from "@/components/payments/flows/shared";
+import { routeSortCode } from "@/lib/bank-codes-mock";
 import { isCompleteGhanaMobile } from "@/lib/phone";
 import {
   Dialog,
@@ -106,7 +107,7 @@ export default function CreateGroupFlow({
 
   // Inline "+ New Contact" toggle
   const [showNewContact, setShowNewContact] = useState(false);
-  type CustomErrors = { name?: string; category?: string; bank?: string; network?: string; dest?: string };
+  type CustomErrors = { name?: string; category?: string; network?: string; dest?: string };
   const [customErrors, setCustomErrors] = useState<CustomErrors>({});
   const clearCustomErrors = () => setCustomErrors({});
   // Inline Search in the destination field: the lookup result is kept against the exact type, bank/network and number it verified,
@@ -118,6 +119,8 @@ export default function CreateGroupFlow({
   const [customDest, setCustomDest] = useState("");
   const [customCategory, setCustomCategory] = useState<"" | "gcb" | "other_bank" | "wallet">("");
   const [customBank, setCustomBank] = useState("");
+  const [customMethod, setCustomMethod] = useState("gip");
+  const [customBranch, setCustomBranch] = useState("");
   const [customWalletNetwork, setCustomWalletNetwork] = useState("");
   // Closing the New contact modal (Escape, the X, a saved contact, or the toggle) clears everything it held.
   const resetNewContact = () => {
@@ -126,6 +129,8 @@ export default function CreateGroupFlow({
     setCustomDest("");
     setCustomCategory("");
     setCustomBank("");
+    setCustomMethod("gip");
+    setCustomBranch("");
     setCustomWalletNetwork("");
     setVerifyingDest(false);
     setVerifiedDestKey(null);
@@ -159,6 +164,8 @@ export default function CreateGroupFlow({
         destination: b.accountNumber || b.phoneNumber || b.proxyId || b.detail || b.id,
         type: b.transactionType === "bank" ? ("bank" as const) : ("wallet" as const),
         networkOrBank: b.bankName || b.network || "GCB Bank",
+        paymentMethod: b.paymentMethod,
+        sortCode: b.sortCode,
       }));
 
     if (list.length === 0) {
@@ -224,10 +231,12 @@ export default function CreateGroupFlow({
     customCategory === "wallet" ? isCompleteGhanaMobile(customDest) : /^\d{8,16}$/.test(cleanDest);
   const destKey = `${customCategory}|${customBank}|${customWalletNetwork}|${cleanDest}`;
   const isDestVerified = Boolean(verifiedContactName) && verifiedDestKey === destKey;
+  // GIP has the bank's own code; ACH and ACH NRT have none until a branch is chosen.
+  const customSortCode = customCategory === "other_bank" ? routeSortCode(customBank, customMethod, customBranch) : "";
   const canAddContact =
     Boolean(customName.trim()) &&
     Boolean(customCategory) &&
-    (customCategory !== "other_bank" || Boolean(customBank)) &&
+    (customCategory !== "other_bank" || Boolean(customSortCode)) &&
     (customCategory !== "wallet" || Boolean(customWalletNetwork)) &&
     isDestVerified;
 
@@ -267,6 +276,7 @@ export default function CreateGroupFlow({
       destination: cleanDest,
       type: customCategory === "wallet" ? "wallet" : "bank",
       networkOrBank,
+      ...(customCategory === "other_bank" ? { paymentMethod: customMethod, sortCode: customSortCode } : {}),
       defaultAmount: amt,
     };
     setMembers((prev) => [...prev, newMember]);
@@ -411,6 +421,7 @@ export default function CreateGroupFlow({
                         <span className="truncate text-body text-foreground">{m.name}</span>
                         <span className="truncate text-caption text-muted-foreground">
                           {m.networkOrBank} <span className="tabular">· {m.destination}</span>
+                          {m.paymentMethod && ` · ${getPaymentMethodShortName(m.paymentMethod)}`}
                         </span>
                       </span>
                     </div>
@@ -558,26 +569,19 @@ export default function CreateGroupFlow({
                 </Field>
 
                 {customCategory === "other_bank" && (
-                  <Field label="Bank" error={customErrors.bank}>
-                    <Select
-                      value={customBank}
-                      onValueChange={(v) => {
-                        if (!v || v === customBank) return;
-                        setCustomBank(v);
-                        setCustomDest("");
-                        clearCustomErrors();
-                      }}
-                    >
-                      <SelectTrigger aria-label="Bank">
-                        <SelectValue placeholder="Select bank" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {OTHER_BANKS.map((b) => (
-                          <SelectItem key={b} value={b} label={b}>{b}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
+                  <LocalBankFields
+                    method={customMethod}
+                    bank={customBank}
+                    branchCode={customBranch}
+                    onMethodChange={setCustomMethod}
+                    onBankChange={(v) => {
+                      setCustomBank(v);
+                      setCustomBranch("");
+                      setCustomDest("");
+                      clearCustomErrors();
+                    }}
+                    onBranchChange={setCustomBranch}
+                  />
                 )}
 
                 {customCategory === "wallet" && (

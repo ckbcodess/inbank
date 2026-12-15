@@ -9,6 +9,9 @@ export interface GroupMember {
   destination: string;
   type: "wallet" | "bank";
   networkOrBank?: string;
+  /** An account at another bank: how it is paid (gip, ach or ach-nrt) and the sort code that goes with it. */
+  paymentMethod?: string;
+  sortCode?: string;
   defaultAmount?: number;
 }
 

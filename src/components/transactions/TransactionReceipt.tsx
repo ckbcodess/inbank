@@ -83,9 +83,9 @@ function getTransactionMethodLabel(t: Transaction): string {
   if (t.paymentMethod === "airtime") return "Airtime Purchase";
   if (t.paymentMethod === "data") return "Internet Purchase";
   if (t.paymentMethod === "wallet-to-bank") return "Wallet to Bank Transfer";
-  if (t.paymentMethod === "gip") return "Instant Pay (GIP)";
-  if (t.paymentMethod === "ach") return "ACH Direct Credit";
-  if (t.paymentMethod === "ach-nrt") return "ACH Near Real Time";
+  if (t.paymentMethod === "gip") return "GhIPSS Instant Pay (GIP)";
+  if (t.paymentMethod === "ach") return "Direct Credit (ACH)";
+  if (t.paymentMethod === "ach-nrt") return "Near Real Time (NRT)";
   if (t.paymentMethod === "rtgs") return "RTGS Transfer";
   if (t.paymentMethod === "momo") return "Mobile Money Transfer";
   if (t.paymentMethod === "own-account") return "Transfer Between Accounts";

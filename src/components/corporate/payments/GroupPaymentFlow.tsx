@@ -5,7 +5,7 @@
  * account. The same pair as personal banking's To Group, with the company's saved beneficiaries and its own accounts in
  * place of payment groups. It goes down the approval path as one batch (the model and the task are the bulk transfer's),
  * so the code is asked once and an approver sees every line. More than ten, or a file of salaries, is Bulk Transfer.
- * A line pays on its own rail: GCB and wallets by their own, another bank over GIP.
+ * A line pays on its own rail: GCB and wallets by their own, another bank by the method it was saved or added with.
  */
 
 import { useMemo, useState } from "react";
@@ -23,11 +23,11 @@ import { ReviewSummary } from "@/components/ui/review-summary";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import { MemberAmountInput } from "@/components/payments/MemberAmountInput";
-import { FromAccountSelector, InsufficientFundsAlert, NarrationInput, ProceedButton } from "@/components/payments/flows/shared";
+import { FromAccountSelector, InsufficientFundsAlert, NarrationInput, PAYMENT_METHODS, ProceedButton } from "@/components/payments/flows/shared";
 import RecipientFields, { useRecipient } from "./RecipientFields";
 import { isPapssBank } from "./papss-saved";
 import { businessAccounts } from "@/lib/corporate/accounts";
-import { destinationOf, GCB_BANK, listBeneficiaries } from "@/lib/corporate/beneficiaries";
+import { destinationOf, GCB_BANK, listBeneficiaries, routeFor } from "@/lib/corporate/beneficiaries";
 import { submitBatch, totals, type BulkLine } from "@/lib/corporate/bulk";
 import { approvalPath, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { authoriseOwn, releasesOnSubmit } from "@/lib/corporate/payments";
@@ -45,6 +45,9 @@ interface Member {
   name: string;
   bank: string;
   account: string;
+  /** Another bank only: how it is paid, and its sort code. */
+  method?: string;
+  sortCode?: string;
   amount: string;
 }
 
@@ -58,9 +61,14 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
-const railOf = (bank: string) => {
+const railOf = (bank: string, method?: string) => {
   const kind = destinationOf(bank);
-  return kind === "bank" ? "gip" : kind;
+  return kind === "bank" ? method || "gip" : kind;
+};
+/** When the last of them lands: a group is only as fast as its slowest method. */
+const arrivalOf = (rails: string[]) => {
+  const slowest = ["ach", "ach-nrt"].find((id) => rails.includes(id));
+  return PAYMENT_METHODS.find((m) => m.id === slowest)?.speed ?? "Instantly";
 };
 
 export default function GroupPaymentFlow() {
@@ -92,7 +100,8 @@ export default function GroupPaymentFlow() {
     name: m.name,
     bank: m.bank,
     account: m.account,
-    rail: railOf(m.bank),
+    sortCode: m.sortCode,
+    rail: railOf(m.bank, m.method),
     amount: num(m.amount),
     reference,
   }));
@@ -189,7 +198,7 @@ export default function GroupPaymentFlow() {
             { label: "From", value: `${fromAccount.name} (∗∗∗${digits(fromAccount.number).slice(-4)})` },
             ...(reference ? [{ label: "Reference", value: reference }] : []),
             { label: "Payment Timing", value: "Immediate Transfer" },
-            { label: direct ? "Arrives" : "Arrives Once Approved", value: "Instantly" },
+            { label: direct ? "Arrives" : "Arrives Once Approved", value: arrivalOf(lines.map((l) => l.rail)) },
           ]}
           detailsExtra={<MembersRow members={members} summary={`${members.length} ${members.length === 1 ? "person" : "people"}`} />}
           breakdown={[
@@ -338,7 +347,7 @@ export default function GroupPaymentFlow() {
         open={adding}
         onOpenChange={setAdding}
         accountsFrom={accounts.filter((a) => a.id !== fromId && a.currency === "GHS").map((a) => ({ name: a.name, bank: GCB_BANK, account: digits(a.number), note: "Your account" }))}
-        beneficiaries={beneficiaries.map((s) => ({ name: s.name, bank: s.bank, account: s.account, note: s.bank }))}
+        beneficiaries={beneficiaries.map((s) => ({ name: s.name, bank: s.bank, account: s.account, method: s.method, sortCode: s.sortCode, note: s.bank }))}
         taken={inGroup}
         room={GROUP_MAX - members.length}
         onAdd={add}
@@ -351,6 +360,8 @@ interface Choice {
   name: string;
   bank: string;
   account: string;
+  method?: string;
+  sortCode?: string;
   note: string;
 }
 
@@ -401,8 +412,8 @@ function AddBeneficiary({
           className="w-full"
           disabled={view === "saved" ? picked.length === 0 : !newReady}
           onClick={() => {
-            if (view === "saved") onAdd(choices.filter((c) => picked.includes(keyOf(c))).map(({ name, bank, account }) => ({ name, bank, account })));
-            else onAdd([{ name: recipient.name, bank: recipient.bank, account: recipient.account }]);
+            if (view === "saved") onAdd(choices.filter((c) => picked.includes(keyOf(c))).map(({ name, bank, account, method, sortCode }) => ({ name, bank, account, method, sortCode })));
+            else onAdd([{ name: recipient.name, bank: recipient.bank, account: recipient.account, ...routeFor(recipient.bank, recipient.method, recipient.sortCode) }]);
             close();
           }}
         >

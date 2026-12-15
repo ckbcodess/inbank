@@ -71,6 +71,7 @@ import {
   BankSelect,
   NetworkSelect,
   PaymentMethodSelect,
+  SortCodeSelect,
   PAYMENT_METHODS,
   getPaymentMethodName,
   operatorBadgeIcon,
@@ -82,6 +83,7 @@ import {
   type RecentPayeeAvatar,
 } from "./flows/beneficiaries";
 import { useBeneficiariesStore } from "@/lib/beneficiaries-store";
+import { listedBank, needsBranch, routeSortCode, sortCodeText } from "@/lib/bank-codes-mock";
 
 export type TransactionType =
   | "bank"
@@ -197,6 +199,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
     destination: "",
     bank: "GCB Bank",
     paymentMethod: "gip",
+    branchCode: "",
     network: "MTN Ghana",
     walletNetwork: "MTN Mobile Money",
     proxyId: "",
@@ -327,6 +330,8 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
             .slice(0, 2)
             .toUpperCase() || "BN",
         rail: rail as string,
+        paymentMethod: sb.paymentMethod,
+        sortCode: sb.sortCode,
         colorBg: "var(--avatar-green)",
       }));
 
@@ -367,7 +372,11 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
 
     if (item.bank) {
       if (rail === "bank" || rail === "wallet-to-bank") {
-        set("bank", item.bank);
+        const gcb = item.bank.includes("GCB");
+        set("bank", gcb ? item.bank : listedBank(item.bank));
+        // Paid the way they were saved.
+        if (!gcb && item.paymentMethod) set("paymentMethod", item.paymentMethod);
+        set("branchCode", item.sortCode ?? "");
       } else if (rail === "wallet") {
         set("walletNetwork", item.bank);
       } else if (rail === "data" || rail === "airtime") {
@@ -413,6 +422,12 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
     }
   };
 
+  // Another local bank: the method, and the sort code it goes to (the bank's on GIP, the chosen branch's on ACH).
+  const toOtherBank = rail === "bank" && !f.bank.includes("GCB");
+  const bankMethod = f.paymentMethod || "gip";
+  const sortCode = toOtherBank ? routeSortCode(f.bank, bankMethod, f.branchCode) : "";
+  const missingBranch = toOtherBank && needsBranch(bankMethod) && !sortCode;
+
   // Validation
   const numAmount = Number(f.amount.replace(/[^0-9.]/g, "")) || 0;
   const overBalance = numAmount > (fromAccount?.available ?? 0);
@@ -420,8 +435,8 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
   const isDestinationValid = useMemo(() => {
     if (rail === "group") return Boolean(f.groupName);
     if (rail === "proxy") return f.proxyId.trim().length >= 4;
-    return f.destination.replace(/[\s-]/g, "").length >= 8;
-  }, [rail, f.groupName, f.proxyId, f.destination]);
+    return !missingBranch && f.destination.replace(/[\s-]/g, "").length >= 8;
+  }, [rail, f.groupName, f.proxyId, f.destination, missingBranch]);
 
   const isFormValid = useMemo(() => {
     return (
@@ -479,6 +494,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
       startDate: f.firstRun,
       endDate: f.frequency !== "Once" && f.endCondition === "date" && f.endDate ? f.endDate : undefined,
       status: "Active",
+      ...(toOtherBank ? { bank: f.bank, paymentMethod: bankMethod, sortCode } : {}),
     });
 
     // Save beneficiary if requested
@@ -501,6 +517,8 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
         detail: `${f.bank || f.network} · ${f.destination || f.proxyId}`,
         verified: true,
         bankName: f.bank,
+        paymentMethod: toOtherBank ? bankMethod : undefined,
+        sortCode: sortCode || undefined,
         accountNumber: f.destination,
         network: f.network || f.walletNetwork,
         phoneNumber: f.destination,
@@ -523,7 +541,9 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
       direction: "debit",
       kind: "single",
       state: "completed",
-      paymentMethod: "ach",
+      paymentMethod: toOtherBank ? bankMethod : "ach",
+      counterpartyBank: toOtherBank ? f.bank : undefined,
+      sortCode: sortCode || undefined,
       channel: "Internet Banking",
       profileKind: "RETAIL",
       category: (f.category || "Family & Friends") as SpendCategory,
@@ -544,6 +564,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
       destination: "",
       bank: "GCB Bank",
       paymentMethod: "gip",
+      branchCode: "",
       network: "MTN Ghana",
       walletNetwork: "MTN Mobile Money",
       proxyId: "",
@@ -659,7 +680,8 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
       ["Frequency", frequencyText],
       [f.frequency === "Once" ? "Payment Date" : "First Payment", formatDate(f.firstRun)],
       ...(f.frequency === "Once" ? [] : ([["Ends", f.endCondition === "date" && f.endDate ? formatDate(f.endDate) : "Until cancelled"]] as Array<[string, string]>)),
-      ...(rail === "bank" && !f.bank.includes("GCB") ? ([["Payment method", getPaymentMethodName(f.paymentMethod)]] as Array<[string, string]>) : []),
+      ...(sortCode ? ([["Branch code", sortCodeText(f.bank, sortCode)]] as Array<[string, string]>) : []),
+      ...(toOtherBank ? ([["Payment method", getPaymentMethodName(bankMethod)]] as Array<[string, string]>) : []),
       ...(f.category ? ([["Category", f.category]] as Array<[string, string]>) : []),
       ...(f.narration.trim() ? ([["Narration", f.narration.trim()]] as Array<[string, string]>) : []),
     ];
@@ -802,15 +824,18 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
                   <BankSelect
                     value={f.bank}
                     onChange={(val) => {
+                      if (val === f.bank) return;
                       set("bank", val);
-                      if (val.includes("GCB")) set("paymentMethod", "");
-                      else if (!f.paymentMethod) set("paymentMethod", "gip");
+                      set("branchCode", "");
+                      if (!f.paymentMethod) set("paymentMethod", "gip");
                     }}
+                    showCodes={rail === "bank" && !needsBranch(bankMethod)}
                   />
 
                   {/* Payment Method for Other Local Banks */}
-                  {!f.bank.includes("GCB") && (
-                    <PaymentMethodSelect value={f.paymentMethod || "gip"} onChange={(val) => set("paymentMethod", val)} />
+                  {toOtherBank && <PaymentMethodSelect value={bankMethod} onChange={(val) => set("paymentMethod", val)} />}
+                  {toOtherBank && needsBranch(bankMethod) && (
+                    <SortCodeSelect bank={f.bank} value={sortCode} onChange={(val) => set("branchCode", val)} />
                   )}
 
                   <LookupInput
