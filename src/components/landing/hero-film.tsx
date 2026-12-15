@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Audience } from "@/content/landing";
+import { handOverFilm } from "./film-handover";
 
 type Theme = "light" | "dark";
 
@@ -43,47 +44,71 @@ function usePrefersReducedMotion(): boolean {
   );
 }
 
+const THEMES: Theme[] = ["light", "dark"];
+
+/** Once the first film has faded in, the other theme's film loads out of sight, ready for a switch. */
+const STANDBY_DELAY = FILM_REVEAL_DELAY + 1400;
+
 /**
  * The animated laptop film behind the hero: dark stage in dark mode, white stage
  * in light mode, with the personal or business screens on the laptop. Each film is an
  * HTML/CSS scene (public/hero-film/<audience>/<theme>), so it renders
- * at the screen's own resolution rather than as a compressed video. Only the
- * current theme's film loads, and it fades in once ready. With reduced motion
- * nothing loads and the hero keeps its still image.
+ * at the screen's own resolution rather than as a compressed video. The current
+ * theme's film loads first and fades in once ready; the other then waits, held,
+ * so switching theme carries on from the same moment instead of restarting.
+ * With reduced motion nothing loads and the hero keeps its still image.
  */
 export function HeroFilm({ audience, className = "" }: { audience: Audience; className?: string }) {
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
-  const [loaded, setLoaded] = useState<Theme | null>(null);
+  const [loaded, setLoaded] = useState<Theme[]>([]);
   const [due, setDue] = useState(false);
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  const showing = loaded === theme && due;
+  const [standby, setStandby] = useState(false);
+  const frames = useRef<Partial<Record<Theme, HTMLIFrameElement | null>>>({});
+  const showing = theme !== null && due && loaded.includes(theme);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDue(true), FILM_REVEAL_DELAY);
-    return () => window.clearTimeout(timer);
+    const reveal = window.setTimeout(() => setDue(true), FILM_REVEAL_DELAY);
+    const prepare = window.setTimeout(() => setStandby(true), STANDBY_DELAY);
+    return () => {
+      window.clearTimeout(reveal);
+      window.clearTimeout(prepare);
+    };
   }, []);
 
-  // The film page holds its animation on the first frame (html.hold) so nothing
-  // plays unseen during the delay; it starts from the beginning as it fades in.
-  useEffect(() => {
-    if (showing) frameRef.current?.contentDocument?.documentElement.classList.remove("hold");
-  }, [showing]);
+  // Each film page holds its first frame (html.hold) so nothing plays unseen. A layout
+  // effect, so the new film is at the right moment before the theme cross-fade captures it.
+  useLayoutEffect(() => {
+    if (!showing || !theme) return;
+    const next = frames.current[theme]?.contentDocument;
+    const previous = frames.current[theme === "dark" ? "light" : "dark"]?.contentDocument;
+    if (next) handOverFilm(next, previous);
+  }, [showing, theme]);
 
   if (!theme || reducedMotion) return null;
 
-  return (
-    <iframe
-      key={theme}
-      ref={frameRef}
-      src={`/hero-film/${audience}/${theme}/index.html`}
-      title={titles[audience]}
-      aria-hidden
-      tabIndex={-1}
-      onLoad={() => setLoaded(theme)}
-      className={`pointer-events-none absolute inset-0 size-full border-0 transition-[opacity,filter] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:[scale:var(--hero-film-scale)] lg:[translate:var(--hero-film-x)_var(--hero-film-y)] ${
-        showing ? "opacity-100 blur-0" : "opacity-0 blur-md"
-      } ${className}`}
-    />
-  );
+  return THEMES.filter((film) => film === theme || standby || loaded.includes(film)).map((film) => {
+    const ready = loaded.includes(film);
+    // A ready film that isn't this theme's is only hidden, so a switch swaps the two at once.
+    const visibility =
+      film === theme && showing
+        ? "opacity-100 blur-0"
+        : film !== theme && ready
+          ? "invisible"
+          : "opacity-0 blur-md";
+    return (
+      <iframe
+        key={film}
+        ref={(frame) => {
+          frames.current[film] = frame;
+        }}
+        src={`/hero-film/${audience}/${film}/index.html`}
+        title={titles[audience]}
+        aria-hidden
+        tabIndex={-1}
+        onLoad={() => setLoaded((films) => (films.includes(film) ? films : [...films, film]))}
+        className={`pointer-events-none absolute inset-0 size-full border-0 transition-[opacity,filter] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:[scale:var(--hero-film-scale)] lg:[translate:var(--hero-film-x)_var(--hero-film-y)] ${visibility} ${className}`}
+      />
+    );
+  });
 }

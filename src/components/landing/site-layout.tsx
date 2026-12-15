@@ -14,7 +14,11 @@ export function LandingSiteLayout({ children }: { children: ReactNode }) {
         {/* Everything below hangs from the notice's bottom edge, whatever height it wraps to. */}
         <div className="relative">
           <SiteHeader />
-          <AudienceSwitcher className="absolute top-[88px] left-1/2 z-40 -translate-x-1/2 lg:top-[96px]" />
+          {/* Positioned by a wrapper: the switcher is itself `relative`, which would win over `absolute`
+              and put it in the flow, pushing the hero's foot below the fold. */}
+          <div className="absolute top-[88px] left-1/2 z-40 -translate-x-1/2 lg:top-[96px]">
+            <AudienceSwitcher />
+          </div>
           <main>{children}</main>
           <SiteFooter />
         </div>

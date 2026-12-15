@@ -10,6 +10,7 @@ const landing: Entry[] = [
   ["Switch between light and dark theme", "Passer du thème clair au thème sombre", "Cambiar entre el tema claro y oscuro", "切换浅色和深色主题"],
   ["GCB Personal Internet Banking on a laptop", "GCB Personal Internet Banking sur un ordinateur portable", "GCB Personal Internet Banking en un portátil", "笔记本电脑上的 GCB 个人网上银行"],
   ["GCB Business Internet Banking on a laptop", "GCB Business Internet Banking sur un ordinateur portable", "GCB Business Internet Banking en un portátil", "笔记本电脑上的 GCB 企业网上银行"],
+  ["Scroll for more", "Faites défiler pour en voir plus", "Desplázate para ver más", "向下滚动查看更多"],
   ["Choose banking type", "Choisissez votre type de banque", "Elige el tipo de banca", "选择银行服务类型"],
   ["Main", "Menu principal", "Principal", "主导航"],
   ["Business internet banking", "Banque en ligne pour les entreprises", "Banca por Internet para empresas", "企业网上银行"],

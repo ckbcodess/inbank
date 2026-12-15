@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ShaderEffect, type Shader } from "@figma/expressive-components";
 import Link from "next/link";
 import {
@@ -37,6 +37,7 @@ type CtaBandProps = { pattern: string; getStartedHref: string; loginHref: string
 export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
   const shaders = useMemo<Shader[]>(() => [{ setup, render, params, manifest }], []);
   const sectionRef = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
 
   // The glow follows the pointer. A warm light sits under it and drags a trail of
   // cooler ones: each light chases the one ahead, so they string out as the pointer
@@ -141,6 +142,31 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
     return () => observer.disconnect();
   }, []);
 
+  // The shader copies the pattern as the browser painted it, and the browser doesn't paint
+  // the band while it waits, transparent, to be revealed (reveal.tsx). Starting the shader
+  // only once the band is well on screen gives it something to copy.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setSeen(true);
+        observer.disconnect();
+      },
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.2 },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  const artwork = (
+    <div className="relative h-[368px] w-[1513px]">
+      {/* eslint-disable-next-line @next/next/no-img-element -- rasterised into the shader's canvas, must be a plain img */}
+      <img src={pattern} alt="" width={1513} height={368} className="absolute inset-0 block max-w-none" />
+    </div>
+  );
+
   return (
     <section ref={sectionRef} aria-labelledby="cta-title" className="relative isolate h-[400px] w-full overflow-hidden bg-[#070302]">
       {/*
@@ -167,12 +193,13 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
       */}
       <div aria-hidden className="absolute top-1/2 left-1/2 h-[368px] w-[1513px] -translate-x-1/2 -translate-y-1/2 scale-[1.09] opacity-80 mix-blend-overlay grayscale min-[1650px]:scale-[1.28] min-[1930px]:scale-[1.72]">
         <div className="size-full -scale-y-100 rotate-180">
-          <ShaderEffect shaders={shaders} width={1513} height={368} className="size-full">
-            <div className="relative h-[368px] w-[1513px]">
-              {/* eslint-disable-next-line @next/next/no-img-element -- rasterised into the shader's canvas, must be a plain img */}
-              <img src={pattern} alt="" width={1513} height={368} className="absolute inset-0 block max-w-none" />
-            </div>
-          </ShaderEffect>
+          {seen ? (
+            <ShaderEffect shaders={shaders} width={1513} height={368} className="size-full">
+              {artwork}
+            </ShaderEffect>
+          ) : (
+            artwork
+          )}
         </div>
       </div>
 

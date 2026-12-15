@@ -6,6 +6,7 @@ import { container } from "@/components/ui/layout";
 import { HeroFilm } from "./hero-film";
 import { HeroFilmTuner } from "./hero-film-tuner";
 import { ParallaxLayer } from "./parallax-layer";
+import { ScrollCue } from "./scroll-cue";
 
 const laptopSizes = "(min-width: 1024px) 74vw, 100vw";
 
@@ -17,7 +18,7 @@ const gradientText =
 
 export function Hero({ audience, hero }: { audience: Audience; hero: LandingContent["hero"] }) {
   return (
-    <section className="relative flex flex-col overflow-hidden bg-hero lg:block lg:h-svh lg:min-h-[640px]">
+    <section className="relative flex flex-col overflow-hidden bg-hero lg:block lg:h-[min(88svh,820px)] lg:min-h-[560px]">
       {/*
         Media layer. Below lg it is a 16:9 panel under the copy; from lg it fills the
         hero behind the copy. The laptop film plays here; with reduced motion the
@@ -34,7 +35,7 @@ export function Hero({ audience, hero }: { audience: Audience; hero: LandingCont
       {/* Keeps the copy readable where the laptop runs under it on narrower desktops. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 hidden w-[62%] bg-[linear-gradient(90deg,var(--hero-bg)_22%,transparent)] lg:block"
+        className="pointer-events-none absolute inset-y-0 left-0 hidden w-[48%] bg-[linear-gradient(90deg,var(--hero-bg)_22%,transparent)] lg:block"
       />
       {/* Softens the film where it runs past the right edge. */}
       <div
@@ -52,7 +53,7 @@ export function Hero({ audience, hero }: { audience: Audience; hero: LandingCont
               </span>
             ))}
           </h1>
-          <p className="hero-enter mt-6 max-w-[576px] text-intro text-pretty text-hero-body" style={enter(hero.title.length)}>
+          <p className="hero-enter mt-6 max-w-[576px] text-intro lg:max-xl:max-w-[432px] text-pretty text-hero-body" style={enter(hero.title.length)}>
             {hero.body}
           </p>
           <div className="hero-enter mt-8 flex items-center gap-3" style={enter(hero.title.length + 1)}>
@@ -65,6 +66,7 @@ export function Hero({ audience, hero }: { audience: Audience; hero: LandingCont
           </div>
         </div>
       </div>
+      <ScrollCue style={enter(hero.title.length + 4)} />
       {process.env.NODE_ENV === "development" ? <HeroFilmTuner /> : null}
     </section>
   );

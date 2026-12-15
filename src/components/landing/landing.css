@@ -34,7 +34,7 @@
   --hero-solid-bg: #000000;
   --hero-solid-fg: #ffffff;
 
-  --switch-bg: rgb(27 26 26 / 0.07);
+  --switch-bg: rgb(228 228 231 / 0.92);
   --switch-border: rgb(255 255 255 / 0.28);
   --switch-idle-fg: #565656;
   --switch-active-fg: #000000;
@@ -238,9 +238,9 @@
 
 /* Hero film placement on desktop. Tune live with the dev panel (hero-film-tuner.tsx). */
 .landing-site {
-  --hero-film-x: 19%;
-  --hero-film-y: -4%;
-  --hero-film-scale: 1.09;
+  --hero-film-x: 18%;
+  --hero-film-y: 0%;
+  --hero-film-scale: 0.94;
 }
 
 /* Fold phone placement and pin length. Tune live with the dev panel (fold-phone-tuner.tsx). */
@@ -268,6 +268,70 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-site .hero-enter {
     animation: none;
+  }
+}
+
+/* Scroll cue at the foot of the desktop hero (scroll-cue.tsx). */
+.landing-site .scroll-cue {
+  bottom: 24px;
+}
+/* Three chevrons 5px apart. Each lights and sinks a touch, a beat after the one above. */
+.landing-site .scroll-cue-wave {
+  display: grid;
+  justify-items: center;
+  transition: translate 200ms var(--ease-out);
+}
+.landing-site .scroll-cue-wave svg {
+  opacity: 0.25;
+}
+.landing-site .scroll-cue-wave svg + svg {
+  margin-top: -11px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .landing-site a:hover > .scroll-cue-wave {
+    translate: 0 3px;
+  }
+}
+@keyframes scroll-cue-wave {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+    translate: 0 -1px;
+  }
+  25% {
+    opacity: 1;
+    translate: 0 1px;
+  }
+}
+@keyframes scroll-cue-leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-site .scroll-cue-wave svg {
+    animation: scroll-cue-wave 1.8s ease-in-out infinite both;
+  }
+  .landing-site .scroll-cue-wave svg:nth-child(2) {
+    animation-delay: 180ms;
+  }
+  .landing-site .scroll-cue-wave svg:nth-child(3) {
+    animation-delay: 360ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-site .scroll-cue-wave svg {
+    opacity: 0.8;
+  }
+}
+/* Fades over the first 160px of scroll. Browsers without scroll timelines just scroll it away. */
+@supports (animation-timeline: scroll()) {
+  .landing-site .scroll-cue {
+    animation: scroll-cue-leave linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 160px;
   }
 }
 
