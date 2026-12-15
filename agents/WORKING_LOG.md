@@ -2012,3 +2012,6 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Decision: Between My Accounts hides the available balance in the destination-account picker in both retail and business; the source account picker keeps showing its balance.
 - Reuse: card-request success shows the created card as its `PaymentSuccessScreen` hero, using `CardFace` inside the shared `TiltCard3D` interaction.
 - Override (designer): the Authorizer option in the business people dialog no longer says "Must be a signatory." (BRL-03 still holds: staff check it against the mandate, and the spreadsheet template's notes still say it). `RequestPeople.tsx`.
+
+### 2026-12-15
+- Reuse: the committed `ib-landing-page` `main` design is now the public entry at `/`, with its business variant at `/business`; on production and main-branch previews, `/` redirects to business and both audience choices route to `/business` while retail is closed. Local development keeps the personal landing available. Keep landing theme tokens scoped to `.landing-site` so app screens retain their own styling.

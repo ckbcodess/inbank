@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
+    "@figma/expressive-components": "^0.2.2",
     "@hugeicons/core-free-icons": "^4.0.0",
     "@hugeicons/react": "^1.1.6",
     "@kitlangton/rolling-number": "^0.4.1",
@@ -19,6 +20,7 @@
     "distortion-waves": "^0.1.0",
     "docx": "^9.16.2",
     "framer-motion": "^13.1.0",
+    "lenis": "^1.3.30",
     "loading-dev": "^0.3.4",
     "motion": "^13.1.0",
     "next": "16.4.6",

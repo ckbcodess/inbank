@@ -243,6 +243,7 @@
   --color-field-border-hover: var(--field-border-hover);
   --color-field-border-focus: var(--field-border-focus);
   --color-control-border: var(--control-border);
+  --color-tile-inset: var(--tile-inset);
   --color-checkbox-border: var(--checkbox-border);
   --color-menu: var(--menu);
   --color-menu-item-hover: var(--menu-item-hover);
@@ -444,6 +445,8 @@
   --ticket-ink: #0a0a0a;
   --ticket-rule: #cbc8bf;
   --tile-hover: var(--gray-150);
+  /* A row set inside a tile (the prepared letter's file row): lifted off the tile in both themes. */
+  --tile-inset: var(--white);
   /* The round quick actions (Share, Receipt, Report Issue, Edit): the chip behind the icon, and its hover. */
   --action-chip: #f7f6f5;
   --action-chip-hover: #f2f1f0;
@@ -760,6 +763,7 @@
   --ticket-ink: #0a0a0a;
   --ticket-rule: #cbc8bf;
   --tile-hover: var(--gray-850);
+  --tile-inset: var(--gray-850);
   --action-chip: var(--gray-850);
   --action-chip-hover: var(--gray-800);
   --tile-modal: var(--gray-875);

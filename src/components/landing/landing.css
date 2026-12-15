@@ -1,0 +1,344 @@
+@import "lenis/dist/lenis.css";
+
+/* Dark mode follows the shared ThemeProvider on <html>. */
+
+/*
+ * Design tokens, taken from the Figma frames (Internet Banking - Retail,
+ * nodes 3161:2701 / 3161:3029 / 3161:3732 / 3161:3355).
+ * Components use these names only; raw colours live here.
+ */
+.landing-site {
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --text-headline: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
+  --text-headline--line-height: 1.12;
+  --text-headline--letter-spacing: -0.02em;
+  --text-headline--font-weight: 600;
+  --text-h2: clamp(1.75rem, 1.35rem + 1.25vw, 2.5rem);
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h2--font-weight: 500;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.6;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.35;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 600;
+  --text-intro: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --text-intro--line-height: 1.55;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.6;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.43;
+  --text-label--font-weight: 500;
+  --text-button: 0.9375rem;
+  --text-button--line-height: 1.2;
+  --text-button--font-weight: 600;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
+
+  --page: #ffffff;
+  --ink: #1b2127;
+  --ink-strong: #000000;
+  --ink-body: #1e1e1e;
+  /* Secondary copy (intros, card text, nav), after the reference site's muted grey. */
+  --ink-muted: #5f646a;
+
+  --header-bg: rgb(243 243 245 / 0.72);
+  --header-line: rgb(27 33 39 / 0.08);
+  --hero-bg: #f3f3f5;
+  --hero-body: rgb(0 0 0 / 0.88);
+  --hero-ghost-bg: rgb(0 0 0 / 0.18);
+  --hero-ghost-fg: #000000;
+  --hero-solid-bg: #000000;
+  --hero-solid-fg: #ffffff;
+
+  --switch-bg: rgb(27 26 26 / 0.07);
+  --switch-border: rgb(255 255 255 / 0.28);
+  --switch-idle-fg: #565656;
+  --switch-active-fg: #000000;
+
+  --panel: #f9f9f9;
+  --step-tint: rgb(245 166 35 / 0.16);
+  --btn-outline-border: rgb(27 33 39 / 0.25);
+  --btn-solid-bg: #0a0a0a;
+  --btn-solid-fg: #ffffff;
+
+  --band: #f9f9f9;
+  --biz-card: #ffffff;
+  --biz-card-shadow: 0 30px 30px rgb(20 32 42 / 0.3);
+
+  --standing-bg: #ffffff;
+  --standing-title: #0b1512;
+
+  --faq-icon-bg: #f9f9f9;
+  --divider: rgb(27 33 39 / 0.12);
+
+  /* Brand colours: the same in both themes. */
+  /* The page's one amber. Everything amber points here. */
+  --amber: #f9c632;
+  --amber-strong: var(--amber);
+  --eyebrow: var(--amber);
+  --cta-orange: #f08b00;
+  --dot: #c9c9cd;
+}
+
+.dark .landing-site {
+  color-scheme: dark;
+  --page: #000000;
+  --ink: #ffffff;
+  --ink-strong: #ffffff;
+  --ink-body: #e5e5e5;
+  --ink-muted: #a1a4a5;
+
+  --header-bg: rgb(0 0 0 / 0.6);
+  --header-line: rgb(255 255 255 / 0.08);
+  --hero-bg: #000000;
+  --hero-body: rgb(229 229 229 / 0.88);
+  --hero-ghost-bg: rgb(255 255 255 / 0.18);
+  --hero-ghost-fg: #ffffff;
+  --hero-solid-bg: #ffffff;
+  --hero-solid-fg: #1b2127;
+
+  --switch-bg: rgb(255 255 255 / 0.07);
+  --switch-idle-fg: #ffffff;
+  --switch-active-fg: #1b2127;
+
+  --panel: #141414;
+  --step-tint: rgb(140 140 140 / 0.16);
+  --btn-outline-border: #737373;
+  --btn-solid-bg: var(--amber-strong);
+  --btn-solid-fg: #000000;
+
+  --band: radial-gradient(
+    40.2% 22.2% at 50% 89%,
+    rgb(34 33 33 / 0.46) 0%,
+    rgb(17 17 17 / 0.73) 50%,
+    rgb(8 8 8 / 0.865) 75%,
+    #000000 100%
+  );
+  --biz-card: #141414;
+  --biz-card-shadow: none;
+
+  --standing-bg: #050505;
+  --standing-title: #ffffff;
+
+  --faq-icon-bg: #2c2c2c;
+  --divider: rgb(255 255 255 / 0.12);
+}
+
+/* The host app's Tailwind theme owns utilities globally; these values apply only inside this page. */
+.landing-site .text-headline {
+  font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+.landing-site .text-h2 {
+  font-size: clamp(1.75rem, 1.35rem + 1.25vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.landing-site .text-h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.landing-site .text-intro {
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  line-height: 1.55;
+}
+.landing-site .text-lead {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.landing-site .text-small {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.landing-site .text-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.43;
+}
+.landing-site .text-button {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.landing-site .text-caption {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.landing-site .text-ink-strong { color: var(--ink-strong); }
+.landing-site .text-ink-muted { color: var(--ink-muted); }
+.landing-site .text-hero-body { color: var(--hero-body); }
+.landing-site .text-eyebrow { color: var(--eyebrow); }
+.landing-site .bg-page { background-color: var(--page); }
+.landing-site .bg-hero { background-color: var(--hero-bg); }
+.landing-site .bg-panel { background-color: var(--panel); }
+.landing-site .bg-step-tint { background-color: var(--step-tint); }
+.landing-site .bg-biz-card { background-color: var(--biz-card); }
+.landing-site .bg-standing { background-color: var(--standing-bg); }
+.landing-site .bg-faq-icon { background-color: var(--faq-icon-bg); }
+.landing-site .bg-amber { background-color: var(--amber); }
+.landing-site .bg-dot { background-color: var(--dot); }
+.landing-site .bg-ink-strong { background-color: var(--ink-strong); }
+.landing-site .border-divider { border-color: var(--divider); }
+.landing-site .hover\\:text-ink-strong:hover { color: var(--ink-strong); }
+.landing-site .faq-item[open] .bg-faq-icon { background-color: var(--amber); color: #000; }
+
+
+/* Smooth scrolling comes from Lenis (components/landing/smooth-scroll.tsx), not CSS. */
+/* Sections rise into place as they scroll into view (components/landing/reveal.tsx). */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .landing-site [data-reveal] {
+    opacity: 0;
+    translate: 0 40px;
+    transition:
+      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .landing-site [data-reveal="shown"] {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+/* Hero film placement on desktop. Tune live with the dev panel (hero-film-tuner.tsx). */
+.landing-site {
+  --hero-film-x: 19%;
+  --hero-film-y: -4%;
+  --hero-film-scale: 1.09;
+}
+
+/* Fold phone placement and pin length. Tune live with the dev panel (fold-phone-tuner.tsx). */
+.landing-site {
+  --fold-x: 0%;
+  --fold-y: 8.5%;
+  --fold-scale: 1.6;
+  --fold-start: 0vh;
+  --fold-parallax: 12vh;
+  --fold-pin: 150vh;
+}
+
+/* Hero copy enters line by line on page load; --enter-delay staggers each line. */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+    filter: blur(10px);
+  }
+}
+.landing-site .hero-enter {
+  animation: hero-enter 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--enter-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-site .hero-enter {
+    animation: none;
+  }
+}
+
+/* FAQ answers open and close smoothly (Chrome/Edge 131+; others snap open). */
+.landing-site .faq-item {
+  interpolate-size: allow-keywords;
+}
+.landing-site .faq-item::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    content-visibility 0.4s allow-discrete;
+}
+.landing-site .faq-item[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-site .faq-item::details-content {
+    transition: none;
+  }
+}
+
+/* CTA band lava-lamp glow (cta-band.tsx). Slow, overlapping drifts so it never repeats visibly. */
+.landing-site .cta-lava {
+  filter: blur(80px) saturate(1.15);
+}
+.landing-site .cta-blob {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+  animation: cta-drift var(--drift-time) ease-in-out infinite alternate;
+}
+.landing-site .cta-blob-1 {
+  --drift-time: 15s;
+  --dx: 18vw;
+  --dy: -40px;
+  left: -10%;
+  bottom: -55%;
+  width: 70%;
+  height: 120%;
+  background: radial-gradient(closest-side, #c8340f, #8a1805 60%, transparent);
+}
+.landing-site .cta-blob-2 {
+  --drift-time: 19s;
+  --dx: -22vw;
+  --dy: -30px;
+  right: -8%;
+  bottom: -45%;
+  width: 62%;
+  height: 115%;
+  background: radial-gradient(closest-side, #f08b00, #b83a0a 55%, transparent);
+  animation-delay: -6s;
+}
+.landing-site .cta-blob-3 {
+  --drift-time: 13s;
+  --dx: 26vw;
+  --dy: -55px;
+  left: 20%;
+  bottom: -35%;
+  width: 34%;
+  height: 75%;
+  background: radial-gradient(closest-side, #f9c632, #f08b00 45%, transparent);
+  animation-delay: -9s;
+}
+.landing-site .cta-blob-4 {
+  --drift-time: 17s;
+  --dx: -18vw;
+  --dy: -45px;
+  right: 12%;
+  bottom: -30%;
+  width: 26%;
+  height: 65%;
+  background: radial-gradient(closest-side, #f9c632, #e2600a 50%, transparent);
+  animation-delay: -3s;
+}
+@keyframes cta-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), var(--dy)) scale(1.15);
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) * 0.3)) scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-site .cta-blob {
+    animation: none;
+  }
+}

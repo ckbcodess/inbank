@@ -1,7 +1,14 @@
 import { redirect } from "next/navigation";
+import { LandingPage } from "@/components/landing/landing-page";
+import { LandingSiteLayout } from "@/components/landing/site-layout";
+import { RETAIL_SIDE_OPEN } from "@/lib/launch";
 
-export default function RootRoutingPage() {
-  // The front door opens on business banking. Personal is reached from the log-in screen's own links, never from here.
-  redirect("/login?type=business");
+export default function HomePage() {
+  if (!RETAIL_SIDE_OPEN) redirect("/business");
+
+  return (
+    <LandingSiteLayout>
+      <LandingPage audience="personal" />
+    </LandingSiteLayout>
+  );
 }
-

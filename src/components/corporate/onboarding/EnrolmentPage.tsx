@@ -1061,7 +1061,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
 
   /* 6. The generated letter is optional; only upload and terms belong in the required progress path. */
   const preparedLetterCard = step === "letter" && (
-    <section className="rounded-2xl border border-dashed border-[#e0e0e0] bg-[#f5f5f5] p-4 sm:p-5 dark:border-[#383838] dark:bg-[#111111]">
+    <section className="rounded-2xl border border-dashed border-border bg-tile p-4 sm:p-5">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-h4 font-medium text-foreground">Prepared Letter</h2>
         <span className="inline-flex shrink-0 rounded-full bg-pill-warning px-3 py-1 text-body font-medium text-pill-warning-text">
@@ -1069,7 +1069,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         </span>
       </div>
       {/* The letter itself first (designer, 2026-12-13), then what to do with it. */}
-      <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-white py-3 pl-4 pr-3 dark:bg-[#1f1f1f]">
+      <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-tile-inset py-3 pl-4 pr-3">
         <FileText size={20} aria-hidden="true" className="shrink-0 text-muted-foreground" />
         <span className="tabular min-w-0 flex-1 truncate text-body text-foreground">{reference}</span>
         <span className="flex shrink-0 gap-1">
