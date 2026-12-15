@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Icon } from "@/components/ui/icon";
 import { PillLink } from "@/components/ui/pill-link";
 import { MorphCard } from "./morph-card";
@@ -32,11 +33,11 @@ export function SecuritySection({
             </p>
             <h2
               id="security-title"
-              className="mt-3 max-w-[24rem] text-h2 text-balance text-white"
+              className="mt-3 max-w-[384px] text-h2 text-balance text-white"
             >
               Your security is important to us.
             </h2>
-            <p className="mt-4 max-w-[30rem] text-lead text-pretty text-white/65">
+            <p className="mt-4 max-w-[480px] text-lead text-pretty text-white/65">
               {security.body}
             </p>
             <PillLink variant="amber" href={SUPPORT_TEL} className="mt-8">
@@ -46,10 +47,11 @@ export function SecuritySection({
           </div>
 
           <ul className="flex flex-col gap-3">
-            {securityTips.map((tip) => (
+            {securityTips.map((tip, i) => (
               <li
                 key={tip.title}
-                className="flex items-center gap-[18px] rounded-[20px] border-[0.667px] border-white/10 bg-white/[0.06] px-5 py-[22px] backdrop-blur-[6px] sm:px-6"
+                style={{ "--i": i } as CSSProperties}
+                className="reveal-item flex items-center gap-[18px] rounded-[20px] border-[0.667px] border-white/10 bg-white/[0.06] px-5 py-[22px] backdrop-blur-[6px] sm:px-6"
               >
                 <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-amber">
                   <Icon src={tip.icon} width={20} />

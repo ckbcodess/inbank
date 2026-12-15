@@ -49,8 +49,8 @@ export function AudienceSwitcher({
             href={option.href}
             scroll={false}
             aria-current={isActive ? "page" : undefined}
-            className={`relative z-10 flex items-center justify-center gap-2 rounded-full text-button transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${
-              isActive ? "text-[var(--switch-active-fg)]" : "text-[var(--switch-idle-fg)]"
+            className={`relative z-10 flex items-center justify-center gap-2 press rounded-full text-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${
+              isActive ? "text-[var(--switch-active-fg)]" : "text-[var(--switch-idle-fg)] hover:text-ink-strong"
             }`}
           >
             {isActive ? <Icon src={option.active} width={17} /> : <Icon src={option.idle} width={17} />}

@@ -15,34 +15,8 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --text-headline: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
-  --text-headline--line-height: 1.12;
-  --text-headline--letter-spacing: -0.02em;
-  --text-headline--font-weight: 600;
-  --text-h2: clamp(1.75rem, 1.35rem + 1.25vw, 2.5rem);
-  --text-h2--line-height: 1.15;
-  --text-h2--letter-spacing: -0.02em;
-  --text-h2--font-weight: 500;
-  --text-body: 1.125rem;
-  --text-body--line-height: 1.6;
-  --text-h3: 1.25rem;
-  --text-h3--line-height: 1.35;
-  --text-h3--letter-spacing: -0.01em;
-  --text-h3--font-weight: 600;
-  --text-intro: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-  --text-intro--line-height: 1.55;
-  --text-lead: 1.125rem;
-  --text-lead--line-height: 1.6;
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.6;
-  --text-label: 0.875rem;
-  --text-label--line-height: 1.43;
-  --text-label--font-weight: 500;
-  --text-button: 0.9375rem;
-  --text-button--line-height: 1.2;
-  --text-button--font-weight: 600;
-  --text-caption: 0.8125rem;
-  --text-caption--line-height: 1.5;
+  /* The page's one ease-out (the `ease-out` utility reads it): quick to respond, soft to settle. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   --page: #ffffff;
   --ink: #1b2127;
@@ -134,49 +108,50 @@
   --divider: rgb(255 255 255 / 0.12);
 }
 
-/* The host app's Tailwind theme owns utilities globally; these values apply only inside this page. */
+/*
+ * Type scale, scoped to this page because the host app's theme owns the same names.
+ * In px on purpose: the app's root is 14px, so a rem here renders at 87.5% of the design.
+ * Roles: headline (hero h1), h2 (section titles), h3 (card titles), intro (hero body),
+ * lead (section intros), small (nav, card and footer copy), button, caption.
+ * Weights read --tw-font-weight first, so `font-semibold` beside a size still wins.
+ */
 .landing-site .text-headline {
-  font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
-  font-weight: 600;
+  font-size: clamp(36px, 25.6px + 1.6vw, 48px);
+  font-weight: var(--tw-font-weight, 600);
   letter-spacing: -0.02em;
   line-height: 1.12;
 }
 .landing-site .text-h2 {
-  font-size: clamp(1.75rem, 1.35rem + 1.25vw, 2.5rem);
-  font-weight: 500;
+  font-size: clamp(28px, 21.6px + 1.25vw, 40px);
+  font-weight: var(--tw-font-weight, 500);
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 .landing-site .text-h3 {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: var(--tw-font-weight, 600);
   letter-spacing: -0.01em;
   line-height: 1.35;
 }
 .landing-site .text-intro {
-  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  font-size: clamp(17px, 16px + 0.25vw, 19px);
   line-height: 1.55;
 }
 .landing-site .text-lead {
-  font-size: 1.125rem;
+  font-size: 18px;
   line-height: 1.6;
 }
 .landing-site .text-small {
-  font-size: 0.875rem;
+  font-size: 14px;
   line-height: 1.6;
 }
-.landing-site .text-label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.43;
-}
 .landing-site .text-button {
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: var(--tw-font-weight, 600);
   line-height: 1.2;
 }
 .landing-site .text-caption {
-  font-size: 0.8125rem;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -195,24 +170,70 @@
 .landing-site .bg-dot { background-color: var(--dot); }
 .landing-site .bg-ink-strong { background-color: var(--ink-strong); }
 .landing-site .border-divider { border-color: var(--divider); }
-.landing-site .hover\\:text-ink-strong:hover { color: var(--ink-strong); }
+.landing-site .hover\:text-ink-strong:hover { color: var(--ink-strong); }
 .landing-site .faq-item[open] .bg-faq-icon { background-color: var(--amber); color: #000; }
 
 
 /* Smooth scrolling comes from Lenis (components/landing/smooth-scroll.tsx), not CSS. */
-/* Sections rise into place as they scroll into view (components/landing/reveal.tsx). */
+/* Anything you can press gives a little under the finger or cursor. */
+.landing-site .press {
+  transition:
+    scale 160ms var(--ease-out),
+    opacity 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.landing-site .press:active {
+  scale: 0.97;
+}
+
+.landing-site ::selection {
+  background: var(--amber);
+  color: #1b2127;
+}
+
+/* In-page links stop below the fixed header, with Lenis or native scrolling. */
+.landing-site section[id] {
+  scroll-margin-top: 72px;
+}
+
+/* Sections rise into place as they scroll into view (components/landing/reveal.tsx).
+   Inside one, .reveal-item rows and cards follow one after another; --i is their order. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .landing-site [data-reveal] {
+  .landing-site [data-reveal],
+  .landing-site [data-reveal] .reveal-item {
     opacity: 0;
-    translate: 0 40px;
+    translate: 0 24px;
     transition:
-      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-      translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 0.6s var(--ease-out),
+      translate 0.7s var(--ease-out);
   }
-  .landing-site [data-reveal="shown"] {
+  .landing-site [data-reveal] .reveal-item {
+    translate: 0 12px;
+    transition-delay: calc(120ms + var(--i, 0) * 60ms);
+  }
+  .landing-site [data-reveal="shown"],
+  .landing-site [data-reveal="shown"] .reveal-item {
     opacity: 1;
     translate: none;
   }
+}
+
+/* The notice above the header (site-banner.tsx) folds away when the visitor switches to Business. */
+.landing-site .site-banner {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  background: var(--amber);
+  color: #1b2127;
+  transition:
+    grid-template-rows 0.3s var(--ease-out),
+    visibility 0.3s;
+}
+.landing-site .site-banner[data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
 }
 
 /* Hero film placement on desktop. Tune live with the dev panel (hero-film-tuner.tsx). */
@@ -258,19 +279,44 @@
   block-size: 0;
   overflow: hidden;
   opacity: 0;
+  /* Closing is quicker than opening, so the answer just asked for leads. */
   transition:
-    block-size 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.3s ease,
-    content-visibility 0.4s allow-discrete;
+    block-size 0.22s var(--ease-out),
+    opacity 0.15s ease,
+    content-visibility 0.22s allow-discrete;
 }
 .landing-site .faq-item[open]::details-content {
   block-size: auto;
   opacity: 1;
+  transition:
+    block-size 0.35s var(--ease-out),
+    opacity 0.3s ease,
+    content-visibility 0.35s allow-discrete;
+}
+@media (hover: hover) {
+  .landing-site .faq-item:not([open]) summary:hover .bg-faq-icon {
+    background-color: var(--divider);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing-site .faq-item::details-content {
+  .landing-site .site-banner,
+  .landing-site .faq-item::details-content,
+  .landing-site .faq-item[open]::details-content {
     transition: none;
   }
+}
+
+/* The footer wordmark dissolves into the divider under it. Eased stops, so no edge shows where it ends. */
+.landing-site .wordmark-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 8%,
+    rgb(0 0 0 / 0.78) 28%,
+    rgb(0 0 0 / 0.5) 48%,
+    rgb(0 0 0 / 0.24) 68%,
+    rgb(0 0 0 / 0.08) 85%,
+    transparent 98%
+  );
 }
 
 /* CTA band lava-lamp glow (cta-band.tsx). Slow, overlapping drifts so it never repeats visibly. */
@@ -325,6 +371,30 @@
   height: 65%;
   background: radial-gradient(closest-side, #f9c632, #e2600a 50%, transparent);
   animation-delay: -3s;
+}
+.landing-site [data-resting="true"] .cta-blob {
+  animation-play-state: paused;
+}
+/* The pointer's glow: amber under the pointer, cooling to deep red along the trail (--i, 0 to 1).
+   The gradients are soft by themselves, so no blur filter has to run while they move. */
+.landing-site .cta-trail {
+  --size: calc(420px - var(--i) * 180px);
+  --heat: color-mix(in oklab, #c8340f calc(var(--i) * 100%), #f9a01b);
+  position: absolute;
+  top: calc(var(--size) / -2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 9999px;
+  opacity: 0;
+  will-change: translate, opacity;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--heat) 62%, transparent),
+    color-mix(in srgb, var(--heat) 34%, transparent) 35%,
+    color-mix(in srgb, var(--heat) 10%, transparent) 70%,
+    transparent
+  );
 }
 @keyframes cta-drift {
   0% {

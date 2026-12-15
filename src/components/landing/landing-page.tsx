@@ -15,7 +15,7 @@ export function LandingPage({ audience }: { audience: Audience }) {
 
   return (
     <>
-      <Hero hero={c.hero} />
+      <Hero audience={audience} hero={c.hero} />
       {/* Each section carries its own 96px rhythm (components/ui/layout.ts) and rises in on scroll. */}
       <Reveal>
         <RegisterSection register={c.register} />

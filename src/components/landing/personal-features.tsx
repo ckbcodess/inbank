@@ -184,7 +184,7 @@ export function PersonalFeatures() {
   return (
     <section id="features" aria-labelledby="features-title" className={`w-full overflow-hidden bg-page ${sectionY}`}>
       <div className={`${container} flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between`}>
-        <div className="max-w-[30rem]">
+        <div className="max-w-[480px]">
           <h2 id="features-title" className={sectionTitle}>
             Banking at your convenience
           </h2>
@@ -267,7 +267,7 @@ export function PersonalFeatures() {
                   className="grid h-6 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
                 >
                   <span
-                    className={`block h-1 rounded-full transition-[width,background-color] duration-500 ease-out ${
+                    className={`block h-1 rounded-full transition-[width,background-color,opacity] duration-300 ease-out ${
                       i === active ? "w-12 bg-ink-strong" : "w-6 bg-dot opacity-40 hover:opacity-80"
                     }`}
                   />
@@ -286,7 +286,7 @@ export function PersonalFeatures() {
                 type="button"
                 aria-label={control.label}
                 onClick={() => goTo(Math.round(target.current) + control.delta)}
-                className="grid size-12 place-items-center rounded-full bg-black/[0.06] text-ink-strong transition-colors hover:bg-black/[0.1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current dark:bg-white/[0.1] dark:hover:bg-white/[0.16]"
+                className="press grid size-12 place-items-center rounded-full bg-black/[0.06] text-ink-strong hover:bg-black/[0.1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current dark:bg-white/[0.1] dark:hover:bg-white/[0.16]"
               >
                 <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d={control.d} />

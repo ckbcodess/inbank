@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Icon } from "@/components/ui/icon";
 import { container, sectionIntro, sectionTitle, sectionY } from "@/components/ui/layout";
 import { businessFeatures } from "@/content/landing";
@@ -13,7 +14,7 @@ export function BusinessFeatures() {
       style={{ background: "var(--band)" }}
     >
       <div className={`${container} flex flex-col items-center gap-12`}>
-        <div className="flex max-w-[44rem] flex-col items-center text-center">
+        <div className="flex max-w-[704px] flex-col items-center text-center">
           <h2 id="features-title" className={sectionTitle}>
             Take control of your business banking
           </h2>
@@ -25,7 +26,8 @@ export function BusinessFeatures() {
           {businessFeatures.map((feature, i) => (
             <li
               key={feature.title}
-              className={`flex flex-col gap-12 rounded-[20px] bg-biz-card p-6 shadow-[var(--biz-card-shadow)] lg:min-h-[260px] ${
+              style={{ "--i": i } as CSSProperties}
+              className={`reveal-item flex flex-col gap-12 rounded-[20px] bg-biz-card p-6 shadow-[var(--biz-card-shadow)] lg:min-h-[260px] ${
                 i < 4 ? "lg:col-span-3" : "lg:col-span-4"
               } ${i === businessFeatures.length - 1 ? "sm:col-span-2 lg:col-span-4" : ""}`}
             >

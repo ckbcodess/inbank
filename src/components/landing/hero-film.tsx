@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Audience } from "@/content/landing";
 
 type Theme = "light" | "dark";
+
+const titles: Record<Audience, string> = {
+  personal: "GCB Personal Internet Banking on a laptop",
+  business: "GCB Business Internet Banking on a laptop",
+};
 
 /** The current theme, read from the `dark` class on <html>; null during server render. */
 function useTheme(): Theme | null {
@@ -39,12 +45,13 @@ function usePrefersReducedMotion(): boolean {
 
 /**
  * The animated laptop film behind the hero: dark stage in dark mode, white stage
- * in light mode. Each film is an HTML/CSS scene (public/hero-film), so it renders
+ * in light mode, with the personal or business screens on the laptop. Each film is an
+ * HTML/CSS scene (public/hero-film/<audience>/<theme>), so it renders
  * at the screen's own resolution rather than as a compressed video. Only the
  * current theme's film loads, and it fades in once ready. With reduced motion
  * nothing loads and the hero keeps its still image.
  */
-export function HeroFilm({ className = "" }: { className?: string }) {
+export function HeroFilm({ audience, className = "" }: { audience: Audience; className?: string }) {
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const [loaded, setLoaded] = useState<Theme | null>(null);
@@ -69,8 +76,8 @@ export function HeroFilm({ className = "" }: { className?: string }) {
     <iframe
       key={theme}
       ref={frameRef}
-      src={`/hero-film/${theme}/index.html`}
-      title="GCB Business Internet Banking on a laptop"
+      src={`/hero-film/${audience}/${theme}/index.html`}
+      title={titles[audience]}
       aria-hidden
       tabIndex={-1}
       onLoad={() => setLoaded(theme)}

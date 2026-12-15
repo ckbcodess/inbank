@@ -1,17 +1,23 @@
 import type { ReactNode } from "react";
 import { AudienceSwitcher } from "./audience-switcher";
+import { SiteBanner } from "./site-banner";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { SmoothScroll } from "./smooth-scroll";
 
+/** Shared by Personal (/) and Business (/business), so the header and switcher persist across the switch. */
 export function LandingSiteLayout({ children }: { children: ReactNode }) {
   return (
     <SmoothScroll>
       <div className="landing-site">
-        <SiteHeader />
-        <AudienceSwitcher className="absolute top-[88px] left-1/2 z-40 -translate-x-1/2 lg:top-[96px]" />
-        <main>{children}</main>
-        <SiteFooter />
+        <SiteBanner />
+        {/* Everything below hangs from the notice's bottom edge, whatever height it wraps to. */}
+        <div className="relative">
+          <SiteHeader />
+          <AudienceSwitcher className="absolute top-[88px] left-1/2 z-40 -translate-x-1/2 lg:top-[96px]" />
+          <main>{children}</main>
+          <SiteFooter />
+        </div>
       </div>
     </SmoothScroll>
   );

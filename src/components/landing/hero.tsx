@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { PillLink } from "@/components/ui/pill-link";
-import type { LandingContent } from "@/content/landing";
+import type { Audience, LandingContent } from "@/content/landing";
 import { container } from "@/components/ui/layout";
 import { HeroFilm } from "./hero-film";
 import { HeroFilmTuner } from "./hero-film-tuner";
@@ -15,7 +15,7 @@ const enter = (order: number) => ({ "--enter-delay": `${100 + order * 140}ms` })
 const gradientText =
   "-my-[0.12em] -mr-[0.1em] py-[0.12em] pr-[0.1em] dark:bg-[linear-gradient(90deg,#cecaca_9%,#ffffff)] dark:bg-clip-text dark:text-transparent";
 
-export function Hero({ hero }: { hero: LandingContent["hero"] }) {
+export function Hero({ audience, hero }: { audience: Audience; hero: LandingContent["hero"] }) {
   return (
     <section className="relative flex flex-col overflow-hidden bg-hero lg:block lg:h-svh lg:min-h-[640px]">
       {/*
@@ -28,7 +28,7 @@ export function Hero({ hero }: { hero: LandingContent["hero"] }) {
           <Image src="/images/hero-laptop-light.png" alt="" fill sizes={laptopSizes} className="object-cover object-right dark:hidden" />
           <Image src="/images/hero-laptop-dark.png" alt="" fill sizes={laptopSizes} className="hidden object-cover object-right dark:block" />
         </div>
-        <HeroFilm />
+        <HeroFilm audience={audience} />
       </ParallaxLayer>
 
       {/* Keeps the copy readable where the laptop runs under it on narrower desktops. */}
@@ -52,7 +52,7 @@ export function Hero({ hero }: { hero: LandingContent["hero"] }) {
               </span>
             ))}
           </h1>
-          <p className="hero-enter mt-6 max-w-[36rem] text-intro text-pretty text-hero-body" style={enter(hero.title.length)}>
+          <p className="hero-enter mt-6 max-w-[576px] text-intro text-pretty text-hero-body" style={enter(hero.title.length)}>
             {hero.body}
           </p>
           <div className="hero-enter mt-8 flex items-center gap-3" style={enter(hero.title.length + 1)}>

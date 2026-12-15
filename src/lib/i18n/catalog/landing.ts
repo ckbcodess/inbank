@@ -2,11 +2,13 @@ import type { Entry } from "./types";
 
 /** Public Internet Banking entry pages, ported from the standalone landing site. */
 const landing: Entry[] = [
+  ["Personal Internet Banking is coming soon. For now, you can log in or register for Business Internet Banking.", "Personal Internet Banking arrive bientôt. Pour l’instant, vous pouvez vous connecter ou vous inscrire à Business Internet Banking.", "Personal Internet Banking llegará pronto. Por ahora, puedes iniciar sesión o registrarte en Business Internet Banking.", "个人网上银行即将推出。目前，您可以登录或注册企业网上银行。"],
   ["Banking made simple.", "La banque en toute simplicité.", "Banca sencilla.", "让银行服务更简单。"],
   ["Anytime, anywhere.", "À tout moment, partout.", "En cualquier momento y lugar.", "随时随地。"],
   ["Enjoy secure, convenient banking wherever you are with GCB Personal Internet Banking.", "Profitez de services bancaires sécurisés et pratiques où que vous soyez avec GCB Personal Internet Banking.", "Disfruta de servicios bancarios seguros y cómodos estés donde estés con GCB Personal Internet Banking.", "无论身在何处，都可通过 GCB 个人网上银行享受安全便捷的银行服务。"],
   ["Already registered? Log in", "Déjà inscrit ? Connectez-vous", "¿Ya te registraste? Inicia sesión", "已注册？登录"],
   ["Switch between light and dark theme", "Passer du thème clair au thème sombre", "Cambiar entre el tema claro y oscuro", "切换浅色和深色主题"],
+  ["GCB Personal Internet Banking on a laptop", "GCB Personal Internet Banking sur un ordinateur portable", "GCB Personal Internet Banking en un portátil", "笔记本电脑上的 GCB 个人网上银行"],
   ["GCB Business Internet Banking on a laptop", "GCB Business Internet Banking sur un ordinateur portable", "GCB Business Internet Banking en un portátil", "笔记本电脑上的 GCB 企业网上银行"],
   ["Choose banking type", "Choisissez votre type de banque", "Elige el tipo de banca", "选择银行服务类型"],
   ["Main", "Menu principal", "Principal", "主导航"],

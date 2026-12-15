@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/ui/icon";
 import { PillLink } from "@/components/ui/pill-link";
@@ -29,15 +30,15 @@ export function RegisterSection({ register }: { register: LandingContent["regist
 
         <div className="flex flex-col justify-center px-6 py-10 sm:px-14 sm:py-16">
           <div>
-            <h2 id="get-started-title" className={`${sectionTitle} max-w-[28rem]`}>
+            <h2 id="get-started-title" className={`${sectionTitle} max-w-[448px]`}>
               {register.title}
             </h2>
-            <p className={`${sectionIntro} max-w-[28rem]`}>{register.lead}</p>
+            <p className={`${sectionIntro} max-w-[448px]`}>{register.lead}</p>
           </div>
 
-          <ol className="mt-8 flex max-w-[30rem] flex-col gap-5">
-            {register.steps.map((step) => (
-              <li key={step.text} className="flex items-center gap-3.5">
+          <ol className="mt-8 flex max-w-[480px] flex-col gap-5">
+            {register.steps.map((step, i) => (
+              <li key={step.text} style={{ "--i": i } as CSSProperties} className="reveal-item flex items-center gap-3.5">
                 <span className="grid size-[38px] shrink-0 place-items-center rounded-full bg-step-tint">
                   <Icon src={step.icon} width={step.iconSize} />
                 </span>
@@ -50,13 +51,13 @@ export function RegisterSection({ register }: { register: LandingContent["regist
             <PillLink variant="outline" href={register.getStartedHref}>
               Get started
             </PillLink>
-            <PillLink variant="solid" href={register.loginHref}>
-              Login
-              <Icon src={{ light: "/icons/arrow-light.svg", dark: "/icons/arrow-dark.svg" }} width={17} />
+            <PillLink variant="solid" href={register.loginHref} className="group">
+              Log in
+              <Icon className="transition-[translate] duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" src={{ light: "/icons/arrow-light.svg", dark: "/icons/arrow-dark.svg" }} width={17} />
             </PillLink>
           </div>
 
-          {register.note ? <p className="mt-5 max-w-[26rem] text-small text-ink-muted">{register.note}</p> : null}
+          {register.note ? <p className="mt-5 max-w-[416px] text-small text-ink-muted">{register.note}</p> : null}
         </div>
       </div>
     </section>

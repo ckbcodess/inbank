@@ -26,7 +26,7 @@ export function PillLink({ variant, className = "", ...props }: PillLinkProps) {
   return (
     <Link
       {...props}
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full transition-[opacity,background-color,filter] duration-150 ${focus} ${variants[variant]} ${className}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full press ${focus} ${variants[variant]} ${className}`}
     />
   );
 }

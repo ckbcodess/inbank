@@ -64,15 +64,17 @@ export function SiteFooter() {
           ))}
         </div>
 
-        {/* Oversized wordmark, cropped at the baseline. */}
-        <div aria-hidden className="h-[clamp(80px,17.5vw,264px)] overflow-hidden pt-[clamp(32px,5.3vw,80px)]">
-          <p className="bg-[linear-gradient(180deg,#999999,#000000_91.288%)] bg-clip-text text-[clamp(84px,18.65vw,282px)] leading-[0.936] font-bold tracking-[-0.07em] whitespace-nowrap text-transparent">
-            GCB Bank
-          </p>
+        {/* Oversized wordmark, fading out into the divider below it. */}
+        <div aria-hidden className="pt-[clamp(32px,5.3vw,80px)]">
+          <div className="wordmark-fade h-[clamp(52px,12.4vw,188px)] overflow-hidden">
+            <p className="text-[clamp(84px,18.65vw,282px)] leading-[0.936] font-bold tracking-[-0.07em] whitespace-nowrap text-[#a3a3a3]">
+              GCB Bank
+            </p>
+          </div>
         </div>
 
-        <div className="pt-5 pb-8">
-          <div className="flex flex-col gap-2 border-t-[0.667px] border-white/12 pt-6 text-caption text-white/50 sm:flex-row sm:justify-between">
+        <div className="pb-8">
+          <div className="flex flex-col gap-2 border-t border-white/20 pt-6 text-caption text-white/50 sm:flex-row sm:justify-between">
             <p>© 2026 GCB Bank PLC. All rights reserved.</p>
             <p>Ghana · English</p>
           </div>

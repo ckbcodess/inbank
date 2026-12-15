@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { ShaderEffect, type Shader } from "@figma/expressive-components";
 import Link from "next/link";
 import {
@@ -24,6 +24,9 @@ const params = {
   pixelWrapMode: 1,
 };
 
+/** How many lights make up the pointer's glow: one under it, the rest trailing. */
+const TRAIL_LIGHTS = 9;
+
 type CtaBandProps = { pattern: string; getStartedHref: string; loginHref: string };
 
 /**
@@ -35,63 +38,62 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
   const shaders = useMemo<Shader[]>(() => [{ setup, render, params, manifest }], []);
   const sectionRef = useRef<HTMLElement>(null);
 
-  // Goo physics: each glow blob is pushed away from the pointer, harder the faster
-  // it moves and the closer it passes, then springs back with a soft wobble and a
-  // stretch along its motion. Mouse/pen only, off for reduced motion. The blobs'
-  // slow drift is a CSS animation on `transform`; this writes `translate`/`scale`.
+  // The glow follows the pointer. A warm light sits under it and drags a trail of
+  // cooler ones: each light chases the one ahead, so they string out as the pointer
+  // moves and gather again when it stops. The big lava blobs lean the same way.
+  // Mouse and pen only, off for reduced motion. Positions are read once per pointer
+  // event and only `translate` and `opacity` are written, so it stays on the compositor.
   useEffect(() => {
     const section = sectionRef.current;
     if (!section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const blobs = Array.from(section.querySelectorAll<HTMLElement>(".cta-blob")).map((el) => ({
-      el,
-      x: 0,
-      y: 0,
-      vx: 0,
-      vy: 0,
-    }));
-    const pointer = { x: 0, y: 0, vx: 0, vy: 0, inside: false };
+
+    const lights = Array.from(section.querySelectorAll<HTMLElement>(".cta-trail")).map((el) => ({ el, x: 0, y: 0 }));
+    const blobs = Array.from(section.querySelectorAll<HTMLElement>(".cta-blob"));
+    const lean = { x: 0, y: 0 };
+    const pointer = { x: 0, y: 0, dx: 0, dy: 0, inside: false };
+    let presence = 0;
     let frame = 0;
     let last = 0;
 
+    /** How much of the remaining distance to cover this frame, whatever the refresh rate. */
+    const ease = (rate: number, dt: number) => 1 - Math.pow(1 - rate, dt);
+
     const tick = (now: number) => {
-      const dt = Math.min((now - (last || now)) / 16.67, 3);
+      const dt = last ? Math.min((now - last) / 16.67, 3) : 1;
       last = now;
       let moving = false;
-      for (const b of blobs) {
-        if (pointer.inside) {
-          const rect = b.el.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2 - b.x;
-          const cy = rect.top + rect.height / 2 - b.y;
-          const dx = cx + b.x - pointer.x;
-          const dy = cy + b.y - pointer.y;
-          const reach = Math.max(rect.width, rect.height) * 0.75;
-          const falloff = Math.exp(-(dx * dx + dy * dy) / (reach * reach));
-          const dist = Math.hypot(dx, dy) || 1;
-          const speed = Math.hypot(pointer.vx, pointer.vy);
-          // Pushed outward from the pointer and carried along its momentum.
-          const push = falloff * (0.6 + speed * 0.08);
-          b.vx += ((dx / dist) * push + pointer.vx * falloff * 0.05) * dt;
-          b.vy += ((dy / dist) * push + pointer.vy * falloff * 0.05) * dt;
-        }
-        // Spring home, damped so it wobbles once or twice like goo.
-        b.vx += -b.x * 0.012 * dt;
-        b.vy += -b.y * 0.012 * dt;
-        b.vx *= Math.pow(0.9, dt);
-        b.vy *= Math.pow(0.9, dt);
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        const v = Math.hypot(b.vx, b.vy);
-        const stretch = Math.min(v * 0.012, 0.35);
-        const angle = Math.atan2(b.vy, b.vx);
-        const sx = 1 + stretch * Math.abs(Math.cos(angle)) - stretch * 0.5 * Math.abs(Math.sin(angle));
-        const sy = 1 + stretch * Math.abs(Math.sin(angle)) - stretch * 0.5 * Math.abs(Math.cos(angle));
-        b.el.style.translate = `${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;
-        b.el.style.scale = `${sx.toFixed(3)} ${sy.toFixed(3)}`;
-        if (Math.abs(b.x) > 0.2 || Math.abs(b.y) > 0.2 || v > 0.05) moving = true;
-      }
-      pointer.vx *= 0.85;
-      pointer.vy *= 0.85;
-      frame = moving || pointer.inside ? requestAnimationFrame(tick) : 0;
+
+      const shown = pointer.inside ? 1 : 0;
+      presence += (shown - presence) * ease(pointer.inside ? 0.1 : 0.045, dt);
+      if (Math.abs(shown - presence) > 0.004) moving = true;
+      else presence = shown;
+
+      const head = lights[0];
+      lights.forEach((light, i) => {
+        const ahead = i === 0 ? pointer : lights[i - 1];
+        const rate = ease(i === 0 ? 0.28 : 0.2, dt);
+        const dx = ahead.x - light.x;
+        const dy = ahead.y - light.y;
+        light.x += dx * rate;
+        light.y += dy * rate;
+        if (Math.abs(dx) + Math.abs(dy) > 0.5) moving = true;
+        // A trailing light only shows once it has fallen behind, so a resting pointer has one soft glow.
+        const behind = i === 0 ? 1 : Math.min(Math.hypot(light.x - head.x, light.y - head.y) / 110, 1);
+        light.el.style.translate = `${light.x.toFixed(1)}px ${light.y.toFixed(1)}px`;
+        light.el.style.opacity = (presence * behind * (1 - i / (lights.length + 1))).toFixed(3);
+      });
+
+      const toX = pointer.inside ? pointer.dx : 0;
+      const toY = pointer.inside ? pointer.dy : 0;
+      lean.x += (toX - lean.x) * ease(0.05, dt);
+      lean.y += (toY - lean.y) * ease(0.05, dt);
+      if (Math.abs(toX - lean.x) + Math.abs(toY - lean.y) > 1) moving = true;
+      blobs.forEach((el, i) => {
+        const pull = 0.16 + i * 0.05;
+        el.style.translate = `${(lean.x * pull).toFixed(1)}px ${(lean.y * pull).toFixed(1)}px`;
+      });
+
+      frame = moving ? requestAnimationFrame(tick) : 0;
       if (!frame) last = 0;
     };
     const start = () => {
@@ -99,12 +101,18 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
     };
     const onMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      if (pointer.inside) {
-        pointer.vx = event.clientX - pointer.x;
-        pointer.vy = event.clientY - pointer.y;
+      const rect = section.getBoundingClientRect();
+      pointer.x = event.clientX - rect.left;
+      pointer.y = event.clientY - rect.top;
+      pointer.dx = pointer.x - rect.width / 2;
+      pointer.dy = pointer.y - rect.height / 2;
+      // Coming in fresh, the lights start under the pointer instead of flying across the band.
+      if (!pointer.inside && presence < 0.05) {
+        for (const light of lights) {
+          light.x = pointer.x;
+          light.y = pointer.y;
+        }
       }
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
       pointer.inside = true;
       start();
     };
@@ -122,6 +130,17 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
     };
   }, []);
 
+  // The drifting glow is a large blur, so it only runs while the band is on screen.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      section.dataset.resting = String(!entry.isIntersecting);
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section ref={sectionRef} aria-labelledby="cta-title" className="relative isolate h-[400px] w-full overflow-hidden bg-[#070302]">
       {/*
@@ -133,6 +152,12 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
         <span className="cta-blob cta-blob-2" />
         <span className="cta-blob cta-blob-3" />
         <span className="cta-blob cta-blob-4" />
+      </div>
+      {/* The pointer's glow and its trail, under the pattern so the texture lights up as it passes. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-screen">
+        {Array.from({ length: TRAIL_LIGHTS }, (_, i) => (
+          <span key={i} className="cta-trail" style={{ "--i": i / (TRAIL_LIGHTS - 1) } as CSSProperties} />
+        ))}
       </div>
       {/*
         Pattern layer: fixed 1513 × 368 artwork, centred and scaled to cover the 400px band
@@ -162,22 +187,22 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
       <div className="relative z-10 flex h-full flex-col items-center justify-center px-5 text-center">
         <h2
           id="cta-title"
-          className="max-w-[40rem] text-h2 text-balance text-white"
+          className="max-w-[640px] text-h2 text-balance text-white"
         >
           Banking that puts you in control.
         </h2>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-8">
           <Link
             href={getStartedHref}
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#111111] px-6 text-button text-white transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="press group inline-flex h-12 items-center gap-2 rounded-full bg-[#111111] px-6 text-button text-white hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            Get Started <span aria-hidden className="-ml-2 inline-block w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,margin,opacity,translate] duration-300 ease-out group-hover:ml-0 group-hover:w-4 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-4 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none">→</span>
+            Get started <span aria-hidden className="-ml-2 inline-block w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,margin,opacity,translate] duration-300 ease-out group-hover:ml-0 group-hover:w-4 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-4 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none">→</span>
           </Link>
           <Link
             href={loginHref}
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-button text-[#111111] transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="press group inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-button text-[#111111] hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            Login <span aria-hidden className="-ml-2 inline-block w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,margin,opacity,translate] duration-300 ease-out group-hover:ml-0 group-hover:w-4 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-4 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none">→</span>
+            Log in <span aria-hidden className="-ml-2 inline-block w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,margin,opacity,translate] duration-300 ease-out group-hover:ml-0 group-hover:w-4 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-4 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none">→</span>
           </Link>
         </div>
       </div>

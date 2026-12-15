@@ -3,6 +3,9 @@
 import { ReactLenis } from "lenis/react";
 import { useSyncExternalStore, type ReactNode } from "react";
 
+// In-page links land where each section's scroll-margin-top says (landing.css).
+const options = { lerp: 0.14, anchors: true } as const;
+
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 function usePrefersReducedMotion() {
@@ -25,11 +28,12 @@ function usePrefersReducedMotion() {
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const reducedMotion = usePrefersReducedMotion();
 
-  if (reducedMotion) return <>{children}</>;
-
+  // Lenis sits beside the page, not around it: wrapping would remount everything, and
+  // replay the hero's entrance, the moment the motion preference is known.
   return (
-    <ReactLenis root options={{ lerp: 0.14, anchors: { offset: -72 } }}>
+    <>
+      {reducedMotion ? null : <ReactLenis root options={options} />}
       {children}
-    </ReactLenis>
+    </>
   );
 }

@@ -48,6 +48,8 @@ type BusinessFeature = { icon: ThemedIcon; title: string; body: string };
 type Faq = { question: string; answer: string };
 
 export type LandingContent = {
+  /** A line across the very top of the page (site-banner.tsx). */
+  notice?: string;
   /** Each entry in `title` is one line of the headline; lines enter one after another. */
   hero: { title: string[]; body: string; loginHref: string; registerHref: string };
   register: {
@@ -102,6 +104,8 @@ const step = (name: string, iconSize: number, text: string): Step => ({
 
 export const content: Record<Audience, LandingContent> = {
   personal: {
+    // Delete when personal banking opens, along with the business addresses in `links`.
+    notice: "Personal Internet Banking is coming soon. For now, you can log in or register for Business Internet Banking.",
     hero: {
       title: ["Banking made simple.", "Anytime, anywhere."],
       body: "Enjoy secure, convenient banking wherever you are with GCB Personal Internet Banking.",
