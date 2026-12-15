@@ -11,16 +11,14 @@ import { Icon } from "@/components/ui/icon";
  */
 export function AudienceSwitcher({
   className = "",
-  retailOpen,
 }: {
   className?: string;
-  retailOpen: boolean;
 }) {
   const pathname = usePathname();
   const activeIndex = pathname.startsWith("/business") ? 1 : 0;
   const options = [
     {
-      href: retailOpen ? "/" : "/business",
+      href: "/",
       label: "Personal",
       active: "/icons/switch-personal-active.svg",
       idle: { light: "/icons/switch-personal-inactive-light.svg", dark: "/icons/switch-personal-inactive-dark.svg" },

@@ -10,7 +10,8 @@ export function LandingSiteLayout({ children }: { children: ReactNode }) {
     <SmoothScroll>
       <div className="landing-site">
         <SiteHeader />
-        <AudienceSwitcher retailOpen={RETAIL_SIDE_OPEN} className="absolute top-[88px] left-1/2 z-40 -translate-x-1/2 lg:top-[96px]" />
+        {/* With personal closed there is only one audience, so there is nothing to switch. */}
+        {RETAIL_SIDE_OPEN && <AudienceSwitcher className="absolute top-[88px] left-1/2 z-40 -translate-x-1/2 lg:top-[96px]" />}
         <main>{children}</main>
         <SiteFooter />
       </div>

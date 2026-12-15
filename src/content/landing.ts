@@ -86,9 +86,9 @@ export const businessFeatures: BusinessFeature[] = [
   { icon: bizIcon("payments"), title: "Make payments", body: "Initiate payments to GCB accounts and other banks." },
   { icon: bizIcon("bulk"), title: "Process bulk payments", body: "Upload payment files to process multiple transactions efficiently." },
   { icon: bizIcon("approve"), title: "Approve transactions", body: "Review and approve transactions in line with your organisation's approval structure." },
-  { icon: bizIcon("users"), title: "Manage users", body: "Create and manage users within your organisation and assign appropriate access rights." },
-  { icon: bizIcon("limits"), title: "Control transaction limits", body: "Set user transaction and authorisation limits in line with your organisation's approved mandate." },
-  // The frame reuses the Manage users icon here.
+  { icon: bizIcon("users"), title: "Give your team access", body: "Name the people who need access and the role each one needs. GCB sets up and updates their access." },
+  { icon: bizIcon("limits"), title: "Limits for each user", body: "GCB sets each user's transaction and authorisation limits in line with your organisation's approved mandate." },
+  // The frame reuses the users icon here.
   { icon: bizIcon("users"), title: "Monitor activities", body: "Track transactions and view relevant account and payment information." },
 ];
 
@@ -214,12 +214,12 @@ export const content: Record<Audience, LandingContent> = {
         {
           question: "Can multiple employees access our Business Internet Banking account?",
           answer:
-            "Yes. Your organisation can register multiple users and assign appropriate access rights and transaction permissions, subject to the Bank's approval.",
+            "Yes. Name each user and the access they need when you register. GCB sets up their access and makes any later changes at your organisation's request.",
         },
         {
           question: "Can different users have different transaction limits?",
           answer:
-            "Yes. Your organisation can define different transaction and authorisation limits for users, subject to the approved mandate and the Bank's validation.",
+            "Yes. Each user can have different transaction and authorisation limits. GCB sets them in line with your organisation's approved mandate.",
         },
         {
           question: "How are transactions approved?",
@@ -234,7 +234,7 @@ export const content: Record<Audience, LandingContent> = {
         {
           question: "What should I do if I forget my password?",
           answer:
-            "Select Forgot Password on the login page and follow the instructions to reset your password. Your organisation's administrator may also be able to assist with user password resets.",
+            "Select Forgot Password on the login page and follow the instructions to reset your password.",
         },
         {
           question: "How do I unlock my Business Internet Banking account?",

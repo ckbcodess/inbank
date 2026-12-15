@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { PillLink } from "@/components/ui/pill-link";
 import type { LandingContent } from "@/content/landing";
 import { container } from "@/components/ui/layout";
+import { RETAIL_SIDE_OPEN } from "@/lib/launch";
 import { HeroFilm } from "./hero-film";
 import { HeroFilmTuner } from "./hero-film-tuner";
 import { ParallaxLayer } from "./parallax-layer";
@@ -42,7 +43,8 @@ export function Hero({ hero }: { hero: LandingContent["hero"] }) {
         className="pointer-events-none absolute inset-y-0 right-0 hidden w-[8%] bg-[linear-gradient(270deg,var(--hero-bg),transparent)] lg:block"
       />
 
-      <div className={`${container} relative flex h-full flex-col justify-center pt-[168px] lg:pt-16`}>
+      {/* Below lg the top padding clears the header, and the audience switcher when it shows. */}
+      <div className={`${container} relative flex h-full flex-col justify-center ${RETAIL_SIDE_OPEN ? "pt-[168px]" : "pt-[112px]"} lg:pt-16`}>
         <div className="flex flex-col items-start">
           <h1 className="text-headline text-ink-strong">
             {hero.title.map((line, i) => (
