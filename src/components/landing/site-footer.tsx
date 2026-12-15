@@ -2,13 +2,12 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { container } from "@/components/ui/layout";
 import { SUPPORT_PHONE, SUPPORT_TEL, links } from "@/content/landing";
-import { RETAIL_SIDE_OPEN } from "@/lib/launch";
 
 const columns = [
   {
     title: "Internet Banking",
     links: [
-      { label: "Personal login", href: RETAIL_SIDE_OPEN ? links.personalLogin : links.businessLogin },
+      { label: "Personal login", href: links.personalLogin },
       { label: "Business login", href: links.businessLogin },
       { label: "Register", href: "#get-started" },
     ],
@@ -17,7 +16,7 @@ const columns = [
     title: "Help",
     links: [
       { label: "FAQs", href: "#faqs" },
-      { label: "Forgot password", href: RETAIL_SIDE_OPEN ? links.forgotPassword : `${links.forgotPassword}?type=business` },
+      { label: "Forgot password", href: links.forgotPassword },
       { label: "Report suspicious activity", href: SUPPORT_TEL },
     ],
   },

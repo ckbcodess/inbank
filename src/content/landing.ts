@@ -20,11 +20,13 @@ export const SUPPORT_TEL = "tel:0800422422";
  * live Internet Banking URLs when they exist.
  */
 export const links = {
-  personalLogin: "/login?type=personal",
+  // Personal goes to the business side until personal banking is ready (designer, 2026-12-15).
+  // Then: "/login?type=personal", "/register" and "/login/forgot-password".
+  personalLogin: "/login?type=business",
   businessLogin: "/login?type=business",
-  personalRegister: "/register",
+  personalRegister: "/business/register",
   businessRegister: "/business/register",
-  forgotPassword: "/login/forgot-password",
+  forgotPassword: "/login/forgot-password?type=business",
   findBranch: "/branches",
   contact: SUPPORT_TEL,
   about: "#",

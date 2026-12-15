@@ -3,7 +3,8 @@ import type { LandingContent } from "@/content/landing";
 
 /**
  * FAQ list built on native <details>, so it opens with keyboard and screen
- * readers without any client JavaScript.
+ * readers without any client JavaScript. They share a `name`, so opening one
+ * closes the one before it.
  */
 export function FaqSection({ faq }: { faq: LandingContent["faq"] }) {
   return (
@@ -18,7 +19,7 @@ export function FaqSection({ faq }: { faq: LandingContent["faq"] }) {
 
         <div>
           {faq.items.map((item) => (
-            <details key={item.question} className="faq-item group border-b-[0.667px] border-divider">
+            <details key={item.question} name="faqs" className="faq-item group border-b-[0.667px] border-divider">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 sm:py-6 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">
                 <span className="text-lead font-semibold tracking-[-0.01em] text-ink-strong">
                   {item.question}
