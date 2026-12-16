@@ -63,7 +63,7 @@ export function SiteHeader() {
           solid ? "border-[var(--header-line)] bg-[var(--header-bg)] backdrop-blur-xl" : "border-transparent"
         } ${tucked ? "-translate-y-full" : "translate-y-0"}`}
       >
-        <div className="mx-auto grid h-16 max-w-[1280px] grid-cols-[1fr_auto] items-center gap-6 px-5 sm:px-6 md:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto grid h-16 max-w-[1280px] grid-cols-[1fr_auto] items-center gap-3 px-5 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:gap-6">
           <Link href="/" className={`flex items-center gap-2.5 justify-self-start rounded-md ${focus}`}>
             <Icon
               src={{ light: "/icons/logo-header-light.svg", dark: "/icons/logo-header-dark.svg" }}
@@ -71,7 +71,7 @@ export function SiteHeader() {
               height={29.0027}
               alt=""
             />
-            <span className="text-h4 font-semibold tracking-[-0.02em] text-ink-strong">Internet Banking</span>
+            <span className="text-h4 font-semibold whitespace-nowrap tracking-[-0.02em] text-ink-strong">Internet Banking</span>
           </Link>
 
           <nav aria-label="Main" className="hidden md:block">
@@ -80,7 +80,7 @@ export function SiteHeader() {
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    className={`press rounded-full px-3 py-1.5 inline-block text-small font-medium text-ink-muted hover:text-ink-strong ${focus}`}
+                    className={`press rounded-full px-2 py-1.5 inline-block text-nav whitespace-nowrap lg:px-3 font-medium text-ink-muted hover:text-ink-strong ${focus}`}
                   >
                     {item.label}
                   </a>
@@ -93,13 +93,13 @@ export function SiteHeader() {
             <ThemeToggle />
             <Link
               href={hero.loginHref}
-              className={`press hidden rounded-full px-3 py-2 text-small font-semibold text-ink-muted hover:text-ink-strong sm:inline-flex ${focus}`}
+              className={`press hidden rounded-full px-3 py-2 text-nav whitespace-nowrap font-semibold text-ink-muted hover:text-ink-strong sm:inline-flex ${focus}`}
             >
               Log in
             </Link>
             <Link
               href={hero.registerHref}
-              className={`press hidden h-9 items-center rounded-full bg-[var(--hero-solid-bg)] px-4 text-small font-semibold text-[var(--hero-solid-fg)] hover:opacity-85 sm:inline-flex ${focus}`}
+              className={`press hidden h-9 items-center rounded-full bg-[var(--hero-solid-bg)] px-4 text-nav font-semibold text-[var(--hero-solid-fg)] hover:opacity-85 sm:inline-flex ${focus}`}
             >
               Register
             </Link>
@@ -136,13 +136,13 @@ export function SiteHeader() {
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Link
                 href={hero.loginHref}
-                className={`press inline-flex h-11 items-center justify-center rounded-full bg-[var(--hero-ghost-bg)] text-small font-semibold text-[var(--hero-ghost-fg)] ${focus}`}
+                className={`press inline-flex h-11 items-center justify-center rounded-full bg-[var(--hero-ghost-bg)] text-nav font-semibold text-[var(--hero-ghost-fg)] ${focus}`}
               >
                 Log in
               </Link>
               <Link
                 href={hero.registerHref}
-                className={`press inline-flex h-11 items-center justify-center rounded-full bg-[var(--hero-solid-bg)] text-small font-semibold text-[var(--hero-solid-fg)] ${focus}`}
+                className={`press inline-flex h-11 items-center justify-center rounded-full bg-[var(--hero-solid-bg)] text-nav font-semibold text-[var(--hero-solid-fg)] ${focus}`}
               >
                 Register
               </Link>

@@ -30,13 +30,13 @@ export function RegisterSection({ register }: { register: LandingContent["regist
 
         <div className="flex flex-col justify-center px-6 py-10 sm:px-14 sm:py-16">
           <div>
-            <h2 id="get-started-title" className={`${sectionTitle} max-w-[448px]`}>
+            <h2 id="get-started-title" className={`${sectionTitle} max-w-[28rem]`}>
               {register.title}
             </h2>
-            <p className={`${sectionIntro} max-w-[448px]`}>{register.lead}</p>
+            <p className={`${sectionIntro} max-w-[28rem]`}>{register.lead}</p>
           </div>
 
-          <ol className="mt-8 flex max-w-[480px] flex-col gap-5">
+          <ol className="mt-8 flex max-w-[30rem] flex-col gap-5">
             {register.steps.map((step, i) => (
               <li key={step.text} style={{ "--i": i } as CSSProperties} className="reveal-item flex items-center gap-3.5">
                 <span className="grid size-[38px] shrink-0 place-items-center rounded-full bg-step-tint">
@@ -57,7 +57,7 @@ export function RegisterSection({ register }: { register: LandingContent["regist
             </PillLink>
           </div>
 
-          {register.note ? <p className="mt-5 max-w-[416px] text-small text-ink-muted">{register.note}</p> : null}
+          {register.note ? <p className="mt-5 max-w-[26rem] text-small text-ink-muted">{register.note}</p> : null}
         </div>
       </div>
     </section>

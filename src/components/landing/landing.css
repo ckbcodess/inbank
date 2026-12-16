@@ -110,48 +110,54 @@
 
 /*
  * Type scale, scoped to this page because the host app's theme owns the same names.
- * In px on purpose: the app's root is 14px, so a rem here renders at 87.5% of the design.
+ * In rem, so it follows the app's 14px root. The header and footer links, buttons and captions are in px:
+ * scaled down with the rest they came out too small to read comfortably.
  * Roles: headline (hero h1), h2 (section titles), h3 (card titles), intro (hero body),
- * lead (section intros), small (nav, card and footer copy), button, caption.
+ * lead (section intros), small (card copy),
+ * nav (header and footer links), button, caption.
  * Weights read --tw-font-weight first, so `font-semibold` beside a size still wins.
  */
 .landing-site .text-headline {
-  font-size: clamp(36px, 25.6px + 1.6vw, 48px);
+  font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
   font-weight: var(--tw-font-weight, 600);
   letter-spacing: -0.02em;
   line-height: 1.12;
 }
 .landing-site .text-h2 {
-  font-size: clamp(28px, 21.6px + 1.25vw, 40px);
+  font-size: clamp(1.75rem, 1.35rem + 1.25vw, 2.5rem);
   font-weight: var(--tw-font-weight, 500);
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 .landing-site .text-h3 {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: var(--tw-font-weight, 600);
   letter-spacing: -0.01em;
   line-height: 1.35;
 }
 .landing-site .text-intro {
-  font-size: clamp(17px, 16px + 0.25vw, 19px);
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
   line-height: 1.55;
 }
 .landing-site .text-lead {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.6;
 }
 .landing-site .text-small {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.landing-site .text-nav {
   font-size: 14px;
   line-height: 1.6;
 }
 .landing-site .text-button {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: var(--tw-font-weight, 600);
   line-height: 1.2;
 }
 .landing-site .text-caption {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
 }
 

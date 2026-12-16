@@ -22,11 +22,11 @@ export function StandingOrdersSection() {
         className="sticky top-0 h-svh w-full overflow-hidden bg-standing motion-reduce:static"
       >
         <div className={`${copyLayout} z-10`}>
-          <div className="flex max-w-[640px] flex-col items-center">
+          <div className="flex max-w-[40rem] flex-col items-center">
             <h2 id="standing-title" className={sectionTitle}>
               Your bank goes where you go.
             </h2>
-            <p className={`${sectionIntro} max-w-[512px]`}>
+            <p className={`${sectionIntro} max-w-[32rem]`}>
               Check balances, pay bills and send money from your phone, any time of day, wherever you are.
             </p>
           </div>

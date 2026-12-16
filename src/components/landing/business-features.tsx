@@ -14,7 +14,7 @@ export function BusinessFeatures() {
       style={{ background: "var(--band)" }}
     >
       <div className={`${container} flex flex-col items-center gap-12`}>
-        <div className="flex max-w-[704px] flex-col items-center text-center">
+        <div className="flex max-w-[44rem] flex-col items-center text-center">
           <h2 id="features-title" className={sectionTitle}>
             Take control of your business banking
           </h2>

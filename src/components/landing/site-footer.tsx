@@ -46,15 +46,15 @@ export function SiteFooter() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[280px_repeat(4,minmax(0,200px))] lg:gap-10">
           <div className="flex flex-col gap-4">
             <Icon src="/icons/logo-footer.svg" width={50} height={43.0555} alt="GCB" />
-            <p className="max-w-[220px] text-small text-white/60">Banking made simple. Anytime, anywhere.</p>
+            <p className="max-w-[220px] text-nav text-white/60">Banking made simple. Anytime, anywhere.</p>
           </div>
           {columns.map((column) => (
             <nav key={column.title} aria-label={column.title}>
-              <h2 className="text-small font-semibold text-white">{column.title}</h2>
+              <h2 className="text-nav font-semibold text-white">{column.title}</h2>
               <ul className="flex flex-col gap-3 pt-[18px]">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="text-small text-white/60 transition-colors hover:text-white">
+                    <Link href={link.href} className="text-nav text-white/60 transition-colors hover:text-white">
                       {link.label}
                     </Link>
                   </li>

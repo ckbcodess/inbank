@@ -9,7 +9,7 @@ import type { LandingContent } from "@/content/landing";
 export function FaqSection({ faq }: { faq: LandingContent["faq"] }) {
   return (
     <section id="faqs" aria-labelledby="faqs-title" className={`${container} ${sectionY}`}>
-      <div className="grid gap-10 lg:grid-cols-[352px_minmax(0,1fr)] lg:gap-20">
+      <div className="grid gap-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-20">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <h2 id="faqs-title" className={sectionTitle}>
             Frequently asked questions
@@ -30,7 +30,7 @@ export function FaqSection({ faq }: { faq: LandingContent["faq"] }) {
                   </svg>
                 </span>
               </summary>
-              <p className="max-w-[640px] pb-6 text-h4 leading-[1.7] text-ink-muted">{item.answer}</p>
+              <p className="max-w-[40rem] pb-6 text-h4 leading-[1.7] text-ink-muted">{item.answer}</p>
             </details>
           ))}
           {faq.help ? (

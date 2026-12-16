@@ -33,11 +33,11 @@ export function SecuritySection({
             </p>
             <h2
               id="security-title"
-              className="mt-3 max-w-[384px] text-h2 text-balance text-white"
+              className="mt-3 max-w-[24rem] text-h2 text-balance text-white"
             >
               Your security is important to us.
             </h2>
-            <p className="mt-4 max-w-[480px] text-lead text-pretty text-white/65">
+            <p className="mt-4 max-w-[30rem] text-lead text-pretty text-white/65">
               {security.body}
             </p>
             <PillLink variant="amber" href={SUPPORT_TEL} className="mt-8">

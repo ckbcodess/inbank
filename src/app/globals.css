@@ -586,7 +586,7 @@
   --field-border-focus: var(--gray-875);
   --control-border: color-mix(in srgb, var(--gray-200) 75%, var(--gray-400));
   /* A checkbox is small, so its edge is darker than a field's to read at 16px (designer, 2026-12-13). */
-  --checkbox-border: var(--gray-400);
+  --checkbox-border: var(--gray-500);
   /* Dropdown menus. */
   --menu: var(--white);
   --menu-item-hover: var(--gray-50);
@@ -622,7 +622,8 @@
   --plan-art-sme-loan-1: var(--amber-300);
   --plan-art-sme-loan-2: var(--amber-500);
   --muted: var(--gray-150);
-  --muted-foreground: var(--gray-500);
+  /* Secondary text: 4.7:1 on white, 4.4:1 on a card. Any lighter is hard to read at 12px. */
+  --muted-foreground: var(--gray-600);
   --accent: var(--gray-150);
   --accent-foreground: var(--gray-875);
   --destructive: #ea3446;
@@ -631,6 +632,8 @@
   --success-foreground: var(--white);
   --warning: var(--amber-500);
   --border: var(--gray-200);
+  /* DashedDivider. Stronger than --border, because thin dashes with gaps fade into a card at the border colour. */
+  --dashed-rule: color-mix(in srgb, var(--gray-200) 50%, var(--gray-400));
   /* The gradient stroke of the list box (ListCard): catches light at the top-left, fades, then picks up again at the corner. */
   --edge-glass-angle: 180deg;
   --edge-glass-mid-at: 18%;
@@ -752,10 +755,10 @@
   --foreground: var(--gray-50);
   --card: var(--gray-900);
   --panel: var(--gray-875);
-  --panel-angle: 160deg;
-  --panel-stop: 70%;
-  --panel-top: #1a1a1a;
-  --panel-bottom: #0f0f0f;
+  --panel-angle: 180deg;
+  --panel-stop: 90%;
+  --panel-top: #121212;
+  --panel-bottom: #1a1a1a;
   --card-auth: var(--gray-950);
   --card-item: var(--gray-900);
   --card-item-hover: var(--gray-850);
@@ -823,7 +826,7 @@
   --chip: var(--gray-875);
   --chip-selected: var(--gray-750);
   --chip-selected-foreground: var(--gray-50);
-  --chip-foreground: var(--gray-600);
+  --chip-foreground: var(--gray-400);
   --pill-success: var(--green-950);
   --pill-success-text: var(--green-400);
   --pill-info: var(--blue-950);
@@ -889,6 +892,7 @@
   --success-foreground: var(--white);
   --warning: var(--amber-500);
   --border: var(--gray-825);
+  --dashed-rule: color-mix(in srgb, var(--gray-825) 25%, var(--gray-700));
   --edge-glass-start: var(--gray-800);
   --edge-glass-mid: var(--gray-825);
   /* Fades into the card (--card is gray-900) at the bottom: that fade is the glass look. */
@@ -1224,6 +1228,22 @@ a,
 }
 .dark *::-webkit-scrollbar-thumb:hover {
   background-color: oklch(1 0 0 / 20%);
+}
+
+/* The page's own scrollbar, on pages that scroll as a whole (the landing pages; the app shell scrolls inside itself).
+   `.dark *` can't reach <html>, so without this it stayed black on black. Stronger than the inner ones: it is the only
+   sign of how long the page is. */
+html {
+  scrollbar-color: oklch(0 0 0 / 35%) transparent;
+}
+html.dark {
+  scrollbar-color: oklch(1 0 0 / 35%) transparent;
+}
+html::-webkit-scrollbar-thumb {
+  background-color: oklch(0 0 0 / 35%);
+}
+html.dark::-webkit-scrollbar-thumb {
+  background-color: oklch(1 0 0 / 35%);
 }
 
 /* Same scrollbar, plus a reserved gutter so content doesn't shift when it starts to scroll (page and pane roots). */

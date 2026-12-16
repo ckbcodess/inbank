@@ -53,7 +53,7 @@ export function Hero({ audience, hero }: { audience: Audience; hero: LandingCont
               </span>
             ))}
           </h1>
-          <p className="hero-enter mt-6 max-w-[576px] text-intro lg:max-xl:max-w-[432px] text-pretty text-hero-body" style={enter(hero.title.length)}>
+          <p className="hero-enter mt-6 max-w-[36rem] text-intro lg:max-xl:max-w-[27rem] text-pretty text-hero-body" style={enter(hero.title.length)}>
             {hero.body}
           </p>
           <div className="hero-enter mt-8 flex items-center gap-3" style={enter(hero.title.length + 1)}>

@@ -184,7 +184,7 @@ export function PersonalFeatures() {
   return (
     <section id="features" aria-labelledby="features-title" className={`w-full overflow-hidden bg-page ${sectionY}`}>
       <div className={`${container} flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between`}>
-        <div className="max-w-[480px]">
+        <div className="max-w-[30rem]">
           <h2 id="features-title" className={sectionTitle}>
             Banking at your convenience
           </h2>

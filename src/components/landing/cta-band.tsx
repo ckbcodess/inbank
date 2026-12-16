@@ -214,7 +214,7 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
       <div className="relative z-10 flex h-full flex-col items-center justify-center px-5 text-center">
         <h2
           id="cta-title"
-          className="max-w-[640px] text-h2 text-balance text-white"
+          className="max-w-[40rem] text-h2 text-balance text-white"
         >
           Banking that puts you in control.
         </h2>
