@@ -9,6 +9,8 @@ import { defaultStyle, duration, hexToRgb, type Palette, type WaveStyleInput, ty
 export interface WaveFeel {
   /** How strongly the wave gathers and pulls toward its source. */
   pinch: number;
+  /** How wide an area the pinch bends: the size of the gather and the width of the lens around the front. */
+  pinchRadius: number;
   /** The ripple: the bulge and coloured ring that swell out from the front. Lower it to lose the ring look. */
   ripple: number;
   /** Opacity multiplier for the colour fill across the wave. */
@@ -67,7 +69,7 @@ export const SUCCESS_WAVE_DEFAULTS: SuccessWaveSettings = {
     ahead: "#ffd500",
     behind: "#ffeb14",
   },
-  feel: { pinch: 0.8, ripple: 0.3, fill: 0.7, viscosity: 1, softness: 0.3, sparkle: 0.25, speed: 1 },
+  feel: { pinch: 0.15, pinchRadius: 1, ripple: 0.5, fill: 0.7, viscosity: 1, softness: 0.3, sparkle: 0.25, speed: 1 },
   origin: { mode: "point", x: 0.5, y: 0.4 },
 };
 
@@ -100,12 +102,13 @@ export function waveStyleFor(type: WaveType, feel: WaveFeel, squeezeAngle = SUCC
   const b = defaultStyle(type);
   const time = 1 / Math.max(feel.speed, 0.01);
   return {
-    // Shape: pull and inhale gather the front. Bend values remain subtle since the page itself is not captured.
+    // Shape: pinch sets how hard the front bends the page, pinchRadius how wide an area it bends. Bend values remain subtle since the page itself is not captured.
     pull: b.pull * feel.pinch,
-    inhale: b.inhale * feel.pinch,
+    inhale: b.inhale * feel.pinchRadius,
     amplitude: b.amplitude * feel.pinch,
     aberration: b.aberration * feel.pinch,
-    lensWidth: b.lensWidth * feel.pinch,
+    // The shader divides by the lens width, so it never reaches 0.
+    lensWidth: b.lensWidth * Math.max(feel.pinchRadius, 0.1),
     // Ripple: the swell and the coloured ring that sits on it (swell also sets how far the picture under the ring shows).
     swell: b.swell * feel.ripple,
     rimStrength: b.rimStrength * feel.ripple,

@@ -28,8 +28,9 @@ import {
 const KEY = "nibs-success-wave-sandbox-v2";
 const MAX_STOPS = 7;
 
-const FEEL_DIALS: { key: keyof WaveFeel; label: string; hint: string; max?: number }[] = [
+const FEEL_DIALS: { key: keyof WaveFeel; label: string; hint: string; min?: number; max?: number }[] = [
   { key: "pinch", label: "Pinch", hint: "How strongly the wave pulls and bends the page. Requires Refract page content." },
+  { key: "pinchRadius", label: "Pinch radius", hint: "How wide an area the pinch bends. Requires Refract page content.", min: 0.25, max: 4 },
   { key: "ripple", label: "Ripple", hint: "The swell and coloured ring. Lower it to lose the ripple look" },
   { key: "fill", label: "Fill", hint: "How strongly the wave colours fill the screen", max: 1.5 },
   { key: "viscosity", label: "Viscosity", hint: "How long and soft the coloured trail flows behind the wave" },
@@ -340,7 +341,7 @@ function Sandbox() {
                   unit="%"
                   display={Math.round(settings.feel[d.key] * 100)}
                   value={settings.feel[d.key]}
-                  min={0}
+                  min={d.min ?? 0}
                   max={d.max ?? 2}
                   step={0.05}
                   onChange={(v) => setFeel(d.key, v)}
