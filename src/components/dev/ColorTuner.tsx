@@ -207,11 +207,30 @@ function TunerPanel() {
       </label>
 
       {(!q || "panel gradient angle".includes(q)) && (
-        <AngleRow
+        <SliderRow
           label="Panel gradient angle"
           token="panel-angle"
           theme={theme}
           mine={mine}
+          unit="deg"
+          min={0}
+          max={360}
+          step={5}
+          fallback={180}
+        />
+      )}
+
+      {(!q || "panel gradient height".includes(q)) && (
+        <SliderRow
+          label="Panel gradient height"
+          token="panel-stop"
+          theme={theme}
+          mine={mine}
+          unit="%"
+          min={0}
+          max={100}
+          step={1}
+          fallback={70}
         />
       )}
 
@@ -281,24 +300,38 @@ function TunerPanel() {
   );
 }
 
-/** A direction in degrees: 180 runs top to bottom, 90 left to right, 135 corner to corner. */
-function AngleRow({
+/**
+ * A numeric gradient token with a number field and a slider. Angles are in degrees (180 runs top to bottom, 90 left to
+ * right); the height is the stop position as a percentage, where the bottom colour is reached.
+ */
+function SliderRow({
   label,
   token,
   theme,
   mine,
+  unit,
+  min,
+  max,
+  step,
+  fallback: fallbackValue,
 }: {
   label: string;
   token: string;
   theme: TunerTheme;
   mine: Record<string, string>;
+  unit: "deg" | "%";
+  min: number;
+  max: number;
+  step: number;
+  /** Used when the stylesheet's value can't be read. */
+  fallback: number;
 }) {
-  const fallback = useMemo(
-    () => parseInt(readTunerRaw(token), 10) || 180,
-    [token, theme], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const fallback = useMemo(() => {
+    const parsed = parseFloat(readTunerRaw(token));
+    return Number.isNaN(parsed) ? fallbackValue : parsed;
+  }, [token, theme, fallbackValue]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = token in mine;
-  const deg = changed ? parseInt(mine[token], 10) || 0 : fallback;
+  const deg = changed ? parseFloat(mine[token]) || 0 : fallback;
   return (
     <div className="flex flex-col gap-2 border-b border-border pb-2">
       <div className="flex items-center justify-between gap-2">
@@ -328,13 +361,13 @@ function AngleRow({
           )}
           <input
             type="number"
-            min={0}
-            max={360}
+            min={min}
+            max={max}
             value={deg}
-            aria-label={`${label} in degrees`}
+            aria-label={`${label} value`}
             onChange={(e) => {
-              const n = Math.min(360, Math.max(0, Number(e.target.value) || 0));
-              setTunerColor(theme, token, `${n}deg`);
+              const n = Math.min(max, Math.max(min, Number(e.target.value) || 0));
+              setTunerColor(theme, token, `${n}${unit}`);
             }}
             className="tabular h-6 w-[60px] rounded-lg border border-field-border bg-field px-2 text-[12px] text-foreground outline-none focus:border-field-border-focus"
           />
@@ -342,11 +375,11 @@ function AngleRow({
       </div>
       <input
         type="range"
-        min={0}
-        max={360}
-        step={5}
+        min={min}
+        max={max}
+        step={step}
         value={deg}
-        onChange={(e) => setTunerColor(theme, token, `${e.target.value}deg`)}
+        onChange={(e) => setTunerColor(theme, token, `${e.target.value}${unit}`)}
         aria-label={label}
         className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
       />
