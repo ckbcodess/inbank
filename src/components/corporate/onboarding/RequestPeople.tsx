@@ -2,8 +2,10 @@
 
 /**
  * The authorised users on the business's online request (/business/register/company). The bank's form has three
- * tables (viewers, initiators, authorisers) cross-referenced to account codes A to H; here it is one list, one role
- * per person, so nobody can both prepare and approve (BRL-04). Adding or editing someone opens a dialog with what the
+ * tables (viewers, initiators, authorisers) cross-referenced to account codes A to H; here it is one list. One person
+ * can hold both Initiator and Authorizer (written in both of the form's tables), and then says whether they can
+ * initiate and authorize the same transaction (bank call, 2026-12-18); without it nobody approves their own payment
+ * (BRL-04). Adding or editing someone opens a dialog with what the
  * form asks: name, email, mobile number, date of birth, then role and accounts, and for anyone who acts, their services and
  * a limit for one payment (designer, 2026-11-26, from prototype/corporate-form-prototype.html). The mobile number is
  * what the user logs in with (designer, 2026-12-07).
@@ -32,11 +34,15 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import {
   CORPORATE_SERVICES,
   DEFAULT_USER_LIMIT,
   MAX_USER_LIMIT,
+  SAME_TRANSACTION_LABEL,
   approvesPayments,
+  authorizesOwn,
+  holdsBothSides,
   isPaymentService,
   lastFour,
   preparesPayments,
@@ -64,6 +70,7 @@ import {
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { formatMoney } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 /** The form's roles, each with its one line. One person can tick Initiator and Authorizer both (designer, 2026-12-01). */
 const REQUEST_ROLES: { role: CorporateAppRole; line: string }[] = [
@@ -80,17 +87,6 @@ const REQUEST_ROLES: { role: CorporateAppRole; line: string }[] = [
     line: "May view balances, statements and transaction history on the accounts ticked below.",
   },
 ];
-
-/** "Yaw Oppong" → "YO". */
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 /** Which accounts, in a few words: "All accounts" or "•••• 7890". Services stay in the dialog, so the row doesn't
  *  clip (designer, 2026-11-26). */
@@ -181,26 +177,23 @@ export default function RequestPeople({
       )}
 
       {users.length > 0 && (
-        <ul className="flex flex-col">
+        <FluidHoverList className="flex flex-col">
           {users.map((u) => (
-            <li key={u.id} className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
+            <li key={u.id} className="-mx-2 animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
               <button
                 type="button"
                 onClick={() => setOpen({ user: u, isNew: false })}
-                className="-mx-2 flex w-[calc(100%+var(--spacing)*4)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-[background-color,transform] duration-hover hover:bg-muted/50 active:scale-[0.99]"
+                className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-transform duration-hover active:scale-[0.99]"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-medium text-foreground"
-                >
-                  {initials(u.name)}
-                </span>
+                <PayeeAvatar name={u.name} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body text-foreground">
                     {u.name}
                   </span>
                   <span className="tabular block truncate text-caption text-muted-foreground">
                     {accessLine(u, accounts)}
+                    {/* Said on the row, so the choice is never hidden inside the dialog. */}
+                    {authorizesOwn(u) && " · Approves own transactions"}
                   </span>
                 </span>
                 <span className="shrink-0 text-right text-caption">
@@ -221,12 +214,12 @@ export default function RequestPeople({
               </button>
             </li>
           ))}
-        </ul>
+        </FluidHoverList>
       )}
 
       {/* Add a User opens the form; Upload a List is its own button and dialog for many users from the CSV template
           (designer, 2026-11-26). */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 pt-4">
         <Button variant="outline" size="md" onClick={() => add()}>
           <Plus size={15} aria-hidden="true" />
           Add a User
@@ -263,6 +256,7 @@ export default function RequestPeople({
           initial={open.user}
           isNew={open.isNew}
           accounts={accounts}
+          kind={kind}
           allowedServices={allowedServices}
           taken={users
             .filter((u) => u.id !== open.user.id)
@@ -296,6 +290,7 @@ function PersonDialog({
   initial,
   isNew,
   accounts,
+  kind,
   allowedServices,
   taken,
   onClose,
@@ -305,6 +300,7 @@ function PersonDialog({
   initial: CorporateUserDraft;
   isNew: boolean;
   accounts: EnrolledAccountSummary[];
+  kind: BusinessKind;
   allowedServices?: CorporateService[];
   /** Other people's emails. Email is a login, so two people can't share one. */
   taken: string[];
@@ -322,6 +318,8 @@ function PersonDialog({
   const [identityDocument, setIdentityDocument] = useState(initial.identityDocument ?? "");
   const [identityType, setIdentityType] = useState<"ghana-card" | "passport" | "">(initial.identityType ?? "");
   const [roles, setRoles] = useState<CorporateAppRole[]>(initial.roles);
+  // Off unless ticked: ticking it removes the second pair of eyes, so it is a choice the applicant makes.
+  const [selfAuthorises, setSelfAuthorises] = useState(Boolean(initial.selfAuthorises));
   const [services, setServices] = useState(initial.services);
   const [accountIds, setAccountIds] = useState(initial.accountIds);
   // Empty means the bank's default, which the placeholder says.
@@ -351,7 +349,10 @@ function PersonDialog({
   const mobileError =
     mobile && !isCompletePhone(mobile, mobileCountry) ? "Please enter a complete mobile number." : "";
   const acts = roleActs(roles);
-  const offered = CORPORATE_SERVICES.filter((s) => !allowedServices || allowedServices.includes(s.id));
+  // Coming-soon services (Trade, Term Deposits) can't be given to anyone yet.
+  const offered = CORPORATE_SERVICES.filter((s) => !s.soon && (!allowedServices || allowedServices.includes(s.id)));
+  // A sole proprietor approves their own payments by definition, so the question is only for a company.
+  const asksSameTransaction = holdsBothSides(roles) && kind !== "sole";
   const paysAtAll = offered.some((s) => isPaymentService(s.id));
   const viewing = offered.some((s) => s.id === "viewing");
   const limitValue = Number(limit.split(".")[0].replace(/\D/g, ""));
@@ -388,6 +389,7 @@ function PersonDialog({
       identityDocument: identityDocument.trim(),
       identityType: identityType as "ghana-card" | "passport",
       roles,
+      selfAuthorises: asksSameTransaction ? selfAuthorises : undefined,
       isFromMandate: approvesPayments(roles),
       // Viewers see only the accounts ticked here, and act on none. Everyone holds Account Viewing.
       services: withViewing(acts ? services : [], allowedServices),
@@ -535,6 +537,20 @@ function PersonDialog({
               );
             })}
           </div>
+          {/* Only for someone who both prepares and approves. The consequence is in the option itself, since nothing
+              may sit under a field (CONSTITUTION §9). Off unless ticked. */}
+          {asksSameTransaction && (
+            <label className="animate-in fade-in-0 slide-in-from-top-1 duration-reveal ease-settle -mx-2 mt-1 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50">
+              <Checkbox checked={selfAuthorises} onCheckedChange={(on) => setSelfAuthorises(Boolean(on))} />
+              <span className="flex min-w-0 flex-1 flex-col whitespace-normal">
+                <span className="text-body text-foreground">{SAME_TRANSACTION_LABEL}</span>
+                <span className="text-caption text-muted-foreground">
+                  Their payments go straight through with no second check. If left unticked, another person must
+                  authorize any transaction they start.
+                </span>
+              </span>
+            </label>
+          )}
           <p className="text-caption text-muted-foreground">Every user is a viewer by default.</p>
         </Field>
 

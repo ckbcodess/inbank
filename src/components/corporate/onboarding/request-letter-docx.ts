@@ -1,8 +1,13 @@
 /**
- * The letter of request as a Word document (.docx), for the customer to print on their letterhead, sign and upload.
- * It says the same as the HTML preview in request-letter.ts, laid out as a proper document: A4, a title with an amber
- * rule, tables for accounts, codes and users, and a footer with page numbers. Word and Google Docs both open it, and it
- * prints the same in either theme because it has its own colours.
+ * The letter of request as a Word document (.docx), for the customer to print, sign and upload alongside the bank's
+ * application form. It says the same as the HTML preview in request-letter.ts, laid out as a proper document: A4, the
+ * GCB mark and the request's heading with the company name, tables for accounts, codes and users, a signatory page and a
+ * footer with page numbers. Word and Google Docs both open it, and it prints the same in either theme because it has its
+ * own colours.
+ *
+ * The letter lists every user and what they may do, which the form can't hold (bank call, 2026-12-18); it is also the
+ * "written letter specifying users" the form asks to be attached. Whoever holds both roles is listed once here, in the
+ * group that says whether they can initiate and authorize the same transaction.
  */
 
 import {
@@ -13,7 +18,6 @@ import {
   Packer,
   PageNumber,
   Paragraph,
-  ShadingType,
   Table,
   TableCell,
   TableLayoutType,
@@ -26,153 +30,74 @@ import {
   BANK_FORM_NUMBER,
   CORPORATE_ROLE_LINE,
   CORPORATE_ROLES,
-  CORPORATE_SERVICES,
   DEFAULT_SERVICES_LABEL,
+  OFFERED_SERVICES,
+  SAME_TRANSACTION_LABEL,
+  accountCode,
+  accountCodesFor,
+  authorizesOwn,
   businessAddressLine,
-  lastFour,
+  holdsBothSides,
   roleActs,
   roleLabel,
   type CorporateUserDraft,
 } from "@/lib/corporate-enrolment";
 import { displayDateOfBirth } from "@/lib/date-of-birth";
 import { formatMoney } from "@/lib/mock-data";
+import {
+  AMBER,
+  FONT,
+  INK,
+  MUTED,
+  PAGE,
+  USABLE,
+  grid,
+  heading,
+  loadLogoPng,
+  logoRun,
+  muted,
+  noBorders,
+  noTableBorders,
+  para,
+  run,
+  scaleWidths,
+  signatoryPage,
+} from "./docx-kit";
 import type { RequestLetterData } from "./request-letter";
 
-const FONT = "Arial";
-const INK = "111111";
-const MUTED = "5F5F5F";
-const RULE = "BDBDBD";
-const HEAD_FILL = "F3F3F3";
-const AMBER = "FFC423";
-
-/** A4 in twips, with 20mm side margins. Usable width is what the tables share. */
-const PAGE = { width: 11906, height: 16838, margin: 1134 };
-const USABLE = PAGE.width - PAGE.margin * 2;
-
-const border = { style: BorderStyle.SINGLE, size: 4, color: RULE };
-const cellBorders = { top: border, bottom: border, left: border, right: border };
-
-function run(text: string, opts: { bold?: boolean; size?: number; color?: string; italics?: boolean } = {}): TextRun {
-  return new TextRun({
-    text,
-    font: FONT,
-    size: opts.size ?? 20,
-    bold: opts.bold,
-    italics: opts.italics,
-    color: opts.color ?? INK,
-  });
+/** Who a group's heading line is about: the people who hold both sides say whether they can authorize their own. */
+export function accessGroupLine(roles: readonly CorporateUserDraft["roles"][number][], selfAuthorises: boolean): string {
+  if (roles.length === 1) return CORPORATE_ROLE_LINE[roles[0]];
+  return selfAuthorises
+    ? `Prepares payments and approves them, including their own: ${SAME_TRANSACTION_LABEL.toLowerCase()}.`
+    : "Prepares payments and approves other people’s, never their own: someone else must authorize what they initiate.";
 }
 
-function para(
-  children: ParagraphChild[] | string,
-  opts: {
-    align?: (typeof AlignmentType)[keyof typeof AlignmentType];
-    before?: number;
-    after?: number;
-    line?: number;
-  } = {},
-): Paragraph {
-  return new Paragraph({
-    children: typeof children === "string" ? [run(children)] : children,
-    alignment: opts.align,
-    spacing: { before: opts.before ?? 0, after: opts.after ?? 120, line: opts.line ?? 300 },
-  });
-}
-
-function heading(text: string, opts: { before?: number } = {}): Paragraph {
-  return new Paragraph({
-    children: [run(text, { bold: true, size: 22 })],
-    spacing: { before: opts.before ?? 280, after: 120 },
-    keepNext: true,
-  });
-}
-
-function muted(text: string, after = 120): Paragraph {
-  return new Paragraph({ children: [run(text, { size: 17, color: MUTED })], spacing: { before: 60, after } });
-}
-
-function cell(
-  text: string,
-  width: number,
-  opts: { bold?: boolean; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; head?: boolean; size?: number } = {},
-): TableCell {
-  return new TableCell({
-    width: { size: width, type: WidthType.DXA },
-    borders: cellBorders,
-    shading: opts.head ? { type: ShadingType.CLEAR, color: "auto", fill: HEAD_FILL } : undefined,
-    margins: { top: 60, bottom: 60, left: 80, right: 80 },
-    children: [
-      new Paragraph({
-        alignment: opts.align,
-        spacing: { before: 0, after: 0 },
-        children: [run(text, { bold: opts.bold || opts.head, size: opts.size ?? (opts.head ? 16 : 17) })],
-      }),
-    ],
-  });
-}
-
-/** A table whose columns are fixed in twips, so Word lays it out the same way every time. */
-function grid(headers: { label: string; width: number; align?: (typeof AlignmentType)[keyof typeof AlignmentType] }[], rows: string[][], aligns: (typeof AlignmentType)[keyof typeof AlignmentType][] = []): Table {
-  const widths = headers.map((h) => h.width);
-  return new Table({
-    width: { size: widths.reduce((a, b) => a + b, 0), type: WidthType.DXA },
-    layout: TableLayoutType.FIXED,
-    columnWidths: widths,
-    rows: [
-      new TableRow({
-        tableHeader: true,
-        children: headers.map((h) => cell(h.label, h.width, { head: true, align: h.align })),
-      }),
-      ...rows.map(
-        (r) =>
-          new TableRow({
-            cantSplit: true,
-            children: r.map((text, i) => cell(text, widths[i], { align: aligns[i] })),
-          }),
-      ),
-    ],
-  });
-}
-
-function signatureBlock(): Table {
-  const half = Math.floor(USABLE / 2);
-  const sign = (): TableCell =>
-    new TableCell({
-      width: { size: half, type: WidthType.DXA },
-      borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } },
-      margins: { top: 0, bottom: 0, left: 0, right: 360 },
-      children: [
-        new Paragraph({ spacing: { before: 560, after: 60 }, border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: INK, space: 2 } }, children: [] }),
-        para([run("Name:", { size: 18 })], { after: 80 }),
-        para([run("Position:", { size: 18 })], { after: 80 }),
-        para([run("Date:", { size: 18 })], { after: 80 }),
-      ],
-    });
-  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  return new Table({
-    width: { size: USABLE, type: WidthType.DXA },
-    layout: TableLayoutType.FIXED,
-    columnWidths: [half, USABLE - half],
-    borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
-    rows: [new TableRow({ cantSplit: true, children: [sign(), sign()] })],
+/** The groups the users fall into, in the order they first appear: one table each. */
+export function accessGroups(users: CorporateUserDraft[]): {
+  key: string;
+  roles: CorporateUserDraft["roles"];
+  selfAuthorises: boolean;
+  people: CorporateUserDraft[];
+}[] {
+  const rolesOf = (u: CorporateUserDraft) => CORPORATE_ROLES.filter((r) => u.roles.includes(r));
+  const keyOf = (u: CorporateUserDraft) => `${roleLabel(rolesOf(u))}|${authorizesOwn(u)}`;
+  return [...new Set(users.map(keyOf))].map((key) => {
+    const people = users.filter((u) => keyOf(u) === key);
+    return { key, roles: rolesOf(people[0]), selfAuthorises: authorizesOwn(people[0]), people };
   });
 }
 
 /** One table per group of roles, as the HTML letter and the bank's form do. */
 function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Paragraph | Table)[] {
   const { accounts } = data;
-  const groupRolesOf = (u: CorporateUserDraft) => CORPORATE_ROLES.filter((r) => u.roles.includes(r));
-  const keys = [...new Set(users.map((u) => roleLabel(groupRolesOf(u))))];
   const out: (Paragraph | Table)[] = [];
 
-  for (const key of keys) {
-    const people = users.filter((u) => roleLabel(groupRolesOf(u)) === key);
-    const groupRoles = groupRolesOf(people[0]);
-    if (people.length === 0 || groupRoles.length === 0) continue;
-    const acts = roleActs(groupRoles);
-    const title = groupRoles.length === 1 ? `${groupRoles[0]}s` : groupRoles.join(" and ");
-    const line =
-      groupRoles.length === 1 ? CORPORATE_ROLE_LINE[groupRoles[0]] : "Prepares payments and gives the final approval that sends them.";
+  for (const group of accessGroups(users)) {
+    if (group.people.length === 0 || group.roles.length === 0) continue;
+    const acts = roleActs(group.roles);
+    const title = group.roles.length === 1 ? `${group.roles[0]}s` : group.roles.join(" and ");
+    const line = accessGroupLine(group.roles, group.selfAuthorises);
 
     out.push(
       new Paragraph({
@@ -183,37 +108,36 @@ function roleSections(users: CorporateUserDraft[], data: RequestLetterData): (Pa
     );
 
     // One layout for every table, as in the HTML letter; viewers have no limit column. Widths are relative and scaled
-    // to the page, so adding a code column can never push the table past the margin.
-    const cols = [
-      { label: "#", width: 360 },
-      { label: "Name", width: 1600 },
-      ...CORPORATE_SERVICES.map((s) => ({ label: s.code, width: 430, align: AlignmentType.CENTER })),
-      ...(acts ? [{ label: "Limit per payment", width: 1200, align: AlignmentType.RIGHT }] : []),
-      { label: "Accounts", width: 1000 },
-      { label: "Email", width: 1900 },
-      { label: "Mobile", width: 1150 },
-      { label: "Date of birth", width: 1000 },
-      { label: "ID type", width: 900 },
-      { label: "ID number", width: 1400 },
-    ];
-    const total = cols.reduce((a, c) => a + c.width, 0);
-    const headers = cols.map((c) => ({ ...c, width: Math.floor((c.width * USABLE) / total) }));
-    const rows = people.map((u, i) => {
-      const theirs = accounts.filter((a) => u.accountIds.includes(a.id));
-      return [
-        String(i + 1),
-        u.name,
-        ...CORPORATE_SERVICES.map((s) => (u.services.includes(s.id) ? "✓" : "")),
-        ...(acts ? [formatMoney(u.limit, "GHS", true)] : []),
-        theirs.length === accounts.length ? "All" : theirs.map((a) => lastFour(a.number)).join(", "),
-        u.email,
-        u.mobile ?? "",
-        displayDateOfBirth(u.dateOfBirth ?? ""),
-        u.identityType === "ghana-card" ? "Ghana Card" : "Passport",
-        u.identityDocument ?? "",
-      ];
-    });
-    out.push(grid(headers, rows, headers.map((h) => h.align ?? AlignmentType.LEFT)));
+    // to the page, so adding a code column can never push the table past the margin. Only services on offer are
+    // columns: Trade and Term Deposits are coming soon and can't be ticked.
+    const cols = scaleWidths(
+      [
+        { label: "#", width: 360 },
+        { label: "Name", width: 1600 },
+        ...OFFERED_SERVICES.map((s) => ({ label: s.code, width: 430, align: AlignmentType.CENTER })),
+        ...(acts ? [{ label: "Limit per payment", width: 1200, align: AlignmentType.RIGHT }] : []),
+        { label: "Accounts", width: 900 },
+        { label: "Email", width: 1900 },
+        { label: "Mobile", width: 1150 },
+        { label: "Date of birth", width: 1000 },
+        { label: "ID type", width: 900 },
+        { label: "ID number", width: 1400 },
+      ],
+      USABLE,
+    );
+    const rows = group.people.map((u, i) => [
+      String(i + 1),
+      u.name,
+      ...OFFERED_SERVICES.map((s) => (u.services.includes(s.id) ? "✓" : "")),
+      ...(acts ? [formatMoney(u.limit, "GHS", true)] : []),
+      accountCodesFor(u, accounts),
+      u.email,
+      u.mobile ?? "",
+      displayDateOfBirth(u.dateOfBirth ?? ""),
+      u.identityType === "ghana-card" ? "Ghana Card" : "Passport",
+      u.identityDocument ?? "",
+    ]);
+    out.push(grid(cols, rows, cols.map((h) => (h as { align?: (typeof AlignmentType)[keyof typeof AlignmentType] }).align ?? AlignmentType.LEFT)));
   }
   return out;
 }
@@ -223,33 +147,59 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
   const today = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const sole = business.kind === "sole";
   const where = businessAddressLine(business);
+  const logo = logoRun(await loadLogoPng(), 52);
+  const self = users.filter((u) => holdsBothSides(u.roles) && authorizesOwn(u));
+  const half = Math.floor(USABLE / 2);
 
+  const topChildren: ParagraphChild[] = logo ? [logo] : [];
   const children: (Paragraph | Table)[] = [
-    // Space left at the top for the letterhead.
-    new Paragraph({ spacing: { before: 0, after: 480 }, children: [] }),
+    // The bank's request header: the mark, the product and the company, as on the bank's own form.
     new Table({
       width: { size: USABLE, type: WidthType.DXA },
       layout: TableLayoutType.FIXED,
-      columnWidths: [Math.floor(USABLE / 2), USABLE - Math.floor(USABLE / 2)],
-      borders: {
-        top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-        bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-        left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-        right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-        insideHorizontal: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-        insideVertical: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-      },
+      columnWidths: [USABLE - 1400, 1400],
+      borders: noTableBorders,
       rows: [
         new TableRow({
           children: [
             new TableCell({
-              width: { size: Math.floor(USABLE / 2), type: WidthType.DXA },
-              borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } },
+              width: { size: USABLE - 1400, type: WidthType.DXA },
+              borders: noBorders,
+              children: [
+                para([run("GCB Internet Banking (Corporate)", { bold: true, size: 24 })], { after: 20 }),
+                para([run("Request letter", { size: 20, color: MUTED })], { after: 0 }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 1400, type: WidthType.DXA },
+              borders: noBorders,
+              children: [new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 0, after: 0 }, children: topChildren })],
+            }),
+          ],
+        }),
+      ],
+    }),
+    new Paragraph({
+      spacing: { before: 120, after: 240 },
+      border: { bottom: { style: BorderStyle.SINGLE, size: 18, color: AMBER, space: 6 } },
+      children: [run(business.name, { bold: true, size: 30 })],
+    }),
+    new Table({
+      width: { size: USABLE, type: WidthType.DXA },
+      layout: TableLayoutType.FIXED,
+      columnWidths: [half, USABLE - half],
+      borders: noTableBorders,
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: half, type: WidthType.DXA },
+              borders: noBorders,
               children: [para([run("The Corporate Banking Team", { size: 18 })], { after: 0 }), para([run("GCB Bank PLC", { size: 18, bold: true })], { after: 0 })],
             }),
             new TableCell({
-              width: { size: USABLE - Math.floor(USABLE / 2), type: WidthType.DXA },
-              borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } },
+              width: { size: USABLE - half, type: WidthType.DXA },
+              borders: noBorders,
               children: [
                 para([run(today, { size: 18 })], { align: AlignmentType.RIGHT, after: 0 }),
                 para([run(`Reference: ${reference}`, { size: 18 })], { align: AlignmentType.RIGHT, after: 0 }),
@@ -259,15 +209,14 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
         }),
       ],
     }),
-    para("Dear Sir or Madam,", { before: 360, after: 200 }),
+    para("Dear Sir or Madam,", { before: 280, after: 160 }),
     new Paragraph({
-      spacing: { before: 0, after: 200 },
-      border: { bottom: { style: BorderStyle.SINGLE, size: 18, color: AMBER, space: 6 } },
-      children: [run(`Request for GCB Internet Banking (Corporate): ${business.name}`, { bold: true, size: 30 })],
+      spacing: { before: 0, after: 160 },
+      children: [run(`Request for GCB Internet Banking (Corporate): ${business.name}`, { bold: true, size: 24 })],
     }),
     para(
       [
-        run(`${business.name}${sole ? ", a sole proprietorship" : ""}, of ${where}, hereby requests GCB Bank PLC to provide internet banking for the accounts and the authorised users listed below. Our official email address is ${business.email} and our official phone number is ${business.phone}.`),
+        run(`${business.name}${sole ? ", a sole proprietorship" : ""}, of ${where}, hereby requests GCB Bank PLC to provide internet banking for the accounts and the authorised users listed below, as set out in our signed application form (${BANK_FORM_NUMBER}). Our official email address is ${business.email} and our official phone number is ${business.phone}.`),
       ],
       { after: 120, line: 320 },
     ),
@@ -275,12 +224,13 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
     heading("Accounts"),
     grid(
       [
-        { label: "#", width: 600 },
+        { label: "Code", width: 700 },
         { label: "Account name", width: 3200 },
-        { label: "Account number", width: USABLE - 3800 },
+        { label: "Account number", width: USABLE - 3900 },
       ],
-      accounts.map((a, i) => [String(i + 1), a.name || "—", a.number]),
+      accounts.map((a, i) => [accountCode(i), a.name || "—", a.number]),
     ),
+    muted("Under each user, the account codes say which accounts they may use."),
 
     heading("Transaction codes"),
     grid(
@@ -290,7 +240,7 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
       ],
       [
         ["Default", `${DEFAULT_SERVICES_LABEL}, included for every user`],
-        ...CORPORATE_SERVICES.map((s) => [s.code, s.label]),
+        ...OFFERED_SERVICES.map((s) => [s.code, s.label]),
       ],
     ),
     muted("A tick under a code means the user may perform those transactions."),
@@ -299,19 +249,27 @@ export async function buildRequestLetterDocx(data: RequestLetterData): Promise<B
     ...roleSections(users, data),
 
     para(
-      `We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate. We have read and accept the GCB Internet Banking (Corporate) Terms & Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires.`,
+      `We confirm that the authorised users above may act on internet banking in the roles, for the transactions ticked, up to the limits and on the accounts shown, within our mandate.${self.length > 0 ? ` ${self.map((u) => u.name).join(", ")} ${self.length === 1 ? "may" : "may each"} initiate and authorize the same transaction; everyone else listed as both Initiator and Authorizer may not.` : ""} We have read and accept the GCB Internet Banking (Corporate) Terms & Conditions (form ${BANK_FORM_NUMBER}). This letter is signed as our mandate requires, on the signatory page that follows.`,
       { before: 280, after: 200, line: 320 },
     ),
-    para("Yours faithfully,", { after: 120 }),
-    signatureBlock(),
+    para("Yours faithfully,", { after: 480 }),
     new Paragraph({
-      spacing: { before: 360, after: 120 },
+      spacing: { before: 0, after: 120 },
       children: [run("Company stamp", { size: 16, color: MUTED, italics: true })],
     }),
     muted(
-      `Prepared online by ${applicant.name}${applicant.designation ? `, ${applicant.designation}` : ""}. Please upload the signed letter, quoting reference ${reference}, using the link sent to ${applicant.email}.`,
+      `Prepared online by ${applicant.name}${applicant.designation ? `, ${applicant.designation}` : ""}. Please upload the signed letter and the signed form, quoting reference ${reference}, using the link sent to ${applicant.email}.`,
       0,
     ),
+
+    // The signatory page: blank slots for as many people as the mandate needs.
+    new Paragraph({ pageBreakBefore: true, spacing: { before: 0, after: 0 }, children: [] }),
+    ...signatoryPage({
+      title: "Signatories",
+      business: business.name,
+      reference,
+      intro: `Signed for ${business.name} by the people our account mandate requires. Write your name and position, sign and date on as many lines as the mandate needs.`,
+    }),
   ];
 
   const doc = new Document({

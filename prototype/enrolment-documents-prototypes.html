@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enrolment documents: 4 layouts</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--card:#fff;--tile:#f4f4f5;--tileh:#ebebed;--bd:#e7e7e9;--fld:#fafafa;--fbd:#e6e6e6;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--amsoft:#fff7df;--amtx:#92400e;--ok:#15803d;--oksoft:var(--tile);--err:#b91c1c;--shadow:0 24px 60px -24px rgba(0,0,0,.22)}
+  [data-theme=dark]{--page:#050505;--surf:#0f0f0f;--card:#161616;--tile:#1c1c1c;--tileh:#232323;--bd:#2a2a2a;--fld:#1c1c1c;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--amsoft:#2a2410;--amtx:#fbbf24;--ok:#4ade80;--oksoft:var(--tile);--err:#f87171;--shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,select{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .mu{color:var(--mu)} .s12{font-size:12px} .md{font-weight:500} .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1100px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:24px;display:flex;justify-content:center}
+  .win{width:100%;max-width:1320px;height:820px;background:var(--surf);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .apphd{height:56px;flex:none;display:flex;align-items:center;padding:0 40px;border-bottom:1px solid var(--bd)}
+  .logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}.logo i{width:28px;height:28px;border-radius:8px;background:var(--am);display:block}
+  .body{flex:1;min-height:0;display:flex;position:relative}
+  .nav{width:256px;flex:none;border-right:1px solid var(--bd);padding:48px 32px}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+  .scroll{flex:1;min-height:0;overflow-y:auto;padding:48px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--tx) 18%,transparent) transparent}
+  .col{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+  .foot{flex:none;border-top:1px solid var(--bd);padding:20px 48px}.foot .in{max-width:860px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .dot{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
+  .dot.ok{background:var(--am);border-color:var(--am);color:#111}.dot.cur{border-color:var(--tx)}
+  .step{display:flex;align-items:center;gap:12px;height:36px}.step span:last-child{color:var(--mu)}.step.cur span:last-child{color:var(--tx);font-weight:500}
+  .hd h2{font-size:22px;font-weight:500;letter-spacing:-.02em}.hd p{color:var(--mu);margin-top:8px;line-height:1.5}
+  .back{display:inline-flex;align-items:center;gap:8px;color:var(--mu);font-weight:500;margin-bottom:-8px}
+  .btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn.xl{height:44px;font-size:16px;min-width:160px}.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:10px}
+  .btn.am{background:var(--am);color:#111}.btn.out{box-shadow:inset 0 0 0 1px var(--bd);background:var(--card)}.btn.out:hover{background:var(--tile)}
+  .btn.gh{color:var(--mu)}.btn.gh:hover{color:var(--tx);background:var(--tile)}
+  .btn[disabled]{background:var(--tile);color:var(--mu);pointer-events:none;box-shadow:none}
+  .link{text-decoration:underline;text-underline-offset:3px;color:var(--tx)}
+  .grow{flex:1;min-width:0}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sec{display:flex;flex-direction:column;gap:12px}.sec h3{font-size:16px;font-weight:500}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ic{display:flex;color:var(--mu)}
+  .ib{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}.ib:hover{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+  .rt{display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:16px;background:var(--tile)}
+  .rt.got{background:var(--oksoft)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .ft{position:relative;min-height:176px;border-radius:16px;background:var(--tile);padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+  .ft.warn{box-shadow:inset 0 0 0 1px var(--am)}
+  .ft .nm{max-width:100%;font-weight:500}
+  .rm{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--mu);opacity:0;transition:opacity .14s}
+  .ft:hover .rm,.rm:focus-visible{opacity:1}.rm:hover{background:color-mix(in srgb,var(--tx) 8%,transparent);color:var(--tx)}
+  .addt{min-height:176px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);text-align:center;padding:16px}
+  .addt:hover,.dz.over{background:var(--tile);border-color:var(--tx);color:var(--tx)}
+  .dz.over{outline:2px solid color-mix(in srgb,var(--am) 70%,transparent);outline-offset:2px}
+  select.tag{height:32px;border:0;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--fbd);padding:0 28px 0 12px;font-size:12px;max-width:100%;width:100%;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+  select.tag.warn{box-shadow:inset 0 0 0 1px var(--am);background-color:var(--amsoft);color:var(--amtx)}
+  .sp{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.sp.ok{color:var(--ok)}
+  .sp i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal}.sp.ok i{background:var(--ok);box-shadow:none;color:var(--surf)}
+  .box{width:16px;height:16px;border:1px solid var(--fbd);border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--fld)}.box.on{background:var(--am);border-color:var(--am);color:#111}
+  .terms{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.terms .cb{display:flex;align-items:center;gap:10px}.terms.off .cb{opacity:.5;pointer-events:none}
+  .list{display:flex;flex-direction:column}
+  .srow{display:flex;align-items:center;gap:12px;padding:12px 0}.list>.slot+.slot{border-top:1px solid var(--bd)}
+  .slot{padding:4px 0}.slot.dz.over{border-radius:12px}
+  .fchips{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px 32px}
+  .fchip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--oksoft);max-width:100%}
+  .fchip .ell{max-width:240px}.fchip .ic{color:var(--mu)!important}
+  .pill-mini{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--mu)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:16px}
+  .two{display:grid;grid-template-columns:1fr 300px;gap:32px;align-items:start}
+  .side{position:sticky;top:0;padding:20px;display:flex;flex-direction:column;gap:12px}
+  .side h4{margin:0;font-size:14px;font-weight:500}
+  .chk{display:flex;align-items:center;gap:10px;min-height:32px;width:100%}.chk:hover .mu{color:var(--tx)}
+  .drop{min-height:168px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;width:100%}
+  .drop:hover{background:var(--tile)}
+  .frow{display:flex;align-items:center;gap:12px;padding:8px 0}.frow select.tag{width:220px}
+  .slotcard{min-height:200px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;position:relative;width:100%}
+  .slotcard.got{border-style:solid;border-color:transparent;background:var(--oksoft)}
+  .slotcard:not(.got):hover{background:var(--tile)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{height:36px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--bd);font-size:13px;display:inline-flex;align-items:center;gap:6px}.chip:hover{background:var(--tile)}
+  .modal{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:20;animation:fade .15s}
+  .dlg{width:min(860px,92%);height:90%;background:var(--surf);border-radius:16px;border:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden}
+  .dlg header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 12px 24px;border-bottom:1px solid var(--bd)}
+  .dlg iframe{flex:1;border:0;background:#fff}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--tx);color:var(--surf);padding:10px 16px;border-radius:12px;font-size:13px;z-index:25;animation:in .18s ease}
+  @keyframes fade{from{opacity:0}}@keyframes in{from{opacity:0;transform:translate(-50%,4px)}}
+  svg{flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row"><h1>Enrolment Documents: 4 layouts</h1>
+    <div class="row" style="gap:8px">
+      <div class="pills" id="pills"></div>
+      <div class="seg" id="theme"><button data-t="light" class="on">Light</button><button data-t="dark">Dark</button></div>
+      <button class="btn out sm" data-act="sample" style="height:36px">Add Sample Files</button>
+      <button class="btn out sm" data-act="reset" style="height:36px">Reset</button>
+    </div></div>
+  <p class="note-bar" id="note"></p>
+</div>
+<div class="stage"><div class="win" id="win"></div></div>
+<script>
+const SW='width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+const I={
+ back:`<svg ${SW}><path d="m15 18-6-6 6-6"/></svg>`,
+ doc:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`,
+ eye:`<svg ${SW}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+ dl:`<svg ${SW}><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>`,
+ up:`<svg ${SW}><path d="M12 15V3m0 0 4 4m-4-4L8 7M5 21h14"/></svg>`,
+ plus:`<svg ${SW}><path d="M12 5v14M5 12h14"/></svg>`,
+ x:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+ check:`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>`,
+};
+const REF='ENR-2026-0814', FORMNO='GCB/IBCAF/2014/038';
+const REQ=[{id:'form',name:'Application Form',sub:FORMNO+' · '+REF,signed:'Signed Application Form',short:'Signed Form'},{id:'letter',name:'Letter of Request',sub:REF,signed:'Signed Letter of Request',short:'Signed Letter'}];
+// Placeholder list until the bank confirms which supporting documents it wants.
+const SUPPORT=[{id:'incorp',name:'Certificate of Incorporation'},{id:'commence',name:'Certificate to Commence Business'},{id:'board',name:'Board Resolution'},{id:'ids',name:'Ghana Card or Passport Copies'},{id:'other',name:'Other Document'}];
+const SLOTNAME=Object.assign({form:'Signed Application Form',letter:'Signed Letter of Request'},Object.fromEntries(SUPPORT.map(s=>[s.id,s.name])));
+const NOTES=[
+ ['Simple tiles','Your sketch, plainly: the two prepared documents, then a grid of uploads that grows as files are added and ends in a “+” tile. Drop or choose several at once. No labels, no status colours. Terms unlock once anything is uploaded. (Layouts 2 to 4 keep the labelled versions for comparison.) Original note: the two prepared documents on top, then one shared grid of uploads that ends in a “+” tile. Every file carries a small “what is this?” menu, guessed from its name, so a bulk drop still lands in the right place. Amber outline = not yet labelled. Cheapest to build, but the customer has to label.'],
+ ['Checklist rows','Every document is one row: its prepared copy (preview, download) and its own “Upload Signed Copy” on the same line. Supporting documents are optional rows below, each with its own Upload. Nothing needs labelling because the row is the label. Longest page, clearest status.'],
+ ['Drop zone and checklist','One big drop zone for everything. Files are sorted by name into a checklist that sticks to the right and ticks as the bank’s documents arrive; anything unrecognised asks what it is. Fastest for someone with a folder of scans, least obvious for someone with two files.'],
+ ['Two stages','Stage 1 is only “download and sign”; stage 2 is only “upload”. Required uploads are two large slots side by side. Supporting documents start as suggestion chips (“+ Board Resolution”) that open a slot when tapped, so the page stays short for the many who need nothing extra.'],
+];
+let V=1, files=[], agreed=false, dl={form:false,letter:false}, stage=1, extra=[], prev=false, fid=1, toastMsg='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const forSlot=s=>files.filter(f=>f.slot===s);
+const unsorted=()=>files.filter(f=>!f.slot).length;
+const reqOK=()=>forSlot('form').length>0&&forSlot('letter').length>0;
+const canAgree=()=>V===1?files.length>0:reqOK()&&!unsorted();
+function guess(n){if(V===1)return'x';n=n.toLowerCase();if(/form|ibcaf/.test(n))return'form';if(/letter|request/.test(n))return'letter';if(/incorp/.test(n))return'incorp';if(/commence/.test(n))return'commence';if(/board|resolution/.test(n))return'board';if(/ghana|passport|\bid\b|id_/.test(n))return'ids';return'';}
+function lack(){if(V===1)return !files.length?'Upload the Signed Documents':!agreed?'Accept the Terms':'';if(unsorted())return'Choose What Each File Is';if(!forSlot('form').length)return'Upload the Signed Form';if(!forSlot('letter').length)return'Upload the Signed Letter';if(!agreed)return'Accept the Terms';return'';}
+function addFiles(list,slot){[...list].forEach(f=>files.push({id:'f'+(fid++),name:f.name,size:f.size,slot:slot||guess(f.name)}));if(!canAgree())agreed=false;render();}
+function pick(slot){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.pdf,.doc,.docx,.jpg,.jpeg,.png';i.onchange=()=>addFiles(i.files,slot);i.click();}
+function sample(){const s=[['Signed_Application_Form.pdf',412000],['Letter_of_Request_signed.pdf',286000],['Board_Resolution.pdf',143000],['Scan_0042.pdf',908000]];files=[];extra=[];s.forEach(([name,size])=>files.push({id:'f'+(fid++),name,size,slot:guess(name)}));if(V===4)extra=['board'];render();}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#win').appendChild(t);setTimeout(()=>t.remove(),1800);}
+
+/* shared pieces */
+const hd=(t,p)=>`<div class="hd"><button class="back">${I.back} Back</button><h2 style="margin-top:16px">${t}</h2><p>${p}</p></div>`;
+const tagSel=f=>`<select class="tag ${f.slot?'':'warn'}" data-tag data-id="${f.id}" aria-label="What is ${esc(f.name)}?">${f.slot?'':'<option value="">Choose what this is</option>'}<optgroup label="Required">${REQ.map(r=>`<option value="${r.id}" ${f.slot===r.id?'selected':''}>${r.signed}</option>`).join('')}</optgroup><optgroup label="Supporting">${SUPPORT.map(s=>`<option value="${s.id}" ${f.slot===s.id?'selected':''}>${s.name}</option>`).join('')}</optgroup></select>`;
+const sp=(ok,t)=>`<span class="sp ${ok?'ok':''}"><i>${ok?I.check:''}</i>${t}</span>`;
+const dlBtns=d=>`${d.id==='form'?`<button class="ib" data-act="preview" title="Preview" aria-label="Preview the ${d.name}">${I.eye}</button>`:''}<button class="ib" data-act="dl" data-id="${d.id}" title="Download" aria-label="Download the ${d.name}">${I.dl}</button>`;
+const prepRow=(d,cls='')=>`<div class="rt ${cls}"><span class="ic">${I.doc}</span><span class="grow"><span class="ell">${d.name}</span><span class="ell mu s12 tab">${dl[d.id]?'Downloaded':d.sub}</span></span>${dlBtns(d)}</div>`;
+const fchip=f=>`<span class="fchip"><span class="ic" style="color:var(--ok)">${I.doc}</span><span class="ell" title="${esc(f.name)}">${esc(f.name)}</span><span class="mu s12 tab">${fmt(f.size)}</span><button class="ib" style="width:28px;height:28px" data-act="rm" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button></span>`;
+function terms(){const ok=canAgree();return `<div class="sec" style="gap:8px"><div class="terms ${ok?'':'off'}"><button class="cb" data-act="agree" ${ok?'':'disabled'}><span class="box ${agreed?'on':''}">${agreed?I.check:''}</span><span>I have read and accepted the Terms &amp; Conditions</span></button><button class="link" data-act="terms">Read</button></div>${ok?'':`<p class="mu s12">Available once the signed form and letter are uploaded${unsorted()?' and every file is labelled':''}.</p>`}</div>`;}
+const foot=()=>{const l=lack();return `<div class="foot"><div class="in"><button class="btn gh">Back</button><div class="row" style="gap:12px">${l?`<span class="mu s12">${l}</span>`:''}<button class="btn am xl" data-act="submit" ${l?'disabled':''}>Submit Request</button></div></div></div>`;};
+const STEPS=['Your details','Business details','Services','Accounts','Authorised users','Documents'];
+const nav=()=>`<div class="nav">${STEPS.map((s,i)=>`<div class="step ${i===5?'cur':''}"><span class="dot ${i<5?'ok':'cur'}">${i<5?I.check:i+1}</span><span>${s}</span></div>`).join('')}</div>`;
+
+/* 1. Tiles */
+function v1(){
+ const tiles=files.map(f=>`<div class="ft"><button class="rm" data-act="rm" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button><span class="ic">${I.doc}</span><span class="ell nm" title="${esc(f.name)}">${esc(f.name)}</span><span class="mu s12 tab">${fmt(f.size)}</span></div>`).join('');
+ return `${hd('Form and Letter of Request','Download both documents filled in, have your signatories sign them, then upload them. You can add other documents too.')}
+ <section class="sec"><h3>Required Documents</h3><div class="g2">${REQ.map(r=>prepRow(r)).join('')}</div></section>
+ <section class="sec"><h3>Upload Documents</h3>
+  <div class="grid">${tiles}<button class="addt dz" data-dz data-act="pick" data-slot="">${I.plus}<span class="md" style="color:var(--tx)">Add Files</span></button></div></section>
+ ${terms()}`;
+}
+
+/* 2. Checklist rows */
+function slotRow(id,name,sub,opt){const fs=forSlot(id);const req=REQ.find(r=>r.id===id);
+ return `<div class="slot dz" data-dz="${id}"><div class="srow"><span class="ic">${I.doc}</span><span class="grow"><span class="ell md">${name}${opt?` <span class="pill-mini">Optional</span>`:''}</span><span class="ell mu s12 tab">${dl[id]&&req?'Downloaded':sub}</span></span>${req?dlBtns(req):''}<button class="btn out sm" data-act="pick" data-slot="${id}">${I.up}${fs.length?'Add Another':req?'Upload Signed Copy':'Upload'}</button></div>${fs.length?`<div class="fchips">${fs.map(fchip).join('')}</div>`:''}</div>`;}
+function v2(){
+ return `${hd('Form and Letter of Request','Each document has its own place to upload the signed copy. Supporting documents are optional.')}
+ <section class="sec"><h3>Sign and Upload</h3><div class="list">${REQ.map(r=>slotRow(r.id,r.name,r.sub,false)).join('')}</div></section>
+ <section class="sec"><h3>Supporting Documents</h3><div class="list">${SUPPORT.map(s=>slotRow(s.id,s.name,s.id==='other'?'Anything else the bank may ask for':'PDF, Word or a clear photo',true)).join('')}</div></section>
+ ${terms()}`;
+}
+
+/* 3. Drop zone and checklist */
+function v3(){
+ const rows=files.map(f=>`<div class="frow"><span class="ic">${I.doc}</span><span class="grow"><span class="ell" title="${esc(f.name)}">${esc(f.name)}</span><span class="mu s12 tab">${fmt(f.size)}</span></span>${tagSel(f)}<button class="ib" data-act="rm" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button></div>`).join('');
+ const item=(id,name)=>{const n=forSlot(id).length;return `<button class="chk" data-act="pick" data-slot="${id}">${sp(n>0,'')}<span class="grow ${n?'':'mu'}">${name}</span><span class="mu s12">${n?n:'Add'}</span></button>`;};
+ return `${hd('Form and Letter of Request','Download both documents filled in, have your signatories sign them, then drop everything here.')}
+ <div class="two">
+  <div style="display:flex;flex-direction:column;gap:24px;min-width:0">
+   <section class="sec"><h3>Prepared Documents</h3><div class="g2">${REQ.map(r=>prepRow(r)).join('')}</div></section>
+   <section class="sec"><h3>Upload</h3><button class="drop dz" data-dz data-act="pick" data-slot="">${I.up}<span class="md">Drop your signed documents here</span><span class="mu s12">or choose files. We sort them by name, and you can change any.</span></button>
+   ${files.length?`<div class="list" style="margin-top:4px">${rows}</div>`:''}</section>
+   ${terms()}
+  </div>
+  <aside class="card side"><h4>The Bank Needs</h4><div>${REQ.map(r=>item(r.id,r.signed)).join('')}</div><h4 style="margin-top:8px">Supporting <span class="mu" style="font-weight:400">(Optional)</span></h4><div>${SUPPORT.map(s=>item(s.id,s.name)).join('')}</div></aside>
+ </div>`;
+}
+
+/* 4. Two stages */
+function v4(){
+ const seg=`<div class="seg" style="align-self:flex-start"><button class="${stage===1?'on':''}" data-act="stage" data-id="1">1 Download and Sign</button><button class="${stage===2?'on':''}" data-act="stage" data-id="2">2 Upload</button></div>`;
+ if(stage===1)return `${hd('Form and Letter of Request','Two documents, filled in from your answers. Print them, have your signatories sign, then come back to upload.')}${seg}
+  <section class="sec"><div class="g2">${REQ.map(r=>prepRow(r)).join('')}</div><p class="mu" style="line-height:1.5">If you already have the bank’s own form, you may upload that instead. The letter must be ours.</p></section>
+  <div><button class="btn am xl" data-act="stage" data-id="2">Continue to Upload</button></div>`;
+ const card=r=>{const fs=forSlot(r.id);return `<div class="slotcard dz ${fs.length?'got':''}" data-dz="${r.id}"><span class="ic">${I.doc}</span><span class="md">${r.signed}</span>${fs.length?fs.map(fchip).join(''):`<span class="mu s12">Drop the file here, or</span><button class="btn out sm" data-act="pick" data-slot="${r.id}">${I.up}Choose File</button>`}</div>`;};
+ const sup=extra.map(k=>{const fs=forSlot(k);return `<div class="slot dz" data-dz="${k}"><div class="srow"><span class="ic">${I.doc}</span><span class="grow md ell">${SLOTNAME[k]}</span><button class="btn out sm" data-act="pick" data-slot="${k}">${I.up}${fs.length?'Add Another':'Upload'}</button><button class="ib" data-act="dropslot" data-id="${k}" aria-label="Remove ${SLOTNAME[k]}">${I.x}</button></div>${fs.length?`<div class="fchips">${fs.map(fchip).join('')}</div>`:''}</div>`;}).join('');
+ return `${hd('Form and Letter of Request','Upload the signed copies. Anything else the bank asks for can be added below.')}${seg}
+  <section class="sec"><div class="g2">${REQ.map(card).join('')}</div></section>
+  <section class="sec"><h3>Supporting Documents <span class="mu" style="font-weight:400">(Optional)</span></h3>
+   ${extra.length?`<div class="list">${sup}</div>`:''}
+   <div class="chips">${SUPPORT.filter(s=>!extra.includes(s.id)).map(s=>`<button class="chip" data-act="addslot" data-id="${s.id}">${I.plus}${s.name}</button>`).join('')}</div></section>
+  ${terms()}`;
+}
+
+function layout(){
+ const body=[v1,v2,v3,v4][V-1]();
+ return `<div class="apphd"><div class="logo"><i></i>GCB Business</div></div>
+ <div class="body">${nav()}<div class="main"><div class="scroll"><div class="col" style="${V===3?'max-width:1040px':''}">${body}</div></div>${foot()}</div></div>
+ ${prev?`<div class="modal" data-act="closeprev"><div class="dlg" data-stop><header><span class="md">GCB-internet-banking-form-${REF}.pdf</span><button class="ib" data-act="closeprev" aria-label="Close">${I.x}</button></header><iframe title="Application Form" src="../public/forms/gcb-internet-banking-corporate-form.pdf"></iframe></div></div>`:''}`;
+}
+function render(){
+ $('#pills').innerHTML=NOTES.map((n,i)=>`<button class="pill ${i+1===V?'on':''}" data-v="${i+1}">${i+1} ${n[0]}</button>`).join('');
+ $('#note').innerHTML=`<b>${V}. ${NOTES[V-1][0]}.</b> ${NOTES[V-1][1]}`;
+ const s=$('.scroll'),top=s?s.scrollTop:0;
+ $('#win').innerHTML=layout();
+ const n=$('.scroll');if(n)n.scrollTop=top;
+}
+document.addEventListener('change',e=>{const el=e.target.closest('select[data-tag]');if(!el)return;const f=files.find(x=>x.id===el.dataset.id);if(f){f.slot=el.value;if(!canAgree())agreed=false;render();}});
+document.addEventListener('dragover',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.add('over');}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-dz]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over');});
+document.addEventListener('drop',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.remove('over');addFiles(e.dataTransfer.files,z.dataset.dz||'');}});
+document.addEventListener('click',e=>{
+ const v=e.target.closest('#pills [data-v]');if(v){V=+v.dataset.v;stage=1;render();return;}
+ const t=e.target.closest('[data-t]');if(t){document.documentElement.dataset.theme=t.dataset.t;document.querySelectorAll('#theme button').forEach(b=>b.classList.toggle('on',b===t));return;}
+ const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act,id=a.dataset.id;
+ if(k==='closeprev'){if(a.classList.contains('modal')&&e.target.closest('[data-stop]'))return;prev=false;render();return;}
+ if(k==='sample'){sample();return;}
+ if(k==='reset'){files=[];extra=[];agreed=false;dl={form:false,letter:false};stage=1;render();return;}
+ if(k==='pick'){pick(a.dataset.slot||'');return;}
+ if(k==='rm'){files=files.filter(f=>f.id!==id);if(!canAgree())agreed=false;render();return;}
+ if(k==='dl'){dl[id]=true;render();toast('Downloaded (prototype)');return;}
+ if(k==='preview'){prev=true;render();return;}
+ if(k==='agree'){agreed=!agreed;render();return;}
+ if(k==='terms'){toast('Opens the Terms & Conditions');return;}
+ if(k==='submit'){toast('Request submitted (prototype)');return;}
+ if(k==='stage'){stage=+id;render();return;}
+ if(k==='addslot'){extra.push(id);render();return;}
+ if(k==='dropslot'){extra=extra.filter(x=>x!==id);files=files.filter(f=>f.slot!==id);render();return;}
+});
+render();
+</script>
+</body>
+</html>

@@ -50,7 +50,16 @@ import {
 } from "@/components/ui/select";
 import ReturnForClarificationDialog from "@/components/approvals/ReturnForClarificationDialog";
 import RejectionDialog from "@/components/approvals/RejectionDialog";
-import { CHANNEL_LABEL, lastFour, roleActs, roleLabel, serviceLabels, type LetterChannel } from "@/lib/corporate-enrolment";
+import {
+  CHANNEL_LABEL,
+  authorizesOwn,
+  holdsBothSides,
+  lastFour,
+  roleActs,
+  roleLabel,
+  serviceLabels,
+  type LetterChannel,
+} from "@/lib/corporate-enrolment";
 import { displayDateOfBirth } from "@/lib/date-of-birth";
 import {
   approveEnrolment,
@@ -314,8 +323,8 @@ export default function AdminEnrolmentDetailPage({
       )}
 
       {/* Assist / Review Notice banner */}
-      <div className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-muted/30 p-3.5">
-        <div className="flex items-start gap-2.5">
+      <div className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-muted/30 p-4">
+        <div className="flex items-start gap-3">
           <Eye size={17} className="mt-0.5 text-muted-foreground shrink-0" />
           <div className="text-body leading-relaxed text-muted-foreground">
             <span className="font-medium text-foreground">Staff Review Mode: </span>
@@ -347,7 +356,7 @@ export default function AdminEnrolmentDetailPage({
             <Badge variant="outline">{application.mandate}</Badge>
           </div>
 
-          <dl className="grid grid-cols-1 gap-y-2.5 text-body">
+          <dl className="grid grid-cols-1 gap-y-3 text-body">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Registered Name</dt>
               <dd className="font-medium text-foreground">{application.companyName}</dd>
@@ -396,7 +405,7 @@ export default function AdminEnrolmentDetailPage({
             <p className="text-caption font-medium text-muted-foreground mb-2">
               Enrolled Accounts ({application.accounts.length})
             </p>
-            <div className="flex flex-col gap-1.5 text-caption">
+            <div className="flex flex-col gap-2 text-caption">
               {application.accounts.map((acc) => (
                 <div
                   key={acc.id}
@@ -444,7 +453,7 @@ export default function AdminEnrolmentDetailPage({
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-body font-medium text-foreground">{u.name}</p>
                     {u.isFromMandate && (
-                      <span className="rounded-md bg-primary/15 px-1.5 py-0.2 text-caption font-medium text-foreground">
+                      <span className="rounded-sm bg-primary/15 px-2 py-0.5 text-caption font-medium text-foreground">
                         Mandate Signatory
                       </span>
                     )}
@@ -458,6 +467,12 @@ export default function AdminEnrolmentDetailPage({
                     {[
                       roleActs(u.roles) ? `Up to ${formatMoney(u.limit, "GHS", true)} for one payment` : "View only",
                       serviceLabels(u.services),
+                      // Someone who both prepares and approves: whether their own payments need a second person.
+                      holdsBothSides(u.roles)
+                        ? authorizesOwn(u)
+                          ? "Approves own transactions"
+                          : "Someone else authorizes theirs"
+                        : "",
                       application.accounts
                         .filter((a) => u.accountIds.includes(a.id))
                         .map((a) => lastFour(a.number))
@@ -486,13 +501,23 @@ export default function AdminEnrolmentDetailPage({
           </div>
 
           {letterIn ? (
-            <div className="mt-auto pt-2 border-t border-border/50 flex items-center justify-between text-caption text-muted-foreground">
-              <span>Signed letter</span>
-              <span className="flex items-center gap-1 font-medium text-foreground truncate max-w-[240px]">
-                <FileCheck2 size={13} className="text-primary shrink-0" />
-                {application.pack.uploadedFileName ??
-                  `Received by ${CHANNEL_LABEL[application.pack.receivedVia ?? "branch"].toLowerCase()}`}
-              </span>
+            <div className="mt-auto flex flex-col gap-2 pt-2 border-t border-border/50 text-caption text-muted-foreground">
+              {/* The bank's own application form and our letter of request come as two signed documents. */}
+              <div className="flex items-center justify-between">
+                <span>Signed form</span>
+                <span className="flex items-center gap-1 font-medium text-foreground truncate max-w-[240px]">
+                  <FileCheck2 size={13} className="text-primary shrink-0" />
+                  {application.form?.uploadedFileName ?? "With the signed letter"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Signed letter</span>
+                <span className="flex items-center gap-1 font-medium text-foreground truncate max-w-[240px]">
+                  <FileCheck2 size={13} className="text-primary shrink-0" />
+                  {application.pack.uploadedFileName ??
+                    `Received by ${CHANNEL_LABEL[application.pack.receivedVia ?? "branch"].toLowerCase()}`}
+                </span>
+              </div>
             </div>
           ) : (
             <div className="mt-auto flex flex-col gap-2 pt-2 border-t border-border/50">
@@ -551,7 +576,7 @@ export default function AdminEnrolmentDetailPage({
           {application.signatureChecks.map((check, idx) => (
             <div
               key={check.signatoryName}
-              className={`rounded-2xl border p-4 transition-all ${
+              className={`rounded-2xl border p-4 transition-colors ${
                 check.status === "match"
                   ? "border-emerald-500/30 bg-emerald-500/5"
                   : check.status === "no_match"
@@ -559,7 +584,7 @@ export default function AdminEnrolmentDetailPage({
                   : "border-border bg-card"
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
                 <div>
                   <p className="text-body font-medium text-foreground">
                     {check.signatoryName}
@@ -596,7 +621,7 @@ export default function AdminEnrolmentDetailPage({
               {/* Side by side comparison previews */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
                 {/* Column 1: Card on File */}
-                <div className="flex flex-col gap-1.5 rounded-xl border border-border/80 bg-background/50 p-3">
+                <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-background/50 p-3">
                   <div className="flex items-center justify-between text-caption text-muted-foreground">
                     <span>Registered Specimen Card</span>
                     <span className="tabular font-medium text-foreground">High St. Branch</span>
@@ -612,7 +637,7 @@ export default function AdminEnrolmentDetailPage({
                 </div>
 
                 {/* Column 2: Uploaded Document */}
-                <div className="flex flex-col gap-1.5 rounded-xl border border-border/80 bg-background/50 p-3">
+                <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-background/50 p-3">
                   <div className="flex items-center justify-between text-caption text-muted-foreground">
                     <span>Uploaded Request Pack</span>
                     <span className="tabular font-medium text-foreground">Page 2 Box {idx + 1}</span>
@@ -709,7 +734,7 @@ export default function AdminEnrolmentDetailPage({
             onClick={handleLogCall}
             className="text-body h-8"
           >
-            <Phone size={13} className="mr-1.5" />
+            <Phone size={13} className="mr-2" />
             {callLogged ? "Update call log" : "Log verification call"}
           </Button>
         </div>
@@ -727,7 +752,7 @@ export default function AdminEnrolmentDetailPage({
               onClick={handleApprove}
               className="h-10 text-body px-5"
             >
-              <CheckCircle2 size={16} className="mr-1.5" />
+              <CheckCircle2 size={16} className="mr-2" />
               Approve & Issue User Links
             </Button>
 
@@ -736,7 +761,7 @@ export default function AdminEnrolmentDetailPage({
               onClick={() => setReturnDialogOpen(true)}
               className="h-10 text-body"
             >
-              <RotateCcw size={15} className="mr-1.5 text-warning-text" />
+              <RotateCcw size={15} className="mr-2 text-warning-text" />
               Return for Clarification
             </Button>
 
@@ -745,7 +770,7 @@ export default function AdminEnrolmentDetailPage({
               onClick={() => setRejectionDialogOpen(true)}
               className="h-10 text-body"
             >
-              <XCircle size={15} className="mr-1.5" />
+              <XCircle size={15} className="mr-2" />
               Reject Application
             </Button>
           </div>
@@ -756,7 +781,7 @@ export default function AdminEnrolmentDetailPage({
         </div>
 
         {approvalBlockReason && (
-          <p className="text-caption text-muted-foreground bg-muted/30 rounded-lg p-2.5">
+          <p className="text-caption text-muted-foreground bg-muted/30 rounded-lg p-3">
             {approvalBlockReason}
           </p>
         )}

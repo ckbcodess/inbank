@@ -120,7 +120,7 @@ export default function AdminEnrolmentsPage() {
       />
 
       {/* Filter and Search Bar */}
-      <section className="rounded-2xl border border-border bg-card p-3.5 flex flex-col gap-3">
+      <section className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             {/* Assignment segment */}
@@ -128,7 +128,7 @@ export default function AdminEnrolmentsPage() {
               <button
                 type="button"
                 onClick={() => setAssignmentFilter("all")}
-                className={`rounded-lg px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg px-3 py-1 font-medium transition-colors cursor-pointer ${
                   assignmentFilter === "all" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -137,7 +137,7 @@ export default function AdminEnrolmentsPage() {
               <button
                 type="button"
                 onClick={() => setAssignmentFilter("assigned-to-me")}
-                className={`rounded-lg px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg px-3 py-1 font-medium transition-colors cursor-pointer ${
                   assignmentFilter === "assigned-to-me" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -146,7 +146,7 @@ export default function AdminEnrolmentsPage() {
               <button
                 type="button"
                 onClick={() => setAssignmentFilter("team-unassigned")}
-                className={`rounded-lg px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg px-3 py-1 font-medium transition-colors cursor-pointer ${
                   assignmentFilter === "team-unassigned" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -158,7 +158,7 @@ export default function AdminEnrolmentsPage() {
             <select
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value as StageFilter)}
-              className="h-8 rounded-lg field-surface border border-transparent bg-field px-2.5 text-caption text-foreground outline-hidden cursor-pointer"
+              className="h-8 rounded-lg field-surface border border-transparent bg-field px-3 text-caption text-foreground outline-hidden cursor-pointer"
             >
               <option value="all">All Stages</option>
               <option value="waiting-letter">Waiting on signed letter</option>
@@ -220,7 +220,7 @@ export default function AdminEnrolmentsPage() {
             <Link
               key={app.reference}
               href={`/admin/enrolments/${app.reference.toLowerCase()}`}
-              className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition-all duration-hover hover:border-foreground/30 hover:bg-muted/30 cursor-pointer"
+              className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition-[border-color,background-color] duration-hover hover:border-foreground/30 hover:bg-muted/30 cursor-pointer"
             >
               <div className="flex items-start gap-3 min-w-0">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary mt-0.5">

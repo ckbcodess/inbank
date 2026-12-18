@@ -18,6 +18,7 @@
 
 import {
   CORPORATE_SERVICES,
+  OFFERED_SERVICES,
   DEFAULT_USER_LIMIT,
   MAX_USER_LIMIT,
   approvesPayments,
@@ -86,6 +87,7 @@ const SERVICE_WORDS: Record<CorporateService, string[]> = {
   viewing: ["viewing", "account viewing", "view", "av"],
   transfers: ["transfer", "transfers", "funds transfer", "ft"],
   bulk: ["bulk", "bulk uploads", "salary", "bu"],
+  deposits: ["term deposits", "deposits", "td"],
   trade: ["trade", "trade payments", "trade inquiries", "trade enquiries", "ti"],
   statutory: ["statutory", "statutory payments", "ssnit", "gra", "tax", "sp"],
 };
@@ -183,7 +185,7 @@ export function parsePeopleRows(
   if (rows.length === 0) return { problem: "The file is empty." };
   const header = rows[0].cells.map(norm);
   const column = (c: Column) => header.findIndex((h) => [COLUMNS[c].header, ...COLUMNS[c].also].map(norm).includes(h));
-  const serviceColumns = CORPORATE_SERVICES.map((s) => ({
+  const serviceColumns = OFFERED_SERVICES.map((s) => ({
     id: s.id,
     at: header.findIndex((h) => h === norm(s.code) || h === norm(serviceHeader(s)) || h === norm(s.label)),
   })).filter((s) => s.at >= 0);
@@ -229,8 +231,8 @@ export function parsePeopleRows(
       answered
         ? ticked
         : !given || serviceWords.includes("all")
-          ? CORPORATE_SERVICES.map((s) => s.id)
-          : CORPORATE_SERVICES.filter((s) => serviceWords.some((w) => SERVICE_WORDS[s.id].includes(w))).map((s) => s.id);
+          ? OFFERED_SERVICES.map((s) => s.id)
+          : OFFERED_SERVICES.filter((s) => serviceWords.some((w) => SERVICE_WORDS[s.id].includes(w))).map((s) => s.id);
     // "10,000.00" and "10000" are the same limit; an empty one takes the bank's default.
     const limitText = cell("limit").split(".")[0].replace(/\D/g, "");
     const limit = limitText === "" ? DEFAULT_USER_LIMIT : Number(limitText);
@@ -247,7 +249,7 @@ export function parsePeopleRows(
     if (roleActs(roles) && !services.some(isPaymentService)) {
       return fail(
         answered
-          ? `Please choose Yes under at least one of ${CORPORATE_SERVICES.filter((s) => isPaymentService(s.id)).map((s) => s.code).join(", ")} for ${name}.`
+          ? `Please choose Yes under at least one of ${OFFERED_SERVICES.filter((s) => isPaymentService(s.id)).map((s) => s.code).join(", ")} for ${name}.`
           : `${name}'s services must be transfer, bulk, trade or all.`,
       );
     }

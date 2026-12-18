@@ -848,23 +848,30 @@ export function submitEnrolment(input: NewEnrolmentInput): EnrolmentApplication 
 }
 
 /**
- * Customer: uploads the signed letter to a request saved earlier, now or from the emailed link. The signatures are
- * checked from the start. Undefined when the request isn't waiting for a letter.
+ * Customer: uploads the signed form and the signed letter to a request saved earlier, now or from the emailed link
+ * (two documents, bank call 2026-12-18). The signatures are checked from the start. Undefined when the request isn't
+ * waiting for them.
  */
 export function uploadEnrolmentLetter(
   reference: string,
   letter: { fileName: string; fileSize: string },
+  form?: { fileName: string; fileSize: string },
+  /** Any other documents added with them (a board resolution, ID copies), by name and size. */
+  others?: { fileName: string; fileSize: string }[],
 ): EnrolmentApplication | undefined {
   const app = getEnrolment(reference);
   if (!app || app.status !== "awaiting_letter") return undefined;
+  const at = new Date().toISOString();
   return updateEnrolment(app.reference, {
     status: "checking_signatures",
     pack: {
       uploadedFileName: letter.fileName,
       uploadedFileSize: letter.fileSize,
-      uploadedAt: new Date().toISOString(),
+      uploadedAt: at,
       receivedVia: "upload",
     },
+    form: form ? { uploadedFileName: form.fileName, uploadedFileSize: form.fileSize, uploadedAt: at } : undefined,
+    otherDocuments: others && others.length > 0 ? others.map((o) => ({ ...o, uploadedAt: at })) : undefined,
     signatureChecks: app.signatureChecks.map((c) => ({ ...c, status: "unreviewed" as const })),
   });
 }

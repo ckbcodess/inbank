@@ -26,6 +26,7 @@
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "numora": "^4.0.0",
+    "pdf-lib": "^1.17.1",
     "react": "19.1.1",
     "react-day-picker": "^10.0.1",
     "react-dom": "19.1.1",

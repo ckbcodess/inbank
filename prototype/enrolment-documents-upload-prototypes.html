@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enrolment documents: a better way to upload</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--card:#fff;--tile:#f4f4f5;--tileh:#ebebed;--bd:#e7e7e9;--fld:#fafafa;--fbd:#e6e6e6;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--amsoft:#fff7df;--amtx:#92400e;--ok:#15803d;--oksoft:var(--tile);--err:#b91c1c;--shadow:0 24px 60px -24px rgba(0,0,0,.22)}
+  [data-theme=dark]{--page:#050505;--surf:#0f0f0f;--card:#161616;--tile:#1c1c1c;--tileh:#232323;--bd:#2a2a2a;--fld:#1c1c1c;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--amsoft:#2a2410;--amtx:#fbbf24;--ok:#4ade80;--oksoft:var(--tile);--err:#f87171;--shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,select{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .mu{color:var(--mu)} .s12{font-size:12px} .md{font-weight:500} .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1100px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:24px;display:flex;justify-content:center}
+  .win{width:100%;max-width:1320px;height:820px;background:var(--surf);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .apphd{height:56px;flex:none;display:flex;align-items:center;padding:0 40px;border-bottom:1px solid var(--bd)}
+  .logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}.logo i{width:28px;height:28px;border-radius:8px;background:var(--am);display:block}
+  .body{flex:1;min-height:0;display:flex;position:relative}
+  .nav{width:256px;flex:none;border-right:1px solid var(--bd);padding:48px 32px}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+  .scroll{flex:1;min-height:0;overflow-y:auto;padding:48px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--tx) 18%,transparent) transparent}
+  .col{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+  .foot{flex:none;border-top:1px solid var(--bd);padding:20px 48px}.foot .in{max-width:860px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .dot{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
+  .dot.ok{background:var(--am);border-color:var(--am);color:#111}.dot.cur{border-color:var(--tx)}
+  .step{display:flex;align-items:center;gap:12px;height:36px}.step span:last-child{color:var(--mu)}.step.cur span:last-child{color:var(--tx);font-weight:500}
+  .hd h2{font-size:22px;font-weight:500;letter-spacing:-.02em}.hd p{color:var(--mu);margin-top:8px;line-height:1.5}
+  .back{display:inline-flex;align-items:center;gap:8px;color:var(--mu);font-weight:500;margin-bottom:-8px}
+  .btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn.xl{height:44px;font-size:16px;min-width:160px}.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:10px}
+  .btn.am{background:var(--am);color:#111}.btn.out{box-shadow:inset 0 0 0 1px var(--bd);background:var(--card)}.btn.out:hover{background:var(--tile)}
+  .btn.gh{color:var(--mu)}.btn.gh:hover{color:var(--tx);background:var(--tile)}
+  .btn[disabled]{background:var(--tile);color:var(--mu);pointer-events:none;box-shadow:none}
+  .link{text-decoration:underline;text-underline-offset:3px;color:var(--tx)}
+  .grow{flex:1;min-width:0}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sec{display:flex;flex-direction:column;gap:12px}.sec h3{font-size:16px;font-weight:500}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ic{display:flex;color:var(--mu)}
+  .ib{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}.ib:hover{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+  .rt{display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:16px;background:var(--tile)}
+  .rt.got{background:var(--oksoft)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .ft{position:relative;min-height:176px;border-radius:16px;background:var(--tile);padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+  .ft.warn{box-shadow:inset 0 0 0 1px var(--am)}
+  .ft .nm{max-width:100%;font-weight:500}
+  .rm{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--mu);opacity:0;transition:opacity .14s}
+  .ft:hover .rm,.rm:focus-visible{opacity:1}.rm:hover{background:color-mix(in srgb,var(--tx) 8%,transparent);color:var(--tx)}
+  .addt{min-height:176px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);text-align:center;padding:16px}
+  .addt:hover,.dz.over{background:var(--tile);border-color:var(--tx);color:var(--tx)}
+  .dz.over{outline:2px solid color-mix(in srgb,var(--am) 70%,transparent);outline-offset:2px}
+  select.tag{height:32px;border:0;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--fbd);padding:0 28px 0 12px;font-size:12px;max-width:100%;width:100%;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+  select.tag.warn{box-shadow:inset 0 0 0 1px var(--am);background-color:var(--amsoft);color:var(--amtx)}
+  .sp{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.sp.ok{color:var(--ok)}
+  .sp i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal}.sp.ok i{background:var(--ok);box-shadow:none;color:var(--surf)}
+  .box{width:16px;height:16px;border:1px solid var(--fbd);border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--fld)}.box.on{background:var(--am);border-color:var(--am);color:#111}
+  .terms{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.terms .cb{display:flex;align-items:center;gap:10px}.terms.off .cb{opacity:.5;pointer-events:none}
+  .list{display:flex;flex-direction:column}
+  .srow{display:flex;align-items:center;gap:12px;padding:12px 0}.list>.slot+.slot{border-top:1px solid var(--bd)}
+  .slot{padding:4px 0}.slot.dz.over{border-radius:12px}
+  .fchips{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px 32px}
+  .fchip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--oksoft);max-width:100%}
+  .fchip .ell{max-width:240px}.fchip .ic{color:var(--mu)!important}
+  .pill-mini{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--mu)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:16px}
+  .two{display:grid;grid-template-columns:1fr 300px;gap:32px;align-items:start}
+  .side{position:sticky;top:0;padding:20px;display:flex;flex-direction:column;gap:12px}
+  .side h4{margin:0;font-size:14px;font-weight:500}
+  .chk{display:flex;align-items:center;gap:10px;min-height:32px;width:100%}.chk:hover .mu{color:var(--tx)}
+  .drop{min-height:168px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;width:100%}
+  .drop:hover{background:var(--tile)}
+  .frow{display:flex;align-items:center;gap:12px;padding:8px 0}.frow select.tag{width:220px}
+  .slotcard{min-height:200px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;position:relative;width:100%}
+  .slotcard.got{border-style:solid;border-color:transparent;background:var(--oksoft)}
+  .slotcard:not(.got):hover{background:var(--tile)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{height:36px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--bd);font-size:13px;display:inline-flex;align-items:center;gap:6px}.chip:hover{background:var(--tile)}
+  .modal{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:20;animation:fade .15s}
+  .dlg{width:min(860px,92%);height:90%;background:var(--surf);border-radius:16px;border:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden}
+  .dlg header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 12px 24px;border-bottom:1px solid var(--bd)}
+  .dlg iframe{flex:1;border:0;background:#fff}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--tx);color:var(--surf);padding:10px 16px;border-radius:12px;font-size:13px;z-index:25;animation:in .18s ease}
+  @keyframes fade{from{opacity:0}}@keyframes in{from{opacity:0;transform:translate(-50%,4px)}}
+  .ghost{min-height:176px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px;width:100%;color:var(--mu)}
+  .ghost:hover{background:var(--tile);color:var(--tx);border-color:var(--tx)}
+  .ft .kind{font-size:12px;color:var(--mu)}
+  .count{font-size:14px;color:var(--mu)}.count b{color:var(--tx);font-weight:500}
+  .cap{color:var(--mu);line-height:1.5;margin-top:-4px}
+  .pop{position:absolute;z-index:10;left:0;top:calc(100% + 8px);width:280px;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column}
+  .pop button{display:flex;align-items:center;justify-content:space-between;gap:8px;height:40px;padding:0 12px;border-radius:10px}.pop button:hover{background:var(--tile)}
+  .pop .sep{height:1px;background:var(--bd);margin:4px 8px}
+  .need{padding:20px;display:flex;flex-direction:column;gap:12px}
+  .need dl{margin:0;display:flex;flex-direction:column;gap:12px}.need dt{font-weight:500}.need dd{margin:2px 0 0;color:var(--mu);line-height:1.5}
+  svg{flex:none}
+
+  .tint{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;color:#2a1b00;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .tint.form{background:#d2d8df}.tint.letter{background:#fcd34d}.tint.plain{background:var(--tile);color:var(--mu);box-shadow:none}
+  .doc{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .strip{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 8px 8px 16px;border-radius:16px;border:1px dashed var(--fbd);color:var(--mu);width:100%}
+  .strip:hover,.strip.over{background:var(--tile);border-color:var(--mu)}
+  .strip.got{border-style:solid;border-color:transparent;background:var(--tile);color:var(--tx)}
+  .strip .grow{min-width:0}
+  .addlink{display:inline-flex;align-items:center;gap:8px;color:var(--mu);height:36px}.addlink:hover{color:var(--tx)}
+  .lst{display:flex;flex-direction:column}
+  .lr{display:flex;align-items:center;gap:16px;padding:16px 0;flex-wrap:wrap}.lst>.lr+.lr{border-top:1px solid var(--bd)}
+  .lr .acts{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .chipf{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--tile);max-width:280px}
+  .zone{min-height:120px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px;width:100%}
+  .zone:hover,.zone.over{background:var(--tile);border-color:var(--mu)}
+  .need2{display:flex;flex-direction:column}.need2 .nr{display:flex;align-items:center;gap:12px;min-height:44px}.need2 .nr+.nr{border-top:1px solid var(--bd)}
+  .tag2{font-size:12px;color:var(--mu)}
+  .rt2{display:flex;align-items:center;gap:12px;padding:12px 8px 12px 12px;border-radius:16px;background:var(--tile);min-height:64px}
+  .rt2.over{outline:2px solid color-mix(in srgb,var(--am) 70%,transparent);outline-offset:2px}
+  .tick{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+  svg{flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row"><h1>Enrolment Documents: a better way to upload</h1>
+    <div class="row" style="gap:8px">
+      <div class="pills" id="pills"></div>
+      <div class="seg" id="theme"><button data-t="light" class="on">Light</button><button data-t="dark">Dark</button></div>
+      <button class="btn out sm" data-act="sample" style="height:36px">Add Sample Files</button>
+      <button class="btn out sm" data-act="reset" style="height:36px">Reset</button>
+    </div></div>
+  <p class="note-bar" id="note"></p>
+</div>
+<div class="stage"><div class="win" id="win"></div></div>
+<script>
+const SW='width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+const I={
+ back:`<svg ${SW}><path d="m15 18-6-6 6-6"/></svg>`,
+ doc:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`,
+ eye:`<svg ${SW}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+ dl:`<svg ${SW}><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>`,
+ up:`<svg ${SW}><path d="M12 15V3m0 0L8 7m4-4 4 4M5 21h14"/></svg>`,
+ plus:`<svg ${SW}><path d="M12 5v14M5 12h14"/></svg>`,
+ x:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+ check:`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>`,
+};
+const REF='ENR-2026-0814';
+const REQ=[{id:'form',name:'Application Form'},{id:'letter',name:'Letter of Request'}];
+const OTHERS='Board Resolution, Certificate of Incorporation or ID copies';
+const NOTES=[
+ ['Paired columns','Each document is one column: its prepared tile on top, a short upload strip directly beneath it. Names appear once, and download-then-upload reads straight down. Add More becomes a text link.'],
+ ['Two-step rows','A plain list, one row per document, no dashed boxes: the name, then Download and Preview, then an Upload Signed Copy button that turns into the file once added. The quietest option, and the most like a checklist.'],
+ ['One drop zone','Prepared tiles stay as they are. Below, a single short drop zone takes everything. A two-line checklist beneath it shows which required document is in, and any extras are listed under it.'],
+ ['Tile is the target','The leanest. There is no upload section at all: each prepared tile takes the signed copy itself. Its second line goes from “Drop the signed copy or choose a file” to the file name with a remove. Extras are chips under an Add Another link.'],
+];
+let V=1, files=[], agreed=false, prev=false, fid=1;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function guess(n){n=n.toLowerCase();if(/form|ibcaf/.test(n))return'form';if(/letter|request/.test(n))return'letter';return'';}
+function slots(){const s={form:null,letter:null},rest=[];
+ files.forEach(f=>{if((f.type==='form'||f.type==='letter')&&!s[f.type])s[f.type]=f;else rest.push(f);});
+ const r2=[];rest.forEach(f=>{const g=guess(f.name);if((g==='form'||g==='letter')&&!s[g])s[g]=f;else r2.push(f);});
+ const extras=[];r2.forEach(f=>{const k=!s.form?'form':!s.letter?'letter':'';if(k&&!f.extra)s[k]=f;else extras.push(f);});return{s,extras};}
+const ok=()=>{const {s}=slots();return !!(s.form&&s.letter);};
+function addFiles(list,type,extra){[...list].forEach(f=>files.push({id:'f'+(fid++),name:f.name,size:f.size,type:type||'',extra:!!extra}));if(!ok())agreed=false;render();}
+function pick(type,extra){const i=document.createElement('input');i.type='file';i.multiple=!type;i.accept='.pdf,.doc,.docx,.jpg,.jpeg,.png';i.onchange=()=>addFiles(i.files,type,extra);i.click();}
+function sample(){files=[];[['Signed_Application_Form.pdf',412000,'form'],['Letter_of_Request_signed.pdf',286000,'letter'],['Board_Resolution.pdf',143000,'']].forEach(([name,size,type])=>files.push({id:'f'+(fid++),name,size,type,extra:!type}));render();}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#win').appendChild(t);setTimeout(()=>t.remove(),1800);}
+const hd=()=>`<div class="hd"><button class="back">${I.back} Back</button><h2 style="margin-top:16px">Required Documents</h2><p>Download both documents filled in, have your signatories sign them, then upload them.</p></div>`;
+const eyeBtn=d=>d.id==='form'?`<button class="ib" data-act="preview" title="Preview" aria-label="Preview the ${d.name}">${I.eye}</button>`:'';
+const dlBtn=d=>`<button class="ib" data-act="dl" title="Download" aria-label="Download the ${d.name}">${I.dl}</button>`;
+const tint=d=>`<span class="tint ${d.id}">${I.doc}</span>`;
+const prepRow=d=>`<div class="rt2">${tint(d)}<span class="grow"><span class="ell">${d.name}</span></span>${eyeBtn(d)}${dlBtn(d)}</div>`;
+const fileChip=f=>`<span class="chipf"><span class="ic">${I.doc}</span><span class="ell" title="${esc(f.name)}">${esc(f.name)}</span><span class="mu s12 tab" style="flex:none">${fmt(f.size)}</span><button class="ib" style="width:28px;height:28px" data-act="rm" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button></span>`;
+const extraChips=ex=>ex.length?`<div class="chips">${ex.map(fileChip).join('')}</div>`:'';
+const addLink=()=>`<div class="row" style="justify-content:flex-start;gap:12px"><button class="addlink" data-dz data-act="pick" data-extra="1">${I.plus}<span>Add Another Document</span></button><span class="mu s12">${OTHERS}.</span></div>`;
+const terms=()=>`<label class="tick"><button class="box ${agreed?'on':''}" data-act="agree" aria-label="Agree" style="margin-top:2px">${agreed?I.check:''}</button><span>I have read and agree to the <button class="link" data-act="terms" style="display:inline">Terms &amp; Conditions</button>.</span></label>`;
+const foot=()=>`<div class="foot"><div class="in"><button class="btn gh">Back</button><button class="btn am xl" data-act="submit" ${ok()&&agreed?'':'disabled'}>Submit Request</button></div></div>`;
+const STEPS=['Your details','Business details','Services','Accounts','Authorised users','Required documents'];
+const nav=()=>`<div class="nav">${STEPS.map((s,i)=>`<div class="step ${i===5?'cur':''}"><span class="dot ${i<5?'ok':'cur'}">${i<5?I.check:i+1}</span><span>${s}</span></div>`).join('')}</div>`;
+
+/* the signed-copy strip, shared by layouts 1 */
+const strip=(d,f)=>f?`<div class="strip got"><span class="ic">${I.doc}</span><span class="grow"><span class="ell md" style="color:var(--tx)" title="${esc(f.name)}">${esc(f.name)}</span></span><span class="mu s12 tab">${fmt(f.size)}</span><button class="ib" data-act="rm" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button></div>`
+ :`<button class="strip dz" data-dz data-act="pick" data-slot="${d.id}"><span class="ic">${I.up}</span><span class="grow s12" style="color:var(--mu)">Drop the signed copy or choose a file</span></button>`;
+
+function v1(){const {s,extras}=slots();
+ return `<section class="sec"><h3>Upload Signed Documents</h3><div class="g2">${REQ.map(d=>`<div class="doc">${prepRow(d)}${strip(d,s[d.id])}</div>`).join('')}</div>${extraChips(extras)}${addLink()}</section>`;}
+
+function v2(){const {s,extras}=slots();
+ const row=(d,n)=>{const f=s[d.id];return `<div class="lr">${tint(d)}<span style="min-width:150px"><span class="md" style="display:block">${d.name}</span><span class="mu s12">Step ${n}: download, sign, upload</span></span><span class="acts">${f?fileChip(f):`${eyeBtn(d)}<button class="btn out sm" data-act="dl">${I.dl} Download</button><button class="btn out sm dz" data-dz data-act="pick" data-slot="${d.id}">${I.up} Upload Signed Copy</button>`}</span></div>`;};
+ return `<section class="sec"><h3>Documents</h3><div class="lst">${REQ.map((d,i)=>row(d,i+1)).join('')}</div>${extraChips(extras)}${addLink()}</section>`;}
+
+function v3(){const {s,extras}=slots();
+ const nr=d=>{const f=s[d.id];return `<div class="nr"><span class="box ${f?'on':''}" style="border-radius:50%">${f?I.check:''}</span><span class="grow"><span class="${f?'':'mu'}">${d.name}</span></span>${f?`<span class="ell mu s12" style="max-width:240px">${esc(f.name)}</span><button class="ib" data-act="rm" data-id="${f.id}" aria-label="Remove">${I.x}</button>`:`<span class="tag2">Waiting for the signed copy</span>`}</div>`;};
+ return `<section class="sec"><h3>Upload Signed Documents</h3><button class="zone dz" data-dz data-act="pick" data-slot=""><span class="ic">${I.up}</span><span class="md" style="color:var(--tx)">Drop your signed documents here</span><span class="mu s12">or choose files · PDF, Word or image</span></button>
+ <div class="need2">${REQ.map(nr).join('')}${extras.map(f=>`<div class="nr"><span class="ic">${I.doc}</span><span class="grow ell">${esc(f.name)}</span><span class="tag2">Additional</span><button class="ib" data-act="rm" data-id="${f.id}" aria-label="Remove">${I.x}</button></div>`).join('')}</div>
+ <p class="mu s12">You can also add a ${OTHERS.replace('or ID','or ID')}.</p></section>`;}
+
+function v4(){const {s,extras}=slots();
+ const tile=d=>{const f=s[d.id];return `<div class="rt2 dz" data-dz data-slot="${d.id}">${tint(d)}<span class="grow"><span class="ell">${d.name}</span>${f?`<span class="ell s12 tab" style="color:var(--tx)" title="${esc(f.name)}">${esc(f.name)} · ${fmt(f.size)}</span>`:`<span class="ell s12 mu">Drop the signed copy or <button class="link" data-act="pick" data-slot="${d.id}" style="display:inline">choose a file</button></span>`}</span>${f?`<button class="ib" data-act="rm" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button>`:''}${eyeBtn(d)}${dlBtn(d)}</div>`;};
+ return `<section class="sec"><h3>Documents</h3><div class="g2">${REQ.map(tile).join('')}</div><p class="cap">Download, sign, then drop the signed copy back on its tile.</p>${extraChips(extras)}${addLink()}</section>`;}
+
+function layout(){const body=[v1,v2,v3,v4][V-1]();
+ return `<div class="apphd"><div class="logo"><i></i>GCB Business</div></div>
+ <div class="body">${nav()}<div class="main"><div class="scroll"><div class="col">${hd()}${body}${terms()}</div></div>${foot()}</div></div>
+ ${prev?`<div class="modal" data-act="closeprev"><div class="dlg" data-stop><header><span class="md">GCB-internet-banking-form-${REF}.pdf</span><button class="ib" data-act="closeprev" aria-label="Close">${I.x}</button></header><iframe title="Application Form" src="../public/forms/gcb-internet-banking-corporate-form.pdf"></iframe></div></div>`:''}`;}
+function render(){
+ $('#pills').innerHTML=NOTES.map((n,i)=>`<button class="pill ${i+1===V?'on':''}" data-v="${i+1}">${i+1} ${n[0]}</button>`).join('');
+ $('#note').innerHTML=`<b>${V}. ${NOTES[V-1][0]}.</b> ${NOTES[V-1][1]}`;
+ const s=$('.scroll'),top=s?s.scrollTop:0;$('#win').innerHTML=layout();const n=$('.scroll');if(n)n.scrollTop=top;}
+document.addEventListener('dragover',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.add('over');}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-dz]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over');});
+document.addEventListener('drop',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.remove('over');addFiles(e.dataTransfer.files,z.dataset.slot||'',z.dataset.extra);}});
+document.addEventListener('click',e=>{
+ const v=e.target.closest('#pills [data-v]');if(v){V=+v.dataset.v;render();return;}
+ const t=e.target.closest('[data-t]');if(t){document.documentElement.dataset.theme=t.dataset.t;document.querySelectorAll('#theme button').forEach(b=>b.classList.toggle('on',b===t));return;}
+ const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act,id=a.dataset.id;
+ if(k==='closeprev'){if(a.classList.contains('modal')&&e.target.closest('[data-stop]'))return;prev=false;render();return;}
+ if(k==='sample'){sample();return;}
+ if(k==='reset'){files=[];agreed=false;render();return;}
+ if(k==='pick'){pick(a.dataset.slot||'',a.dataset.extra);return;}
+ if(k==='rm'){files=files.filter(f=>f.id!==id);if(!ok())agreed=false;render();return;}
+ if(k==='dl'){toast('Downloaded (prototype)');return;}
+ if(k==='preview'){prev=true;render();return;}
+ if(k==='agree'){agreed=!agreed;render();return;}
+ if(k==='terms'){toast('Opens the Terms & Conditions');return;}
+ if(k==='submit'){toast('Request submitted (prototype)');return;}
+});
+render();
+</script>
+</body>
+</html>

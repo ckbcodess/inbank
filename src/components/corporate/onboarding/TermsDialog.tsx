@@ -162,7 +162,8 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
-const CORPORATE_TERMS: LegalDocument = {
+/** Also printed on the bank's application form is the PDF template; the terms stay here for the online acceptance. */
+export const CORPORATE_TERMS: LegalDocument = {
   title: "Terms & Conditions",
   heading: "GCB INTERNET BANKING (CORPORATE) TERMS & CONDITIONS",
   sections: [

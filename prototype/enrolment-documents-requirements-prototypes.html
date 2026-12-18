@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enrolment documents: where to list other types</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--card:#fff;--tile:#f4f4f5;--tileh:#ebebed;--bd:#e7e7e9;--fld:#fafafa;--fbd:#e6e6e6;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--amsoft:#fff7df;--amtx:#92400e;--ok:#15803d;--oksoft:var(--tile);--err:#b91c1c;--shadow:0 24px 60px -24px rgba(0,0,0,.22)}
+  [data-theme=dark]{--page:#050505;--surf:#0f0f0f;--card:#161616;--tile:#1c1c1c;--tileh:#232323;--bd:#2a2a2a;--fld:#1c1c1c;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--amsoft:#2a2410;--amtx:#fbbf24;--ok:#4ade80;--oksoft:var(--tile);--err:#f87171;--shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,select{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .mu{color:var(--mu)} .s12{font-size:12px} .md{font-weight:500} .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1100px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:24px;display:flex;justify-content:center}
+  .win{width:100%;max-width:1320px;height:820px;background:var(--surf);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .apphd{height:56px;flex:none;display:flex;align-items:center;padding:0 40px;border-bottom:1px solid var(--bd)}
+  .logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}.logo i{width:28px;height:28px;border-radius:8px;background:var(--am);display:block}
+  .body{flex:1;min-height:0;display:flex;position:relative}
+  .nav{width:256px;flex:none;border-right:1px solid var(--bd);padding:48px 32px}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+  .scroll{flex:1;min-height:0;overflow-y:auto;padding:48px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--tx) 18%,transparent) transparent}
+  .col{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+  .foot{flex:none;border-top:1px solid var(--bd);padding:20px 48px}.foot .in{max-width:860px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .dot{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
+  .dot.ok{background:var(--am);border-color:var(--am);color:#111}.dot.cur{border-color:var(--tx)}
+  .step{display:flex;align-items:center;gap:12px;height:36px}.step span:last-child{color:var(--mu)}.step.cur span:last-child{color:var(--tx);font-weight:500}
+  .hd h2{font-size:22px;font-weight:500;letter-spacing:-.02em}.hd p{color:var(--mu);margin-top:8px;line-height:1.5}
+  .back{display:inline-flex;align-items:center;gap:8px;color:var(--mu);font-weight:500;margin-bottom:-8px}
+  .btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn.xl{height:44px;font-size:16px;min-width:160px}.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:10px}
+  .btn.am{background:var(--am);color:#111}.btn.out{box-shadow:inset 0 0 0 1px var(--bd);background:var(--card)}.btn.out:hover{background:var(--tile)}
+  .btn.gh{color:var(--mu)}.btn.gh:hover{color:var(--tx);background:var(--tile)}
+  .btn[disabled]{background:var(--tile);color:var(--mu);pointer-events:none;box-shadow:none}
+  .link{text-decoration:underline;text-underline-offset:3px;color:var(--tx)}
+  .grow{flex:1;min-width:0}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sec{display:flex;flex-direction:column;gap:12px}.sec h3{font-size:16px;font-weight:500}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ic{display:flex;color:var(--mu)}
+  .ib{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}.ib:hover{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+  .rt{display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:16px;background:var(--tile)}
+  .rt.got{background:var(--oksoft)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .ft{position:relative;min-height:176px;border-radius:16px;background:var(--tile);padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+  .ft.warn{box-shadow:inset 0 0 0 1px var(--am)}
+  .ft .nm{max-width:100%;font-weight:500}
+  .rm{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--mu);opacity:0;transition:opacity .14s}
+  .ft:hover .rm,.rm:focus-visible{opacity:1}.rm:hover{background:color-mix(in srgb,var(--tx) 8%,transparent);color:var(--tx)}
+  .addt{min-height:176px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);text-align:center;padding:16px}
+  .addt:hover,.dz.over{background:var(--tile);border-color:var(--tx);color:var(--tx)}
+  .dz.over{outline:2px solid color-mix(in srgb,var(--am) 70%,transparent);outline-offset:2px}
+  select.tag{height:32px;border:0;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--fbd);padding:0 28px 0 12px;font-size:12px;max-width:100%;width:100%;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+  select.tag.warn{box-shadow:inset 0 0 0 1px var(--am);background-color:var(--amsoft);color:var(--amtx)}
+  .sp{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.sp.ok{color:var(--ok)}
+  .sp i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal}.sp.ok i{background:var(--ok);box-shadow:none;color:var(--surf)}
+  .box{width:16px;height:16px;border:1px solid var(--fbd);border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--fld)}.box.on{background:var(--am);border-color:var(--am);color:#111}
+  .terms{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.terms .cb{display:flex;align-items:center;gap:10px}.terms.off .cb{opacity:.5;pointer-events:none}
+  .list{display:flex;flex-direction:column}
+  .srow{display:flex;align-items:center;gap:12px;padding:12px 0}.list>.slot+.slot{border-top:1px solid var(--bd)}
+  .slot{padding:4px 0}.slot.dz.over{border-radius:12px}
+  .fchips{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px 32px}
+  .fchip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--oksoft);max-width:100%}
+  .fchip .ell{max-width:240px}.fchip .ic{color:var(--mu)!important}
+  .pill-mini{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--mu)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:16px}
+  .two{display:grid;grid-template-columns:1fr 300px;gap:32px;align-items:start}
+  .side{position:sticky;top:0;padding:20px;display:flex;flex-direction:column;gap:12px}
+  .side h4{margin:0;font-size:14px;font-weight:500}
+  .chk{display:flex;align-items:center;gap:10px;min-height:32px;width:100%}.chk:hover .mu{color:var(--tx)}
+  .drop{min-height:168px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;width:100%}
+  .drop:hover{background:var(--tile)}
+  .frow{display:flex;align-items:center;gap:12px;padding:8px 0}.frow select.tag{width:220px}
+  .slotcard{min-height:200px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;position:relative;width:100%}
+  .slotcard.got{border-style:solid;border-color:transparent;background:var(--oksoft)}
+  .slotcard:not(.got):hover{background:var(--tile)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{height:36px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--bd);font-size:13px;display:inline-flex;align-items:center;gap:6px}.chip:hover{background:var(--tile)}
+  .modal{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:20;animation:fade .15s}
+  .dlg{width:min(860px,92%);height:90%;background:var(--surf);border-radius:16px;border:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden}
+  .dlg header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 12px 24px;border-bottom:1px solid var(--bd)}
+  .dlg iframe{flex:1;border:0;background:#fff}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--tx);color:var(--surf);padding:10px 16px;border-radius:12px;font-size:13px;z-index:25;animation:in .18s ease}
+  @keyframes fade{from{opacity:0}}@keyframes in{from{opacity:0;transform:translate(-50%,4px)}}
+  .ghost{min-height:176px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px;width:100%;color:var(--mu)}
+  .ghost:hover{background:var(--tile);color:var(--tx);border-color:var(--tx)}
+  .ft .kind{font-size:12px;color:var(--mu)}
+  .count{font-size:14px;color:var(--mu)}.count b{color:var(--tx);font-weight:500}
+  .cap{color:var(--mu);line-height:1.5;margin-top:-4px}
+  .pop{position:absolute;z-index:10;left:0;top:calc(100% + 8px);width:280px;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column}
+  .pop button{display:flex;align-items:center;justify-content:space-between;gap:8px;height:40px;padding:0 12px;border-radius:10px}.pop button:hover{background:var(--tile)}
+  .pop .sep{height:1px;background:var(--bd);margin:4px 8px}
+  .need{padding:20px;display:flex;flex-direction:column;gap:12px}
+  .need dl{margin:0;display:flex;flex-direction:column;gap:12px}.need dt{font-weight:500}.need dd{margin:2px 0 0;color:var(--mu);line-height:1.5}
+  svg{flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row"><h1>Enrolment Documents: where to list other types</h1>
+    <div class="row" style="gap:8px">
+      <div class="pills" id="pills"></div>
+      <div class="seg" id="theme"><button data-t="light" class="on">Light</button><button data-t="dark">Dark</button></div>
+      <button class="btn out sm" data-act="sample" style="height:36px">Add Sample Files</button>
+      <button class="btn out sm" data-act="reset" style="height:36px">Reset</button>
+    </div></div>
+  <p class="note-bar" id="note"></p>
+</div>
+<div class="stage"><div class="win" id="win"></div></div>
+<script>
+const SW='width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+const I={
+ back:`<svg ${SW}><path d="m15 18-6-6 6-6"/></svg>`,
+ doc:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`,
+ eye:`<svg ${SW}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+ dl:`<svg ${SW}><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>`,
+ plus:`<svg ${SW}><path d="M12 5v14M5 12h14"/></svg>`,
+ x:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+ check:`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>`,
+ down:`<svg ${SW}><path d="m6 9 6 6 6-6"/></svg>`,
+};
+const REF='ENR-2026-0814', FORMNO='GCB/IBCAF/2014/038', MIN=2;
+const REQ=[{id:'form',name:'Application Form',sub:FORMNO+' · '+REF,signed:'Signed Application Form',why:'The form above, printed and signed by your signatories.'},{id:'letter',name:'Letter of Request',sub:REF,signed:'Signed Letter of Request',why:'The letter above, signed by the same people.'}];
+// Placeholder list until the bank confirms which supporting documents it wants.
+const SUPPORT=[{id:'board',name:'Board Resolution',why:'A written record of who may use Internet Banking for the business.'},{id:'incorp',name:'Certificate of Incorporation',why:'Proof the company is registered.'},{id:'ids',name:'Ghana Card or Passport Copies',why:'For each person you added.'},{id:'other',name:'Other Document',why:'Anything else the bank asked you for.'}];
+const ALL=[...REQ.map(r=>({id:r.id,name:r.signed})),...SUPPORT];
+const KIND=Object.fromEntries(ALL.map(a=>[a.id,a.name]));
+const NOTES=[
+ ['Under the heading','Placeholder tiles, with the other types in one small line directly under “Upload Documents”, before the grid. It is read before anyone adds a file, so it is the most likely to be seen. Costs a line of height above the tiles.'],
+ ['Inside the add tile','The other types sit in the “Add More” tile itself, as small text under its label. The suggestion is exactly where the action is, and the page gets no extra line. The tile has to be wide enough, and the text is easy to skim past.'],
+ ['Under the grid','One small line below the tiles, so the required tiles keep the top of the section to themselves. Seen last, and it moves down as files are added.'],
+];
+let V=1, files=[], agreed=false, dl={form:false,letter:false}, prev=false, fid=1, info=false, menu=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function guess(n){n=n.toLowerCase();if(/form|ibcaf/.test(n))return'form';if(/letter|request/.test(n))return'letter';if(/incorp/.test(n))return'incorp';if(/board|resolution/.test(n))return'board';if(/ghana|passport|\bid\b|id_/.test(n))return'ids';return'';}
+/* what each layout counts */
+function slots(){const s={form:null,letter:null},rest=[];files.forEach(f=>{const g=guess(f.name);if((g==='form'||g==='letter')&&!s[g])s[g]=f;else rest.push(f);});
+ const left=[];rest.forEach(f=>{const k=!s.form?'form':!s.letter?'letter':'';if(k)s[k]=f;else left.push(f);});return {s,extras:left};}
+const typed=id=>files.some(f=>f.type===id);
+const have=()=>(+!!slots().s.form)+(+!!slots().s.letter);
+const unsorted=()=>false;
+const ok=()=>have()>=MIN&&!unsorted();
+const need=()=>V===4?'Available once the signed form and letter are added'+(unsorted()?' and every file has a type':'')+'.':'Available once at least '+MIN+' documents are uploaded.';
+function lack(){if(!ok())return 'Upload at Least '+MIN+' Documents';return agreed?'':'Accept the Terms';}
+function addFiles(list,type){[...list].forEach(f=>files.push({id:'f'+(fid++),name:f.name,size:f.size,type:type||''}));if(!ok())agreed=false;menu=false;render();}
+function pick(type){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.pdf,.doc,.docx,.jpg,.jpeg,.png';i.onchange=()=>addFiles(i.files,type);i.click();}
+function sample(){files=[];[['Signed_Application_Form.pdf',412000,'form'],['Letter_of_Request_signed.pdf',286000,'letter'],['Board_Resolution.pdf',143000,'board']].forEach(([name,size,type])=>files.push({id:'f'+(fid++),name,size,type}));render();}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#win').appendChild(t);setTimeout(()=>t.remove(),1800);}
+/* shared pieces */
+const hd=(t,p)=>`<div class="hd"><button class="back">${I.back} Back</button><h2 style="margin-top:16px">${t}</h2><p>${p}</p></div>`;
+const dlBtns=d=>`${d.id==='form'?`<button class="ib" data-act="preview" title="Preview" aria-label="Preview the ${d.name}">${I.eye}</button>`:''}<button class="ib" data-act="dl" data-id="${d.id}" title="Download" aria-label="Download the ${d.name}">${I.dl}</button>`;
+const prepRow=d=>`<div class="rt"><span class="ic">${I.doc}</span><span class="grow"><span class="ell">${d.name}</span><span class="ell mu s12 tab">${dl[d.id]?'Downloaded':d.sub}</span></span>${dlBtns(d)}</div>`;
+const prepared=()=>`<section class="sec"><h3>Required Documents</h3><div class="g2">${REQ.map(prepRow).join('')}</div><p class="cap">Generated from your earlier responses. Download, sign and upload them below.</p></section>`;
+const tile=(f,kind)=>`<div class="ft"><button class="rm" data-act="rm" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button><span class="ic">${I.doc}</span>${kind?`<span class="kind">${kind}</span>`:''}<span class="ell nm" title="${esc(f.name)}">${esc(f.name)}</span><span class="mu s12 tab">${fmt(f.size)}</span></div>`;
+const addTile=(label='Add Files')=>`<button class="addt dz" data-dz data-act="pick" data-slot="">${I.plus}<span class="md" style="color:var(--tx)">${label}</span></button>`;
+function terms(){const o=ok();return `<div class="sec" style="gap:8px"><div class="terms ${o?'':'off'}"><button class="cb" data-act="agree" ${o?'':'disabled'}><span class="box ${agreed?'on':''}">${agreed?I.check:''}</span><span>I have read and accepted the Terms &amp; Conditions</span></button><button class="link" data-act="terms">Read</button></div></div>`;}
+const foot=()=>{const l=lack();return `<div class="foot"><div class="in"><button class="btn gh">Back</button><div class="row" style="gap:12px">${l?`<span class="mu s12">${l}</span>`:''}<button class="btn am xl" data-act="submit" ${l?'disabled':''}>Submit Request</button></div></div></div>`;};
+const STEPS=['Your details','Business details','Services','Accounts','Authorised users','Documents'];
+const nav=()=>`<div class="nav">${STEPS.map((s,i)=>`<div class="step ${i===5?'cur':''}"><span class="dot ${i<5?'ok':'cur'}">${i<5?I.check:i+1}</span><span>${s}</span></div>`).join('')}</div>`;
+const TITLE='Form and Letter of Request', SUB='Download both documents filled in, have your signatories sign them, then upload them.';
+const counter=()=>`<span class="count tab"><b>${Math.min(have(),MIN)}</b> of ${MIN} needed${have()>MIN?` · ${have()} uploaded`:''}</span>`;
+
+const OTHERS='You can also add a Board Resolution, Certificate of Incorporation or ID copies.';
+function page(P){const {s,extras}=slots();
+ const slot=r=>s[r.id]?tile(s[r.id],r.signed):`<button class="ghost dz" data-dz data-act="pick" data-slot=""><span class="ic">${I.doc}</span><span class="md" style="color:var(--tx)">${r.signed}</span><span class="s12">Drop or choose a file</span></button>`;
+ const add=`<button class="addt dz" data-dz data-act="pick" data-slot="">${I.plus}<span class="md" style="color:var(--tx)">Add More</span>${P===2?`<span class="s12" style="max-width:160px;line-height:1.4">Board Resolution, Certificate of Incorporation, ID copies</span>`:''}</button>`;
+ return `${hd(TITLE,SUB)}${prepared()}
+ <section class="sec"><div class="row"><h3>Upload Documents</h3>${counter()}</div>
+ ${P===1?`<p class="cap s12">${OTHERS}</p>`:''}
+ <div class="grid">${REQ.map(slot).join('')}${extras.map(f=>tile(f,'Additional')).join('')}${add}</div>
+ ${P===3?`<p class="cap s12" style="margin-top:0">${OTHERS}</p>`:''}</section>${terms()}`;}
+const v1=()=>page(1),v2=()=>page(2),v3=()=>page(3);
+
+function layout(){const body=[v1,v2,v3][V-1]();
+ return `<div class="apphd"><div class="logo"><i></i>GCB Business</div></div>
+ <div class="body">${nav()}<div class="main"><div class="scroll"><div class="col">${body}</div></div>${foot()}</div></div>
+ ${prev?`<div class="modal" data-act="closeprev"><div class="dlg" data-stop><header><span class="md">GCB-internet-banking-form-${REF}.pdf</span><button class="ib" data-act="closeprev" aria-label="Close">${I.x}</button></header><iframe title="Application Form" src="../public/forms/gcb-internet-banking-corporate-form.pdf"></iframe></div></div>`:''}`;}
+function render(){
+ $('#pills').innerHTML=NOTES.map((n,i)=>`<button class="pill ${i+1===V?'on':''}" data-v="${i+1}">${i+1} ${n[0]}</button>`).join('');
+ $('#note').innerHTML=`<b>${V}. ${NOTES[V-1][0]}.</b> ${NOTES[V-1][1]}`;
+ const s=$('.scroll'),top=s?s.scrollTop:0;$('#win').innerHTML=layout();const n=$('.scroll');if(n)n.scrollTop=top;}
+document.addEventListener('change',e=>{const el=e.target.closest('select[data-tag]');if(!el)return;const f=files.find(x=>x.id===el.dataset.id);if(f){f.type=el.value;if(!ok())agreed=false;render();}});
+document.addEventListener('dragover',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.add('over');}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-dz]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over');});
+document.addEventListener('drop',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.remove('over');addFiles(e.dataTransfer.files,'');}});
+document.addEventListener('click',e=>{
+ const v=e.target.closest('#pills [data-v]');if(v){V=+v.dataset.v;menu=false;if(!ok())agreed=false;render();return;}
+ const t=e.target.closest('[data-t]');if(t){document.documentElement.dataset.theme=t.dataset.t;document.querySelectorAll('#theme button').forEach(b=>b.classList.toggle('on',b===t));return;}
+ if(menu&&!e.target.closest('.pop')&&!e.target.closest('[data-act=menu]')){menu=false;render();}
+ const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act,id=a.dataset.id;
+ if(k==='closeprev'){if(a.classList.contains('modal')&&e.target.closest('[data-stop]'))return;prev=false;render();return;}
+ if(k==='sample'){sample();return;}
+ if(k==='reset'){files=[];agreed=false;dl={form:false,letter:false};info=false;menu=false;render();return;}
+ if(k==='pick'){pick(a.dataset.slot||'');return;}
+ if(k==='menu'){menu=!menu;render();return;}
+ if(k==='info'){info=!info;render();return;}
+ if(k==='rm'){files=files.filter(f=>f.id!==id);if(!ok())agreed=false;render();return;}
+ if(k==='dl'){dl[id]=true;render();toast('Downloaded (prototype)');return;}
+ if(k==='preview'){prev=true;render();return;}
+ if(k==='agree'){agreed=!agreed;render();return;}
+ if(k==='terms'){toast('Opens the Terms & Conditions');return;}
+ if(k==='submit'){toast('Request submitted (prototype)');return;}
+});
+render();
+</script>
+</body>
+</html>

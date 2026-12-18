@@ -60,9 +60,9 @@ export const CORPORATE_ENROLMENT_SCENARIOS: readonly CorporateEnrolmentScenario[
   { id: "address", label: "Billing address", step: "address" },
   { id: "accounts", label: "Accounts", step: "accounts" },
   { id: "people", label: "Authorised users", step: "people" },
-  { id: "letter", label: "Letter of request", step: "letter" },
+  { id: "letter", label: "Required documents", step: "letter" },
   { id: "submitted", label: "Submitted", step: "submitted" },
-  { id: "upload", label: "Upload the letter later", step: "upload" },
+  { id: "upload", label: "Upload the documents later", step: "upload" },
   { id: "sole", label: "Sole proprietor applying", step: "details", kind: "sole" },
 ];
 
@@ -104,17 +104,42 @@ export function roleLabel(roles: readonly CorporateAppRole[]): string {
   return roles.join(" & ");
 }
 
-/** What a person may do, beyond seeing accounts. The bank's form also lists term deposits and trade inquiries. */
-export type CorporateService = "viewing" | "transfers" | "bulk" | "trade" | "statutory";
+/** Someone who holds both sides: the one case where "can authorize the same transaction" is a question. */
+export function holdsBothSides(roles: readonly CorporateAppRole[]): boolean {
+  return preparesPayments(roles) && approvesPayments(roles);
+}
 
 /**
- * The services a user can be given, named and coded as the bank's form does (FT, TI, BU), in the form's order, so the
- * letter ticks the same codes the bank's records use (designer, 2026-11-26 and 2026-11-27). Trade Inquiries came back
- * at the designer's request (2026-11-26) although the bank said on 2026-11-18 it isn't active on its platform yet (open
- * in WORKING_LOG). Term deposits (TD) are on the form but not offered.
+ * Whether a person's own transactions go straight through (bank call, 2026-12-18). Only someone who holds both sides can,
+ * and only if the applicant ticked "can initiate and authorize the same transaction". Otherwise everything they
+ * initiate waits for someone else, though they still authorize other people's.
  */
-export const CORPORATE_SERVICES: readonly { id: CorporateService; code: string; label: string }[] = [
-  // Alphabetical, with Trade Transactions & Payments last because it adds a step (designer, 2026-12-09).
+export function authorizesOwn(user: Pick<CorporateUserDraft, "roles" | "selfAuthorises">): boolean {
+  return holdsBothSides(user.roles) && Boolean(user.selfAuthorises);
+}
+
+/** The bank's words for the setting, used on the form, the letter and the admin review so the fact reads the same everywhere. */
+export const SAME_TRANSACTION_LABEL = "Can approve their own transactions";
+
+/** What a person may do, beyond seeing accounts. Term deposits and trade are on the bank's form but not yet offered. */
+export type CorporateService = "viewing" | "transfers" | "bulk" | "trade" | "statutory" | "deposits";
+
+export interface CorporateServiceInfo {
+  id: CorporateService;
+  code: string;
+  label: string;
+  /** Shown but not offered yet: greyed out as "Coming soon" in the app and on the form (bank call, 2026-12-18). */
+  soon?: boolean;
+}
+
+/**
+ * The services a user can be given, named and coded as the bank's form does (FT, TD, TI, BU), so the letter and the form
+ * tick the same codes the bank's records use (designer, 2026-11-26 and 2026-11-27). Trade (TI) and Term Deposits (TD)
+ * are on the form but the bank's platform doesn't run them yet, so both stay listed as "Coming soon" (designer,
+ * 2026-12-18). Account Viewing (AV) and Statutory Payments (SP) are ours: the form is extended with them.
+ */
+export const CORPORATE_SERVICES: readonly CorporateServiceInfo[] = [
+  // Alphabetical, with the two coming-soon services last.
   // Account Viewing (designer, 2026-12-13): balances, statements and history. The only service that moves no money, so
   // every user holds it when the business has it, viewers included, and a business may enrol with it alone. AV is our
   // code until the bank gives its own.
@@ -122,8 +147,12 @@ export const CORPORATE_SERVICES: readonly { id: CorporateService; code: string; 
   { id: "bulk", code: "BU", label: "Bulk Uploads" },
   { id: "transfers", code: "FT", label: "Funds Transfer" },
   { id: "statutory", code: "SP", label: "Statutory Payments" },
-  { id: "trade", code: "TI", label: "Trade Transactions & Payments" },
+  { id: "deposits", code: "TD", label: "Term Deposits", soon: true },
+  { id: "trade", code: "TI", label: "Trade Transactions & Payments", soon: true },
 ];
+
+/** The services that can be ticked today: everything not marked coming soon. */
+export const OFFERED_SERVICES: readonly CorporateServiceInfo[] = CORPORATE_SERVICES.filter((s) => !s.soon);
 
 /** A service that moves money: everything but Account Viewing. Only these need an initiator or authorizer. */
 export function isPaymentService(id: CorporateService): boolean {
@@ -195,10 +224,10 @@ export function usersReady(users: CorporateUserDraft[], kind: BusinessKind = "co
   const approvers = users.filter((u) => approvesPayments(u.roles));
   if (preparers.length > 0 && approvers.length === 0) return "Add an Authoriser";
   if (approvers.length > 0 && preparers.length === 0 && kind !== "sole") return "Add an Initiator";
-  // One person can prepare and approve, but a company's payments still need someone other than the preparer to
-  // approve them (BRL-04). A sole proprietor approves their own.
-  const someoneElseApproves = approvers.some((a) => preparers.some((p) => p.id !== a.id));
-  if (kind !== "sole" && preparers.length > 0 && !someoneElseApproves) return "Add Another Approver";
+  // Everyone who prepares payments needs an approver for them: someone else, or themselves when they were ticked to
+  // authorize the same transaction (bank call, 2026-12-18). A sole proprietor approves their own.
+  const stranded = preparers.some((p) => !authorizesOwn(p) && !approvers.some((a) => a.id !== p.id));
+  if (kind !== "sole" && stranded) return "Add Another Approver";
   const emails = users.map((u) => u.email.trim().toLowerCase()).filter(Boolean);
   if (new Set(emails).size !== emails.length) return "Remove the Duplicate Email";
   // The table on wide screens lets a row be half filled in, so every detail is checked, not only the access.
@@ -259,6 +288,12 @@ export interface CorporateUserDraft {
   /** Whether they sign for the business, as the applicant says. Staff confirm it against the mandate. Only
    *  signatories can authorise (BRL-03). */
   isFromMandate?: boolean;
+  /**
+   * For someone who is both Initiator and Authorizer: whether they can initiate and authorize the same transaction
+   * (bank call, 2026-12-18). Unticked, which is the default, everything they initiate goes to someone else; they
+   * still authorize other people's. Never set for one role, or for a sole proprietor, who approves their own.
+   */
+  selfAuthorises?: boolean;
   /** The most they may prepare, pass on or release in one payment, in GHS. 0 for viewers. */
   limit: number;
   /** The accounts they can see and act on. */
@@ -450,6 +485,8 @@ export const ENROLMENT_DEMO = {
       email: "adwoa.mensah@adinkratextiles.com",
       mobile: "+233 24 430 0420",
       dateOfBirth: "1988-03-14",
+      identityType: "ghana-card",
+      identityDocument: "GHA-728415906-3",
       roles: ["Initiator"],
       limit: 50_000,
       accountIds: ["1001234567890", "1001234577100"],
@@ -461,6 +498,8 @@ export const ENROLMENT_DEMO = {
       email: "yaw.oppong@adinkratextiles.com",
       mobile: "+233 24 555 0187",
       dateOfBirth: "1971-09-02",
+      identityType: "ghana-card",
+      identityDocument: "GHA-613209450-7",
       roles: ["Authoriser"],
       isFromMandate: true,
       limit: 500_000,
@@ -473,6 +512,8 @@ export const ENROLMENT_DEMO = {
       email: "esi.boateng@adinkratextiles.com",
       mobile: "+233 20 311 4475",
       dateOfBirth: "1993-11-21",
+      identityType: "passport",
+      identityDocument: "G4820917",
       roles: ["Viewer"],
       limit: 0,
       accountIds: ["1001234567890", "1001234577100"],
@@ -563,6 +604,10 @@ export interface EnrolmentApplication {
     uploadedAt?: string;
     receivedVia?: LetterChannel;
   };
+  /** The signed application form, the second document (bank call, 2026-12-18). The letter is `pack`. */
+  form?: { uploadedFileName?: string; uploadedFileSize?: string; uploadedAt?: string };
+  /** Anything else the requester added beside the signed form and letter (designer, 2026-12-18). */
+  otherDocuments?: { fileName: string; fileSize: string; uploadedAt: string }[];
   status: EnrolmentStatus;
   assignedTo: EnrolmentStaffAssignment;
   signatureChecks: SignatureCheckItem[];
@@ -713,6 +758,21 @@ export function lookupCorporateAccount(rawAccountNumber: string): CorporateCompa
 /** "Managing Director · Signatory A" */
 export function signatoryLabel(s: Pick<MandateSignatory, "designation" | "signingClass">): string {
   return s.signingClass ? `${s.designation} · Signatory ${s.signingClass}` : s.designation;
+}
+
+/**
+ * The form's account code: A for the first account on the request, B for the second, and so on (the form has A to H;
+ * a longer list continues the alphabet and the letter carries the rest). The form and the letter use the same codes, so
+ * "A, C" under a user means the same accounts on both.
+ */
+export function accountCode(index: number): string {
+  return String.fromCharCode(65 + (index % 26));
+}
+
+/** The codes of the accounts a user may use, as the form's cells carry them: "All" or "A, C". */
+export function accountCodesFor(user: Pick<CorporateUserDraft, "accountIds">, accounts: readonly EnrolledAccountSummary[]): string {
+  const theirs = accounts.map((a, i) => ({ id: a.id, code: accountCode(i) })).filter((a) => user.accountIds.includes(a.id));
+  return theirs.length === accounts.length ? "All" : theirs.map((a) => a.code).join(", ");
 }
 
 /** "•••• 7890" */
