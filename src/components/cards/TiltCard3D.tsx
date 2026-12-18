@@ -138,7 +138,7 @@ export function TiltCard3D({
             <>
           {/* Dynamic Specular Card Sheen (Overlay reflection) with enhanced blur diffusion */}
           <motion.div
-            className="pointer-events-none absolute -inset-1.5 rounded-3xl mix-blend-overlay blur-[20px] transition-opacity duration-300 z-10"
+            className="pointer-events-none absolute -inset-1.5 rounded-3xl mix-blend-overlay blur-[20px] transition-opacity duration-fast z-10"
             style={{
               opacity: isHovered ? 0.55 : 0,
               background: overlaySheen,
@@ -147,7 +147,7 @@ export function TiltCard3D({
 
           {/* Core Specular Sheen (Color-Dodge) with smooth silky blur */}
           <motion.div
-            className="pointer-events-none absolute -inset-1.5 rounded-3xl mix-blend-color-dodge blur-[28px] transition-opacity duration-300 z-10"
+            className="pointer-events-none absolute -inset-1.5 rounded-3xl mix-blend-color-dodge blur-[28px] transition-opacity duration-fast z-10"
             style={{
               opacity: isHovered ? 0.35 : 0,
               background: colorDodgeSheen,
@@ -158,7 +158,7 @@ export function TiltCard3D({
 
           {/* 1.5px Base Ambient Rim Stroke */}
           <div
-            className="pointer-events-none absolute inset-0 rounded-3xl z-20 transition-opacity duration-300"
+            className="pointer-events-none absolute inset-0 rounded-3xl z-20 transition-opacity duration-fast"
             style={{
               boxShadow: "inset 0 0 0 1.5px rgba(255, 255, 255, 0.14)",
             }}

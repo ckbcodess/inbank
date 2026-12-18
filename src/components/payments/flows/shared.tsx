@@ -1060,7 +1060,7 @@ export function AmountInput({
   const currencyEl = (
     <span
       className={cn(
-        "font-medium select-none transition-colors transition-[font-size] duration-150",
+        "font-medium select-none transition-colors transition-[font-size] duration-hover",
         currencySizeClass,
         isError ? "text-destructive/80" : "text-muted-foreground"
       )}
@@ -1090,7 +1090,7 @@ export function AmountInput({
             <span
               aria-hidden="true"
               className={cn(
-                "font-semibold tracking-tight tabular-nums opacity-0 pointer-events-none px-0.5 whitespace-pre select-none leading-none transition-[font-size] duration-150",
+                "font-semibold tracking-tight tabular-nums opacity-0 pointer-events-none px-0.5 whitespace-pre select-none leading-none transition-[font-size] duration-hover",
                 fontSizeClass
               )}
             >
@@ -1101,7 +1101,7 @@ export function AmountInput({
             <span
               aria-hidden="true"
               className={cn(
-                "absolute inset-0 flex items-center pointer-events-none whitespace-pre font-semibold tracking-tight tabular-nums select-none leading-none px-0.5 transition-[font-size] duration-150",
+                "absolute inset-0 flex items-center pointer-events-none whitespace-pre font-semibold tracking-tight tabular-nums select-none leading-none px-0.5 transition-[font-size] duration-hover",
                 fontSizeClass,
                 isError
                   ? "text-destructive"
@@ -1137,7 +1137,7 @@ export function AmountInput({
               onFocus={onFocus}
               aria-label={label}
               className={cn(
-                "numorainput absolute inset-0 w-full h-full m-0 p-0 border-0 bg-transparent text-transparent placeholder-transparent outline-none focus:outline-none font-sans font-semibold tracking-tight tabular-nums px-0.5 leading-none selection:bg-primary/25 transition-[font-size] duration-150",
+                "numorainput absolute inset-0 w-full h-full m-0 p-0 border-0 bg-transparent text-transparent placeholder-transparent outline-none focus:outline-none font-sans font-semibold tracking-tight tabular-nums px-0.5 leading-none selection:bg-primary/25 transition-[font-size] duration-hover",
                 disabled && "pointer-events-none",
                 fontSizeClass,
                 isError ? "caret-destructive" : "caret-primary"
@@ -1148,7 +1148,7 @@ export function AmountInput({
         </div>
       </div>
       {error ? (
-        <div className="animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="animate-in fade-in slide-in-from-top-1 duration-hover">
           {error}
         </div>
       ) : (
@@ -1312,10 +1312,10 @@ export function AccountVerificationStatus({
   if (resolving) {
     return (
       <div className={cn("flex items-center gap-2 pt-2 pb-3 text-body text-muted-foreground select-none animate-verify-in", className)}>
-        <span className="flex items-center justify-center shrink-0 animate-in zoom-in-75 duration-200">
+        <span className="flex items-center justify-center shrink-0 animate-in zoom-in-75 duration-fast">
           <AppLoader size={14} className="text-muted-foreground" />
         </span>
-        <span className="truncate font-normal animate-in fade-in-0 duration-200">
+        <span className="truncate font-normal animate-in fade-in-0 duration-fast">
           {resolvingMessage}
         </span>
       </div>
@@ -1328,7 +1328,7 @@ export function AccountVerificationStatus({
         <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-success text-white shadow-xs animate-badge-pop">
           <Check size={10} className="shrink-0" />
         </span>
-        <span className="truncate font-normal animate-in fade-in-0 duration-200">
+        <span className="truncate font-normal animate-in fade-in-0 duration-fast">
           {name}
         </span>
       </div>
@@ -1345,7 +1345,7 @@ export function VerifiedAccountBadge({ name, className }: { name: string; classN
       <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-success text-white shadow-xs animate-badge-pop">
         <Check size={10} className="shrink-0" />
       </span>
-      <span className="truncate font-normal animate-in fade-in-0 duration-200">
+      <span className="truncate font-normal animate-in fade-in-0 duration-fast">
         {name}
       </span>
     </div>
@@ -1361,10 +1361,10 @@ export function ResolvingAccountBadge({
 }) {
   return (
     <div className={cn("flex items-center gap-2 pt-2 text-body text-muted-foreground select-none animate-verify-in", className)}>
-      <span className="flex items-center justify-center shrink-0 animate-in zoom-in-75 duration-200">
+      <span className="flex items-center justify-center shrink-0 animate-in zoom-in-75 duration-fast">
         <AppLoader size={14} className="text-muted-foreground" />
       </span>
-      <span className="truncate font-normal animate-in fade-in-0 duration-200">
+      <span className="truncate font-normal animate-in fade-in-0 duration-fast">
         {message}
       </span>
     </div>
@@ -1419,7 +1419,7 @@ export function CollapsedDetailsBadge({
 }) {
   const initials = initialsOf(title);
   return (
-    <div className="flex min-h-(--control-xl) items-center justify-between gap-2 rounded-xl border border-field-border bg-field px-3 py-2 transition-colors animate-in fade-in duration-150 ease-out hover:border-field-border-hover">
+    <div className="flex min-h-(--control-xl) items-center justify-between gap-2 rounded-xl border border-field-border bg-field px-3 py-2 transition-colors animate-in fade-in duration-hover ease-out hover:border-field-border-hover">
       <div className="flex min-w-0 items-center gap-2">
         {icon ? (
           <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-foreground [&>svg]:size-5">
@@ -1498,7 +1498,7 @@ export function SaveBeneficiaryCheckbox({
         </span>
       </label>
       {checked && onNicknameChange && (
-        <div className="pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="pl-6 animate-in fade-in slide-in-from-top-1 duration-hover">
           <Field label="Beneficiary Nickname" optional>
             <Input
               type="text"
@@ -1574,7 +1574,7 @@ export function SchedulePaymentSection({
       </div>
 
       {state.enabled && (
-        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border/80 bg-card p-3 animate-in fade-in slide-in-from-top-1 duration-150 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border/80 bg-card p-3 animate-in fade-in slide-in-from-top-1 duration-hover sm:grid-cols-2">
           <Field label="Date">
             {/* Sized and surfaced like the Time input beside it, so the two fields match. */}
             <DatePicker
@@ -1900,7 +1900,7 @@ export function LookupInput({
           onClick={onVerify}
           disabled={auto || !canVerify || resolving}
           className={cn(
-            "absolute inset-y-0 right-3 flex min-w-0 max-w-[55%] select-none items-center gap-1.5 text-body transition-colors",
+            "absolute inset-y-0 right-3 flex min-w-0 max-w-[55%] select-none items-center gap-2 text-body transition-colors",
             auto
               ? "pointer-events-none"
               : canVerify
@@ -1910,13 +1910,13 @@ export function LookupInput({
         >
           {/* Keyed by state so each label plays the same short enter when the lookup moves on. */}
           {resolving ? (
-            <span key="verifying" className="animate-lookup-state flex items-center gap-1.5">
+            <span key="verifying" className="animate-lookup-state flex items-center gap-2">
               <AppLoader size={12} className="text-muted-foreground" />
               <span className="text-caption text-muted-foreground">Verifying...</span>
             </span>
           ) : verified ? (
             // The resolved name, in the slot the Search label uses. It's announced politely so it isn't missed.
-            <span key="verified" role="status" className="animate-lookup-state flex min-w-0 items-center gap-1.5 text-body text-foreground">
+            <span key="verified" role="status" className="animate-lookup-state flex min-w-0 items-center gap-2 text-body text-foreground">
               <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-success text-white shadow-xs animate-badge-grow">
                 <Check size={10} className="shrink-0" />
               </span>

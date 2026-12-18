@@ -2541,7 +2541,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Intermediary Screen: "Select a bank to send to" (Figma Node 837:9937 / 859:23459)
   if (rail === "bank" && !bankCategory) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title="Select a bank to send to"backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* Recent Bank Beneficiaries Avatars */}
@@ -2624,7 +2624,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Intermediary Screen: "Select a wallet to send to"
   if ((rail === "wallet" || rail === "momo") && !walletCategory) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title="Select a wallet to send to"backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* Recent Wallet Beneficiaries Avatars */}
@@ -2682,7 +2682,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Intermediary Screen: Cardless Withdrawal Selection Hub (1:1 matching user design image)
   if (rail === "cardless" && !cardlessCategory) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title="Who is this code for?" backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* Recent Beneficiaries Strip */}
@@ -2772,7 +2772,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Intermediary Screen: Card Top up Chooser ("Select a card to top up")
   if (rail === "card-topup" && !cardTopupCategory) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title="Select a card to top up"backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* Cards saved as beneficiaries */}
@@ -2813,7 +2813,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Intermediary Screen: Bills Category Selection Hub (Figma Node 1176:28982)
   if (rail === "bill" && !billCategory) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title="Bills" backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* All Recent Bills Beneficiaries Avatars */}
@@ -2848,7 +2848,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Proxy — chooser: transfer to a proxy ID, or manage your own proxy ID.
   if (rail === "proxy" && !proxyCategory) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title="Proxy Payments" backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* Your own proxy ID status */}
@@ -3014,7 +3014,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
     />
   );
   if (rail === "group" && groupAmountsOpen) {
-    return <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">{groupFlow}</div>;
+    return <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">{groupFlow}</div>;
   }
 
   // Group — a new group is made on its own page (the same one Beneficiaries opens), then paid straight away.
@@ -3038,7 +3038,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   // Group — chooser: transfer to a group, or manage groups.
   if (rail === "group" && !groupCategory) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title="Group Payments" backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* Your groups quick pick */}
@@ -3061,7 +3061,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
                 className="group flex flex-col items-center gap-2 w-[84px] shrink-0 text-center cursor-pointer"
               >
                 <span
-                  className="flex size-12 items-center justify-center rounded-full text-body-lg text-primary-foreground transition-[filter] duration-150 group-hover:saturate-150 group-hover:brightness-[0.97] dark:group-hover:saturate-200 dark:group-hover:brightness-[0.85]"
+                  className="flex size-12 items-center justify-center rounded-full text-body-lg text-primary-foreground transition-[filter] duration-hover group-hover:saturate-150 group-hover:brightness-[0.97] dark:group-hover:saturate-200 dark:group-hover:brightness-[0.85]"
                   style={{ backgroundColor: groupAvatarTint(g.id) }}
                 >
                   {g.name.slice(0, 2).toUpperCase()}
@@ -3110,7 +3110,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
   if ((rail === "airtime" || rail === "data") && !topupCategory) {
     const isData = rail === "data";
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-200 ease-out">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in duration-fast ease-out">
         <PageHeader title={isData ? "Who is this internet bundle for?" : "Who is this airtime for?"} backTo={{ href: "", label: "Send & Pay", onClick: handleBackNavigation }} />
 
         {/* Recent recipients (excluding the Self shortcut, which is its own card) */}
@@ -3240,7 +3240,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
          * STAGE 1: Payment Details (Modularized Subcomponents)
          * =================================================================== */}
         {stage === 1 && (
-          <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+          <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
             {/* Flow 1: Between My Accounts */}
             {rail === "bank" && bankCategory === "own" && (
               <OwnAccountFlow
@@ -3830,7 +3830,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
          * STAGE 2: Dedicated Review Screen (Figma Nodes 1253:14800 & 1253:15001)
          * =================================================================== */}
         {stage === 2 && (
-          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
             <ReviewSummary
               details={[
                 {

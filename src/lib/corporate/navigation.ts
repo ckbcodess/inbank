@@ -33,6 +33,7 @@ export function businessNav(actor: Actor): NavItem[] {
     // Invest: Term Deposits only (designer, 2026-12-10). Opening one goes for approval like a payment.
     { key: "invest", label: "Invest", path: "/business/invest", icon: "LineChart", group: "business" },
     { key: "beneficiaries", label: "Beneficiaries", path: "/business/beneficiaries", icon: "UserCheck", group: "records" },
+    // Requests (limits, people, roles, accounts) have no tab of their own: they are raised and tracked in Tasks (designer, 2026-12-18).
     { key: "transactions", label: "Transaction History", path: "/business/transactions", icon: "ArrowLeftRight", group: "records" },
   ];
 }

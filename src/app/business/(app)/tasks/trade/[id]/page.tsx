@@ -90,7 +90,7 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
           badge={<Badge variant={item.status === "open" ? "warning" : item.status === "authorised" ? "success" : "info"}>{stateLabel}</Badge>}
           backTo={{ href: "/business/tasks", label: "Tasks" }}
         />
-        <section className={cn(LIST_CARD_CLASS, "flex flex-col gap-6 p-5 sm:p-7")} aria-label="Trade request details">
+        <section className={cn(LIST_CARD_CLASS, "flex flex-col gap-6 p-5 sm:p-8")} aria-label="Trade request details">
           <div className="border-b border-border pb-5">
             <span className="text-caption text-muted-foreground">Trade value</span>
             <p className="mt-2 text-display leading-none tracking-[var(--ls-heading)] text-foreground tabular">

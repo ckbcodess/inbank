@@ -7,7 +7,9 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Check } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { FluidHighlight } from "@/components/ui/fluid-hover";
 
 export interface CountryOption {
   code: string;
@@ -105,8 +107,9 @@ export function CountryCombobox({
           id={`${id}-listbox`}
           role="listbox"
           aria-label="Countries"
-          className="scroll-fade absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-y-auto rounded-2xl border border-border bg-modal p-2 shadow-lg"
+          className="scroll-fade absolute left-0 right-0 top-[calc(100%+6px)] isolate z-50 max-h-64 overflow-y-auto rounded-2xl border border-border bg-modal p-2 shadow-lg"
         >
+          <FluidHighlight className="rounded-xl" />
           {matches.length === 0 ? (
             <li className="px-2 py-2 text-body text-muted-foreground">No country matches that.</li>
           ) : (
@@ -118,11 +121,11 @@ export function CountryCombobox({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => choose(c.code)}
                   onMouseEnter={() => setHighlighted(i)}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2 py-2 text-left text-body transition-colors ${
-                    i === highlighted || c.code === value ? "bg-muted text-foreground" : "text-foreground hover:bg-muted/60"
-                  }`}
+                  data-highlighted={i === highlighted ? "" : undefined}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2 py-2 text-left text-body text-foreground"
                 >
                   {c.name}
+                  {c.code === value && <Check size={15} className="ml-2 shrink-0 text-foreground" aria-hidden="true" />}
                 </button>
               </li>
             ))

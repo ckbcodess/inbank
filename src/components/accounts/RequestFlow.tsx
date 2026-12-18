@@ -341,7 +341,7 @@ export default function RequestFlow({
                 />
               </Field>
               {period === "custom" && (
-                <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+                <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
                   <Field label="From">
                     <DatePicker
                       value={from}
@@ -393,7 +393,7 @@ export default function RequestFlow({
               </Field>
             )}
             {leaves && (
-              <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+              <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
                 <DeliveryModeFields
                   value={chequeDelivery}
                   onChange={(patch) => setChequeDelivery((d) => ({ ...d, ...patch }))}
@@ -444,7 +444,7 @@ export default function RequestFlow({
 
       {/* ── Review — same cards as the Send & Pay review ── */}
       {kind && phase === "review" && summary && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           <div className="flex w-full flex-col gap-2">
             <div className="flex w-full flex-col divide-y divide-border/60 overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
               {[["Request", KIND_META[kind].title] as [string, string], ...summary.rows].map(([label, value]) => (
@@ -511,7 +511,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <UiField label={label} htmlFor={htmlFor} optional={optional} className="animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+    <UiField label={label} htmlFor={htmlFor} optional={optional} className="animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
       {children}
     </UiField>
   );

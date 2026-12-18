@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>New request: optional documents</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--card:#fff;--tile:#f4f4f5;--bd:#e7e7e9;--fld:#fafafa;--fbd:#e6e6e6;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--shadow:0 24px 60px -24px rgba(0,0,0,.22)}
+  [data-theme=dark]{--page:#050505;--surf:#0f0f0f;--card:#161616;--tile:#1c1c1c;--bd:#2a2a2a;--fld:#1c1c1c;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .mu{color:var(--mu)} .s12{font-size:12px} .md{font-weight:500} .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1000px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:24px;display:flex;justify-content:center}
+  .win{width:100%;max-width:760px;background:var(--surf);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);padding:40px 32px 32px}
+  .col{display:flex;flex-direction:column;gap:24px}
+  .lab{font-size:12px;font-weight:500;margin-bottom:8px;display:block}
+  .fld{height:40px;border-radius:12px;background:var(--fld);border:1px solid var(--fbd);display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+  .btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn.xl{height:44px;font-size:16px;width:100%}.btn.am{background:var(--am);color:#111}
+  .btn.out{box-shadow:inset 0 0 0 1px var(--bd);background:var(--card)}.btn.out:hover{background:var(--tile)}
+  .link{text-decoration:underline;text-underline-offset:3px;color:var(--tx)}
+  .sec{display:flex;flex-direction:column;gap:12px}.sec h3{font-size:16px;font-weight:500}.sec h3 i{font-size:12px;font-weight:400;color:var(--mu)}
+  .ic{display:inline-flex;color:var(--mu)}
+  .files{display:flex;flex-direction:column}
+  .file{display:flex;align-items:center;gap:12px;padding:8px 0;animation:in .2s ease}
+  .file+.file{border-top:1px solid var(--bd)}
+  .file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ib{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--mu)}.ib:hover{background:color-mix(in srgb,var(--tx) 8%,transparent);color:var(--tx)}
+  .zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:24px 16px;border-radius:12px;border:1px dashed var(--fbd);width:100%}
+  .zone:hover,.strip:hover{background:var(--tile);border-color:var(--mu)}
+  .strip{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;border-radius:12px;border:1px dashed var(--fbd);color:var(--mu);width:100%}
+  .fld.add{color:var(--mu);justify-content:flex-start;gap:8px;width:100%;cursor:pointer}.fld.add:hover{background:var(--tile)}
+  .tile{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--tile)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--tile);max-width:260px}
+  @keyframes in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .show{animation:in .2s ease}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>New request: optional documents</h1>
+    <div class="row">
+      <div class="pills" id="pills"></div>
+      <div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div>
+    </div>
+  </div>
+  <p class="note-bar" id="note"></p>
+</div>
+<div class="stage"><div class="win"><div class="col" id="form"></div></div></div>
+
+<script>
+const ICON = {
+  chev:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  clip:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>',
+  up:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>',
+  file:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>',
+  x:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>'
+};
+const SAMPLES=[['Board resolution.pdf','212 KB'],['Staff ID copy.pdf','1.4 MB'],['Authority letter.docx','86 KB'],['Specimen signature.pdf','340 KB']];
+let files=[], n=0, v=1, open4=false;
+const NOTES={
+ 1:'<b>1 · Quiet row.</b> The heading carries the action, so there is one control and no dashed box. Files list under it with hairlines.',
+ 2:'<b>2 · Field-style.</b> Looks like every other field above it: a labelled control you tap to attach. Chosen files become rows inside the same field.',
+ 3:'<b>3 · Drop zone.</b> One calm dashed zone with the accepted formats stated in it. Best when people have several files to add.',
+ 4:'<b>4 · Folded.</b> Nothing is shown until wanted: a single "Add supporting documents" line opens the zone. Lightest for the many who attach nothing.'
+};
+const sel=(l,t)=>`<div><span class="lab">${l}</span><div class="fld"><span>${t}</span><span class="ic">${ICON.chev}</span></div></div>`;
+function add(){const s=SAMPLES[n++%SAMPLES.length];files.push({name:s[0],size:s[1]});render()}
+function rm(i){files.splice(i,1);render()}
+window.add=add;window.rm=rm;window.tog=()=>{open4=true;render()};
+const list=()=>files.length?`<div class="files">${files.map((f,i)=>`<div class="file"><span class="ic">${ICON.file}</span><span class="nm">${f.name}</span><span class="s12 mu tab">${f.size}</span><button class="ib" aria-label="Remove" onclick="rm(${i})">${ICON.x}</button></div>`).join('')}</div>`:'';
+const head=(extra='')=>`<div class="row"><h3 style="font-size:16px;font-weight:500">Supporting Documents <i style="font-size:12px;font-weight:400;font-style:italic;color:var(--mu)">(optional)</i></h3>${extra}</div>`;
+function block(){
+ if(v===1) return `<div class="sec">${head(`<button class="btn out" onclick="add()">${ICON.up} Upload</button>`)}${list()}</div>`;
+ if(v===2) return `<div><span class="lab">Supporting Documents (Optional)</span>
+   <div style="border:1px solid var(--fbd);background:var(--fld);border-radius:12px;overflow:hidden">
+     ${files.length?`<div style="padding:4px 12px">${list()}</div>`:''}
+     <button class="fld add" style="border:0;border-radius:0;${files.length?'border-top:1px solid var(--fbd);background:transparent':'background:transparent'}" onclick="add()"><span class="ic">${files.length?ICON.plus:ICON.clip}</span>${files.length?'Add another':'Attach files'}</button>
+   </div></div>`;
+ if(v===3) return `<div class="sec">${head()}${list()}<button class="zone" onclick="add()"><span class="md">${files.length?'Add more files':'Drop files here, or browse'}</span><span class="s12 mu">PDF, Word or image, up to 10 MB each</span></button></div>`;
+ return `<div class="sec">${open4||files.length?`<div class="sec show">${head()}${list()}<button class="zone" onclick="add()" style="padding:16px"><span class="md">${files.length?'Add more files':'Drop files here, or browse'}</span><span class="s12 mu">PDF, Word or image, up to 10 MB each</span></button></div>`:`<button class="link" style="width:fit-content" onclick="tog()">Add supporting documents</button>`}</div>`;
+}
+function render(){
+ document.getElementById('form').innerHTML=
+  sel('Request Type','Role Change')+sel('User','Esther Appiah')+sel('New Role','Authoriser')+
+  block()+
+  `<div class="sec" style="margin-top:8px"><p class="mu" style="line-height:1.6">Needs approval from an Authoriser at your company, then the bank. Nothing changes until the bank completes it.</p><button class="btn am xl">Submit for Approval</button></div>`;
+ document.getElementById('note').innerHTML=NOTES[v];
+ document.getElementById('pills').innerHTML=[1,2,3,4].map(i=>`<button class="pill ${i===v?'on':''}" data-v="${i}">${i}</button>`).join('');
+ document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{v=+b.dataset.v;files=[];open4=false;render()});
+}
+document.querySelectorAll('#theme button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('#theme button').forEach(x=>x.classList.toggle('on',x===b))});
+render();
+</script>
+</body>
+</html>

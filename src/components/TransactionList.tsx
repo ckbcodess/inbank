@@ -368,7 +368,7 @@ export function TransactionRow({
   return (
     <div
       onClick={() => onSelect(t)}
-      className="flex items-center gap-3.5 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover cursor-pointer active:bg-item-hover/80 sm:px-3"
+      className="flex items-center gap-4 rounded-xl px-2 py-3 cursor-pointer sm:px-3"
     >
       {/* What it was, as one quiet mark; which way it went is the sign on the amount */}
       <TransactionMark transaction={t} />
@@ -863,7 +863,7 @@ export default function TransactionList({
 
       {/* Custom Date Range Controls (Desktop) */}
       {datePreset === "custom" && (
-        <div className="hidden sm:flex flex-wrap items-center gap-2 p-2 rounded-lg border border-border/60 bg-muted/20 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="hidden sm:flex flex-wrap items-center gap-2 p-2 rounded-lg border border-border/60 bg-muted/20 animate-in fade-in slide-in-from-top-1 duration-hover">
           <div className="flex items-center gap-2">
             <span className="text-caption font-medium text-muted-foreground">From:</span>
             <Input

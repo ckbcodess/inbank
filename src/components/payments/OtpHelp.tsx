@@ -97,7 +97,7 @@ export function OtpHelp({
       </div>
 
       {open && !controlled && (
-        <div className="flex w-full flex-col items-center gap-2 py-2 text-center animate-in fade-in duration-150">
+        <div className="flex w-full flex-col items-center gap-2 py-2 text-center animate-in fade-in duration-hover">
           <span className="text-h3 text-foreground">Dial</span>
           <a
             href={`tel:${OTP_SHORTCODE.replace("#", "%23")}`}

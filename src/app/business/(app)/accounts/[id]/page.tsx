@@ -32,6 +32,7 @@ import { canInitiate } from "@/lib/corporate/roles";
 import { useSession } from "@/lib/session-store";
 import { getTransactionType } from "@/lib/transaction-type";
 import type { BaselineState } from "@/lib/states";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 const BASELINE: readonly BaselineState[] = ["loading", "empty", "populated", "error"] as const;
 const RECENT = 10;
@@ -175,12 +176,12 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
                 description="Money in and out will show here."
               />
             ) : (
-              <ul className="-mx-2 flex flex-col gap-0.5">
+              <FluidHoverList className="-mx-2 flex flex-col gap-0.5">
                 {recent.map((t) => (
                   <li key={t.id}>
                     <Link
                       href={transactionHref(t, "account")}
-                      className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover sm:px-3"
+                      className="flex items-center gap-3 rounded-xl px-2 py-3 sm:px-3"
                     >
                       <TransactionMark transaction={t} />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -193,7 +194,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
                     </Link>
                   </li>
                 ))}
-              </ul>
+              </FluidHoverList>
             )}
           </DialogBody>
           <DialogFooter>

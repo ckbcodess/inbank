@@ -136,7 +136,7 @@ export function MobileWalletFlow({
   const isValid = scheduleReady(state) && Boolean(state.fromId) && isVerified && numAmount > 0 && !overBalance;
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From Account */}
       <FromAccountSelector
         accounts={accounts}
@@ -221,7 +221,7 @@ export function MobileWalletFlow({
 
       {/* Progressive Disclosure: Only reveal Amount & subsequent sections after verification */}
       {isVerified && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {/* 3. Amount */}
           <AmountInput
             value={state.amount}

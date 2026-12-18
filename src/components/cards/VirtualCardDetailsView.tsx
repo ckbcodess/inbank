@@ -1033,7 +1033,7 @@ export function VirtualCardDetailsView({
           /* ========================================================================= */
           /* INACTIVE PHYSICAL CARD DELIVERY / PICKUP HERO STATE                      */
           /* ========================================================================= */
-          <div className="flex flex-col items-center justify-center py-3 sm:py-6 gap-5 sm:gap-6 w-full max-w-[480px] mx-auto animate-in fade-in duration-300">
+          <div className="flex flex-col items-center justify-center py-3 sm:py-6 gap-5 sm:gap-6 w-full max-w-[480px] mx-auto animate-in fade-in duration-fast">
             {/* The Ordered Card Visual: Faded card for In Production; Real 3D Tilt Card for Delivery/Pickup */}
             <div className="w-full max-w-[440px] flex justify-center">
               {effectiveCard.deliveryStatus === "in_production" || effectiveCard.deliveryStatus === "processing" || !effectiveCard.deliveryStatus ? (
@@ -1286,7 +1286,7 @@ export function VirtualCardDetailsView({
           /* ========================================================================= */
           /* ACTIVE / INACTIVE HERO STATE WITH TABS (Matching Figma Node 1243:25983)   */
           /* ========================================================================= */
-          <div className="flex flex-col gap-5 w-full animate-in fade-in duration-300">
+          <div className="flex flex-col gap-5 w-full animate-in fade-in duration-fast">
             {detailBody}
       </div>
     )}

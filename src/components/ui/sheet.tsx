@@ -114,7 +114,7 @@ function SheetHandle({
       onPointerUp={finish}
       onPointerCancel={finish}
       className={cn(
-        "absolute left-1/2 top-0 z-30 flex h-8 w-28 -translate-x-1/2 cursor-grab touch-none items-start justify-center pt-2.5 select-none active:cursor-grabbing",
+        "absolute left-1/2 top-0 z-30 flex h-8 w-28 -translate-x-1/2 cursor-grab touch-none items-start justify-center pt-3 select-none active:cursor-grabbing",
         mobileOnly && "sm:hidden"
       )}
     >

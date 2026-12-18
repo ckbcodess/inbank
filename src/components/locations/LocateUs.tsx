@@ -206,7 +206,7 @@ export default function LocateUs({ backTo }: { backTo?: { href: string; label: s
                 <button
                   type="button"
                   onClick={() => setSelected(loc)}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
                     <Icon size={16} aria-hidden="true" />

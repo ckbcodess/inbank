@@ -60,7 +60,7 @@ const STEP_TITLE: Record<Exclude<Step, "success">, string> = {
 };
 const STEPS_SHOWN: Step[] = ["about", "lifestyle", "medical", "confirm"];
 
-const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200";
+const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast";
 const YES_NO = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
@@ -111,7 +111,7 @@ function Section({ title, rows, onEdit }: { title: string; rows: Array<[string, 
   return (
     <section className="flex flex-col gap-3">
       <h2 className="px-1 text-h4 font-medium text-foreground">{title}</h2>
-      <ListCard as="div">
+      <ListCard as="div" fluidHover={false}>
         {rows.map(([label, value, editStep]) => (
           <div key={label} className="flex items-baseline justify-between gap-4 px-3 py-2">
             <span className="shrink-0 text-body text-muted-foreground">{label}</span>

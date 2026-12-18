@@ -370,7 +370,7 @@ export function BillsPaymentFlow({
       : selectedBiller?.name || "Biller";
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From Account */}
       <FromAccountSelector
         accounts={accounts}
@@ -684,7 +684,7 @@ export function BillsPaymentFlow({
 
       {/* Progressive Disclosure: Only reveal Amount & onwards once the destination is complete (and, where the biller can say, checked) */}
       {isDestinationValid && isVerified && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {charge && (rule?.current || govCharge) ? (
             // What the account is on or owes now, like a broadband package. The amount is the customer's to change.
             <div className="flex flex-col gap-2">
@@ -727,7 +727,7 @@ export function BillsPaymentFlow({
               {govCharge ? (
                 overBalance && <InsufficientFundsAlert />
               ) : editingAmount ? (
-                <div className="animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="animate-in fade-in slide-in-from-top-1 duration-hover">
                   <AmountInput
                     value={state.amount}
                     onChange={(val) => onChange("amount", val)}

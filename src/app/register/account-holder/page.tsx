@@ -956,7 +956,7 @@ function ActivateContent() {
                             **** {selectedPrimaryAccount.number.slice(-4)}
                           </span>
                           {selectedPrimaryAccount.isJoint && (
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-primary/15 px-2 py-0.2 text-caption font-medium text-foreground shrink-0">
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-primary/15 px-2 py-0.5 text-caption font-medium text-foreground shrink-0">
                               <Users size={10} className="text-primary" />
                               Joint
                             </span>
@@ -997,7 +997,7 @@ function ActivateContent() {
 
               {/* Dynamic Mandate Disclosure if selected account is Joint */}
               {selectedPrimaryAccount?.isJoint && (
-                <div className="rounded-xl border border-primary/20 bg-primary/5 p-2 text-left animate-in fade-in duration-200">
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-2 text-left animate-in fade-in duration-fast">
                   <div className="flex items-start gap-2">
                     <Users size={15} className="text-primary mt-0.5 shrink-0" />
                     <div>

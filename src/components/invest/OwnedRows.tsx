@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 export const daysUntil = (iso: string) => Math.round((Date.parse(iso) - Date.parse(MOCK_TODAY)) / 86_400_000);
 
 const ROW =
-  "flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3";
+  "flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3";
 
 export function YourDeposits() {
   const { active: deposits } = useMyDeposits();

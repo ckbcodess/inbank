@@ -85,7 +85,7 @@ export default function ProfileSwitcher({ profiles, active, onSelect }: ProfileS
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-center gap-2">
                   <span className="truncate text-body text-foreground">{p.name}</span>
-                  <span className="rounded-full bg-muted px-2 py-0.2 text-caption text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                     {p.kind === "CORPORATE" ? "Corporate" : "Personal"}
                   </span>
                 </span>

@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
       // Companies no longer manage their own users; GCB staff do (2026-12-07).
       { source: "/business/administration/:path*", destination: "/business/overview", permanent: false },
       { source: "/business/tasks/user-change/:path*", destination: "/business/tasks", permanent: false },
+      // Requests moved into Tasks (2026-12-18).
+      { source: "/business/requests", destination: "/business/tasks?type=non-financial", permanent: false },
+      { source: "/business/requests/:path*", destination: "/business/tasks/request/:path*", permanent: false },
       // Personal in-app routes. `/loans/salary-advance` now means the product page, so the old flow address can't
       // redirect (it would loop); it opens the product page, whose button starts the flow.
       { source: "/cards/request", destination: "/cards/new", permanent: false },

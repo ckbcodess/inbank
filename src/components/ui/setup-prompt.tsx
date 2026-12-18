@@ -46,13 +46,13 @@ export function SetupPrompt({
   if (look === "card") {
     return (
       <div className={cn(GLASS_TILE_CLASS, "flex flex-col gap-6 rounded-3xl p-5 sm:p-8")}>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <h2 className="text-h3 font-medium tracking-[var(--ls-tight)] text-foreground">{heading}</h2>
           <p className="max-w-[520px] text-body leading-relaxed text-muted-foreground">{text}</p>
         </div>
         <ol className="grid gap-5 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
           {steps.map((step, i) => (
-            <li key={step.title} className="flex flex-col gap-2.5">
+            <li key={step.title} className="flex flex-col gap-3">
               <span
                 className={cn(
                   "tabular flex size-7 items-center justify-center rounded-full border text-caption",
@@ -96,7 +96,7 @@ export function SetupPrompt({
   }
 
   return (
-    <ListCard as="div" className="flex-row flex-wrap items-center gap-x-4 gap-y-3 py-3 pl-5 pr-3">
+    <ListCard as="div" fluidHover={false} className="flex-row flex-wrap items-center gap-x-4 gap-y-3 py-3 pl-5 pr-3">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
       <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
         {rowHeading && <p className="text-body text-foreground">{rowHeading}</p>}

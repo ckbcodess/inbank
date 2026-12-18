@@ -65,18 +65,20 @@
   /* How long a load may take before anything says it's loading: a skeleton, the top bar (DURATION.loadingWait). */
   --dur-loading-wait: 300ms;
 }
-@utility duration-fast { transition-duration: var(--dur-fast); }
-@utility duration-base { transition-duration: var(--dur-base); }
-@utility duration-slow { transition-duration: var(--dur-slow); }
+/* Each also sets `--tw-duration`, which is what `animate-in` / `animate-out` (tw-animate-css) read, so a token times an
+   enter animation the same as a transition. */
+@utility duration-fast { --tw-duration: var(--dur-fast); transition-duration: var(--dur-fast); }
+@utility duration-base { --tw-duration: var(--dur-base); transition-duration: var(--dur-base); }
+@utility duration-slow { --tw-duration: var(--dur-slow); transition-duration: var(--dur-slow); }
 
-@utility duration-press { transition-duration: var(--dur-press); }
-@utility duration-hover { transition-duration: var(--dur-hover); }
-@utility duration-reveal { transition-duration: var(--dur-reveal); }
-@utility duration-move { transition-duration: var(--dur-move); }
-@utility duration-entrance { transition-duration: var(--dur-entrance); }
-@utility duration-modal { transition-duration: var(--dur-modal); }
-@utility duration-toast { transition-duration: var(--dur-toast); }
-@utility duration-sweep { transition-duration: var(--dur-sweep); }
+@utility duration-press { --tw-duration: var(--dur-press); transition-duration: var(--dur-press); }
+@utility duration-hover { --tw-duration: var(--dur-hover); transition-duration: var(--dur-hover); }
+@utility duration-reveal { --tw-duration: var(--dur-reveal); transition-duration: var(--dur-reveal); }
+@utility duration-move { --tw-duration: var(--dur-move); transition-duration: var(--dur-move); }
+@utility duration-entrance { --tw-duration: var(--dur-entrance); transition-duration: var(--dur-entrance); }
+@utility duration-modal { --tw-duration: var(--dur-modal); transition-duration: var(--dur-modal); }
+@utility duration-toast { --tw-duration: var(--dur-toast); transition-duration: var(--dur-toast); }
+@utility duration-sweep { --tw-duration: var(--dur-sweep); transition-duration: var(--dur-sweep); }
 
 /* The fill of a glass tile, registered as a colour so a hover on it can transition (a gradient background cannot). */
 @property --glass-fill { syntax: "<color>"; inherits: false; initial-value: transparent; }
@@ -131,7 +133,6 @@
 @utility text-h2 {
   font-size: 18px; font-weight: 500; line-height: var(--tw-leading, 24px); letter-spacing: var(--ls-heading);
   @variant sm { font-size: 20px; line-height: var(--tw-leading, 28px); }
-  @variant lg { font-size: 22px; }
 }
 /* Heading 1: outcome screens, welcome dialogs and other large titles. Heading 2 (above) is the page title. */
 @utility text-h1 { font-size: 22px; line-height: var(--tw-leading, 1.25); @variant sm { font-size: 24px; } }
@@ -434,6 +435,8 @@
   --panel-stop: 70%;
   /* Card surface for auth & onboarding screens (distinct from in-app --card). */
   --card-auth: var(--white);
+  /* The app's own card fill, for a list card inside the auth shell, where `--card` is reassigned to the auth card. */
+  --card-app: var(--gray-100);
   /* Nested card items inside containers (such as onboarding option cards). */
   --card-item: var(--gray-100);
   --card-item-hover: var(--gray-150);
@@ -760,6 +763,7 @@
   --panel-top: #121212;
   --panel-bottom: #181818;
   --card-auth: var(--gray-950);
+  --card-app: var(--gray-900);
   --card-item: var(--gray-900);
   --card-item-hover: var(--gray-850);
   --modal: var(--gray-900);

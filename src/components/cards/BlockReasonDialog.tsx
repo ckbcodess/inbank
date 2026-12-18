@@ -78,7 +78,7 @@ export function BlockReasonDialog({
 
 
             {reason === "other" && (
-              <div className="px-2 animate-in fade-in duration-150">
+              <div className="px-2 animate-in fade-in duration-hover">
                 <Field label="Tell us why" optional>
                   <Input
                     autoFocus

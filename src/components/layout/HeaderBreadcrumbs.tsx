@@ -213,6 +213,19 @@ export default function HeaderBreadcrumbs() {
     );
   }
 
+  // A request is one page too: its "request" segment is not a page (`/business/tasks/request` does not exist), so the
+  // trail goes straight from Tasks to the request, or to New Request.
+  if (segments[0] === "business" && segments[1] === "tasks" && segments[2] === "request" && segments.length > 3) {
+    return (
+      <BreadcrumbView
+        list={[
+          { label: "Tasks", href: "/business/tasks", isLast: false },
+          { label: segments[3] === "new" ? "New Request" : "Request Details", href: pathname, isLast: true },
+        ]}
+      />
+    );
+  }
+
   // A holding is one page, and so are its Advice, maturity and rediscount pages. Its "holdings" segment is not a page.
   if (segments[0] === "invest" && segments[1] === "treasury" && segments[2] === "holdings" && segments.length > 3) {
     const sub = segments[4] ? HOLDING_SUB_LABELS[segments[4]] : undefined;

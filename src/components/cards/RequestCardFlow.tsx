@@ -577,9 +577,9 @@ export function RequestCardFlow() {
                 })}
 
                 {/* Top Row: GCB Logo (Left) & Unboxed Card Type (Right) */}
-                <div className="relative z-10 flex items-center justify-between transition-colors duration-300">
-                  <GcbCardLogo themeId={selectedTheme.id} className="h-7 sm:h-8 w-auto aspect-[37.1621/32] drop-shadow-xs shrink-0 transition-colors duration-300" />
-                  <span className="text-body font-normal tracking-wide opacity-90 capitalize transition-colors duration-300 shrink-0">
+                <div className="relative z-10 flex items-center justify-between transition-colors duration-fast">
+                  <GcbCardLogo themeId={selectedTheme.id} className="h-7 sm:h-8 w-auto aspect-[37.1621/32] drop-shadow-xs shrink-0 transition-colors duration-fast" />
+                  <span className="text-body font-normal tracking-wide opacity-90 capitalize transition-colors duration-fast shrink-0">
                     {cardType}
                   </span>
                 </div>
@@ -590,12 +590,12 @@ export function RequestCardFlow() {
                 ) : (
                   <div className="relative z-10 my-auto py-2 flex items-center gap-3">
                     <EmvChip />
-                    <Wifi size={22} className="rotate-90 opacity-85 shrink-0 transition-colors duration-300" />
+                    <Wifi size={22} className="rotate-90 opacity-85 shrink-0 transition-colors duration-fast" />
                   </div>
                 )}
 
                 {/* Bottom Row: CARD HOLDER (Left), EXP (Center), VISA/Mastercard (Right) */}
-                <div className="relative z-10 flex items-end justify-between whitespace-nowrap gap-3 transition-colors duration-300">
+                <div className="relative z-10 flex items-end justify-between whitespace-nowrap gap-3 transition-colors duration-fast">
                   <div className="flex flex-col gap-0.5 text-left">
                     <span className="text-caption font-medium opacity-60 leading-[16px]">
                       CARD HOLDER

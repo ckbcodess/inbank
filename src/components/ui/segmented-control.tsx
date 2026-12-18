@@ -7,10 +7,16 @@
  * Its height is `--control-md` (40px), the toolbar height, so it lines up with a `Button size="md"`, a
  * `SelectTrigger size="md"`, a search field and the filter trigger when they share a row. Give a neighbour that
  * height by size, never with a raw `h-*`.
+ *
+ * The selected pill is one shape that glides to the segment you pick, not a fill that switches off in one and on in
+ * the next. A label is set twice in one cell, the second copy invisible at the heavier weight, so choosing a segment
+ * never widens it and shoves its neighbours.
  */
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { SPRING } from "@/lib/motion";
 
 interface SegmentedControlProps<T extends string> {
   options: readonly {
@@ -39,6 +45,7 @@ export function SegmentedControl<T extends string>({
   fullWidth = false,
   ...rest
 }: SegmentedControlProps<T>) {
+  const indicatorId = useId();
   return (
     <div
       role="radiogroup"
@@ -62,18 +69,32 @@ export function SegmentedControl<T extends string>({
             title={o.icon ? o.label : undefined}
             onClick={() => onChange(o.value)}
             className={cn(
-              "flex h-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-caption transition duration-hover sm:px-3 sm:text-body",
+              "relative flex h-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-caption transition duration-hover sm:px-3 sm:text-body",
               fullWidth ? "flex-1" : "shrink-0",
               o.icon && "aspect-square px-0 sm:px-0",
-              active
-                ? "bg-chip-selected font-medium text-chip-selected-foreground shadow-sm"
-                : "text-chip-foreground hover:text-chip-selected-foreground"
+              active ? "text-chip-selected-foreground" : "text-chip-foreground hover:text-chip-selected-foreground"
             )}
           >
-            {o.icon ?? o.label}
+            {active && (
+              <motion.span
+                layoutId={indicatorId}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-lg bg-chip-selected shadow-sm"
+                transition={SPRING.settle}
+              />
+            )}
+            {o.icon ? (
+              <span className="relative flex">{o.icon}</span>
+            ) : (
+              <span className="relative inline-grid">
+                <span className={cn("col-start-1 row-start-1", active && "font-medium")}>{o.label}</span>
+                <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-medium">{o.label}</span>
+              </span>
+            )}
             {o.count !== undefined && (
               <span
                 className={cn(
+                  "relative",
                   "text-caption tabular",
                   o.alert
                     ? "flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 font-medium text-destructive-foreground"

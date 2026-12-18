@@ -59,7 +59,7 @@ const NATIONALITIES = [
 ] as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const reveal = "flex flex-col animate-in fade-in slide-in-from-top-2 duration-200";
+const reveal = "flex flex-col animate-in fade-in slide-in-from-top-2 duration-fast";
 
 /** Opening the account covers both products, so both kinds of terms. */
 const SECURITIES_TERMS = [...new Set([...securityTerms("bill", true), ...securityTerms("bond", true)])];

@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, MapPin, X } from "@/components/ui/icons";
 import type { GcbBranch } from "@/lib/mock-data";
+import { FluidHighlight } from "@/components/ui/fluid-hover";
 
 interface BranchComboboxProps {
   value: GcbBranch | null;
@@ -200,12 +201,13 @@ export function BranchCombobox({ value, onChange, branches }: BranchComboboxProp
 
       {open && (
         <div
-          className={`absolute left-0 right-0 z-50 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-md shadow-lg p-2 max-h-52 overflow-y-auto animate-in fade-in zoom-in-95 duration-150 ${
+          className={`absolute left-0 right-0 z-50 isolate rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-md shadow-lg p-2 max-h-52 overflow-y-auto animate-in fade-in zoom-in-95 duration-hover ${
             placement === "top"
               ? "bottom-[calc(100%+6px)] origin-bottom"
               : "top-[calc(100%+6px)] origin-top"
           }`}
         >
+          <FluidHighlight className="rounded-xl" />
           {filteredBranches.length > 0 ? (
             <div className="flex flex-col gap-0.5" role="listbox">
               {filteredBranches.map((branch, index) => {
@@ -221,11 +223,8 @@ export function BranchCombobox({ value, onChange, branches }: BranchComboboxProp
                     aria-selected={isSelected}
                     onClick={() => handleSelect(branch)}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-body font-medium transition-colors flex items-center justify-between cursor-pointer ${
-                      isHighlighted || isSelected
-                        ? "bg-muted text-foreground"
-                        : "text-foreground hover:bg-muted/60"
-                    }`}
+                    data-highlighted={isHighlighted ? "" : undefined}
+                    className="w-full text-left px-3 py-2 rounded-xl text-body font-medium text-foreground flex items-center justify-between cursor-pointer"
                   >
                     <span className="truncate">{branch.name}</span>
                     {isSelected && (

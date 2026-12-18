@@ -52,7 +52,7 @@ const YES_NO = [
 ] as const;
 const asNumber = (v: string) => Number(String(v).replace(/[^0-9.]/g, "")) || 0;
 const money = (n: number) => formatMoney(n, "GHS", true);
-const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200";
+const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast";
 
 /** The documents a claim type needs, besides the claimant's ID. */
 function documentsFor(type: ClaimTypeId | "", accidental: boolean): string[] {

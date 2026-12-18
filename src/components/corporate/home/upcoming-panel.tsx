@@ -17,6 +17,7 @@ import { scheduledOutflow, upcomingPayments, type UpcomingPayment } from "@/lib/
 import { formatMoney, type Account } from "@/lib/mock-data";
 import { dayLabel } from "@/lib/standing-display";
 import { Panel, PanelEmpty, PanelHeader } from "./panel";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 const MAX_ROWS = 5;
 const OUTFLOW_DAYS = 30;
@@ -65,7 +66,7 @@ export function UpcomingPanel({
   return (
     <Panel className={className}>
       {header}
-      <ul className="flex flex-col">
+      <FluidHoverList className="flex flex-col">
         {rows.map((p) => {
           const { label, Icon } = KIND[p.purpose];
           const row = (
@@ -84,21 +85,21 @@ export function UpcomingPanel({
             </>
           );
           return (
-            <li key={p.id}>
+            <li key={p.id} className="-mx-2">
               {open ? (
                 <Link
                   href={`/business/payments/standing/${p.id}`}
-                  className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover ease-settle hover:bg-[var(--item-hover)]"
+                  className="flex items-center gap-3 rounded-xl px-2 py-2"
                 >
                   {row}
                 </Link>
               ) : (
-                <div className="flex items-center gap-3 py-2">{row}</div>
+                <div className="flex items-center gap-3 px-2 py-2">{row}</div>
               )}
             </li>
           );
         })}
-      </ul>
+      </FluidHoverList>
       {outflow > 0 && (
         <p className="tabular mt-auto border-t border-border pt-2 text-caption text-muted-foreground">
           {`${formatMoney(outflow, account.currency, showAmounts)} leaves this account in the next ${OUTFLOW_DAYS} days`}

@@ -231,7 +231,7 @@ function TourRun({ ctx }: { ctx: TourContext }) {
                 <span
                   key={i}
                   className={cn(
-                    "h-1 rounded-full transition-all duration-hover ease-settle",
+                    "h-1 rounded-full transition-[width,background-color] duration-hover ease-settle",
                     i === index ? "w-4 bg-foreground" : "w-1 bg-muted-foreground/40",
                   )}
                 />

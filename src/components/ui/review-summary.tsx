@@ -33,7 +33,7 @@ export function ReviewSummary({
   totalLabel?: string;
 }) {
   return (
-    <ListCard as="div">
+    <ListCard as="div" fluidHover={false}>
       {/* A label can repeat (two beneficiaries, two children covered), so rows are keyed by position too. */}
       {details.map((row, i) => (
         <Row key={`${i}-${row.label}`} row={row} />

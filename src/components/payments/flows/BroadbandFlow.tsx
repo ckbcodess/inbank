@@ -162,7 +162,7 @@ export function BroadbandFlow({ accounts, state, onChange, onProceed, detailsCol
   ) : null;
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From account */}
       <FromAccountSelector accounts={accounts} value={state.fromId} onChange={(id) => onChange("fromId", id)} />
 
@@ -201,7 +201,7 @@ export function BroadbandFlow({ accounts, state, onChange, onProceed, detailsCol
 
           {/* 3. The one account field. Its label, placeholder and rule come from the product chosen above. */}
           {provider && (
-            <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+            <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
               <Label htmlFor="broadband-account">{provider.accountLabel}</Label>
               {/* The name resolves inside the field, as every lookup does. Only an error sits under it. */}
               <LookupInput
@@ -234,7 +234,7 @@ export function BroadbandFlow({ accounts, state, onChange, onProceed, detailsCol
 
       {/* 4. Only once the account is verified: the package and what it costs */}
       {isVerified && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {activeOnly ? (
             <Field label="Your Active Package" action={amountToggle}>
               {selected ? (
@@ -281,7 +281,7 @@ export function BroadbandFlow({ accounts, state, onChange, onProceed, detailsCol
               ))}
             </div>
             {overBalance && (
-              <div className="animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="animate-in fade-in slide-in-from-top-1 duration-hover">
                 <InsufficientFundsAlert />
               </div>
             )}
@@ -292,7 +292,7 @@ export function BroadbandFlow({ accounts, state, onChange, onProceed, detailsCol
             <>
               {/* The package has a price; what is paid is the customer's to change */}
               {editingAmount && (
-                <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-1 duration-hover">
                   {editingAmount && (
                     <AmountInput
                       value={state.amount ?? ""}

@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   FileText,
   Landmark,
+  Plus,
   Send,
   Undo2,
   UserCheck,
@@ -37,6 +38,7 @@ import { STATUS_TILES, type StatusKey } from "@/components/corporate/home/status
 import { TaskTile } from "@/components/corporate/home/task-tile";
 import { DateFilter, type DaySpan } from "@/components/corporate/tasks/date-filter";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -52,6 +54,7 @@ import { LIST_STATE_LABEL, type ListState } from "@/lib/states";
 import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { useControlsVersion } from "@/lib/corporate/controls";
+import { canInitiate } from "@/lib/corporate/roles";
 import {
   requestEntriesFor,
   type RequestEntry,
@@ -123,6 +126,15 @@ export default function TasksPage() {
 function Tasks() {
   const actor = useSession((s) => s.actor);
   const version = useControlsVersion();
+  // Asking the bank for a change (a limit, a person, a role, an account) is raised here and tracked in this list, so
+  // it has no tab of its own (designer, 2026-12-18). Only people who start things see the button.
+  const mayRaise = actor ? canInitiate(actor) : false;
+  const newRequest = (
+    <Button size="md" nativeButton={false} render={<Link href="/business/tasks/request/new" />}>
+      <Plus size={15} aria-hidden="true" />
+      New Request
+    </Button>
+  );
   const all = useMemo(() => {
     void version;
     return requestEntriesFor(actor);
@@ -243,7 +255,7 @@ function Tasks() {
 
   return (
     <div className="flex flex-col gap-10">
-      <PageHeader title="Tasks" />
+      <PageHeader title="Tasks" actions={mayRaise ? newRequest : undefined} />
       <StateSwitcher section="13.1" states={LIST_STATES} value={state} onChange={setState} labels={LIST_STATE_LABEL} />
 
       <section className="flex flex-col gap-4">
@@ -315,6 +327,7 @@ function Tasks() {
             illustration="caught-up"
             title="Nothing needs you"
             description="Payments and changes waiting on you, and what became of them, show here."
+            action={mayRaise ? newRequest : undefined}
           />
         )}
 

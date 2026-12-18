@@ -23,6 +23,7 @@ import { canSeeAccount, queueChanged } from "./controls";
 import { businessTransactions } from "./accounts";
 import { TRADE_FINANCE_OPEN } from "../launch";
 import { listBeneficiaries } from "./beneficiaries";
+import { findRequest, listRequests, requestsAwaiting, requestsRaisedBy } from "./requests";
 import { canInitiate, isApprover, type ApprovalStepKind } from "./roles";
 
 export type TaskKind = "approval" | "submitted" | "sent-back" | "failed";
@@ -197,6 +198,24 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
     }
   }
 
+  if (kinds.has("approval")) {
+    for (const r of requestsAwaiting(actor)) {
+      tasks.push({
+        id: r.id,
+        kind: "approval",
+        step: "authorise",
+        approvalType: "request",
+        requestType: "user-change",
+        service: r.title,
+        name: r.summary,
+        sentence: `Approve the request: ${r.title}`,
+        at: r.raisedAt,
+        href: `/business/tasks/request/${r.id}`,
+        urgent: false,
+      });
+    }
+  }
+
   if (kinds.has("submitted")) {
     for (const i of APPROVAL_QUEUE.filter((x) => x.status === "open" && x.submittedBy === actor.name)) {
       if (i.type === "trade" && !TRADE_FINANCE_OPEN) continue;
@@ -235,6 +254,41 @@ export function tasksFor(actor: Actor | null | undefined): Task[] {
         amount: i.amount,
         currency: i.currency,
         href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
+        urgent: false,
+      });
+    }
+  }
+
+  // Requests the person raised: waiting for an Authoriser, or sent back with a reason.
+  if (kinds.has("submitted")) {
+    for (const r of requestsRaisedBy(actor).filter((x) => x.stage === 0 && !x.returned)) {
+      tasks.push({
+        id: r.id,
+        kind: "submitted",
+        approvalType: "request",
+        requestType: "user-change",
+        service: r.title,
+        name: r.summary,
+        sentence: `Your request is waiting for approval: ${r.title}`,
+        at: r.raisedAt,
+        href: `/business/tasks/request/${r.id}`,
+        urgent: false,
+      });
+    }
+  }
+  if (kinds.has("sent-back")) {
+    for (const r of requestsRaisedBy(actor).filter((x) => x.returned)) {
+      tasks.push({
+        id: r.id,
+        kind: "sent-back",
+        approvalType: "request",
+        requestType: "user-change",
+        service: r.title,
+        name: r.summary,
+        sentence: `Fix and resend your request: ${r.title}`,
+        at: r.returned!.at,
+        requestedAt: r.raisedAt,
+        href: `/business/tasks/request/${r.id}`,
         urgent: false,
       });
     }
@@ -392,6 +446,8 @@ function peopleFor(entry: RequestEntry, actor: Actor): { initiator?: string; app
   }
   const saved = listBeneficiaries().find((s) => s.id === id);
   if (saved) return { initiator: saved.addedBy, approver: saved.status === "approved" ? saved.decidedBy : undefined };
+  const change = id ? findRequest(id) : undefined;
+  if (change) return { initiator: change.raisedBy, approver: change.stage > 0 ? change.approvedBy : undefined };
   // A failed payment is the person's own: it came back to them to resolve.
   if (entry.task?.kind === "failed") return { initiator: actor.name };
   return {};
@@ -469,6 +525,40 @@ export function requestEntriesFor(actor: Actor | null | undefined): RequestEntry
         amount: i.amount,
         currency: i.currency,
         href: i.type === "payment" ? `/business/tasks/payment/${i.id}` : `/business/tasks/trade/${i.id}`,
+      },
+    });
+  }
+
+  // Changes asked of the bank that are not waiting on this person: decided ones, and ones another person raised.
+  // An Authoriser sees every one; anyone else the ones they raised.
+  for (const r of listRequests()) {
+    if (seen.has(r.id) || (!approver && r.raisedBy !== actor.name)) continue;
+    const outcome: DoneOutcome = r.returned ? "returned" : r.stage > 0 ? "authorised" : "waiting";
+    const at = r.returned?.at ?? r.raisedAt;
+    entries.push({
+      key: `change-${r.id}`,
+      status: outcome === "authorised" ? "approved" : outcome === "returned" ? "returned" : "pending",
+      day: r.raisedAt.slice(0, 10),
+      at,
+      urgent: false,
+      done: {
+        id: r.id,
+        kind: "approval",
+        approvalType: "request",
+        requestType: "user-change",
+        service: r.title,
+        outcome,
+        name: r.summary,
+        subject: r.title,
+        line:
+          outcome === "authorised"
+            ? `Approved by ${r.approvedBy ?? "an Authoriser"}`
+            : outcome === "returned"
+              ? `Returned to ${r.raisedBy}${r.returned ? ` by ${r.returned.by}` : ""}`
+              : "Waiting for approval",
+        at,
+        requestedAt: r.raisedAt,
+        href: `/business/tasks/request/${r.id}`,
       },
     });
   }

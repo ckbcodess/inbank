@@ -625,7 +625,7 @@ function BeneficiariesContent() {
       <li
         key={b.id}
         onClick={() => setSelectedBeneficiary(b)}
-        className="group flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/50 cursor-pointer sm:px-3"
+        className="group flex items-center justify-between gap-3 rounded-xl px-2 py-3 cursor-pointer sm:px-3"
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <PayeeAvatar
@@ -700,7 +700,7 @@ function BeneficiariesContent() {
     return (
       <li
         key={g.id}
-        className="group flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/50 cursor-pointer sm:px-3"
+        className="group flex items-center justify-between gap-3 rounded-xl px-2 py-3 cursor-pointer sm:px-3"
         onClick={() => setSelectedGroup(g)}
       >
         {/* Left: Brand-tinted Group Avatar + Group Name & Member Count */}

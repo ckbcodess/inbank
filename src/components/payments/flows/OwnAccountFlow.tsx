@@ -91,7 +91,7 @@ export function OwnAccountFlow({
     !overBalance;
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From Account */}
       <FromAccountSelector
         accounts={accounts}
@@ -154,7 +154,7 @@ export function OwnAccountFlow({
           </Select>
         )}
         {Boolean(state.toOwnAccountId && state.toOwnAccountId === state.fromId) && (
-          <div className="flex items-center gap-2 text-caption text-destructive animate-in fade-in duration-150">
+          <div className="flex items-center gap-2 text-caption text-destructive animate-in fade-in duration-hover">
             <AlertCircle size={14} className="shrink-0" />
             <span>Destination account cannot be the same as source account.</span>
           </div>
@@ -163,7 +163,7 @@ export function OwnAccountFlow({
 
       {/* Progressive Disclosure: Only reveal Amount & subsequent sections after destination account is selected */}
       {isDetailsValid && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {/* 3. Amount */}
           <AmountInput
             value={state.amount}

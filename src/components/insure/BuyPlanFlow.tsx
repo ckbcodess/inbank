@@ -108,7 +108,7 @@ const GENDERS = [
 const DEFAULT_AGE = 35;
 const asNumber = (v: string) => Number(String(v).replace(/[^0-9.]/g, "")) || 0;
 const money = (n: number) => formatMoney(n, "GHS", true);
-const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200";
+const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast";
 const years = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i);
 
 /** One label/value line in the live result under the quote. */
@@ -546,7 +546,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
   return (
     <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={plan.name} backTo={back} actions={<StepBar current={1} total={3} compact />} />
-      <div className="flex flex-col gap-5 animate-in fade-in duration-200">
+      <div className="flex flex-col gap-5 animate-in fade-in duration-fast">
         <div className="flex flex-col gap-2">
           <FromAccountSelector accounts={accounts} value={fromId} onChange={setPickedFrom} label="Pay Premiums From" />
         </div>
@@ -734,7 +734,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
         <section className={reveal}>
           <SectionHeading title="People on This Cover" />
           {members.length > 0 && (
-            <ListCard>
+            <ListCard fluidHover={false}>
               {members.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 rounded-xl px-2 py-2 sm:px-3">
                   <span className="flex min-w-0 flex-1 flex-col">

@@ -388,7 +388,7 @@ export function CashFlowPanel({
             </span>
           </div>
           <div className="flex items-center gap-x-3 text-caption">
-            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
               <span
                 className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: CHART_CONFIG.in.color }}
@@ -397,7 +397,7 @@ export function CashFlowPanel({
               <span className="text-muted-foreground">In</span>
               <span className="tabular text-foreground">{money(flow.totalIn)}</span>
             </span>
-            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
               <span
                 className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: CHART_CONFIG.out.color }}

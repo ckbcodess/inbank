@@ -24,7 +24,7 @@ export function CardsList({ cards }: CardsLayoutProps) {
                 href={`/cards/${card.id}`}
                 onClick={() => setNavigatingId(card.id)}
                 className={cn(
-                  "group flex items-center justify-between gap-2 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover sm:gap-3 sm:px-3",
+                  "group flex items-center justify-between gap-2 rounded-xl px-2 py-3 sm:gap-3 sm:px-3",
                   isNavigating && "bg-item-hover",
                 )}
               >

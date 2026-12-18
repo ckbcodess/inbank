@@ -203,7 +203,7 @@ export function AccountExpensesView({
                       {expandable && isActive && (
                         <ul
                           aria-label={`${s.category} breakdown`}
-                          className="ml-[23px] mt-1 flex flex-col border-l border-border pl-2 animate-in fade-in slide-in-from-top-1 duration-200"
+                          className="ml-[23px] mt-1 flex flex-col border-l border-border pl-2 animate-in fade-in slide-in-from-top-1 duration-fast"
                         >
                           {breakdown.map((b) => (
                             <li key={b.category} className="flex items-center gap-2 px-2 py-2">

@@ -75,7 +75,7 @@ export function TileChip({
  * on the padding box, the gradient on the border box. The fill is a variable so hover can swap it.
  */
 const TILE =
-  "group flex w-full items-center justify-between gap-3 rounded-2xl border border-transparent border-[length:var(--edge-glass-width)] p-3 text-left transition duration-150 " +
+  "group flex w-full items-center justify-between gap-3 rounded-2xl border border-transparent border-[length:var(--edge-glass-width)] p-3 text-left transition duration-hover " +
   "[--tile-fill:var(--tile-rest)] hover:[--tile-fill:var(--tile-over)] " +
   "[background:linear-gradient(var(--tile-fill),var(--tile-fill))_padding-box,linear-gradient(var(--edge-glass-angle),var(--edge-glass-start),var(--edge-glass-mid)_var(--edge-glass-mid-at),var(--edge-glass-end))_border-box]";
 

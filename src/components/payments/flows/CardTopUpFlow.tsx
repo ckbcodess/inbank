@@ -117,7 +117,7 @@ export function CardTopUpFlow({
   const isValid = scheduleReady(state) && Boolean(state.fromId) && isCardValid && numAmount > 0 && !overBalance;
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From Account */}
       <FromAccountSelector
         accounts={accounts}
@@ -167,7 +167,7 @@ export function CardTopUpFlow({
                   className="tabular uppercase tracking-widest placeholder:normal-case placeholder:tracking-normal"
                 />
                 {refCode.length === 8 && (
-                  <div className="flex items-center gap-2 rounded-xl bg-muted/40 p-2 text-body text-foreground font-medium animate-in fade-in duration-150">
+                  <div className="flex items-center gap-2 rounded-xl bg-muted/40 p-2 text-body text-foreground font-medium animate-in fade-in duration-hover">
                     <CreditCard size={16} className="text-primary shrink-0" />
                     <span>Verified Recipient: GCB Prepaid Card ({refCode})</span>
                   </div>
@@ -231,7 +231,7 @@ export function CardTopUpFlow({
 
       {/* Progressive Disclosure: Only reveal Amount & onwards after card is selected */}
       {isCardValid && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {/* 3. Amount */}
           <AmountInput
             value={state.amount}

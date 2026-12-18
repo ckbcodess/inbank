@@ -59,7 +59,7 @@ export function StepRail({
                   )}
                 >
                   {done(i) ? (
-                    <Check size={12} aria-hidden="true" className="animate-in fade-in-0 zoom-in-90 duration-reveal ease-settle" />
+                    <Check size={12} aria-hidden="true" className="animate-in fade-in-0 zoom-in-90 duration-entrance ease-settle" />
                   ) : (
                     <span className="tabular">{i + 1}</span>
                   )}

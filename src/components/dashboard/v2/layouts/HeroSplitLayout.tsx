@@ -51,8 +51,8 @@ export function HeroSplitLayout(props: DashViewProps) {
           // Two rows. Top: the account (pill and options) on the left, My QR on the right. Bottom: the balance on the
           // left and the four actions on the right, on one line (the balance and the buttons share a centre line).
           // The foot has the space the sheet covers added to it. The hero is the one deliberate exception to the
-          // spacing scale (pt-7, gap-18, px-9, still 4px multiples): it keeps the designer's original proportions.
-          <HeroSurface className="flex flex-col justify-between gap-10 rounded-t-3xl px-3 pb-[56px] pt-5 sm:gap-18 sm:px-9 sm:pb-[72px] sm:pt-7">
+          // spacing scale (pt-8, gap-18, px-10, still 4px multiples): it keeps the designer's original proportions.
+          <HeroSurface className="flex flex-col justify-between gap-10 rounded-t-3xl px-3 pb-[56px] pt-5 sm:gap-18 sm:px-10 sm:pb-[72px] sm:pt-8">
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2" data-product-tour="account">
                 <AccountSwitcher data={data} onSelect={onSelectAccount} tone="hero" />

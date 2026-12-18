@@ -47,7 +47,7 @@ export function PayeeAvatar({
   return (
     <span
       className={cn(
-        "flex shrink-0 select-none items-center justify-center rounded-full border border-black/5 bg-[var(--tint)] on-tint tracking-[var(--ls-label)] transition-[filter] duration-150 dark:border-white/10",
+        "flex shrink-0 select-none items-center justify-center rounded-full border border-black/5 bg-[var(--tint)] on-tint tracking-[var(--ls-label)] transition-[filter] duration-hover dark:border-white/10",
         "group-hover:saturate-150 group-hover:brightness-[0.97] dark:group-hover:saturate-200 dark:group-hover:brightness-[0.85]",
         SIZE[size],
         className,

@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Briefcase, Check, ChevronDown, X } from "@/components/ui/icons";
+import { FluidHighlight } from "@/components/ui/fluid-hover";
 
 export const OCCUPATIONS = [
   "Accountant / Auditor",
@@ -257,12 +258,13 @@ export function OccupationCombobox({
         <div
           id={`${id}-listbox`}
           role="listbox"
-          className={`absolute left-0 right-0 z-50 max-h-52 overflow-y-auto rounded-2xl border border-border bg-modal p-2 shadow-lg animate-in fade-in duration-100 ${
+          className={`absolute left-0 right-0 z-50 max-h-52 isolate overflow-y-auto rounded-2xl border border-border bg-modal p-2 shadow-lg animate-in fade-in duration-hover ${
             placement === "top"
               ? "bottom-[calc(100%+6px)] origin-bottom"
               : "top-[calc(100%+6px)] origin-top"
           }`}
         >
+          <FluidHighlight className="rounded-xl" />
           {filteredOccupations.length > 0 ? (
             <div className="flex flex-col gap-0.5">
               {filteredOccupations.map((occ, index) => {
@@ -276,11 +278,8 @@ export function OccupationCombobox({
                     aria-selected={isSelected}
                     onClick={() => handleSelect(occ)}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2 py-2 text-left text-body transition-colors ${
-                      isHighlighted || isSelected
-                        ? "bg-muted text-foreground"
-                        : "text-foreground hover:bg-muted/60"
-                    }`}
+                    data-highlighted={isHighlighted ? "" : undefined}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2 py-2 text-left text-body text-foreground"
                   >
                     <span className="truncate">{occ}</span>
                     {isSelected && (

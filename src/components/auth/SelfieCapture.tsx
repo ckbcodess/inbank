@@ -421,7 +421,7 @@ export default function SelfieCapture({
         {/* Real-time centering guidance banner */}
         {!capturedImage && cameraState === "ready" && (
           <div
-            className={`inline-flex items-center gap-2 rounded-full px-2 py-1 text-caption font-medium transition duration-150 animate-in fade-in ${
+            className={`inline-flex items-center gap-2 rounded-full px-2 py-1 text-caption font-medium transition duration-hover animate-in fade-in ${
               facePosition === "centered"
                 ? "bg-success/10 text-success-text"
                 : facePosition === "off_center" || facePosition === "too_close"

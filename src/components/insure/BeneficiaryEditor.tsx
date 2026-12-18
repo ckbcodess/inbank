@@ -38,7 +38,7 @@ const GENDERS = [
   { value: "Female", label: "Female" },
   { value: "Male", label: "Male" },
 ] as const;
-const reveal = "animate-in fade-in slide-in-from-top-2 duration-200";
+const reveal = "animate-in fade-in slide-in-from-top-2 duration-fast";
 
 export const isMinor = (p: Pick<InsuredPerson, "dateOfBirth"> | undefined) => Boolean(p && ageOn(p.dateOfBirth) < 18);
 const isAdult = (p: InsuredPerson) => ageOn(p.dateOfBirth) >= 18;
@@ -415,7 +415,7 @@ export function BeneficiaryEditor({
               {left < 0 && <InlineError message="The shares add up to more than 100%. Lower one of them." className="text-left" />}
             </div>
 
-            <ListCard>
+            <ListCard fluidHover={false}>
               {value.map((b, i) => {
                 const p = personOf(b.personId);
                 if (!p) return null;

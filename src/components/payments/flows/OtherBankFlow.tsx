@@ -118,7 +118,7 @@ export function OtherBankFlow({
   const isValid = scheduleReady(state) && Boolean(state.fromId) && isVerified && numAmount > 0 && !overBalance;
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From Account */}
       <FromAccountSelector
         accounts={accounts}
@@ -167,7 +167,7 @@ export function OtherBankFlow({
             />
 
             {state.bank && (
-              <div className="flex flex-col gap-2 animate-in fade-in duration-200 ease-out">
+              <div className="flex flex-col gap-2 animate-in fade-in duration-fast ease-out">
                 {toBranch && <SortCodeSelect bank={state.bank} value={sortCode} onChange={(val) => onChange("sortCode", val)} />}
                 <LookupInput
                   value={state.benAcct}
@@ -190,7 +190,7 @@ export function OtherBankFlow({
 
       {/* Progressive Disclosure: only reveal amount and onwards after details are verified */}
       {isVerified && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {/* 4. Amount */}
           <AmountInput
             value={state.amount}

@@ -140,7 +140,7 @@ export function FxRatesWidget() {
             </div>
 
             {showFromMenu && (
-              <div className="absolute right-0 top-full z-40 mt-1 max-h-42 w-42 overflow-auto rounded-xl border border-border bg-card py-1 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full z-40 mt-1 max-h-42 w-42 overflow-auto rounded-xl border border-border bg-card py-1 shadow-xl animate-in fade-in zoom-in-95 duration-hover">
                 {CURRENCIES.map((c) => (
                   <button
                     key={c.code}
@@ -193,7 +193,7 @@ export function FxRatesWidget() {
             </div>
 
             {showToMenu && (
-              <div className="absolute right-0 top-full z-40 mt-1 max-h-42 w-42 overflow-auto rounded-xl border border-border bg-card py-1 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full z-40 mt-1 max-h-42 w-42 overflow-auto rounded-xl border border-border bg-card py-1 shadow-xl animate-in fade-in zoom-in-95 duration-hover">
                 {CURRENCIES.map((c) => (
                   <button
                     key={c.code}

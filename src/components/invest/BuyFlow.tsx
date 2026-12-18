@@ -220,7 +220,7 @@ export function BuyFlow() {
   return (
     <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={sec.title} backTo={backTo} />
-      <div className="flex flex-col gap-5 animate-in fade-in duration-200">
+      <div className="flex flex-col gap-5 animate-in fade-in duration-fast">
         {accounts.length === 0 ? (
           <TrueEmptyState
             title="You do not have an account to pay from"
@@ -249,7 +249,7 @@ export function BuyFlow() {
             </div>
 
             {valid && (
-              <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast">
                 <dl className="flex flex-col gap-2 px-1 text-body">
                   {breakdown.map(([label, value]) => (
                     <div key={label} className="flex items-baseline justify-between gap-5">

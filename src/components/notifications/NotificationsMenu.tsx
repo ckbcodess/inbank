@@ -61,6 +61,7 @@ import {
   type NotificationsStore,
   type NotificationStatus,
 } from "@/lib/notifications-store";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 type View = "inbox" | "archived";
 
@@ -178,7 +179,7 @@ function NotificationRow({
   // The date sits at the right. On hover (or keyboard focus) it gives way to the row's actions. On phones the
   // actions stay visible, since there's no hover.
   return (
-    <li className="group flex items-center gap-3 border-b border-border/60 px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/50 focus-within:bg-muted/50">
+    <li className="group flex items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0">
       {n.href ? (
         <Link href={n.href} onClick={onNavigate} className="flex min-w-0 flex-1 items-start gap-3 rounded-xl">
           {content}
@@ -239,7 +240,7 @@ function TabButton({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "-mb-px flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 text-body transition-colors",
+        "-mb-px flex h-10 shrink-0 cursor-pointer items-center gap-2 border-b-2 text-body transition-colors",
         active ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
       )}
     >
@@ -398,7 +399,7 @@ export function NotificationsMenu({
           <p className="px-4 py-10 text-center text-body text-muted-foreground">{emptyCopy}</p>
         ) : (
           <>
-            <ul>{visible.map(rowFor)}</ul>
+            <FluidHoverList highlightClassName="rounded-none">{visible.map(rowFor)}</FluidHoverList>
             <div ref={sentinelRef} aria-hidden="true" />
             {loadingMore && (
               <div role="status">

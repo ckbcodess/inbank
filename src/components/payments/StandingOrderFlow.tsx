@@ -746,7 +746,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
       <div className="flex flex-col gap-5">
         {/* 1. Beneficiaries Avatars Strip */}
         {activeRailBeneficiaries.length > 0 && (
-          <div className="flex flex-col gap-4 -mb-1 animate-in fade-in duration-150">
+          <div className="flex flex-col gap-4 -mb-1 animate-in fade-in duration-hover">
             <RailBeneficiaryStrip
               items={activeRailBeneficiaries}
               onSelect={handleSelectBeneficiary}
@@ -993,7 +993,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
 
         {/* Everything below appears once the recipient is verified */}
         {revealed && (
-          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-1 duration-200">
+          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-1 duration-fast">
             {/* 4. Amount Input */}
             <AmountInput
               value={f.amount}
@@ -1009,7 +1009,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
             />
 
             {numAmount > 0 && !overBalance && (
-              <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-1 duration-200">
+              <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-1 duration-fast">
                 {/* 5. Short name, category and narration */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Short Name" htmlFor="so-short-name">
@@ -1050,7 +1050,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
                   </Select>
 
                   {f.frequency === "Custom" && (
-                    <div className="flex items-center gap-2 animate-in fade-in duration-150">
+                    <div className="flex items-center gap-2 animate-in fade-in duration-hover">
                       <span className="text-body text-muted-foreground">Repeat after</span>
                       <Input
                         type="text"
@@ -1067,7 +1067,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
 
                 {/* Everything else waits for a frequency (and the days, when it is every X days) */}
                 {f.frequency && (f.frequency !== "Custom" || Number(f.intervalDays) >= 1) && (
-                  <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-1 duration-200">
+                  <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-1 duration-fast">
                   {/* 7. First run, and when it stops */}
                   <div className={cn("grid grid-cols-1 gap-3", f.frequency !== "Once" && "sm:grid-cols-2")}>
                     <Field label={f.frequency === "Once" ? "Payment Date" : "First Payment"} htmlFor="so-first-run">
@@ -1104,7 +1104,7 @@ export function StandingOrderFlow({ onDone }: { onDone?: () => void }) {
                   </div>
 
                   {f.frequency !== "Once" && f.endCondition === "date" && (
-                    <div className="animate-in fade-in slide-in-from-top-1 duration-150">
+                    <div className="animate-in fade-in slide-in-from-top-1 duration-hover">
                       <Field label="Last Payment" htmlFor="so-end-date">
                         <Input
                           id="so-end-date"

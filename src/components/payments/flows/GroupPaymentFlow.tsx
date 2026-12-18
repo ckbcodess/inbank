@@ -92,7 +92,7 @@ function GroupAmountsPage({
   const visibleMembers = query ? members.filter((m) => m.name.toLowerCase().includes(query)) : members;
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       <PageHeader title="Edit Amounts" backTo={{ href: "", label: "payment", onClick: onDone }} />
 
       {/* The group, with its member actions on the same line, above the list they act on. */}
@@ -252,7 +252,7 @@ export function GroupMemberBreakdown({
       </button>
 
       {open && (
-        <div className="custom-scrollbar scroll-fade flex max-h-[288px] flex-col overflow-y-auto overscroll-contain px-3 animate-in fade-in duration-150 ease-out">
+        <div className="custom-scrollbar scroll-fade flex max-h-[288px] flex-col overflow-y-auto overscroll-contain px-3 animate-in fade-in duration-hover ease-out">
           {group.members.map((m) => {
             const amount = groupMemberAmount(group, perMember, overrides, m.id);
             return (
@@ -438,7 +438,7 @@ export function GroupPaymentFlow({
   }
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From Account */}
       <FromAccountSelector
         accounts={accounts}
@@ -531,7 +531,7 @@ export function GroupPaymentFlow({
 
       {/* Progressive Disclosure: Only reveal Amount & subsequent form fields after group is selected */}
       {selectedGroup && memberCount > 0 && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {/* 3. Amount: one amount for everyone, with any member's share open to change */}
           <div className="flex flex-col gap-3">
             {/* One amounts block for both splits: the same Edit amounts / Done control sits on its label row. */}
@@ -580,7 +580,7 @@ export function GroupPaymentFlow({
                 </button>
 
                 {membersExpanded && (
-                  <div className="custom-scrollbar scroll-fade -mx-1 mt-2 flex max-h-[288px] flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 animate-in fade-in duration-150 ease-out">
+                  <div className="custom-scrollbar scroll-fade -mx-1 mt-2 flex max-h-[288px] flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 animate-in fade-in duration-hover ease-out">
                     {members.map((m) => {
                       const base = baseFor(m.id);
                       const amount = amountFor(m.id);
@@ -618,7 +618,7 @@ export function GroupPaymentFlow({
           </div>
 
           {showDetails && (
-            <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+            <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
               {/* 4. Narration */}
               <NarrationInput
                 value={state.narration}

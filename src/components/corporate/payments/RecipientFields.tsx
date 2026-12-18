@@ -196,7 +196,7 @@ export default function RecipientFields({ recipient, kinds, labelled = false }: 
               {labelled && <Field label="Payment Method"><PaymentMethodSelect value={recipient.method} onChange={recipient.setMethod} /></Field>}
               {named("Bank", <BankSelect value={bank} onChange={recipient.setBank} options={OTHER_BANKS} showCodes={!needsBranch(recipient.method)} />)}
               {bank && (
-                <div className={`flex flex-col animate-in fade-in duration-200 ease-out ${labelled ? "gap-5" : "gap-3"}`}>
+                <div className={`flex flex-col animate-in fade-in duration-fast ease-out ${labelled ? "gap-5" : "gap-3"}`}>
                   {needsBranch(recipient.method) && <SortCodeSelect bank={bank} value={recipient.sortCode} onChange={recipient.setSortCode} />}
                   {accountField}
                 </div>

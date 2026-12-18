@@ -79,7 +79,7 @@ export function ExpandableSearch({
   return (
     <div ref={containerRef} className={cn("relative flex items-center justify-end", className)}>
       {isOpen || value ? (
-        <div className="relative flex items-center animate-in fade-in slide-in-from-right-3 duration-200">
+        <div className="relative flex items-center animate-in fade-in slide-in-from-right-3 duration-fast">
           <Search
             size={15}
             className="absolute left-2.5 text-muted-foreground pointer-events-none"

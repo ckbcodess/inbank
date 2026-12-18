@@ -47,7 +47,7 @@ export default function StandingOrdersPage() {
         <button
           type="button"
           onClick={() => setOpenId(si.id)}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
+          className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
         >
           <span
             className={cn(

@@ -404,7 +404,7 @@ function BusinessActivateContent() {
 
             <div className="flex flex-col gap-2">
               <span className="text-caption text-muted-foreground">Your Accounts</span>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 {inviteAccounts.map((acc) => (
                   <div key={acc.id} className="flex items-center justify-between text-body">
                     <span className="text-foreground">{acc.name}</span>

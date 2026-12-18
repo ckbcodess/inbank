@@ -11,6 +11,7 @@ import { ChevronRight } from "@/components/ui/icons";
 import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import type { BusinessPayee } from "@/lib/corporate/pay-again";
 import { Panel, PanelEmpty, PanelHeader } from "./panel";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 export function PayAgainPanel({ payees, className }: { payees: BusinessPayee[]; className?: string }) {
   return (
@@ -19,13 +20,13 @@ export function PayAgainPanel({ payees, className }: { payees: BusinessPayee[]; 
       {payees.length === 0 ? (
         <PanelEmpty text="Save a beneficiary and they will be here, one tap from a payment." />
       ) : (
-        <ul className="flex flex-col">
+        <FluidHoverList className="flex flex-col">
           {payees.map((p) => (
-            <li key={p.key}>
+            <li key={p.key} className="-mx-2">
               <Link
                 href={p.href}
                 aria-label={`Pay ${p.name}, ${p.detail}`}
-                className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-[background-color,transform] duration-press ease-settle hover:bg-[var(--item-hover)] active:scale-[0.99]"
+                className="group flex items-center gap-3 rounded-xl px-2 py-2 transition-transform duration-press ease-settle active:scale-[0.99]"
               >
                 <PayeeAvatar name={p.name} size="sm" />
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -39,7 +40,7 @@ export function PayAgainPanel({ payees, className }: { payees: BusinessPayee[]; 
               </Link>
             </li>
           ))}
-        </ul>
+        </FluidHoverList>
       )}
     </Panel>
   );

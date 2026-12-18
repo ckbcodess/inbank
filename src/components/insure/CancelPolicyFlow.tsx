@@ -103,7 +103,7 @@ export function CancelPolicyFlow({ policyId }: { policyId: string }) {
           </Select>
         </Field>
         {reason === "Other" && (
-          <Field label="Your Reason" htmlFor="cancel-reason" className="animate-in fade-in slide-in-from-top-2 duration-200">
+          <Field label="Your Reason" htmlFor="cancel-reason" className="animate-in fade-in slide-in-from-top-2 duration-fast">
             <Textarea id="cancel-reason" value={other} onChange={(e) => setOther(e.target.value)} placeholder="Tell us in a few words" />
           </Field>
         )}

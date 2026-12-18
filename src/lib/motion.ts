@@ -60,6 +60,8 @@ export const SPRING = {
   settle: { type: "spring", stiffness: 360, damping: 28, mass: 0.8 },
   snappy: { type: "spring", stiffness: 400, damping: 32, mass: 1 },
   gentle: { type: "spring", stiffness: 180, damping: 24, mass: 1 },
+  /** The list hover fill gliding row to row: stiff and just under critical, so it lands in about 60ms and keeps up with the cursor. */
+  glide: { type: "spring", stiffness: 3200, damping: 96, mass: 0.8 },
 } as const;
 
 /** Which way a step was reached from: forward (1) or back (-1). */

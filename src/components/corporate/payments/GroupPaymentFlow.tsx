@@ -286,7 +286,7 @@ export default function GroupPaymentFlow() {
           </Field>
 
           {members.length > 0 && (
-            <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+            <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
               {members.length > 1 && (
                 <Field label="Amounts">
                   <SegmentedControl
@@ -487,7 +487,7 @@ function MembersRow({ members, summary }: { members: Member[]; summary: string }
         </span>
       </button>
       {open && (
-        <div className="custom-scrollbar scroll-fade flex max-h-[288px] flex-col overflow-y-auto overscroll-contain px-3 animate-in fade-in duration-150 ease-out">
+        <div className="custom-scrollbar scroll-fade flex max-h-[288px] flex-col overflow-y-auto overscroll-contain px-3 animate-in fade-in duration-hover ease-out">
           {members.map((m) => (
             <div key={m.key} className="flex items-center justify-between gap-4 py-2">
               <span className="flex min-w-0 flex-col">

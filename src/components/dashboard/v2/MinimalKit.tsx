@@ -36,6 +36,7 @@ import type {
   Slice,
   SpendBreakdown,
 } from "@/lib/dashboard-insights";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 /* ── Formatting ──────────────────────────────────────────────────────────── */
 
@@ -517,14 +518,14 @@ export function RecentTransactions({
   }
   return (
     <>
-      <ul className="flex flex-col gap-0.5">
+      <FluidHoverList className="flex flex-col gap-0.5">
         {txns.slice(0, limit).map((t) => {
           return (
-            <li key={t.id}>
+            <li key={t.id} className="-mx-2">
               <button
                 type="button"
                 onClick={() => openReceipt(t)}
-                className="group -mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors duration-hover hover:bg-item-hover"
+                className="group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left"
               >
                 <TransactionMark transaction={t} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -547,7 +548,7 @@ export function RecentTransactions({
             </li>
           );
         })}
-      </ul>
+      </FluidHoverList>
     </>
   );
 }

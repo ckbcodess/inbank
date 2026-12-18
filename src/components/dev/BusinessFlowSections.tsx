@@ -156,6 +156,22 @@ export function BusinessFlowSections({
           )}
         </ol>
       </section>
+      {/* 4. A request the bank's Relationship Manager started: the requesting party confirms it before Channels sees it */}
+      <section className="flex flex-col gap-2">
+        <h3 className="px-2 text-[14px] font-medium text-foreground">RM-started request</h3>
+        <div className="flex h-7 items-center px-2 text-[13px] text-muted-foreground">Confirmed by the business first</div>
+        <ol className="flex flex-col">
+          {[
+            ["Review", "What the RM captured", "review"],
+            ["Code", "One-time code to a signatory", "code"],
+            ["Confirmed", "Now with the bank", "confirmed"],
+            ["Not right", "Sent back to the RM", "declined"],
+            ["Link expired", "Ask the RM for a new one", "expired"],
+          ].map(([title, subtitle, state]) =>
+            row(title, subtitle, () => go(`/business/register/confirm?state=${state}`), pathname === "/business/register/confirm"),
+          )}
+        </ol>
+      </section>
     </div>
   );
 }

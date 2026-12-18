@@ -117,7 +117,7 @@ export function InteractiveCardsHub({
       <div className="pt-2">
         <div
           style={{ backgroundColor: theme.colorHex }}
-          className={`relative overflow-hidden rounded-2xl p-4 shadow-md transition duration-300 min-h-[170px] flex flex-col justify-between ${theme.textColor} ${
+          className={`relative overflow-hidden rounded-2xl p-4 shadow-md transition duration-fast min-h-[170px] flex flex-col justify-between ${theme.textColor} ${
             isBlocked ? "opacity-75 saturate-50" : ""
           }`}
         >

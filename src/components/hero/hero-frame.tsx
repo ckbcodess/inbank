@@ -263,7 +263,7 @@ export function HeroSheet({ children, className }: { children: React.ReactNode; 
 export function HeroStack({ hero, children }: { hero: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex flex-col">
-      <div className="-mb-7 px-0 sm:px-3">{hero}</div>
+      <div className="-mb-8 px-0 sm:px-3">{hero}</div>
       <HeroSheet>{children}</HeroSheet>
     </div>
   );

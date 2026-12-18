@@ -17,7 +17,7 @@ import { isOpen, useMyIssues } from "@/lib/issues-store";
 import { useSession } from "@/lib/session-store";
 
 const ROW =
-  "flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3";
+  "flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3";
 const ROW_ICON = "flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground";
 
 /** One question. The answer slides open and shut (`SmoothCollapse`) instead of snapping like a native `<details>`. */
@@ -31,7 +31,7 @@ function FaqItem({ faq }: { faq: Faq<string> }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-3 text-left text-body text-foreground transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-3 text-left text-body text-foreground focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
       >
         <span>{faq.question}</span>
         <ChevronDown

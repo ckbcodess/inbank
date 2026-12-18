@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/utils";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 export interface PickerItem {
   id: string;
@@ -73,7 +74,7 @@ export function SearchPicker({
         data-invalid={invalid || undefined}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex min-h-11 w-full cursor-pointer select-none items-center justify-between gap-2 field-surface rounded-xl border border-transparent bg-field px-3 py-2 text-left text-body text-foreground outline-none transition-all "
+        className="flex min-h-11 w-full cursor-pointer select-none items-center justify-between gap-2 field-surface rounded-xl border border-transparent bg-field px-3 py-2 text-left text-body text-foreground outline-none transition-[color,background-color,border-color,box-shadow] "
       >
         <span className="flex min-w-0 items-center gap-3">
           {chosen ? chosen.mark(28) : emptyMark}
@@ -93,7 +94,8 @@ export function SearchPicker({
           {rows.length === 0 ? (
             <p className="py-8 text-center text-body text-muted-foreground">{emptyText}</p>
           ) : (
-            <div
+            <FluidHoverList
+              as="div"
               role="listbox"
               aria-label={title}
               className="custom-scrollbar scroll-fade -mx-1 flex max-h-[50vh] flex-col gap-0.5 overflow-y-auto overscroll-contain px-1"
@@ -108,7 +110,7 @@ export function SearchPicker({
                     close(false);
                     onChange(item);
                   }}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-2 text-left transition-colors duration-hover hover:bg-muted/50 aria-selected:bg-muted/60"
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-2 text-left"
                 >
                   {item.mark(36)}
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -119,7 +121,7 @@ export function SearchPicker({
                   {item.trailing && <span className="tabular shrink-0 text-body text-muted-foreground">{item.trailing}</span>}
                 </button>
               ))}
-            </div>
+            </FluidHoverList>
           )}
         </div>
       </Modal>

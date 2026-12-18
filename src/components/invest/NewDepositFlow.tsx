@@ -197,7 +197,7 @@ export function NewDepositFlow() {
   return (
     <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title="New Term Deposit" backTo={back} />
-      <div className="flex flex-col gap-5 animate-in fade-in duration-200">
+      <div className="flex flex-col gap-5 animate-in fade-in duration-fast">
         <div className="flex flex-col gap-2">
           <FromAccountSelector accounts={accounts} value={fromId} onChange={setPickedFrom} />
         </div>
@@ -243,7 +243,7 @@ export function NewDepositFlow() {
         )}
 
         {tenure && valid && (
-          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast">
             <DepositInstructionField value={instruction} onChange={setInstruction} />
             <dl className="flex flex-col gap-2 px-1 text-body">
               {(

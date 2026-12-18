@@ -61,7 +61,7 @@ export function TaskTile({
         <span>{label}</span>
         <span
           aria-hidden="true"
-          className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", badgeClass)}
+          className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", badgeClass)}
         >
           <Icon size={15} />
         </span>

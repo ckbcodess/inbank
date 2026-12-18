@@ -18,11 +18,11 @@ export default function PaymentDetailsReview({
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-[var(--tile)]" aria-label="Payment">
-      <div className="flex flex-col gap-4 px-5 pt-5 sm:flex-row sm:items-end sm:justify-between sm:px-7 sm:pt-6">
+      <div className="flex flex-col gap-4 px-5 pt-5 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:pt-6">
         {amount}
         <div className="self-end text-right">{reference}</div>
       </div>
-      <div className="px-5 sm:px-7">
+      <div className="px-5 sm:px-8">
         <DashedDivider className="my-4 sm:my-5" />
       </div>
       <div className="grid gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">

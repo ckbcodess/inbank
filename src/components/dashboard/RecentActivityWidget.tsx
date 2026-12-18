@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 interface RecentActivityWidgetProps {
   transactions?: Transaction[];
@@ -171,7 +172,7 @@ export function RecentActivityWidget({ transactions = [] }: RecentActivityWidget
               </button>
 
               {showFilterMenu && (
-                <div className="absolute left-0 top-full z-30 mt-2 w-42 rounded-xl border border-border bg-card py-1 shadow-lg animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute left-0 top-full z-30 mt-2 w-42 rounded-xl border border-border bg-card py-1 shadow-lg animate-in fade-in zoom-in-95 duration-hover">
                   {accountOptions.map((opt) => (
                     <button
                       key={opt.id}
@@ -204,7 +205,7 @@ export function RecentActivityWidget({ transactions = [] }: RecentActivityWidget
         </div>
 
         {/* Transactions List */}
-        <div className="my-auto flex flex-col divide-y divide-border/40 py-1">
+        <FluidHoverList as="div" className="my-auto flex flex-col divide-y divide-border/40 py-1">
           {items.map((item) => {
             const isDebit = item.direction === "debit";
             const isFailed = item.status.toLowerCase() === "failed";
@@ -214,8 +215,9 @@ export function RecentActivityWidget({ transactions = [] }: RecentActivityWidget
               <div
                 key={item.id}
                 data-ripple="true"
+                data-fluid-row
                 onClick={() => setSelectedTx(item)}
-                className="group relative overflow-hidden flex items-center gap-3 py-2 px-2 -mx-2 rounded-xl cursor-pointer hover:bg-item-hover transition-colors"
+                className="group relative overflow-hidden flex items-center gap-3 py-2 px-2 -mx-2 rounded-xl cursor-pointer"
               >
                 {/* What it was; which way it went is the sign on the amount */}
                 <TransactionMark
@@ -246,7 +248,7 @@ export function RecentActivityWidget({ transactions = [] }: RecentActivityWidget
               </div>
             );
           })}
-        </div>
+        </FluidHoverList>
       </div>
 
       {/* Transaction Details Modal */}

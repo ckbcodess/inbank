@@ -535,7 +535,7 @@ function ReceiptPageSkeletonBody() {
       <div className="mx-auto w-full max-w-xl">
         <Panel className="flex flex-col gap-6 p-5 sm:p-6">
           <div className="flex flex-col items-center gap-3 pt-2">
-            <Bone className="h-7 w-14 rounded-md" />
+            <Bone className="h-7 w-14 rounded-lg" />
             <Bone className="h-4 w-24" />
             <Bone className="h-10 w-56 rounded-lg" />
             <Bone className="h-3 w-40" />

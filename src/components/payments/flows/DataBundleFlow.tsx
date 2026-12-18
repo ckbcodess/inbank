@@ -143,7 +143,7 @@ export function DataBundleFlow({
     />
   );
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-200 ease-out">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-fast ease-out">
       {/* 1. From Account */}
       <FromAccountSelector
         accounts={accounts}
@@ -208,7 +208,7 @@ export function DataBundleFlow({
 
       {/* Progressive Disclosure: Only reveal Bundle Selection & onwards after phone number & network are valid */}
       {isPhoneValid && isNetworkValid && (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {/* 3. Bundle Selection */}
           <Field label="Bundles">
             <Select
@@ -254,7 +254,7 @@ export function DataBundleFlow({
               </SelectContent>
             </Select>
             {overBalance && (
-              <div className="animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="animate-in fade-in slide-in-from-top-1 duration-hover">
                 <InsufficientFundsAlert />
               </div>
             )}

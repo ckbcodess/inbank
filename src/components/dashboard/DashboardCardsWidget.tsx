@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 interface CardItem {
   id: string;
@@ -108,11 +109,11 @@ export function DashboardCardsWidget() {
         </div>
 
         {/* Cards List */}
-        <div className="my-auto flex flex-col divide-y divide-border/50 py-1">
+        <FluidHoverList as="div" className="my-auto flex flex-col divide-y divide-border/50 py-1">
           {cards.map((card) => (
             <div
               key={card.id}
-              className="flex items-center justify-between py-2 px-2 -mx-2 rounded-xl transition-colors hover:bg-item-hover first:pt-2 last:pb-2"
+              className="flex items-center justify-between py-2 px-2 -mx-2 rounded-xl first:pt-2 last:pb-2"
             >
               {/* Left: Mini Card Graphic & Info */}
               <div
@@ -172,7 +173,7 @@ export function DashboardCardsWidget() {
               </div>
             </div>
           ))}
-        </div>
+        </FluidHoverList>
       </div>
 
       {/* Card Quick Management Modal */}

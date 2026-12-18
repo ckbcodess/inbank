@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardCheck,
+  ClipboardList,
   CreditCard,
   CircleHelp,
   Home,
@@ -50,6 +51,7 @@ import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { NavAlertDot } from "@/components/ui/product-banner";
 import { useProductAlertTones } from "@/lib/product-alerts";
 import { BUSINESS_TOUR_ANCHOR_BY_PATH } from "@/lib/product-tour";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 const ICON_MAP: Record<string, React.ElementType> = {
   LayoutDashboard,
@@ -62,6 +64,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Ship,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardList,
   Users,
   AlertTriangle,
   Building2,
@@ -185,13 +188,14 @@ export default function Sidebar({
           href={item.path}
           onClick={onClose}
           data-product-tour={BUSINESS_TOUR_ANCHOR_BY_PATH[item.path]}
+          data-fluid-row
           aria-label={collapsed ? (count ? `${label}, ${count}` : label) : undefined}
           className={`relative flex h-8 items-center gap-2 overflow-hidden rounded-lg px-2 text-body font-medium transition duration-hover ${
             indent ? "ml-2 w-[calc(100%-8px)]" : "w-full"
           } ${
             active
               ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
           <Icon size={16} strokeWidth={active ? 2.1 : 1.8} className="shrink-0" />
@@ -240,7 +244,7 @@ export default function Sidebar({
       onMouseEnter={() => setIsSidebarHovered(true)}
       onMouseMove={() => !pointerSeen && setPointerSeen(true)}
       onMouseLeave={() => setIsSidebarHovered(false)}
-      className={`fixed inset-y-0 left-0 z-50 shell-backdrop flex shrink-0 flex-col shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:relative lg:z-20 lg:shadow-none lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-50 shell-backdrop flex shrink-0 flex-col shadow-2xl transition-transform duration-move ease-snappy lg:relative lg:z-20 lg:shadow-none lg:translate-x-0 ${
         isOpen ? "translate-x-0" : "-translate-x-full pointer-events-none lg:pointer-events-auto"
       }`}
       style={{ width: collapsed ? 56 : 224 }}
@@ -308,7 +312,7 @@ export default function Sidebar({
       {/* The side padding is what centres the icons when collapsed (56px wide): the nav's px-3 (12px) + the link's px-2 (8px)
           + half the 16px icon = 28px, the middle of the sidebar. The header's pl-3 plus half its size-8 mark
           lands on the same 28px line. */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-2">
+      <FluidHoverList as="nav" descendants className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-2">
         <div className="flex min-h-full flex-col gap-0.5">
           {groups.map((grp, gi) => {
             const hasActiveChild = grp.items.some((i) => isItemActive(i, pathname, items));
@@ -327,7 +331,8 @@ export default function Sidebar({
                     onClick={() => setOpenGroups((p) => ({ ...p, [name]: !open }))}
                     aria-expanded={open}
                     data-product-tour={name === "More Services" ? "more" : undefined}
-                    className={`relative flex h-8 items-center gap-2 rounded-lg px-2 text-body font-medium transition duration-hover cursor-pointer hover:bg-muted/50 hover:text-foreground ${
+                    data-fluid-row
+                    className={`relative flex h-8 items-center gap-2 rounded-lg px-2 text-body font-medium transition duration-hover cursor-pointer hover:text-foreground ${
                       hasActiveChild && !open ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
@@ -361,7 +366,7 @@ export default function Sidebar({
             );
           })}
         </div>
-      </nav>
+      </FluidHoverList>
     </aside>
   );
 }

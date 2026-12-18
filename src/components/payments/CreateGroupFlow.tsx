@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 interface CreateGroupFlowProps {
   groupToEdit?: PaymentGroup | null;
   onCancel?: () => void;
@@ -480,7 +481,7 @@ export default function CreateGroupFlow({
                     Nobody saved matches that. Clear the search to see everyone.
                   </p>
                 ) : (
-                  <div className="custom-scrollbar scroll-fade -mx-1 flex max-h-[50vh] flex-col gap-0.5 overflow-y-auto overscroll-contain px-1">
+                  <FluidHoverList as="div" className="custom-scrollbar scroll-fade -mx-1 flex max-h-[50vh] flex-col gap-0.5 overflow-y-auto overscroll-contain px-1">
                     {filteredContacts.map((contact) => {
                       const isSelected = members.some((m) =>
                         m.id && contact.id ? m.id === contact.id : m.destination === contact.destination
@@ -491,7 +492,7 @@ export default function CreateGroupFlow({
                           type="button"
                           onClick={() => toggleMember(contact)}
                           aria-pressed={isSelected}
-                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl p-2 text-left transition-colors duration-hover hover:bg-muted/50"
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl p-2 text-left"
                         >
                           <span className="flex min-w-0 items-center gap-3">
                             <PayeeAvatar name={contact.name} initials={initials(contact.name)} size="md" />
@@ -515,7 +516,7 @@ export default function CreateGroupFlow({
                         </button>
                       );
                     })}
-                  </div>
+                  </FluidHoverList>
                 )}
               </div>
             </Modal>
@@ -679,7 +680,7 @@ export default function CreateGroupFlow({
               {members.map((member) => (
                 <div
                   key={member.id || member.destination}
-                  className="flex items-center justify-between gap-4 rounded-xl px-2 py-3 transition-colors hover:bg-muted/50"
+                  className="flex items-center justify-between gap-4 rounded-xl px-2 py-3"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <PayeeAvatar name={member.name} initials={initials(member.name)} size="md" />

@@ -187,7 +187,7 @@ export function ScanAndPayFlow({
 
           {/* Mode 1: My QR — centered in remaining space below toggles */}
           {activeMode === "myqr" ? (
-            <div className="flex flex-1 flex-col justify-center gap-5 my-auto pt-5 animate-in fade-in duration-200">
+            <div className="flex flex-1 flex-col justify-center gap-5 my-auto pt-5 animate-in fade-in duration-fast">
               {/* Account Switcher above the QR code, styled like the account fields in Send & Pay */}
               {accounts.length > 1 && (
                 <div className="w-full">
@@ -259,7 +259,7 @@ export function ScanAndPayFlow({
             </div>
           ) : (
             /* Mode 2: Scan & Pay — centered in remaining space below toggles */
-            <div className="flex flex-1 flex-col justify-center gap-5 my-auto pt-5 animate-in fade-in duration-200">
+            <div className="flex flex-1 flex-col justify-center gap-5 my-auto pt-5 animate-in fade-in duration-fast">
               {/* Viewfinder Canvas (Solid black camera feed look) */}
               <div
                 className="relative flex min-h-[58vh] sm:min-h-0 sm:aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-black border border-black/80 text-white cursor-pointer group shadow-md"
@@ -272,7 +272,7 @@ export function ScanAndPayFlow({
                 title="Tap to scan or select from gallery below"
               >
                 {/* Crosshairs Viewfinder target box */}
-                <div className="relative size-38 sm:size-45 flex flex-col items-center justify-center transition-transform duration-300 group-hover:scale-[1.02]">
+                <div className="relative size-38 sm:size-45 flex flex-col items-center justify-center transition-transform duration-fast group-hover:scale-[1.02]">
                   {/* Four Corner Crosshair Brackets matching user reference */}
                   <svg
                     viewBox="0 0 200 200"
@@ -395,7 +395,7 @@ export function ScanAndPayFlow({
                     value={terminalInput}
                     onChange={(e) => setTerminalInput(e.target.value.toUpperCase())}
                     placeholder="E.G. GCB-QR-88210"
-                    className="h-10 w-full rounded-2xl border border-border bg-background px-3 text-center font-mono text-body placeholder:text-muted-foreground/60 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                    className="h-10 w-full rounded-2xl border border-border bg-background px-3 text-center font-mono text-body placeholder:text-muted-foreground/60 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-[color,background-color,border-color,box-shadow]"
                     autoFocus
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && terminalInput.trim()) {
@@ -431,7 +431,7 @@ export function ScanAndPayFlow({
         </div>
       ) : (
         /* ── STAGE B: MERCHANT IDENTIFIED -> PAYMENT DETAILS ── */
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
           {/* Source Account Selector */}
           <FromAccountSelector
             accounts={accounts}

@@ -27,7 +27,7 @@ export const INVEST_HOME = "/business/invest";
 export const TERM_DEPOSITS = `${INVEST_HOME}/term-deposits`;
 
 const ROW =
-  "flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3";
+  "flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3";
 
 /** The second line of a row: when it matures, or where the request stands. */
 export function depositLine(d: BusinessDeposit, mine: boolean): { text: string; attention: boolean } {

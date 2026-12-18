@@ -305,7 +305,7 @@ export function SidiAssistantWidget() {
             {/* Body: welcome with suggestions, or the conversation */}
             <div className="custom-scrollbar scroll-fade flex flex-1 flex-col overflow-y-auto overscroll-contain px-4">
               {!hasChat ? (
-                <div className="flex flex-1 flex-col items-center justify-end gap-5 pb-5 text-center animate-in fade-in duration-200">
+                <div className="flex flex-1 flex-col items-center justify-end gap-5 pb-5 text-center animate-in fade-in duration-fast">
                   <div className="flex flex-col items-center gap-2">
                     <Image src="/sidi-avatar-clear.png" alt="" width={44} height={44} className="size-10 rounded-full bg-tile object-cover" />
                     <div className="flex flex-col gap-1">
@@ -331,7 +331,7 @@ export function SidiAssistantWidget() {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-3 pb-2 pt-1 animate-in fade-in duration-200">
+                <div className="flex flex-col gap-3 pb-2 pt-1 animate-in fade-in duration-fast">
                   {chatLog.map((chat) => (
                     <div key={chat.id} className={cn("flex flex-col gap-1", chat.sender === "user" ? "items-end" : "items-start")}>
                       <div

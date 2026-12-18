@@ -74,6 +74,7 @@ import LinkSourceAccountModal from "@/components/dashboard/LinkSourceAccountModa
 import { useCardLinkReturn } from "@/lib/card-link";
 import { useCardPaymentReturn } from "@/lib/card-payment";
 import { useRefreshHandler } from "@/lib/pull-refresh";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 type ScreenState = "populated" | "loading" | "error" | "sources-error";
 
@@ -144,7 +145,7 @@ function AccountRow({
     <li>
       <Link
         href={`/accounts/${account.id}`}
-        className="group flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover sm:px-3"
+        className="group flex items-center gap-3 rounded-xl px-2 py-3 sm:px-3"
       >
         <TileChip tone="onCard">
           {isWallet ? (
@@ -191,7 +192,7 @@ function sourceTag(source: LinkedSource): OwnWallet["tag"] {
 /** The row opens the source's details; Remove stays in the menu beside it too. */
 function SourceRow({ source, onOpen, onRemove }: { source: LinkedSource; onOpen: () => void; onRemove: () => void }) {
   return (
-    <li className="flex items-center rounded-xl pr-1 transition-colors hover:bg-item-hover sm:pr-2">
+    <li className="flex items-center rounded-xl pr-1 sm:pr-2">
       <button
         type="button"
         onClick={onOpen}
@@ -444,7 +445,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
 
             {screenState !== "error" && (
               <Skeleton loading={screenState === "loading"}>
-                <ul className="flex flex-col gap-0.5 p-2">
+                <FluidHoverList className="flex flex-col gap-0.5 p-2">
                   {accounts.map((account) => (
                     <AccountRow
                       key={account.id}
@@ -454,7 +455,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
                       pending={account.id === defaultId ? scenario.pending : undefined}
                     />
                   ))}
-                </ul>
+                </FluidHoverList>
               </Skeleton>
             )}
           </div>
@@ -500,7 +501,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
 
               {(screenState === "populated" || screenState === "loading") && sources.length > 0 && (
                 <Skeleton loading={screenState === "loading"}>
-                <ul className="flex flex-col gap-0.5 p-2">
+                <FluidHoverList className="flex flex-col gap-0.5 p-2">
                   {sources.map((source) => (
                     <SourceRow key={source.id} source={source} onOpen={() => {
                         setViewing(source);
@@ -511,7 +512,7 @@ export function AccountsContent({ linkSource = false, loading: forced = false }:
                         setRemoveOpen(true);
                       }} />
                   ))}
-                </ul>
+                </FluidHoverList>
                 </Skeleton>
               )}
             </div>

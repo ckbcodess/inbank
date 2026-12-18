@@ -126,7 +126,7 @@ export function DashboardAnalyticsWidget() {
             </button>
 
             {showAccountMenu && (
-              <div className="absolute left-0 top-full z-30 mt-2 w-38 rounded-xl border border-border bg-card py-1 shadow-lg animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute left-0 top-full z-30 mt-2 w-38 rounded-xl border border-border bg-card py-1 shadow-lg animate-in fade-in zoom-in-95 duration-hover">
                 {accountOptions.map((acc) => (
                   <button
                     key={acc}
@@ -193,7 +193,7 @@ export function DashboardAnalyticsWidget() {
                       strokeDasharray={slice.strokeDasharray}
                       strokeDashoffset={slice.strokeDashoffset}
                       strokeLinecap="round"
-                      className={`cursor-pointer transition-[stroke-width,opacity] duration-200 ${
+                      className={`cursor-pointer transition-[stroke-width,opacity] duration-fast ${
                         isDimmed ? "opacity-35" : "opacity-100"
                       }`}
                       onMouseEnter={() => setActiveCategory(slice.label)}

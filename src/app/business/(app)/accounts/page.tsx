@@ -68,7 +68,7 @@ export default function BusinessAccountsPage() {
               <li key={account.id}>
                 <Link
                   href={`/business/accounts/${account.id}`}
-                  className="group flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-item-hover sm:px-3"
+                  className="group flex items-center gap-3 rounded-xl px-2 py-3 sm:px-3"
                 >
                   <TileChip tone="onCard">
                     <Landmark size={20} aria-hidden="true" />

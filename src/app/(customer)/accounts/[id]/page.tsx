@@ -55,6 +55,7 @@ import { RoundAction } from "@/components/ui/round-action";
 import { ToggleTile } from "@/components/ui/toggle-tile";
 import { ShareDetailsDialog } from "@/components/accounts/ShareDetailsDialog";
 import { AccountDetailBody } from "@/components/states/PageSkeletons";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 const BASELINE: readonly BaselineState[] = ["loading", "empty", "populated", "error"] as const;
 const MINI_STATEMENT_SIZE = 10;
@@ -500,7 +501,7 @@ function ActivityRow({
       <button
         type="button"
         onClick={() => onSelect(t)}
-        className="flex w-full text-left items-center gap-3 rounded-xl px-2 py-3 sm:py-3 transition-colors hover:bg-item-hover cursor-pointer sm:px-3"
+        className="flex w-full text-left items-center gap-3 rounded-xl px-2 py-3 cursor-pointer sm:px-3"
       >
         <TransactionMark transaction={t} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -551,11 +552,11 @@ function RecentTransactionsDialog({
               description="Money in and out will show here."
             />
           ) : (
-            <ul className="-mx-2 flex flex-col gap-0.5">
+            <FluidHoverList className="-mx-2 flex flex-col gap-0.5">
               {transactions.map((t) => (
                 <ActivityRow key={t.id} t={t} onSelect={onSelectTransaction} />
               ))}
-            </ul>
+            </FluidHoverList>
           )}
         </DialogBody>
         <DialogFooter>

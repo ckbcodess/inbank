@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Required documents: redesign</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--card:#fff;--tile:#f4f4f5;--bd:#e7e7e9;--fld:#fafafa;--fbd:#e6e6e6;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--ok:#15803d;--shadow:0 24px 60px -24px rgba(0,0,0,.22)}
+  [data-theme=dark]{--page:#050505;--surf:#0f0f0f;--card:#161616;--tile:#1c1c1c;--bd:#2a2a2a;--fld:#1c1c1c;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--ok:#4ade80;--shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .mu{color:var(--mu)} .s12{font-size:12px} .md{font-weight:500} .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1000px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:24px;display:flex;justify-content:center}
+  .win{width:100%;max-width:760px;background:var(--surf);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);padding:40px 32px 32px}
+  .col{display:flex;flex-direction:column;gap:32px}
+  .hd h2{font-size:22px;font-weight:500;letter-spacing:-.02em}.hd p{color:var(--mu);margin-top:8px;line-height:1.5}
+  .lab{font-size:12px;font-weight:500;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn.xl{height:44px;font-size:16px;width:100%}.btn.am{background:var(--am);color:#111}
+  .btn.out{box-shadow:inset 0 0 0 1px var(--bd);background:var(--card)}.btn.out:hover{background:var(--tile)}
+  .btn[disabled]{background:var(--tile);color:var(--mu);pointer-events:none}
+  .link{text-decoration:underline;text-underline-offset:3px;color:var(--tx);cursor:pointer;font-size:12px;font-weight:400}
+  .ic{display:inline-flex;color:var(--mu)}
+  .box{border:1px solid var(--fbd);background:var(--fld);border-radius:12px;overflow:hidden}
+  .add{display:flex;align-items:center;gap:8px;height:40px;width:100%;padding:0 12px;color:var(--mu)}.add:hover{background:color-mix(in srgb,var(--tx) 5%,transparent)}
+  .add.top{border-top:1px solid var(--fbd)}
+  .file{display:flex;align-items:center;gap:12px;height:40px;padding:0 4px 0 12px;animation:in .2s ease}
+  .file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file+.file{border-top:1px solid var(--fbd)}
+  .ib{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--mu)}.ib:hover{background:color-mix(in srgb,var(--tx) 8%,transparent);color:var(--tx)}
+  .doc{display:flex;align-items:center;gap:12px;padding:12px 0}
+  .doc+.doc{border-top:1px solid var(--bd)}
+  .doc .grow,.grow{flex:1;min-width:0}
+  .tint{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;color:#2a1b00;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .tint.form{background:#d2d8df}.tint.letter{background:#fcd34d}
+  .sec{display:flex;flex-direction:column;gap:12px}.sec h3{font-size:16px;font-weight:500}
+  .ok{color:var(--ok)}
+  .ck{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .cb{width:16px;height:16px;border:1px solid var(--fbd);border-radius:4px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--fld)}
+  .cb.on{background:var(--am);border-color:var(--am);color:#111}
+  .stepno{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
+  @keyframes in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row">
+    <h1>Required documents: redesign</h1>
+    <div class="row">
+      <div class="pills" id="pills"></div>
+      <div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div>
+    </div>
+  </div>
+  <p class="note-bar" id="note"></p>
+</div>
+<div class="stage"><div class="win"><div class="col" id="screen"></div></div></div>
+
+<script>
+const S=(d)=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON={
+  clip:S('<path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/>'),
+  plus:S('<path d="M5 12h14"/><path d="M12 5v14"/>'),
+  x:S('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  dl:S('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
+  eye:S('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'),
+  file:S('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'),
+  chk:S('<path d="M20 6 9 17l-5-5"/>')
+};
+const SAMPLES=[['Signed form.pdf','412 KB'],['Signed letter.pdf','188 KB'],['Board resolution.pdf','212 KB'],['Certificate of incorporation.pdf','1.4 MB']];
+let v=1,n=0,st={form:null,letter:null,extras:[],terms:false};
+const pick=()=>{const s=SAMPLES[n++%SAMPLES.length];return{name:s[0],size:s[1]}};
+const A={
+  up:(k)=>{st[k]=pick();render()}, rm:(k)=>{st[k]=null;render()},
+  ex:()=>{st.extras.push(pick());render()}, rx:(i)=>{st.extras.splice(i,1);render()},
+  terms:()=>{st.terms=!st.terms;render()},
+  fill:()=>{ // variation 4: one picker fills the next empty required slot, then extras
+    const f=pick(); if(!st.form)st.form=f; else if(!st.letter)st.letter=f; else st.extras.push(f); render()}
+};
+window.A=A;
+const NOTES={
+ 1:'<b>1 · Two fields.</b> Same language as the new-request form: each document is a labelled field. Download sits on the label line, the field below is where the signed copy goes, and once attached it shows the file with a remove button.',
+ 2:'<b>2 · One list.</b> Both documents in a single bordered field, a row each: what it is, Download as a quiet link, and one attach action. Calmest and shortest; extras are extra rows in the same field.',
+ 3:'<b>3 · Download, sign, upload.</b> Each document is a short block with its own three-step order. Clearest for first-timers; longer than the others.',
+ 4:'<b>4 · Download both, attach once.</b> One Download Both action, then a single attach field. Files fill the form first, then the letter, then extras. The least clicks, but it assumes upload order matches (needs a call: let people tag a file, or keep two slots).'
+};
+const done=(f)=>f?`<span class="ok" style="display:inline-flex">${ICON.chk}</span>`:'';
+const fileRow=(f,rm)=>`<div class="file"><span class="ic">${ICON.file}</span><span class="nm">${f.name}</span><span class="s12 mu tab">${f.size}</span><button class="ib" aria-label="Remove" onclick="${rm}">${ICON.x}</button></div>`;
+function slot(k,label){
+  const f=st[k];
+  return `<div class="box">${f?fileRow(f,`A.rm('${k}')`):`<button class="add" onclick="A.up('${k}')"><span class="ic">${ICON.clip}</span>Upload Signed Copy</button>`}</div>`;
+}
+function extras(label,mode){
+  const ex=st.extras;
+  return `<div><span class="lab"><span>${label} <i class="mu" style="font-weight:400">(optional)</i></span></span>
+   <div class="box">${ex.map((f,i)=>fileRow(f,`A.rx(${i})`)).join('')}
+    <button class="add ${ex.length?'top':''}" onclick="A.ex()"><span class="ic">${ex.length?ICON.plus:ICON.clip}</span>${ex.length?'Add Another':'Attach Files'}</button></div></div>`;
+}
+const tail=()=>`<div class="sec">
+  <p class="s12 mu">Not ready to upload? A link to do it later has been sent to adwoa.mensah@adinkratextiles.com.</p>
+  <button class="ck" onclick="A.terms()"><span class="cb ${st.terms?'on':''}">${st.terms?ICON.chk:''}</span><span>I have read and agree to the <span class="link" style="font-size:14px">Terms &amp; Conditions</span>.</span></button>
+  <button class="btn am xl" ${st.terms?'':'disabled'}>Continue</button></div>`;
+const head=`<div class="hd"><h2>Required Documents</h2><p>Download both documents, have your signatories sign them, then upload the signed copies.</p></div>`;
+
+function body(){
+ if(v===1) return head+`<div class="sec" style="gap:24px">
+   <div><span class="lab"><span>Application Form</span><span><span class="link" onclick="">Preview</span> &nbsp; <span class="link">Download</span></span></span>${slot('form')}</div>
+   <div><span class="lab"><span>Letter of Request</span><span class="link">Download</span></span>${slot('letter')}</div>
+   ${extras('Other Documents')}</div>`+tail();
+ if(v===2){
+   const row=(k,label,tint)=>`<div class="doc"><span class="tint ${tint}">${ICON.file}</span><div class="grow"><p class="md">${label}</p><p class="s12 mu ell">${st[k]?st[k].name+' · '+st[k].size:'Waiting for the signed copy'}</p></div>${st[k]?`<button class="ib" aria-label="Remove" onclick="A.rm('${k}')">${ICON.x}</button>`:`<span class="link">Download</span><button class="btn out" style="height:36px" onclick="A.up('${k}')">${ICON.clip} Attach</button>`}</div>`;
+   return head+`<div class="sec"><h3>Signed Documents</h3><div class="box" style="padding:0 12px">${row('form','Application Form','form')}${row('letter','Letter of Request','letter')}</div></div>`+extras('Other Documents')+tail();
+ }
+ if(v===3){
+   const blk=(k,label,no)=>`<div class="sec"><h3>${label}</h3>
+     <div class="row" style="justify-content:flex-start;gap:12px"><span class="stepno">1</span><span class="grow">Download and print</span><button class="btn out" style="height:36px">${ICON.dl} Download</button></div>
+     <div class="row" style="justify-content:flex-start;gap:12px"><span class="stepno">2</span><span class="grow">Have your signatories sign it</span></div>
+     <div class="row" style="justify-content:flex-start;gap:12px;align-items:flex-start"><span class="stepno" style="margin-top:8px">3</span><div class="grow">${slot(k)}</div></div></div>`;
+   return head+blk('form','Application Form')+blk('letter','Letter of Request')+extras('Other Documents')+tail();
+ }
+ const rows=[['form','Application Form','form'],['letter','Letter of Request','letter']].map(([k,l,t])=>`<div class="doc"><span class="tint ${t}">${ICON.file}</span><div class="grow"><p class="md">${l}</p></div>${st[k]?`<span class="s12 mu ell" style="max-width:220px">${st[k].name}</span><span class="ok" style="display:inline-flex">${ICON.chk}</span><button class="ib" aria-label="Remove" onclick="A.rm('${k}')">${ICON.x}</button>`:`<span class="s12 mu">Waiting</span>`}</div>`).join('');
+ return head+`<div class="sec"><div class="row"><h3>Signed Documents</h3><button class="btn out" style="height:36px">${ICON.dl} Download Both</button></div>
+   <div style="padding:0 0">${rows}</div>
+   <div class="box">${st.extras.map((f,i)=>fileRow(f,`A.rx(${i})`)).join('')}<button class="add ${st.extras.length?'top':''}" onclick="A.fill()"><span class="ic">${ICON.clip}</span>${st.form&&st.letter?'Attach Other Documents':'Attach Signed Files'}</button></div></div>`+tail();
+}
+function render(){
+ document.getElementById('screen').innerHTML=body();
+ document.getElementById('note').innerHTML=NOTES[v];
+ document.getElementById('pills').innerHTML=[1,2,3,4].map(i=>`<button class="pill ${i===v?'on':''}" data-v="${i}">${i}</button>`).join('');
+ document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{v=+b.dataset.v;st={form:null,letter:null,extras:[],terms:false};render()});
+}
+document.querySelectorAll('#theme button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('#theme button').forEach(x=>x.classList.toggle('on',x===b))});
+render();
+</script>
+</body>
+</html>

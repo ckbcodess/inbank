@@ -253,7 +253,7 @@ export function SignatureUpload({
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-field-border bg-field px-3 py-4 text-center transition-colors hover:border-field-border-hover"
+            className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-field-border bg-field px-3 py-4 text-center transition-colors hover:border-field-border-hover"
           >
             <Upload size={18} className="text-muted-foreground" aria-hidden="true" />
             <span className="text-body text-foreground">Upload a file</span>
@@ -262,7 +262,7 @@ export function SignatureUpload({
           <button
             type="button"
             onClick={() => setDrawOpen(true)}
-            className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-field-border bg-field px-3 py-4 text-center transition-colors hover:border-field-border-hover"
+            className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-field-border bg-field px-3 py-4 text-center transition-colors hover:border-field-border-hover"
           >
             <Pencil size={18} className="text-muted-foreground" aria-hidden="true" />
             <span className="text-body text-foreground">Draw signature</span>

@@ -135,7 +135,7 @@ export function RedeemDepositFlow() {
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={title} backTo={back} />
-      <div className="flex flex-col gap-5 animate-in fade-in duration-200">
+      <div className="flex flex-col gap-5 animate-in fade-in duration-fast">
         <FromAccountSelector accounts={accounts} value={toId} onChange={setPickedTo} label="To Account" />
 
         <RadioGroup<RedeemMode>
@@ -149,7 +149,7 @@ export function RedeemDepositFlow() {
         />
 
         {!whole && (
-          <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-2 duration-fast">
             <AmountInput
               value={amount}
               onChange={setAmount}
@@ -162,7 +162,7 @@ export function RedeemDepositFlow() {
         )}
 
         {valid && (
-          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast">
             <dl className="flex flex-col gap-2 px-1 text-body">
               {(
                 [

@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { CountryFlag } from "@/components/ui/country-flag";
-import { ChevronDown, Search } from "@/components/ui/icons";
+import { Check, ChevronDown, Search } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { formatNationalMobile, toLocalMobile } from "@/lib/phone";
 import { COUNTRIES } from "@/lib/countries";
 import { dialCodeFor } from "@/lib/dial-codes";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 /**
  * Mobile number field. By default it is Ghana only: "+233" is fixed in front; the field takes digits only,
@@ -96,7 +97,7 @@ function CountryDropdown({
               className="field-surface h-9 w-full rounded-lg border border-transparent bg-field pl-8 pr-2 text-body text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:bg-field-focus"
             />
           </div>
-          <ul className="scroll-fade max-h-[260px] overflow-y-auto" role="listbox" aria-label="Countries">
+          <FluidHoverList className="scroll-fade max-h-[260px] overflow-y-auto" role="listbox" aria-label="Countries">
             {matches.map((c) => (
               <li key={c.code} role="option" aria-selected={c.code === country}>
                 <button
@@ -106,19 +107,17 @@ function CountryDropdown({
                     setOpen(false);
                     setQuery("");
                   }}
-                  className={cn(
-                    "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-body transition-colors hover:bg-muted/70",
-                    c.code === country && "bg-muted/70",
-                  )}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-body"
                 >
                   <CountryFlag code={c.code} size={22} />
                   <span className="flex-1 truncate text-foreground">{c.name}</span>
                   <span className="tabular text-muted-foreground">+{dialCodeFor(c.code)}</span>
+                  {c.code === country && <Check size={14} className="shrink-0 text-foreground" aria-hidden="true" />}
                 </button>
               </li>
             ))}
             {matches.length === 0 && <li className="px-2 py-2 text-body text-muted-foreground">No country matches that.</li>}
-          </ul>
+          </FluidHoverList>
         </div>
       </PopoverContent>
     </Popover>
@@ -147,7 +146,7 @@ export function PhoneInput({
     <div
       data-slot="phone-input"
       className={cn(
-        "flex h-(--control-xl) w-full items-center gap-2 field-surface rounded-xl border border-transparent bg-field px-3 text-body transition-all outline-none",
+        "flex h-(--control-xl) w-full items-center gap-2 field-surface rounded-xl border border-transparent bg-field px-3 text-body transition-[color,background-color,border-color,box-shadow] outline-none",
         "focus-within:outline-none",
         "focus-within:bg-field-focus",
         disabled && "pointer-events-none opacity-50",

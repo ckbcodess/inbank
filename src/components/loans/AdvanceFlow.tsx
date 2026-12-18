@@ -56,7 +56,7 @@ import {
 
 const asNumber = (v: string) => Number(String(v).replace(/[^0-9.]/g, "")) || 0;
 const money = (n: number) => formatMoney(n, "GHS", true);
-const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200";
+const reveal = "flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast";
 
 function Rows({ rows }: { rows: Array<[string, string]> }) {
   return (
@@ -244,7 +244,7 @@ export function AdvanceFlow() {
     <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
       <PageHeader title={title} backTo={back} />
       <LoansDevTools />
-      <div className="flex flex-col gap-5 animate-in fade-in duration-200">
+      <div className="flex flex-col gap-5 animate-in fade-in duration-fast">
         <div className="flex flex-col gap-2">
           <FromAccountSelector accounts={accounts} value={toId} onChange={setPickedTo} label="Pay Into" />
         </div>
@@ -290,7 +290,7 @@ export function AdvanceFlow() {
                   {showFeatures ? "Hide what a Salary Account includes" : "What a Salary Account includes"}
                 </button>
                 {showFeatures && (
-                  <ul className="flex flex-col gap-2 pt-1 animate-in fade-in duration-200">
+                  <ul className="flex flex-col gap-2 pt-1 animate-in fade-in duration-fast">
                     {SALARY_ACCOUNT_FEATURES.map((f) => (
                       <li key={f} className="text-body text-muted-foreground">
                         {f}

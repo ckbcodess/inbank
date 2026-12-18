@@ -183,7 +183,7 @@ export function BusinessHero({
   const [sendOpen, setSendOpen] = useState(false);
 
   return (
-    <HeroSurface className="flex flex-col justify-between gap-10 rounded-t-3xl px-3 pb-[56px] pt-5 sm:gap-18 sm:px-9 sm:pb-[72px] sm:pt-7">
+    <HeroSurface className="flex flex-col justify-between gap-10 rounded-t-3xl px-3 pb-[56px] pt-5 sm:gap-18 sm:px-10 sm:pb-[72px] sm:pt-8">
       <div data-product-tour="biz-accounts" className="relative z-10 flex items-center gap-2">
         <AccountSwitcher accounts={accounts} account={account} onSelect={onSelect} />
         <AccountOptions account={account} />

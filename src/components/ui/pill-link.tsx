@@ -15,9 +15,9 @@ const variants = {
     "h-11 border border-[var(--btn-outline-border)] px-6 text-button text-ink hover:bg-black/[0.04] dark:hover:bg-white/[0.06]",
   /** Primary section action: near-black in light, amber in dark. */
   solid:
-    "h-11 gap-2.5 bg-[var(--btn-solid-bg)] px-6 text-button text-[var(--btn-solid-fg)] hover:opacity-90",
+    "h-11 gap-3 bg-[var(--btn-solid-bg)] px-6 text-button text-[var(--btn-solid-fg)] hover:opacity-90",
   /** The phone action on the security card. */
-  amber: "h-12 gap-2.5 bg-amber px-6 text-button text-[#1b2127] hover:opacity-90",
+  amber: "h-12 gap-3 bg-amber px-6 text-button text-[#1b2127] hover:opacity-90",
 } as const;
 
 type PillLinkProps = ComponentProps<typeof Link> & { variant: keyof typeof variants };

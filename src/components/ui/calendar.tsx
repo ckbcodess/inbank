@@ -46,7 +46,7 @@ function Calendar({
         months: "flex flex-col sm:flex-row gap-2",
         month: "flex flex-col gap-3",
         month_caption: "flex justify-center pt-1 relative items-center w-full h-8",
-        dropdowns: "flex items-center justify-center gap-1.5 px-8",
+        dropdowns: "flex items-center justify-center gap-2 px-8",
         caption_label: "text-body font-medium",
         nav: "flex items-center gap-1",
         button_previous: cn(

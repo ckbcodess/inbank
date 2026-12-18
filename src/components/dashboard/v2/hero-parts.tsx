@@ -258,12 +258,12 @@ export function HeroAccountOptionsMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={6} className="w-[240px] rounded-2xl p-2">
           {/* Inbound & Sharing */}
-          <DropdownMenuItem onClick={handleCopyNumber} className="cursor-pointer gap-2 rounded-lg px-2 py-2 hover:bg-muted/70">
+          <DropdownMenuItem onClick={handleCopyNumber} className="cursor-pointer gap-2 rounded-lg px-2 py-2">
             <Copy size={16} className="text-muted-foreground shrink-0" />
             <span className="text-body">Copy Account Number</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem onClick={() => setShareOpen(true)} className="cursor-pointer gap-2 rounded-lg px-2 py-2 hover:bg-muted/70">
+          <DropdownMenuItem onClick={() => setShareOpen(true)} className="cursor-pointer gap-2 rounded-lg px-2 py-2">
             <Share2 size={16} className="text-muted-foreground shrink-0" />
             <span className="text-body">Share Account Details</span>
           </DropdownMenuItem>
@@ -273,7 +273,7 @@ export function HeroAccountOptionsMenu({
           {/* Records & Activity */}
           <DropdownMenuItem
             onClick={() => router.push(`/accounts/${account.id}/requests?type=statement`)}
-            className="cursor-pointer gap-2 rounded-lg px-2 py-2 hover:bg-muted/70"
+            className="cursor-pointer gap-2 rounded-lg px-2 py-2"
           >
             <FileText size={16} className="text-muted-foreground shrink-0" />
             <span className="text-body">Download E-Statement</span>
@@ -281,7 +281,7 @@ export function HeroAccountOptionsMenu({
 
           <DropdownMenuItem
             onClick={() => router.push(`/transactions?account=${account.id}&limit=10`)}
-            className="cursor-pointer gap-2 rounded-lg px-2 py-2 hover:bg-muted/70"
+            className="cursor-pointer gap-2 rounded-lg px-2 py-2"
           >
             <ArrowLeftRight size={16} className="text-muted-foreground shrink-0" />
             <span className="text-body">View Last 10 Transactions</span>
@@ -289,7 +289,7 @@ export function HeroAccountOptionsMenu({
 
           <DropdownMenuItem
             onClick={() => router.push("/accounts")}
-            className="cursor-pointer gap-2 rounded-lg px-2 py-2 hover:bg-muted/70"
+            className="cursor-pointer gap-2 rounded-lg px-2 py-2"
           >
             <LayoutGrid size={16} className="text-muted-foreground shrink-0" />
             <span className="text-body">View All Accounts</span>
@@ -588,7 +588,7 @@ export function HeroSheet({ children, className }: { children: React.ReactNode; 
 export function HeroStack({ hero, children }: { hero: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex flex-col">
-      <div className="-mb-7 px-0 sm:px-3">{hero}</div>
+      <div className="-mb-8 px-0 sm:px-3">{hero}</div>
       <HeroSheet>{children}</HeroSheet>
     </div>
   );

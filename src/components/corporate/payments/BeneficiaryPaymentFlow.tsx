@@ -467,7 +467,7 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
           )}
 
           {verified && (
-            <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-200 ease-out">
+            <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-fast ease-out">
               <AmountInput
                 value={amount}
                 onChange={setAmount}

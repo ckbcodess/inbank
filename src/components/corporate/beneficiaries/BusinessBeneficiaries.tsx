@@ -59,7 +59,7 @@ const ACTIONS =
 const STRIP_3 = "[@media(hover:hover)]:group-hover:w-[92px] [@media(hover:hover)]:focus-within:w-[92px]";
 const STRIP_2 = "[@media(hover:hover)]:group-hover:w-[60px] [@media(hover:hover)]:focus-within:w-[60px]";
 const ACTION_BUTTON = "flex size-6 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted/60 hover:text-foreground";
-const ROW = "group flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/50 sm:px-3";
+const ROW = "group flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-3 sm:px-3";
 
 /** What the dialog is open on: a beneficiary id (or "new") and the step. */
 interface Open {

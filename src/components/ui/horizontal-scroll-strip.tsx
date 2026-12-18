@@ -58,7 +58,7 @@ export function HorizontalScrollStrip({
     <div className={`relative w-full ${className}`}>
       {/* Contextual left chevron */}
       {canScrollLeft && (
-        <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center pl-0 pointer-events-none animate-in fade-in duration-200">
+        <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center pl-0 pointer-events-none animate-in fade-in duration-fast">
           <button
             type="button"
             onClick={() => scroll("left")}
@@ -82,7 +82,7 @@ export function HorizontalScrollStrip({
 
       {/* Contextual right chevron */}
       {canScrollRight && (
-        <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center pr-0 pointer-events-none animate-in fade-in duration-200">
+        <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center pr-0 pointer-events-none animate-in fade-in duration-fast">
           <button
             type="button"
             onClick={() => scroll("right")}

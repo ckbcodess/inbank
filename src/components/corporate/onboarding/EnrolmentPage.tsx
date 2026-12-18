@@ -23,10 +23,10 @@ import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { SuccessCheck } from "@/components/success/SuccessCheck";
-import { Download, Eye, FileText, Plus, Upload, X } from "@/components/ui/icons";
+import { Eye, FileText, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import EnrolmentDesktopShell, { type ShellStep } from "@/components/corporate/onboarding/EnrolmentDesktopShell";
-import { toAttachedFile, type AttachedFile } from "@/components/corporate/onboarding/LetterUpload";
+import { MAX_FILE_MB, toAttachedFile, withinSizeLimit, type AttachedFile } from "@/components/corporate/onboarding/LetterUpload";
 import RequestPeople from "@/components/corporate/onboarding/RequestPeople";
 import { UploadAccountsDialog } from "@/components/corporate/onboarding/UploadAccountsDialog";
 import EnrolmentLoader from "@/components/corporate/onboarding/EnrolmentLoader";
@@ -78,7 +78,15 @@ import {
 import { cn } from "@/lib/utils";
 import { getEnrolment, submitEnrolment, uploadEnrolmentLetter } from "@/lib/enrolment-store";
 import { deliverAcknowledgmentEmail } from "@/lib/corporate/mail-inbox";
-import { deleteDraft, DRAFT_DAYS, getDraft, newDraftId, resumableFor, saveDraft, type EnrolmentDraft } from "@/lib/corporate/enrolment-drafts";
+import {
+  deleteDraft,
+  DRAFT_DAYS,
+  getDraft,
+  newDraftId,
+  resumableFor,
+  saveDraft,
+  type EnrolmentDraft,
+} from "@/lib/corporate/enrolment-drafts";
 import { displayInternationalPhone, isCompletePhone } from "@/lib/phone";
 import { useWideScreen } from "@/lib/use-wide-screen";
 
@@ -160,7 +168,14 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     const kept = accountInputs
       .map((number, i) => ({ number, name: accountNames[i] ?? "" }))
       .filter(({ number }) => cleanAccountNumber(number) !== "")
-      .map((a) => (a.name.trim() ? a : { ...a, name: fromFile.get(cleanAccountNumber(a.number)) ?? a.name }));
+      .map((a) =>
+        a.name.trim()
+          ? a
+          : {
+              ...a,
+              name: fromFile.get(cleanAccountNumber(a.number)) ?? a.name,
+            },
+      );
     const have = new Set(kept.map((a) => cleanAccountNumber(a.number)));
     const fresh = list.filter((a) => !have.has(a.number));
     const next = [...kept, ...fresh];
@@ -184,7 +199,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const [uploadedOpen, setUploadedOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   /** The prepared application form, as a PDF the person can read before they print it. */
-  const [previewForm, setPreviewForm] = useState<{ url: string; name: string } | null>(null);
+  const [previewForm, setPreviewForm] = useState<{
+    url: string;
+    name: string;
+  } | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   /** The draft this request saves to. Set on the first save after "Your Details", or by the emailed link. */
   const draftId = useRef<string | null>(draftParam);
@@ -193,6 +211,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   /** The title of the upload row a file is dragged over, so only that row lights up. */
   const [dragging, setDragging] = useState<string | null>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
+  const othersInput = useRef<HTMLInputElement>(null);
   /** Which document the next chosen file is for: set by a row's Upload button, empty for Add Another. */
   const pickKind = useRef<"form" | "letter" | "">("");
   /** Any other documents added beside the signed form and letter (a board resolution, ID copies, a certificate). */
@@ -206,15 +225,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     email: requesterEmail.trim(),
     isSignatory: false,
   };
-  const businessOut = { ...business, phone: displayInternationalPhone(business.phone, businessPhoneCountry) };
+  const businessOut = {
+    ...business,
+    phone: displayInternationalPhone(business.phone, businessPhoneCountry),
+  };
   const requesterMobileError =
     requesterMobile && !isCompletePhone(requesterMobile, requesterCountry) ? "Please enter a complete mobile number." : "";
   const businessPhoneError =
-    business.phone && !isCompletePhone(business.phone, businessPhoneCountry)
-      ? "Please enter a complete telephone number."
-      : "";
-  const detailsReady =
-    requester.name !== "" && requester.email.includes("@") && isCompletePhone(requesterMobile, requesterCountry);
+    business.phone && !isCompletePhone(business.phone, businessPhoneCountry) ? "Please enter a complete telephone number." : "";
+  const detailsReady = requester.name !== "" && requester.email.includes("@") && isCompletePhone(requesterMobile, requesterCountry);
   const businessReady =
     business.name.trim() !== "" &&
     business.email.includes("@") &&
@@ -258,10 +277,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             ? "Enter the Account Names"
             : "";
   const accounts = useMemo(
-    () => accountInputs.map((number, i) => ({ number: cleanAccountNumber(number), name: accountNames[i] ?? "" }))
-      .filter(({ number }) => number && !accountNumberProblem(number))
-      .filter(({ number }, i, all) => all.findIndex((item) => item.number === number) === i)
-      .map(({ number, name }) => typedAccount(number, name)),
+    () =>
+      accountInputs
+        .map((number, i) => ({
+          number: cleanAccountNumber(number),
+          name: accountNames[i] ?? "",
+        }))
+        .filter(({ number }) => number && !accountNumberProblem(number))
+        .filter(({ number }, i, all) => all.findIndex((item) => item.number === number) === i)
+        .map(({ number, name }) => typedAccount(number, name)),
     [accountInputs, accountNames],
   );
 
@@ -273,7 +297,13 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       ? savedRequest
         ? letterDataFrom(savedRequest)
         : null
-      : { reference, business: { kind, ...businessOut }, applicant: requester, accounts, users };
+      : {
+          reference,
+          business: { kind, ...businessOut },
+          applicant: requester,
+          accounts,
+          users,
+        };
   const letterKey = letterData ? JSON.stringify(letterData) : "";
   const outOfDate = step === "letter" && downloadedAs !== null && downloadedAs !== letterKey;
 
@@ -281,7 +311,11 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const wide = useWideScreen();
   // True once in the browser. Until then the width is unknown, so nothing is drawn rather than a card that turns into
   // the wide layout a moment later (designer, 2026-11-26: the card "collapsed" on the way in).
-  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   // A short beat with the small loader before the form appears, so the way in reads as one step (designer, 2026-11-27).
   const [held, setHeld] = useState(true);
   useEffect(() => {
@@ -290,7 +324,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   }, []);
   const activeSteps = useMemo(
     () => (needsBillingAddress ? ENROLMENT_PROGRESS_STEPS : ENROLMENT_PROGRESS_STEPS.filter((s) => s !== "address")),
-    [needsBillingAddress]
+    [needsBillingAddress],
   );
   const progress = activeSteps.indexOf(step);
   // The furthest step opened; on a wide screen any step before it can be reopened from the list.
@@ -395,7 +429,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       id: draftId.current!,
       kind,
       step: draftStep,
-      requester: { name: requesterName, mobile: requesterMobile, country: requesterCountry, email: requesterEmail },
+      requester: {
+        name: requesterName,
+        mobile: requesterMobile,
+        country: requesterCountry,
+        email: requesterEmail,
+      },
       business,
       businessPhoneCountry,
       services,
@@ -432,7 +471,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   /** Users keep only accounts still on the request; viewers see all of them. */
   function syncedUsers(): CorporateUserDraft[] {
     const ids = accounts.map((a) => a.id);
-    return users.map((u) => ({ ...u, accountIds: u.accountIds.filter((id) => ids.includes(id)) }));
+    return users.map((u) => ({
+      ...u,
+      accountIds: u.accountIds.filter((id) => ids.includes(id)),
+    }));
   }
 
   /** Opens one of the active steps, as long as every step before it is complete. */
@@ -487,7 +529,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
    * Files dropped or chosen. The first two fill the signed form and the signed letter, matched by name where it says
    * which is which and in order otherwise; anything after those is an extra document (designer, 2026-12-18).
    */
-  function takeFiles(list: File[]) {
+  function takeFiles(all: File[]) {
+    const list = withinSizeLimit(all);
     let nextForm = form;
     let nextLetter = letter;
     const rest: File[] = [];
@@ -509,6 +552,20 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     }
     if (nextForm !== form) setForm(nextForm);
     if (nextLetter !== letter) setLetter(nextLetter);
+    if (added.length > 0) setOthers((o) => [...o, ...added]);
+  }
+
+  /** Files added from "Attach another document": always extras, never matched to the signed form or letter. */
+  function addOthers(all: File[]) {
+    const list = withinSizeLimit(all);
+    const added: AttachedFile[] = [];
+    for (const file of list) {
+      if (!isSupportFile(file)) {
+        toast.error(`${file.name} is not a PDF, Word or image file.`);
+        continue;
+      }
+      added.push(toAttachedFile(file));
+    }
     if (added.length > 0) setOthers((o) => [...o, ...added]);
   }
 
@@ -659,7 +716,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     details: {
       title: "Your Details",
       nav: "Your details",
-      description: "Anyone authorised to submit this request on behalf of the organisation may complete this section. Updates will be sent to you.",
+      description:
+        "Anyone authorised to submit this request on behalf of the organisation may complete this section. Updates will be sent to you.",
     },
     business: {
       title: "Business Details",
@@ -689,7 +747,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     letter: {
       title: "Required Documents",
       nav: "Required documents",
-      description: "Download both documents filled in, have your signatories sign them, then upload them.",
+      description: "Download both documents, have your signatories sign, and upload.",
     },
     upload: {
       title: "Upload the Signed Documents",
@@ -724,13 +782,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       className="flex flex-col gap-4"
     >
       <Field label="Full Name" htmlFor="requesterName">
-        <Input
-          id="requesterName"
-          autoComplete="name"
-          value={requesterName}
-          onChange={(e) => setRequesterName(e.target.value)}
-          autoFocus
-        />
+        <Input id="requesterName" autoComplete="name" value={requesterName} onChange={(e) => setRequesterName(e.target.value)} autoFocus />
       </Field>
       <Field label="Mobile Number" htmlFor="requesterMobile" error={requesterMobileError}>
         <PhoneInput
@@ -817,7 +869,13 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           id="businessCountry"
           value={business.country}
           // The region depends on the country, so a new country clears it.
-          onChange={(code) => setBusiness({ ...business, country: code, region: code === business.country ? business.region : "" })}
+          onChange={(code) =>
+            setBusiness({
+              ...business,
+              country: code,
+              region: code === business.country ? business.region : "",
+            })
+          }
           options={COMPANY_COUNTRIES}
         />
       </Field>
@@ -926,7 +984,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                         limit: acting ? u.limit : 0,
                         services: withViewing(acting ? u.services.filter((id) => next.includes(id)) : [], next),
                       };
-                    })
+                    }),
                   );
                 }}
               />
@@ -934,9 +992,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                 <span className="block text-body text-foreground">{s.label}</span>
                 {s.id === "viewing" && (
                   <span className="block text-caption text-muted-foreground">
-                    {locked
-                      ? "Included with every payment service"
-                      : "Balances, statements and history, for every user"}
+                    {locked ? "Included with every payment service" : "Balances, statements and transaction history"}
                   </span>
                 )}
                 {/* A control disabled because of state says why, right under it (CONSTITUTION §9). */}
@@ -975,7 +1031,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             placeholder="For example, GA245"
             value={business.postalCode}
             aria-invalid={Boolean(postalError)}
-            onChange={(e) => setBusiness({ ...business, postalCode: ghanaPostalCode(e.target.value) })}
+            onChange={(e) =>
+              setBusiness({
+                ...business,
+                postalCode: ghanaPostalCode(e.target.value),
+              })
+            }
             onBlur={() => setPostalTouched(true)}
           />
         </Field>
@@ -1098,7 +1159,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       {/* Add Another Account types one more field; Upload a List reads many from the CSV template, and shows
           them before they're added (same as the people step). */}
       <div className="flex flex-wrap items-center gap-2 pt-4">
-        <Button type="button" variant="outline" size="md" onClick={() => { setAccountInputs([...accountInputs, ""]); setAccountNames([...accountNames, ""]); }}>
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          onClick={() => {
+            setAccountInputs([...accountInputs, ""]);
+            setAccountNames([...accountNames, ""]);
+          }}
+        >
           <Plus size={15} aria-hidden="true" />
           Add Another Account
         </Button>
@@ -1107,22 +1176,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           Upload a List
         </Button>
       </div>
-      {uploadingAccounts && (
-        <UploadAccountsDialog onClose={() => setUploadingAccounts(false)} onAdd={addAccounts} />
-      )}
+      {uploadingAccounts && <UploadAccountsDialog onClose={() => setUploadingAccounts(false)} onAdd={addAccounts} />}
     </form>
   );
 
   /* 5. One list, one role per user. */
-  const peopleContent = (
-    <RequestPeople
-      users={users}
-      onUsersChange={setUsers}
-      accounts={accounts}
-      kind={kind}
-      allowedServices={services}
-    />
-  );
+  const peopleContent = <RequestPeople users={users} onUsersChange={setUsers} accounts={accounts} kind={kind} allowedServices={services} />;
 
   /* 6. The two documents the bank needs, filled in from the answers (bank call, 2026-12-18): its application form and
         the letter of request. Both are required, and both are ours to download: even someone holding the bank's own
@@ -1138,71 +1197,76 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       const blob = await requestFormBlob(letterData);
       setPreviewForm((old) => {
         if (old) URL.revokeObjectURL(old.url);
-        return { url: URL.createObjectURL(blob), name: `GCB-internet-banking-form-${reference}.pdf` };
+        return {
+          url: URL.createObjectURL(blob),
+          name: `GCB-internet-banking-form-${reference}.pdf`,
+        };
       });
     } catch {
       toast.error("The application form could not be opened. Please try again.");
     }
   };
-  const bothUploaded = Boolean(letter && form);
-
-  /** A chosen file as a small chip: its name and size, a preview for a PDF (a browser can't show Word), and a way to remove it. */
-  const fileChip = (file: AttachedFile, onRemove: () => void, onPreview: () => void) => (
-    <span
-      key={file.url ?? file.name}
-      className="flex h-10 min-w-0 max-w-full animate-in items-center gap-2 rounded-lg bg-tile pl-3 pr-1 fade-in-0 duration-reveal ease-settle"
-    >
-      <span className="min-w-0 flex-1">
-        <MiddleTruncate text={file.name} />
-      </span>
-      <span className="tabular shrink-0 text-caption text-muted-foreground">{file.size}</span>
-      {file.url && isPdfName(file.name) && (
-        <SimpleTooltip content="Preview">
-          <Button variant="ghost" size="icon-lg" aria-label={`Preview ${file.name}`} onClick={onPreview}>
-            <Eye size={16} aria-hidden="true" />
-          </Button>
-        </SimpleTooltip>
-      )}
-      <SimpleTooltip content="Remove">
-        <Button variant="ghost" size="icon-lg" aria-label={`Remove ${file.name}`} onClick={onRemove}>
-          <X size={16} aria-hidden="true" />
-        </Button>
-      </SimpleTooltip>
-    </span>
-  );
+  // The submit button names what is still outstanding, as the other steps do.
+  const uploadLack =
+    !form && !letter
+      ? "Upload the Signed Documents"
+      : !form
+        ? "Upload the Signed Form"
+        : !letter
+          ? "Upload the Signed Letter"
+          : !agreed
+            ? "Agree to the Terms"
+            : "";
 
   /**
-   * One row per required document (designer, 2026-12-18): its name, then Download (and Preview for the form), then
-   * Upload Signed Copy, which becomes the file once it is added. No dashed boxes.
+   * One row per required document (designer, 2026-12-18; redesigned the same day to match the new-request form): its name
+   * and what it is waiting on, then a quiet Download link and one Attach button. The signed copy replaces both once added.
    */
   const docRow = (kind: "form" | "letter") => {
-    const label = kind === "form" ? "Application Form" : "Letter of Request";
+    const label = kind === "form" ? "Application Form" : "Formal Letter of Request";
     const file = kind === "form" ? form : letter;
+    const preview = () => (kind === "form" ? setFormOpen(true) : setUploadedOpen(true));
     return (
-      <div key={kind} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+      <div key={kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 [&+div]:border-t [&+div]:border-border">
         <DocIcon tint={DOC_TINT[kind]} />
-        <span className="min-w-36 flex-1 text-body font-medium text-foreground">{label}</span>
-        <span className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-body font-medium text-foreground">{label}</span>
+          <span className="tabular truncate text-caption text-muted-foreground">
+            {file ? `${file.name} · ${file.size}` : "Waiting for the signed copy"}
+          </span>
+        </span>
+        <span className="ml-auto flex shrink-0 items-center gap-1">
           {file ? (
-            fileChip(file, () => removeUpload(kind), () => (kind === "form" ? setFormOpen(true) : setUploadedOpen(true)))
-          ) : (
             <>
-              {kind === "form" && (
+              {file.url && isPdfName(file.name) && (
                 <SimpleTooltip content="Preview">
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={`Preview the ${label}`}
-                    onClick={() => void openFormPreview()}
-                  >
+                  <Button variant="ghost" size="icon-lg" aria-label={`Preview ${file.name}`} onClick={preview}>
                     <Eye size={16} aria-hidden="true" />
                   </Button>
                 </SimpleTooltip>
               )}
-              <Button variant="outline" size="md" onClick={() => downloadDoc(kind)}>
-                <Download size={16} aria-hidden="true" />
+              <SimpleTooltip content="Remove">
+                <Button variant="ghost" size="icon-lg" aria-label={`Remove ${file.name}`} onClick={() => removeUpload(kind)}>
+                  <X size={16} aria-hidden="true" />
+                </Button>
+              </SimpleTooltip>
+            </>
+          ) : (
+            <>
+              {kind === "form" && (
+                <SimpleTooltip content="Preview">
+                  <Button variant="ghost" size="icon-lg" aria-label={`Preview the ${label}`} onClick={() => void openFormPreview()}>
+                    <Eye size={16} aria-hidden="true" />
+                  </Button>
+                </SimpleTooltip>
+              )}
+              <button
+                type="button"
+                onClick={() => downloadDoc(kind)}
+                className="mr-2 cursor-pointer text-body text-foreground underline underline-offset-4 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
                 Download
-              </Button>
+              </button>
               <Button
                 variant="outline"
                 size="md"
@@ -1211,8 +1275,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                   uploadInput.current?.click();
                 }}
               >
-                <Upload size={16} aria-hidden="true" />
-                Upload Signed Copy
+                <Paperclip size={16} aria-hidden="true" />
+                Attach
               </Button>
             </>
           )}
@@ -1222,7 +1286,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   };
 
   const letterContent = letterData && (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-10">
       {/* The whole section takes dropped files, and lights up while one is over it. */}
       <div
         className={`-m-3 flex flex-col gap-10 rounded-2xl p-3 transition-colors duration-reveal ease-settle ${
@@ -1242,84 +1306,78 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           takeFiles(Array.from(e.dataTransfer.files));
         }}
       >
-        <section className="flex animate-in flex-col gap-3 fade-in-0 slide-in-from-bottom-1 duration-reveal ease-settle">
-          <h2 className="text-h4 font-medium text-foreground">Required Documents</h2>
-          <div className="flex flex-col divide-y divide-border">
-            {docRow("form")}
-            {docRow("letter")}
+        <section className="flex animate-in flex-col gap-10 fade-in-0 slide-in-from-bottom-1 duration-reveal ease-settle">
+          <div className="flex flex-col gap-3">
+            <h2 className="text-h4 font-medium text-foreground">Upload Signed Documents</h2>
+            <div className="rounded-xl border border-field-border bg-field px-3">
+              {docRow("form")}
+              {docRow("letter")}
+            </div>
+            <p className="text-caption text-muted-foreground">
+              {outOfDate && !(letter && form)
+                ? "Request details changed. Download both documents again, so they match what you are asking for."
+                : "*Personalised from your earlier responses"}
+            </p>
           </div>
-          {outOfDate && !(letter && form) && (
-            <p className="text-caption text-muted-foreground">
-              Request details changed. Download both documents again, so they match what you are asking for.
-            </p>
-          )}
-          {!bothUploaded && (
-            <p className="text-caption text-muted-foreground">
-              {`Not ready to upload? A link to do it later has been sent to ${requester.email}.`}
-            </p>
-          )}
-        </section>
-
-        <section className="flex animate-in flex-col gap-3 fade-in-0 slide-in-from-bottom-1 duration-reveal ease-settle">
-          <h2 className="text-h4 font-medium text-foreground">Additional Documents{" "}
-            <span className="text-caption font-normal italic text-muted-foreground">(optional)</span>
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((o, i) => (
-              <div
-                key={o.url ?? `${o.name}-${i}`}
-                className="group relative flex min-h-36 min-w-0 animate-in flex-col items-center justify-center gap-1 rounded-2xl bg-tile p-4 text-center fade-in-0 duration-reveal ease-settle"
-              >
-                <span className="mb-2 flex size-10 items-center justify-center rounded-xl bg-card text-muted-foreground">
-                  <FileText size={18} aria-hidden="true" />
-                </span>
-                <span className="w-full min-w-0">
-                  <MiddleTruncate text={o.name} />
-                </span>
-                <span className="tabular text-caption text-muted-foreground">{o.size}</span>
-                {o.url && isPdfName(o.name) && (
-                  <SimpleTooltip content="Preview">
-                    <Button
-                      variant="ghost"
-                      size="icon-lg"
-                      className="absolute left-1 top-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                      aria-label={`Preview ${o.name}`}
-                      onClick={() => setOtherPreview(o)}
+          <Field label="Other Documents" optional>
+  <div className="flex flex-col gap-2">
+            <div className="overflow-hidden rounded-xl border border-field-border bg-field">
+              {others.length > 0 && (
+                <ul className="flex flex-col px-3">
+                  {others.map((f, i) => (
+                    <li
+                      key={f.url ?? `${f.name}-${i}`}
+                      className="flex animate-in items-center gap-3 py-2 fade-in-0 duration-reveal ease-settle [&+li]:border-t [&+li]:border-border"
                     >
-                      <Eye size={16} aria-hidden="true" />
-                    </Button>
-                  </SimpleTooltip>
+                      <FileText size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <MiddleTruncate text={f.name} />
+                      </span>
+                      <span className="tabular shrink-0 text-caption text-muted-foreground">{f.size}</span>
+                      {f.url && isPdfName(f.name) && (
+                        <SimpleTooltip content="Preview">
+                          <Button variant="ghost" size="icon-lg" aria-label={`Preview ${f.name}`} onClick={() => setOtherPreview(f)}>
+                            <Eye size={16} aria-hidden="true" />
+                          </Button>
+                        </SimpleTooltip>
+                      )}
+                      <SimpleTooltip content="Remove">
+                        <Button variant="ghost" size="icon-lg" aria-label={`Remove ${f.name}`} onClick={() => removeUpload(i)}>
+                          <X size={16} aria-hidden="true" />
+                        </Button>
+                      </SimpleTooltip>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                onClick={() => othersInput.current?.click()}
+                className={cn(
+                  "flex h-10 w-full cursor-pointer items-center gap-2 px-3 text-body text-muted-foreground outline-none transition-colors duration-hover hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring",
+                  others.length > 0 && "border-t border-field-border",
                 )}
-                <SimpleTooltip content="Remove">
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    className="absolute right-1 top-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                    aria-label={`Remove ${o.name}`}
-                    onClick={() => removeUpload(i)}
-                  >
-                    <X size={16} aria-hidden="true" />
-                  </Button>
-                </SimpleTooltip>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                pickKind.current = "";
-                uploadInput.current?.click();
-              }}
-              className="group flex min-h-36 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-muted-foreground/30 p-4 text-center text-muted-foreground transition-[background-color,border-color,transform] duration-hover hover:border-muted-foreground/60 hover:bg-tile active:scale-[0.99]"
-            >
-              <span className="mb-2 flex size-10 items-center justify-center rounded-xl bg-tile text-muted-foreground transition-colors duration-hover group-hover:bg-card group-hover:text-foreground">
-                <Plus size={18} aria-hidden="true" />
-              </span>
-              <span className="text-body font-medium text-foreground">Add More</span>
-            </button>
-          </div>
-          <p className="text-caption text-muted-foreground">
-            For example, a Board Resolution, Certificate of Incorporation or ID copies.
-          </p>
+              >
+                {others.length > 0 ? <Plus size={16} aria-hidden="true" /> : <Paperclip size={16} aria-hidden="true" />}
+                {others.length > 0 ? "Add Another" : "For example, Board Resolution"}
+              </button>
+              <input
+                ref={othersInput}
+                type="file"
+                multiple
+                accept={SUPPORT_TYPES}
+                aria-label="Choose other documents"
+                className="sr-only"
+                onChange={(e) => {
+                  const chosen = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (chosen.length > 0) addOthers(chosen);
+                }}
+              />
+            </div>
+    <p className="text-caption text-muted-foreground">{`PDF, Word or image, ${MAX_FILE_MB} MB max`}</p>
+  </div>
+          </Field>
         </section>
       </div>
 
@@ -1357,7 +1415,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         aria-label="Choose the signed documents"
         className="sr-only"
         onChange={(e) => {
-          const chosen = Array.from(e.target.files ?? []);
+          const chosen = withinSizeLimit(Array.from(e.target.files ?? []));
           e.target.value = "";
           if (chosen.length === 0) return;
           // Chosen from a document's own row, the file goes to that document.
@@ -1392,11 +1450,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         />
       )}
       {otherPreview?.url && (
-        <FilePreviewDialog open onOpenChange={(o) => !o && setOtherPreview(null)} name={otherPreview.name} url={otherPreview.url} fullScreen />
+        <FilePreviewDialog
+          open
+          onOpenChange={(o) => !o && setOtherPreview(null)}
+          name={otherPreview.name}
+          url={otherPreview.url}
+          fullScreen
+        />
       )}
-      {form?.url && (
-        <FilePreviewDialog open={formOpen} onOpenChange={setFormOpen} name={form.name} url={form.url} fullScreen />
-      )}
+      {form?.url && <FilePreviewDialog open={formOpen} onOpenChange={setFormOpen} name={form.name} url={form.url} fullScreen />}
       <TermsDialog open={termsOpen} onOpenChange={setTermsOpen} onAgree={() => setAgreed(true)} />
     </div>
   );
@@ -1424,13 +1486,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         form="enrol-step"
         size="xl"
         disabled={
-          step === "details"
-            ? !detailsReady
-            : step === "business"
-              ? !businessReady
-              : step === "services"
-                ? !servicesReady
-                : !addressReady
+          step === "details" ? !detailsReady : step === "business" ? !businessReady : step === "services" ? !servicesReady : !addressReady
         }
         className={actionWidth}
       >
@@ -1441,23 +1497,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         {accountsLack || "Save & Continue"}
       </Button>
     ) : step === "people" ? (
-      <Button
-        size="xl"
-        disabled={Boolean(peopleLack)}
-        onClick={() => goToStep(activeSteps.indexOf("people") + 1)}
-        className={actionWidth}
-      >
+      <Button size="xl" disabled={Boolean(peopleLack)} onClick={() => goToStep(activeSteps.indexOf("people") + 1)} className={actionWidth}>
         {peopleLack || "Save & Continue"}
       </Button>
     ) : (
-      <Button
-        size="xl"
-        loading={busy}
-        disabled={!letter || !form || !agreed}
-        onClick={handleSubmit}
-        className={actionWidth}
-      >
-        Submit Request
+      <Button size="xl" loading={busy} disabled={!letter || !form || !agreed} onClick={handleSubmit} className={actionWidth}>
+        {uploadLack || "Submit Request"}
       </Button>
     );
 
@@ -1529,10 +1574,13 @@ export default function EnrolmentPage({ kind }: { kind: BusinessKind }) {
 
 /** The tint each kind of document takes (smoke and amber, designer 2026-12-18), so the form and the letter are the same colour wherever
  *  they appear (prepared, then uploaded). */
-const DOC_TINT = { form: "var(--smoke-200)", letter: "var(--amber-300)" } as const;
+export const DOC_TINT = {
+  form: "var(--smoke-200)",
+  letter: "var(--amber-300)",
+} as const;
 
 /** A document's icon on its tint: the small colour that tells one document from the next. */
-function DocIcon({ tint, className = "" }: { tint: string; className?: string }) {
+export function DocIcon({ tint, className = "" }: { tint: string; className?: string }) {
   return (
     <span
       aria-hidden="true"
@@ -1545,7 +1593,7 @@ function DocIcon({ tint, className = "" }: { tint: string; className?: string })
 }
 
 /** A file name over 24 characters is cut in the middle, so its ending and file type stay readable. */
-function MiddleTruncate({ text }: { text: string }) {
+export function MiddleTruncate({ text }: { text: string }) {
   const shown = text.length > 24 ? `${text.slice(0, 12)}…${text.slice(-11)}` : text;
   return (
     <span className="block truncate text-body text-foreground" title={text}>

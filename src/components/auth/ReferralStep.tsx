@@ -83,7 +83,7 @@ export default function ReferralStep({
         </div>
 
         {entering && (
-          <div className="flex flex-col items-center gap-2 w-full max-w-[280px] animate-in fade-in-0 zoom-in-95 duration-200">
+          <div className="flex flex-col items-center gap-2 w-full max-w-[280px] animate-in fade-in-0 zoom-in-95 duration-fast">
             <Label htmlFor="referral-code" className="sr-only">
               Referral Code
             </Label>
@@ -102,7 +102,7 @@ export default function ReferralStep({
             />
 
             {referrer && (
-              <div className="animate-in fade-in-0 slide-in-from-top-1 duration-150 ease-out">
+              <div className="animate-in fade-in-0 slide-in-from-top-1 duration-hover ease-out">
                 <VerifiedAccountBadge name={found?.kind === "friend" ? `Referred by ${referrer}` : referrer} />
               </div>
             )}

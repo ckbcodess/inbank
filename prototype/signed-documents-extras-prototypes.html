@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Signed documents: asking for extras only when they exist</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--page:#ececea;--surf:#fff;--card:#fff;--tile:#f4f4f5;--bd:#e7e7e9;--fld:#fafafa;--fbd:#e6e6e6;--tx:#0b0b0c;--mu:#6b7280;--am:#FFC423;--ok:#15803d;--shadow:0 24px 60px -24px rgba(0,0,0,.22)}
+  [data-theme=dark]{--page:#050505;--surf:#0f0f0f;--card:#161616;--tile:#1c1c1c;--bd:#2a2a2a;--fld:#1c1c1c;--fbd:#2e2e2e;--tx:#f5f5f5;--mu:#a3a3a3;--ok:#4ade80;--shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:'Open Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  button,select{font:inherit;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+  p,h1,h2,h3{margin:0;font-weight:inherit}
+  .mu{color:var(--mu)} .s12{font-size:12px} .md{font-weight:500} .tab{font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bar h1{font-size:14px;font-weight:500}
+  .pills,.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg{background:var(--tile);border-radius:12px;padding:4px}
+  .pill,.seg button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mu);min-height:36px}
+  .pill.on,.seg button.on{background:var(--am);color:#111;font-weight:500}
+  .note-bar{font-size:13px;color:var(--mu);line-height:1.5;max-width:1100px}.note-bar b{color:var(--tx);font-weight:500}
+  .stage{padding:24px;display:flex;justify-content:center}
+  .win{width:100%;max-width:1320px;height:820px;background:var(--surf);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .apphd{height:56px;flex:none;display:flex;align-items:center;padding:0 40px;border-bottom:1px solid var(--bd)}
+  .logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}.logo i{width:28px;height:28px;border-radius:8px;background:var(--am);display:block}
+  .body{flex:1;min-height:0;display:flex;position:relative}
+  .nav{width:256px;flex:none;border-right:1px solid var(--bd);padding:48px 32px}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+  .scroll{flex:1;min-height:0;overflow-y:auto;padding:48px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--tx) 18%,transparent) transparent}
+  .col{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+  .foot{flex:none;border-top:1px solid var(--bd);padding:20px 48px}.foot .in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .dot{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
+  .dot.ok{background:var(--am);border-color:var(--am);color:#111}.dot.cur{border-color:var(--tx)}
+  .step{display:flex;align-items:center;gap:12px;height:36px}.step span:last-child{color:var(--mu)}.step.cur span:last-child{color:var(--tx);font-weight:500}
+  .hd h2{font-size:22px;font-weight:500;letter-spacing:-.02em}.hd p{color:var(--mu);margin-top:8px;line-height:1.5}
+  .back{display:inline-flex;align-items:center;gap:8px;color:var(--mu);font-weight:500}
+  .btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn.xl{height:44px;font-size:16px;min-width:160px}.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:10px}
+  .btn.am{background:var(--am);color:#111}.btn.out{box-shadow:inset 0 0 0 1px var(--bd);background:var(--card)}.btn.out:hover{background:var(--tile)}
+  .btn.gh{color:var(--mu)}.btn.gh:hover{color:var(--tx);background:var(--tile)}
+  .btn[disabled]{background:var(--tile);color:var(--mu);pointer-events:none;box-shadow:none}
+  .link{text-decoration:underline;text-underline-offset:3px;color:var(--tx)}
+  .grow{flex:1;min-width:0}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sec{display:flex;flex-direction:column;gap:12px}.sec h3{font-size:16px;font-weight:500}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .ic{display:flex;color:var(--mu)}
+  .ib{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}.ib:hover{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+  .fld{height:40px;border-radius:12px;background:var(--fld);border:1px solid var(--fbd);display:flex;align-items:center;padding:0 12px}
+  .lab{font-size:12px;font-weight:500;margin-bottom:8px;display:block}
+  .tint{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;color:#2a1b00;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .tint.form{background:#d2d8df}.tint.letter{background:#fcd34d}
+  .lst{display:flex;flex-direction:column}
+  .lr{display:flex;align-items:center;gap:16px;padding:12px 0;flex-wrap:wrap;border-radius:12px}.lst>.lr+.lr,.lst>.lr+.lx,.lst>.lx+.lr{border-top:1px solid var(--bd)}
+  .lr.over,.strip.over,.zone.over{outline:2px solid color-mix(in srgb,var(--am) 70%,transparent);outline-offset:2px}
+  .lr .acts{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .chipf{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--tile);max-width:280px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .strip{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;border-radius:12px;border:1px dashed var(--fbd);color:var(--mu);width:100%}
+  .strip:hover{background:var(--tile);border-color:var(--mu)}
+  .ckrow{display:flex;align-items:center;gap:10px;min-height:36px;width:100%}
+  .ckrow:hover .mu{color:var(--tx)}
+  .box{width:16px;height:16px;border:1px solid var(--fbd);border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--fld)}.box.on{background:var(--am);border-color:var(--am);color:#111}
+  .yn{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+  .sw{width:36px;height:20px;border-radius:999px;background:var(--fbd);position:relative;flex:none;transition:background .14s}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .14s}
+  .sw.on{background:var(--am)}.sw.on::after{transform:translateX(16px)}
+  .lx{padding:0 0 12px;display:flex;flex-direction:column;gap:12px}
+  .ft{position:relative;min-height:176px;border-radius:16px;background:var(--tile);padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+  .addt{min-height:176px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);text-align:center;padding:16px}
+  .addt:hover{background:var(--tile);border-color:var(--tx);color:var(--tx)}
+  .g3{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .zone{min-height:120px;border-radius:16px;border:1px dashed var(--fbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px;width:100%}
+  .zone:hover{background:var(--tile);border-color:var(--mu)}
+  .modal{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:20;animation:fade .15s}
+  .dlg{width:min(520px,92%);background:var(--surf);border-radius:16px;border:1px solid var(--bd);display:flex;flex-direction:column;gap:16px;padding:24px}
+  .dlg h3{font-size:18px;font-weight:500}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--tx);color:var(--surf);padding:10px 16px;border-radius:12px;font-size:13px;z-index:25;animation:in .18s ease}
+  @keyframes fade{from{opacity:0}}@keyframes in{from{opacity:0;transform:translate(-50%,4px)}}
+  .reveal{animation:rv .2s ease}@keyframes rv{from{opacity:0;transform:translateY(-4px)}}
+  .tick{display:flex;align-items:center;gap:8px;line-height:1.5}
+  .meter{font-size:12px;color:var(--mu)}.meter b{color:var(--tx);font-weight:500}
+  svg{flex:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="row"><h1>Signed documents: extras only when they exist</h1>
+    <div class="row" style="gap:8px">
+      <div class="seg" id="ctx"><button data-c="req" class="on">New request</button><button data-c="enr">Enrolment</button></div>
+      <div class="pills" id="pills"></div>
+      <div class="seg" id="theme"><button data-t="light" class="on">Light</button><button data-t="dark">Dark</button></div>
+      <button class="btn out sm" data-act="sample" style="height:36px">Add Sample Files</button>
+      <button class="btn out sm" data-act="reset" style="height:36px">Reset</button>
+    </div></div>
+  <p class="note-bar" id="note"></p>
+  <p class="meter" id="meter"></p>
+</div>
+<div class="stage"><div class="win" id="win"></div></div>
+<script>
+const SW='width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+const I={
+ back:`<svg ${SW}><path d="m15 18-6-6 6-6"/></svg>`,
+ doc:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`,
+ dl:`<svg ${SW}><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>`,
+ up:`<svg ${SW}><path d="M12 15V3m0 0L8 7m4-4 4 4M5 21h14"/></svg>`,
+ x:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+ check:`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>`,
+ chev:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`
+};
+const OTHERS='a Board Resolution, Certificate of Incorporation or ID copies';
+const NOTES=[
+ ['Today','The current section, for comparison: required rows, then an Additional Documents heading with a 176px tile and an Add More tile, then a caption. It is always there, even when nobody has anything to add.'],
+ ['Tick, then a strip','One line under the required rows: a tick that says “I have other documents to attach”. Ticking opens a single 48px drop strip with the chips under it. Unticked it costs 36px. In enrolment it sits next to the terms tick, so two ticks with different jobs stack.'],
+ ['Yes or No on a line','The same question as a labelled Yes / No choice on one line. It reads as a question the person answers, not an agreement, so it cannot be mistaken for the terms tick. Yes reveals the same strip. 44px unticked.'],
+ ['A row in the list','Other documents becomes the last row of the required list, with a switch at its right. On, the row grows by one strip. It looks like part of the checklist, so the section stays one block. Quietest in enrolment, where the list already exists.'],
+ ['Tick, then a dialog','The tick opens a small dialog with the drop zone and the file list. Back on the page, the line says “2 attached · Edit”. The page never grows, whatever is added. One extra click to reach the zone, and the files are out of sight until you open it.']
+];
+let C='req',V=1,have=false,agreed=false,dlg=false,files={form:null,letter:null},extras=[],fid=1;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const docs=()=>C==='enr'?[{id:'form',name:'Application Form'},{id:'letter',name:'Letter of Request'}]:[{id:'letter',name:'Letter of Request'}];
+const ok=()=>docs().every(d=>files[d.id]);
+const tint=d=>`<span class="tint ${d.id}">${I.doc}</span>`;
+const chip=(f,act)=>`<span class="chipf"><span class="ic">${I.doc}</span><span class="ell" title="${esc(f.name)}">${esc(f.name)}</span><span class="mu s12 tab" style="flex:none">${fmt(f.size)}</span><button class="ib" style="width:28px;height:28px" data-act="${act}" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">${I.x}</button></span>`;
+const row=d=>{const f=files[d.id];return `<div class="lr" data-dz data-slot="${d.id}">${tint(d)}<span class="grow md">${d.name}</span><span class="acts">${f?chip(f,'rmreq'):`<button class="btn out" data-act="dl">${I.dl} Download</button><button class="btn out" data-act="pick" data-slot="${d.id}">${I.up} Upload Signed Copy</button>`}</span></div>`;};
+const strip=()=>`<button class="strip" data-dz data-act="pick" data-slot="extra"><span class="ic">${I.up}</span><span class="grow s12">Drop files or choose them, for example ${OTHERS}.</span></button>`;
+const xchips=()=>extras.length?`<div class="chips">${extras.map(f=>chip(f,'rmx')).join('')}</div>`:'';
+const tick=(on,label,right='')=>`<div class="ckrow"><button class="ckrow" style="width:auto" data-act="toggle"><span class="box ${on?'on':''}">${on?I.check:''}</span><span>${label}</span></button>${right}</div>`;
+
+function today(){return `<section class="sec"><h3>Additional Documents <span class="s12 mu" style="font-style:italic;font-weight:400">(optional)</span></h3><div class="g3">${extras.map(f=>`<div class="ft"><span class="ic">${I.doc}</span><span class="ell md" style="max-width:100%">${esc(f.name)}</span><span class="mu s12 tab">${fmt(f.size)}</span><button class="ib" style="position:absolute;top:4px;right:4px" data-act="rmx" data-id="${f.id}" aria-label="Remove">${I.x}</button></div>`).join('')}<button class="addt" data-dz data-act="pick" data-slot="extra"><span class="ic" style="color:var(--tx)">${I.up}</span><span class="md" style="color:var(--tx)">Add More</span></button></div><p class="s12 mu">For example, ${OTHERS}.</p></section>`;}
+
+function v1(){return `<div class="sec">${tick(have,'I have other documents to attach')}${have?`<div class="sec reveal">${strip()}${xchips()}</div>`:''}</div>`;}
+function v2(){return `<div class="sec"><div class="yn"><span class="md">Other documents to attach?</span><div class="seg"><button class="${!have?'on':''}" data-act="no">No</button><button class="${have?'on':''}" data-act="yes">Yes</button></div></div>${have?`<div class="sec reveal">${strip()}${xchips()}</div>`:''}</div>`;}
+function v3(){return `<div class="lr" style="min-height:56px"><span class="ic" style="width:40px;justify-content:center">${I.up}</span><span class="grow"><span class="md" style="display:block">Other documents</span><span class="mu s12">Optional. ${OTHERS.replace(/^a /,'A ')}</span></span><button class="sw ${have?'on':''}" role="switch" aria-checked="${have}" aria-label="I have other documents" data-act="toggle"></button></div>${have?`<div class="lx reveal">${strip()}${xchips()}</div>`:''}`;}
+function v4(){return tick(have,'I have other documents to attach',have?`<button class="link s12" style="margin-left:auto" data-act="edit">${extras.length?`${extras.length} attached · Edit`:'Add files'}</button>`:'');}
+
+function docsec(){
+ const rows=docs().map(row).join('');
+ const title=C==='enr'?'Upload Signed Documents':'Signed Letter';
+ if(V===4)return `<section class="sec" id="docsec"><h3>${title}</h3><div class="lst">${rows}${v3()}</div></section>`;
+ const ex=[today,v1,v2,null,v4][V-1]();
+ return `<section class="sec" id="docsec"><h3>${title}</h3><div class="lst">${rows}</div>${ex}</section>`;
+}
+const terms=()=>`<label class="tick"><button class="box ${agreed?'on':''}" data-act="agree" aria-label="Agree">${agreed?I.check:''}</button><span>I have read and agree to the <span class="link">Terms &amp; Conditions</span>.</span></label>`;
+const STEPS=['Your details','Business details','Services','Accounts','Authorised users','Required documents'];
+const nav=()=>`<div class="nav">${STEPS.map((s,i)=>`<div class="step ${i===5?'cur':''}"><span class="dot ${i<5?'ok':'cur'}">${i<5?I.check:i+1}</span><span>${s}</span></div>`).join('')}</div>`;
+function page(){
+ if(C==='enr')return `<div class="apphd"><div class="logo"><i></i>GCB Business</div></div><div class="body">${nav()}<div class="main"><div class="scroll"><div class="col"><div class="hd"><button class="back">${I.back} Back</button><h2 style="margin-top:16px">Required Documents</h2><p>Download both documents filled in, have your signatories sign them, then upload them.</p></div>${docsec()}${terms()}</div></div><div class="foot"><div class="in"><button class="btn gh">Back</button><button class="btn am xl" data-act="submit" ${ok()&&agreed?'':'disabled'}>Submit Request</button></div></div></div></div>`;
+ return `<div class="apphd"><div class="logo"><i></i>GCB Business</div></div><div class="body"><div class="main"><div class="scroll"><div class="col"><div class="hd"><button class="back">${I.back} Tasks</button><h2 style="margin-top:16px">New Request</h2></div><div><span class="lab">Request Type</span><div class="fld">Limit Enhancement</div></div><div class="g2"><div><span class="lab">Who It Is For</span><div class="fld">Esther Appiah</div></div><div><span class="lab">New Daily Limit</span><div class="fld tab">GHS 250,000.00</div></div></div>${docsec()}<div class="sec"><p class="mu">Needs approval from an Authoriser at your company, then the bank. Nothing changes until the bank completes it.</p><button class="btn am xl" style="width:100%" data-act="submit" ${ok()?'':'disabled'}>Submit for Approval</button>${ok()?'':'<p class="mu s12" style="text-align:center">Upload the signed letter to submit.</p>'}</div></div></div></div></div>`;
+}
+function dialog(){return `<div class="modal" data-act="dclose"><div class="dlg" data-stop><h3>Additional Documents</h3><button class="zone" data-dz data-act="pick" data-slot="extra"><span class="ic">${I.up}</span><span class="md">Drop files here or choose them</span><span class="mu s12">For example ${OTHERS}.</span></button>${xchips()}<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn gh" data-act="dcancel">${extras.length?'Remove All':'Cancel'}</button><button class="btn am" data-act="ddone">Done</button></div></div></div>`;}
+function render(){
+ $('#pills').innerHTML=NOTES.map((n,i)=>`<button class="pill ${i+1===V?'on':''}" data-v="${i+1}">${i===0?'Today':(i)+' '+n[0]}</button>`).join('');
+ $('#note').innerHTML=`<b>${V===1?'Today':(V-1)+'. '+NOTES[V-1][0]}.</b> ${NOTES[V-1][1]}`;
+ const s=$('.scroll'),top=s?s.scrollTop:0;
+ $('#win').innerHTML=page()+(dlg?dialog():'');
+ const n=$('.scroll');if(n)n.scrollTop=top;
+ const d=$('#docsec');$('#meter').innerHTML=d?`Documents section height right now: <b>${d.offsetHeight}px</b>${have&&V>1?' (extras open)':''}`:'';
+}
+function addFiles(list,slot){[...list].forEach(f=>{const o={id:'f'+(fid++),name:f.name,size:f.size};
+  if(slot==='extra'){extras.push(o);have=true;}else if(slot==='form'||slot==='letter'){if(docs().some(d=>d.id===slot))files[slot]=o;}});
+ if(!ok())agreed=false;render();}
+function pick(slot){const i=document.createElement('input');i.type='file';i.multiple=slot==='extra';i.accept='.pdf,.doc,.docx,.jpg,.jpeg,.png';i.onchange=()=>addFiles(i.files,slot);i.click();}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#win').appendChild(t);setTimeout(()=>t.remove(),1800);}
+function setHave(on){if(!on&&extras.length){toast(`Removed ${extras.length} additional ${extras.length===1?'document':'documents'}`);extras=[];}have=on;}
+document.addEventListener('dragover',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.add('over');}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-dz]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over');});
+document.addEventListener('drop',e=>{const z=e.target.closest('[data-dz]');if(z){e.preventDefault();z.classList.remove('over');addFiles(e.dataTransfer.files,z.dataset.slot);}});
+document.addEventListener('click',e=>{
+ const v=e.target.closest('#pills [data-v]');if(v){V=+v.dataset.v;dlg=false;render();return;}
+ const c=e.target.closest('#ctx [data-c]');if(c){C=c.dataset.c;document.querySelectorAll('#ctx button').forEach(b=>b.classList.toggle('on',b===c));if(!ok())agreed=false;render();return;}
+ const t=e.target.closest('[data-t]');if(t){document.documentElement.dataset.theme=t.dataset.t;document.querySelectorAll('#theme button').forEach(b=>b.classList.toggle('on',b===t));return;}
+ const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act,id=a.dataset.id;
+ if(k==='dclose'){if(e.target.closest('[data-stop]'))return;if(!extras.length)have=false;dlg=false;render();return;}
+ if(k==='ddone'){if(!extras.length)have=false;dlg=false;render();return;}
+ if(k==='dcancel'){extras=[];have=false;dlg=false;render();return;}
+ if(k==='edit'){dlg=true;render();return;}
+ if(k==='toggle'){const on=!have;setHave(on);if(V===5&&on)dlg=true;render();return;}
+ if(k==='yes'){setHave(true);render();return;}
+ if(k==='no'){setHave(false);render();return;}
+ if(k==='sample'){files.letter={id:'f'+(fid++),name:'Letter_of_Request_signed.pdf',size:286000};if(C==='enr')files.form={id:'f'+(fid++),name:'Signed_Application_Form.pdf',size:412000};extras=[{id:'f'+(fid++),name:'Board_Resolution.pdf',size:143000}];have=true;render();return;}
+ if(k==='reset'){files={form:null,letter:null};extras=[];have=false;agreed=false;dlg=false;render();return;}
+ if(k==='pick'){pick(a.dataset.slot);return;}
+ if(k==='rmreq'){for(const key of ['form','letter'])if(files[key]&&files[key].id===id)files[key]=null;if(!ok())agreed=false;render();return;}
+ if(k==="rmx"){extras=extras.filter(f=>f.id!==id);render();return;}
+ if(k==='dl'){toast('Downloaded (prototype)');return;}
+ if(k==='agree'){if(ok()){agreed=!agreed;}else toast('Upload the signed documents first');render();return;}
+ if(k==='submit'){toast('Submitted (prototype)');return;}
+});
+render();
+</script>
+</body>
+</html>

@@ -4,12 +4,25 @@ import { useState } from "react";
 import { FileText, Paperclip } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { FilePreviewDialog } from "@/components/ui/file-preview";
+import { toast } from "sonner";
 
 export interface AttachedFile {
   name: string;
   size: string;
   /** A local preview of the chosen file, made when it is picked. */
   url?: string;
+}
+
+/** The largest file any signed or supporting document upload takes. */
+export const MAX_FILE_MB = 10;
+
+/** Keeps the files within the limit and says so for each one left out. */
+export function withinSizeLimit(files: File[]): File[] {
+  return files.filter((f) => {
+    if (f.size <= MAX_FILE_MB * 1024 * 1024) return true;
+    toast.error(`${f.name} is larger than ${MAX_FILE_MB} MB.`);
+    return false;
+  });
 }
 
 export function toAttachedFile(file: File): AttachedFile {

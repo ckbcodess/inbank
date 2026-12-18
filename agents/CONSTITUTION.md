@@ -183,7 +183,7 @@ here. Never fall back to dense, boxed layouts.
 |---|---|
 | **Display**: balance or payment amount: dashboard hero, account page, detail pages, sheets, approvals | `text-display` (32px everywhere, so a seven-figure balance fits a phone), `tracking-[var(--ls-heading)]`, regular, `.tabular`. Balances and the amount being approved only, never a fact like a sum assured. |
 | **Heading 1**: outcome screens (success, failed), welcome dialogs, large dialog titles | `text-h1` (22 → 24px) `font-medium` |
-| **Heading 2**: page title (via `PageHeader`), flow titles and the auth screens (`AuthLayout`) | `text-h2` (18 → 20 → 22px). The utility carries the whole style (Medium, line height, `--ls-heading`), so write `text-h2` alone; never copy those classes beside it. |
+| **Heading 2**: page title (via `PageHeader`), flow titles and the auth screens (`AuthLayout`) | `text-h2` (18 → 20px, always 4px under Heading 1 at the same width). The utility carries the whole style (Medium, line height, `--ls-heading`), so write `text-h2` alone; never copy those classes beside it. |
 | **Body large**: key-fact value (first row, page with no balance figure) | `text-body-lg` (20px) regular, `.tabular` |
 | **Heading 3**: dialog and sheet titles | `text-h3` (18px) `font-medium` |
 | **Heading 4**: section / panel heading | `text-h4` (16px) `font-medium` (`text-body` under `sm` where space is tight) |

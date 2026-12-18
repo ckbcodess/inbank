@@ -65,6 +65,7 @@ import { Bone } from "@/components/states/PageSkeletons";
 import { StateIllustration } from "@/components/states/StateIllustration";
 import type { StateIllustrationId } from "@/lib/state-illustrations";
 import Image from "next/image";
+import { FluidHoverList } from "@/components/ui/fluid-hover";
 
 /* ── Types ───────────────────────────────────────────────────────────────── */
 
@@ -616,7 +617,7 @@ export function UpcomingList({ items, showAmounts }: { items: UpcomingPayment[];
   return (
     <ul className="flex flex-col gap-0.5">
       {items.map((p) => (
-        <li key={p.id} className="flex items-center gap-3 py-2 sm:py-2 rounded-xl px-2 -mx-2 transition-colors hover:bg-item-hover">
+        <li key={p.id} className="flex items-center gap-3 py-2 sm:py-2 rounded-xl px-2 -mx-2">
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate text-body font-medium text-foreground">{p.payee}</span>
             <span className="text-caption text-muted-foreground tabular">
@@ -722,12 +723,12 @@ export function PayAgainCard({ data, loading = false, className }: { data: DashD
         />
       ) : visible.length <= 3 ? (
         // When there are 1 to 3 payees (e.g. single-account user), render as clean payee rows starting from the top
-        <div className="flex flex-1 flex-col justify-start gap-1">
+        <FluidHoverList as="div" className="flex flex-1 flex-col justify-start gap-1">
           {visible.map((p) => (
             <Link
               key={p.href}
               href={withFrom(p.href, data.selectedAccountId)}
-              className="group flex items-center gap-2 py-2 transition-colors hover:bg-item-hover rounded-xl px-2 -mx-2"
+              className="group flex items-center gap-2 py-2 rounded-xl px-2 -mx-2"
               aria-label={`Pay ${p.name}, ${p.detail}`}
             >
               <PayeeAvatar name={p.name} size="sm" />
@@ -745,7 +746,7 @@ export function PayAgainCard({ data, loading = false, className }: { data: DashD
               </span>
             </Link>
           ))}
-        </div>
+        </FluidHoverList>
       ) : (
         // When 4 or more payees, render as a balanced 4-column avatar grid
         <div className="flex flex-1 flex-col justify-around">

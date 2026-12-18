@@ -207,7 +207,7 @@ export function SchedulePaymentFlow() {
           </SelectContent>
         </Select>
         {frequency === "Custom" && (
-          <div className="flex items-center gap-2 animate-in fade-in duration-150">
+          <div className="flex items-center gap-2 animate-in fade-in duration-hover">
             <span className="text-body text-muted-foreground">Repeat after</span>
             <Input
               type="text"
@@ -224,7 +224,7 @@ export function SchedulePaymentFlow() {
 
       {/* Dates wait for a frequency (and the days, when it is every X days) */}
       {frequency && (frequency !== "Custom" || Number(intervalDays) >= 1) && (
-        <div className="flex animate-in flex-col gap-5 duration-200 fade-in slide-in-from-bottom-1">
+        <div className="flex animate-in flex-col gap-5 duration-fast fade-in slide-in-from-bottom-1">
           <div className={cn("grid grid-cols-1 gap-3", recurring && "sm:grid-cols-2")}>
             <Field label={frequency === "Once" ? "Payment Date" : "First Payment"} htmlFor="sp-first-run">
               <Input

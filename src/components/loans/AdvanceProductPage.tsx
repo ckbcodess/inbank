@@ -59,7 +59,7 @@ export function AdvanceRow({ advance, showAmounts }: { advance: Advance; showAmo
     <li>
       <Link
         href={`/loans/${advance.id}`}
-        className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
+        className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
       >
         <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-xl", overdue ? "bg-warning/15 text-warning-text" : "bg-muted text-foreground")}>
           <HandCoins size={16} aria-hidden="true" />
@@ -135,7 +135,7 @@ export function AdvanceProductPage() {
                 <li>
                   <Link
                     href={ADVANCE_HISTORY_HREF}
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-body text-foreground">Past Advances</span>
