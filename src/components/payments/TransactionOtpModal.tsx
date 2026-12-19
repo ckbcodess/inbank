@@ -156,7 +156,7 @@ export default function TransactionOtpModal({
                 <span className="tabular whitespace-nowrap font-medium text-foreground">{displayPhone}</span>
               </>
             }
-            titleClass="mt-4 text-h1 font-medium tracking-[var(--ls-heading)] text-foreground"
+            titleClass="mt-4 text-h2 text-foreground"
             descClass="mt-2 max-w-xs text-body text-muted-foreground"
           />
 
@@ -172,7 +172,7 @@ export default function TransactionOtpModal({
             />
           </div>
 
-          <InlineError message={auth.state === "error" && "That code is not right or has expired. Request a new one below."} className="mt-3" />
+          <InlineError message={auth.state === "error" && "Incorrect or expired code. Request a new one."} className="mt-3" />
 
           <AlertToast when={auth.state === "resent"} kind="success" message={`A new 6-digit code has been sent to ${displayPhone}.`} />
 

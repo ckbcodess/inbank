@@ -103,7 +103,7 @@ export function FactGroups({ groups, boxed = false }: { groups: FactGroup[]; box
               >
                 <span className="shrink-0 text-muted-foreground">{r.label}</span>
                 <span className="flex min-w-0 flex-col items-end gap-0.5 text-right">
-                  <span className={cn("tabular", g.quiet ? "text-muted-foreground" : "text-foreground", r.lead && "text-body-lg")}>{r.value}</span>
+                  <span className={cn("tabular", g.quiet ? "text-muted-foreground" : "text-foreground", r.lead && "text-figure")}>{r.value}</span>
                   {r.note && <span className="tabular text-caption leading-relaxed text-muted-foreground">{r.note}</span>}
                 </span>
               </div>

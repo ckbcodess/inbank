@@ -159,7 +159,7 @@ export function AuthorisePanel({
           />
         )}
 
-        <InlineError message={state === "error" && (isPin ? "That PIN is incorrect. Please try again." : "That code is not right or has expired. Request a new one below.")} />
+        <InlineError message={state === "error" && (isPin ? "Incorrect PIN. Please try again." : "Incorrect or expired code. Request a new one.")} />
 
         <AlertToast when={state === "resent"} kind="success" message={`A new 6-digit code has been sent to ${REGISTERED_PHONE}.`} />
 
@@ -272,7 +272,7 @@ export function AuthorisePanel({
           </div>
 
           {/* Error Message */}
-          <InlineError message={state === "error" && "That PIN is incorrect. Please try again."} />
+          <InlineError message={state === "error" && "Incorrect PIN. Please try again."} />
 
           {/* Bottom Switch to OTP Action */}
           {onMethodChange && (
@@ -349,7 +349,7 @@ export function AuthorisePanel({
             />
           </div>
 
-          <InlineError message={state === "error" && "That code is not right or has expired. Request a new one below."} />
+          <InlineError message={state === "error" && "Incorrect or expired code. Request a new one."} />
 
           <AlertToast when={state === "resent"} kind="success" message={`A new 6-digit code has been sent to ${REGISTERED_PHONE}.`} />
 

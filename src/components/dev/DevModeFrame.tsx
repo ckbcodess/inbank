@@ -13,6 +13,7 @@ import { DevDockItem } from "@/components/dev/DevDock";
  */
 
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { Layers } from "@/components/ui/icons";
@@ -20,7 +21,11 @@ import { useCaptureMode } from "@/lib/capture-mode";
 import { useDevToolsHidden } from "@/lib/dev-tools-visibility";
 import { isPreAuthPath } from "@/lib/demo-hub";
 import { useDevModePanel } from "@/lib/dev-mode-panel";
-import { DevModePanel } from "./DevModePanel";
+
+const DevModePanel = dynamic(
+  () => import("./DevModePanel").then((m) => m.DevModePanel),
+  { ssr: false },
+);
 
 export function DevModeFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();

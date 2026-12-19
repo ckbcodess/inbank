@@ -3061,7 +3061,7 @@ export function PaymentFlow({ group }: { group: FlowGroup }) {
                 className="group flex flex-col items-center gap-2 w-[84px] shrink-0 text-center cursor-pointer"
               >
                 <span
-                  className="flex size-12 items-center justify-center rounded-full text-body-lg text-primary-foreground transition-[filter] duration-hover group-hover:saturate-150 group-hover:brightness-[0.97] dark:group-hover:saturate-200 dark:group-hover:brightness-[0.85]"
+                  className="flex size-12 items-center justify-center rounded-full text-figure text-primary-foreground transition-[filter] duration-hover group-hover:saturate-150 group-hover:brightness-[0.97] dark:group-hover:saturate-200 dark:group-hover:brightness-[0.85]"
                   style={{ backgroundColor: groupAvatarTint(g.id) }}
                 >
                   {g.name.slice(0, 2).toUpperCase()}

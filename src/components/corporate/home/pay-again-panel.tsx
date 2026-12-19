@@ -34,8 +34,8 @@ export function PayAgainPanel({ payees, className }: { payees: BusinessPayee[]; 
                   <span className="truncate text-caption text-muted-foreground">{p.detail}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1 text-caption text-muted-foreground transition-colors duration-hover group-hover:text-foreground">
-                  Pay
-                  <ChevronRight size={14} aria-hidden="true" />
+                  <span className="opacity-0 transition-opacity duration-hover group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:hidden">Pay</span>
+                  <ChevronRight size={16} aria-hidden="true" />
                 </span>
               </Link>
             </li>

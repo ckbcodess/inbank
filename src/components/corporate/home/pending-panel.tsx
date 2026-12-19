@@ -58,7 +58,7 @@ export function PendingPanel({
       ) : (
         <>
           <div className="flex flex-col">
-            <span className="tabular truncate text-body-lg text-foreground">{money(waiting)}</span>
+            <span className="tabular truncate text-figure text-foreground">{money(waiting)}</span>
             <span className="tabular text-caption text-muted-foreground">{count}</span>
           </div>
           <div className="flex flex-col gap-2">

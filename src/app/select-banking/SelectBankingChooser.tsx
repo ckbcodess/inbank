@@ -33,7 +33,7 @@ export default function SelectBankingChooser() {
   return (
     <AuthLayout
       title="How do you prefer using Internet Banking?"
-      titleClassName="text-body-lg sm:whitespace-nowrap"
+      titleClassName="text-figure sm:whitespace-nowrap"
       width="compact"
     >
       <div className="flex flex-col gap-2">

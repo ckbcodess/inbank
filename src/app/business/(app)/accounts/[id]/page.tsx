@@ -25,7 +25,7 @@ import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider
 import { TransactionMark } from "@/components/transactions/TransactionMark";
 import { ShareDetailsDialog } from "@/components/accounts/ShareDetailsDialog";
 import { accountHolderName } from "@/lib/account-holder";
-import { findBusinessAccount } from "@/lib/corporate/accounts";
+import { findBusinessAccount, inHistory } from "@/lib/corporate/accounts";
 import { transactionHref } from "@/lib/corporate/approvals";
 import { formatDate, formatMoney, transactionsForAccount, type Account } from "@/lib/mock-data";
 import { canInitiate } from "@/lib/corporate/roles";
@@ -95,7 +95,7 @@ export default function BusinessAccountDetailsPage({ params }: { params: Promise
     );
   }
 
-  const recent = state === "empty" ? [] : transactionsForAccount(account.id).slice(0, RECENT);
+  const recent = state === "empty" ? [] : transactionsForAccount(account.id).filter(inHistory).slice(0, RECENT);
   const dormant = account.status === "Dormant";
   const holder = accountHolderName(account, activeProfile, actor);
   // Authorisers don't start payments, so Pay and Scheduled Payments aren't theirs (BRL-04).

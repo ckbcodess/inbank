@@ -51,7 +51,7 @@ function StatTile({
       {loading ? (
         <Bone className="h-4 w-21 sm:h-5 sm:w-28" />
       ) : (
-        <span className={`tabular shrink-0 text-h4 leading-none tracking-[var(--ls-tight)] sm:text-body-lg ${tone === "positive" ? "text-success" : "text-foreground"}`}>
+        <span className={`tabular shrink-0 text-h4 leading-none tracking-[var(--ls-tight)] sm:text-figure ${tone === "positive" ? "text-success" : "text-foreground"}`}>
           {value}
         </span>
       )}

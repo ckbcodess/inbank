@@ -117,6 +117,8 @@ const payments: Entry[] = [
   ["Enter your 4-digit transaction PIN created during onboarding", "Saisissez le code de transaction à 4 chiffres créé lors de votre inscription", "Introduce el PIN de transacción de 4 dígitos que creaste al registrarte", "请输入开户时设置的 4 位交易密码"],
   ["A 6-digit one-time code was sent to {0}", "Un code à usage unique de 6 chiffres a été envoyé au {0}", "Se envió un código de un solo uso de 6 dígitos a {0}", "6 位一次性验证码已发送至 {0}"],
   ["The PIN entered is incorrect. Please try again.", "Le code saisi est incorrect. Veuillez réessayer.", "El PIN introducido no es correcto. Inténtalo de nuevo.", "密码不正确，请重试。"],
+  ["Incorrect PIN. Please try again.", "Code PIN incorrect. Veuillez réessayer.", "PIN incorrecto. Inténtalo de nuevo.", "PIN 码不正确，请重试。"],
+  ["Incorrect or expired code. Request a new one.", "Code incorrect ou expiré. Demandez-en un nouveau.", "Código incorrecto o caducado. Solicita uno nuevo.", "验证码错误或已过期，请重新获取。"],
   ["That code is not right or has expired. Request a new one below.", "Ce code est incorrect ou a expiré. Demandez-en un nouveau ci-dessous.", "Ese código no es correcto o ha caducado. Solicita uno nuevo abajo.", "验证码错误或已过期，请在下方重新获取。"],
   ["A new 6-digit code has been sent to {0}.", "Un nouveau code de 6 chiffres a été envoyé au {0}.", "Se ha enviado un nuevo código de 6 dígitos a {0}.", "新的 6 位验证码已发送至 {0}。"],
   ["A new 6-digit code has been sent to", "Un nouveau code de 6 chiffres a été envoyé au", "Se ha enviado un nuevo código de 6 dígitos a", "新的 6 位验证码已发送至"],

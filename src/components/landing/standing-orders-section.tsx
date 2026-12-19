@@ -35,7 +35,7 @@ export function StandingOrdersSection() {
         {/* Phone above the copy: its top half covers the text once open. */}
         <div className="absolute inset-0 z-40">
           <FoldPhone
-            screen="/images/fold-screen.png"
+            screen="/images/fold-screen.webp"
             alt="A flip phone opening to the Internet Banking dashboard, greeting the customer by name"
           />
         </div>

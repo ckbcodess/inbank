@@ -270,7 +270,7 @@ export function TransactionTable({
   const head = "px-2 text-caption font-normal";
   // The space Status would take goes to the name, which is what gets cut short first.
   const w = !showMethod
-    ? { date: "w-[15%]", name: "w-[32%]", amount: "w-[23%]", account: "w-[30%]", method: "" }
+    ? { date: "w-[13%]", name: "w-[38%]", amount: "w-[25%]", account: "w-[24%]", method: "" }
     : status
     ? { date: "w-[10%]", name: "w-[24%]", amount: "w-[17%]", account: "w-[19%]", method: "w-[14%]" }
     : { date: "w-[11%]", name: "w-[34%]", amount: "w-[18%]", account: "w-[21%]", method: "w-[16%]" };
@@ -301,6 +301,7 @@ export function TransactionTable({
           const { colorClass, prefix } = amountStyling(t);
           const name = t.counterparty || t.description;
           const account = accountNumberOf(t.accountId);
+          const masked = `•••• ${account.slice(-4)}`;
           const method = getPaymentMethodDisplay(t);
 
           return (
@@ -321,8 +322,8 @@ export function TransactionTable({
                 {t.currency}{" "}
                 {t.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </TableCell>
-              <TableCell className="tabular truncate py-3 pr-2 pl-6 text-muted-foreground" title={account}>
-                {account}
+              <TableCell className="tabular truncate py-3 pr-2 pl-6 text-muted-foreground" title={masked}>
+                {masked}
               </TableCell>
               {showMethod && (
                 <TableCell className="truncate px-2 py-3 text-muted-foreground" title={method}>

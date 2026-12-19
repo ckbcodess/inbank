@@ -310,7 +310,7 @@ export default function TopHeader({
           <DropdownMenuContent align="end" sideOffset={6} className="w-[280px] p-2 rounded-2xl bg-menu/97! dark:bg-menu/92! backdrop-blur-3xl">
             {/* Header: a centred avatar, with the name and email under it */}
             <div className="flex flex-col items-center gap-3 px-4 pt-4 pb-3 text-center">
-              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted border border-border/80 text-foreground font-medium text-body-lg shadow-2xs">
+              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted border border-border/80 text-foreground font-medium text-figure shadow-2xs">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small data URL from the profile photo store */}
                 {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
               </div>

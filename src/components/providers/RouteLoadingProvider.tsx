@@ -33,7 +33,7 @@ function RouteWatcher({ onComplete }: { onComplete: () => void }) {
   return null;
 }
 
-export function RouteLoadingProvider({ children }: { children?: React.ReactNode }) {
+function RouteProgressBar() {
   const [loading, setLoading] = useState(false);
   const [visible, setVisible] = useState(false);
   const safetyTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -137,7 +137,7 @@ export function RouteLoadingProvider({ children }: { children?: React.ReactNode 
         <RouteWatcher onComplete={finish} />
       </Suspense>
 
-      {/* Top route loading streak: a short segment that loops across the top edge until the page is ready. */}
+      {/* Top route loading streak: GPU-composited translateX across the top edge until the page is ready. */}
       {visible && (
         <div
           role="progressbar"
@@ -147,19 +147,26 @@ export function RouteLoadingProvider({ children }: { children?: React.ReactNode 
         >
           <motion.div
             aria-hidden="true"
-            className="absolute inset-y-0 w-[45%] rounded-full"
+            className="absolute inset-y-0 left-0 w-[45%] rounded-full will-change-transform"
             style={{
               background:
                 "linear-gradient(90deg, transparent, var(--primary) 50%, transparent)",
               boxShadow: "0 0 8px color-mix(in srgb, var(--primary) 70%, transparent)",
             }}
-            initial={{ left: "-45%" }}
-            animate={{ left: "100%" }}
+            initial={{ x: "-100%" }}
+            animate={{ x: "225%" }}
             transition={{ duration: DURATION.streak, ease: "linear", repeat: Infinity }}
           />
         </div>
       )}
+    </>
+  );
+}
 
+export function RouteLoadingProvider({ children }: { children?: React.ReactNode }) {
+  return (
+    <>
+      <RouteProgressBar />
       {children}
     </>
   );

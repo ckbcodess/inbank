@@ -20,8 +20,9 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftRight, Bell, Landmark, ReceiptText } from "@/components/ui/icons";
+import { AlertCircle, ArrowLeftRight, Bell, Landmark, ReceiptText, Undo2 } from "@/components/ui/icons";
 import { ActionTile } from "@/components/ui/action-tile";
+import { Badge } from "@/components/ui/badge";
 import { GCBLogo } from "@/components/ui/GCBLogo";
 import { InlineError } from "@/components/ui/inline-error";
 import { RailBeneficiaryStrip } from "@/components/payments/flows/beneficiaries";
@@ -127,6 +128,9 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
     return id ? findTransaction(id) : undefined;
   }, [search]);
   const fromParam = search.get("from");
+  const isFailedRetry = Boolean(copy && copy.state.startsWith("failed-"));
+  const isReturnedRetry = Boolean(copy && copy.state === "returned");
+  const isResolving = isFailedRetry || isReturnedRetry;
 
   // A saved beneficiary or a repeated payment arrives already named.
   const initialRecipient = useMemo(() => {
@@ -146,7 +150,8 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
   const recipient = useRecipient(initialRecipient, wallet ? "momo" : copy ? "bank" : "gcb");
   const [amount, setAmount] = useState(copy ? String(copy.amount) : "");
   const [reference, setReference] = useState(copy?.description ?? "");
-  const [collapsed, setCollapsed] = useState(Boolean(initialRecipient));
+  // Keep recipient fields open when retrying a failed payment so the person can fix account/name errors right away.
+  const [collapsed, setCollapsed] = useState(Boolean(initialRecipient) && !isFailedRetry);
   // The answer to "Select a bank to send to". A saved beneficiary or a repeated payment arrives with it already answered.
   const [category, setCategory] = useState<BankCategory | null>(() => {
     if (!initialRecipient || wallet) return null;
@@ -401,12 +406,53 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
     <StepSwipe stepKey={step} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-8">
       <PageHeader
         title={title}
+        badge={
+          isFailedRetry ? (
+            <Badge variant="destructive">Failed payment</Badge>
+          ) : isReturnedRetry ? (
+            <Badge variant="warning">Returned</Badge>
+          ) : undefined
+        }
         backTo={
-          wallet
-            ? { href: "/business/payments", label: "Send & Pay" }
-            : { href: here, label: "Select a Bank", onClick: () => { recipient.reset(); setCollapsed(false); setCategory(null); } }
+          isFailedRetry && copy
+            ? { href: `/business/tasks/failed/${copy.id}`, label: "Failed Payment" }
+            : isReturnedRetry
+              ? { href: "/business/tasks", label: "Tasks" }
+              : wallet
+                ? { href: "/business/payments", label: "Send & Pay" }
+                : { href: here, label: "Select a Bank", onClick: () => { recipient.reset(); setCollapsed(false); setCategory(null); } }
         }
       />
+
+      {isResolving && copy && (
+        <div
+          className={
+            isFailedRetry
+              ? "flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4"
+              : "flex items-start gap-3 rounded-xl border border-warning/25 bg-warning/5 p-4"
+          }
+          role="status"
+        >
+          {isFailedRetry ? (
+            <AlertCircle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-destructive" />
+          ) : (
+            <Undo2 size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warning-text" />
+          )}
+          <div className="flex flex-col gap-1">
+            <p className="text-body font-medium text-foreground">
+              {isFailedRetry
+                ? `Fixing failed payment · ${copy.reference}`
+                : `Returned for changes · ${copy.reference}`}
+            </p>
+            <p className="text-body leading-relaxed text-muted-foreground">
+              {copy.failureReason ??
+                (isFailedRetry
+                  ? "Nothing was debited from the failed attempt. Update the details below, then review and send."
+                  : "Update the details requested by the authoriser, then review and resubmit.")}
+            </p>
+          </div>
+        </div>
+      )}
 
       {accounts.length === 0 ? (
         <p className="text-body text-muted-foreground">There is no active account to pay from. Contact your bank if this looks wrong.</p>
@@ -477,10 +523,10 @@ export default function BeneficiaryPaymentFlow({ rail: payRail }: { rail: "bank"
                   overBalance ? (
                     <InsufficientFundsAlert />
                   ) : overLimit && limit !== undefined ? (
-                    <span>
-                      Your limit for one payment is <span className="tabular">{formatMoney(limit, "GHS", true)}</span>. Your bank sets
-                      limits and can change them.
-                    </span>
+                    <InlineError
+                      message={`Exceeds your limit of ${formatMoney(limit, "GHS", true)}.`}
+                      className="text-left"
+                    />
                   ) : undefined
                 }
               />

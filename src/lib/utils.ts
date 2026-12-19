@@ -5,7 +5,7 @@ import { extendTailwindMerge } from "tailwind-merge"
    drops it when a real colour such as `text-foreground` sits beside it. */
 const twMerge = extendTailwindMerge({
   extend: {
-    theme: { text: ["caption", "body", "body-lg", "h4", "h3", "h2", "h1", "display"] },
+    theme: { text: ["caption", "body", "figure", "h4", "h3", "h2", "h1", "display"] },
   },
 })
 

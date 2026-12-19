@@ -12,8 +12,8 @@
  * balance hostage to a slow image).
  */
 
-export const SPLASH_MIN_MS = 400;
-export const SPLASH_MAX_MS = 2500;
+export const SPLASH_MIN_MS = 0;
+export const SPLASH_MAX_MS = 1200;
 
 // Module state: survives client-side navigation, resets on a full reload.
 let booted = false;

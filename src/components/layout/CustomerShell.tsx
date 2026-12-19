@@ -11,7 +11,8 @@ import DashboardColorSync from "@/components/dashboard/DashboardColorSync";
  * with the Admin Portal shell (section 12.1).
  */
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import TopHeader from "./TopHeader";
@@ -24,22 +25,50 @@ import {
   splashWorkSettled,
 } from "@/lib/app-splash";
 import { useSession, useSessionHydrated } from "@/lib/session-store";
+import { useFxStore } from "@/lib/fx-presentation-store";
+import { useSettingsModal } from "@/lib/settings-modal";
 import { isBusinessProfile } from "@/lib/profile";
 import { getNavigation, useNavigationVersion } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { FxQuickModal } from "@/components/fx/FxQuickModal";
-import SettingsDialog from "@/components/settings/SettingsDialog";
 import NewDeviceNotice from "@/components/auth/NewDeviceNotice";
 import { BottomNav } from "./BottomNav";
 import { PullToRefresh } from "./PullToRefresh";
+
+const FxQuickModal = dynamic(
+  () => import("@/components/fx/FxQuickModal").then((m) => m.FxQuickModal),
+  { ssr: false },
+);
+const SettingsDialog = dynamic(() => import("@/components/settings/SettingsDialog"), { ssr: false });
+
+function LazyFxQuickModal() {
+  const isOpen = useFxStore((s) => s.isOpen);
+  const [mounted, setMounted] = useState(isOpen);
+  useEffect(() => {
+    if (isOpen) setMounted(true);
+  }, [isOpen]);
+  return mounted ? <FxQuickModal /> : null;
+}
+
+function LazySettingsDialog() {
+  const { open } = useSettingsModal();
+  const [mounted, setMounted] = useState(open);
+  useEffect(() => {
+    if (open) setMounted(true);
+  }, [open]);
+  return mounted ? <SettingsDialog /> : null;
+}
 
 const COLLAPSE_KEY = "nibs-sidebar-collapsed";
 
 export default function CustomerShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { actor, activeProfile, mfaVerified, selectProfile, signOut } = useSession();
+  const actor = useSession((s) => s.actor);
+  const activeProfile = useSession((s) => s.activeProfile);
+  const mfaVerified = useSession((s) => s.mfaVerified);
+  const selectProfile = useSession((s) => s.selectProfile);
+  const signOut = useSession((s) => s.signOut);
   // NOTE: the shell deliberately does NOT subscribe to amount visibility. It
   // renders no amounts, and subscribing re-rendered the whole shell — sidebar
   // and header included — on every toggle of the hide-amounts button. TopHeader
@@ -124,14 +153,17 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   }, [signOut, router, loginPath]);
 
   // Rebuild the nav when its counts move (the business Tasks count), not only when the person changes.
-  useNavigationVersion();
+  const navVersion = useNavigationVersion();
+  const navItems = useMemo(
+    () => (actor && activeProfile ? getNavigation(actor, activeProfile) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- navVersion intentionally invalidates cached nav counts
+    [actor, activeProfile, navVersion],
+  );
 
   // `ready` covers these; restated so TypeScript narrows them below.
   if (!ready || !actor || !activeProfile) {
     return splash === "off" ? null : <AppSplash leaving={false} />;
   }
-
-  const navItems = getNavigation(actor, activeProfile);
 
   return (
     <>
@@ -197,9 +229,9 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
           </div>
         </div>
       </div>
-      {!isBusinessProfile(activeProfile) && <FxQuickModal />}
+      {!isBusinessProfile(activeProfile) && <LazyFxQuickModal />}
       <Suspense fallback={null}>
-        <SettingsDialog />
+        <LazySettingsDialog />
       </Suspense>
       <NewDeviceNotice />
       {splash !== "off" && <AppSplash leaving={splash === "leaving"} />}

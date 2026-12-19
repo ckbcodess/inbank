@@ -122,7 +122,7 @@ export function FxRatesWidget() {
                 step="any"
                 value={fromAmount}
                 onChange={(e) => setFromAmount(e.target.value)}
-                className="w-1/2 bg-transparent text-body-lg font-medium text-foreground outline-none tabular"
+                className="w-1/2 bg-transparent text-figure font-medium text-foreground outline-none tabular"
                 placeholder="0.00"
               />
               <button
@@ -175,7 +175,7 @@ export function FxRatesWidget() {
           {/* To Input */}
           <div className="relative w-full">
             <div className="flex w-full items-center justify-between rounded-xl border border-border bg-muted/40 px-3 py-2 transition-colors">
-              <span className="w-1/2 text-body-lg font-medium text-foreground tabular truncate">
+              <span className="w-1/2 text-figure font-medium text-foreground tabular truncate">
                 {calculatedToAmount}
               </span>
               <button

@@ -82,8 +82,9 @@ export function SidiAssistantWidget() {
   const [inputText, setInputText] = useState("");
   const [chatLog, setChatLog] = useState<ChatMessage[]>([]);
 
-  const { actor, activeProfile } = useSession();
-  const firstName = actor?.name?.split(" ")[0];
+  const actorName = useSession((s) => s.actor?.name);
+  const activeProfile = useSession((s) => s.activeProfile);
+  const firstName = actorName?.split(" ")[0];
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -96,7 +97,7 @@ export function SidiAssistantWidget() {
   const pathname = usePathname();
   const onAssistantPage = ASSISTANT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   // The greeting waits for a page where the assistant shows, so it is never spent unseen.
-  const signedIn = Boolean(actor) && onAssistantPage;
+  const signedIn = Boolean(actorName) && onAssistantPage;
   useEffect(() => {
     if (!signedIn) return;
     try {

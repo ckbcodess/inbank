@@ -226,6 +226,18 @@ export default function HeaderBreadcrumbs() {
     );
   }
 
+  // A failed payment task is one page too: its "failed" segment is not a page (`/business/tasks/failed` does not exist).
+  if (segments[0] === "business" && segments[1] === "tasks" && segments[2] === "failed" && segments.length > 3) {
+    return (
+      <BreadcrumbView
+        list={[
+          { label: "Tasks", href: "/business/tasks", isLast: false },
+          { label: "Failed Payment", href: pathname, isLast: true },
+        ]}
+      />
+    );
+  }
+
   // A holding is one page, and so are its Advice, maturity and rediscount pages. Its "holdings" segment is not a page.
   if (segments[0] === "invest" && segments[1] === "treasury" && segments[2] === "holdings" && segments.length > 3) {
     const sub = segments[4] ? HOLDING_SUB_LABELS[segments[4]] : undefined;

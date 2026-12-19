@@ -13,6 +13,7 @@ import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Check, Undo2 } from "@/components/ui/icons";
 import { Textarea } from "@/components/ui/textarea";
 import { ListCard } from "@/components/ui/list-card";
 import { useControlsVersion } from "@/lib/corporate/controls";
@@ -45,7 +46,7 @@ export default function RequestDetail({ id }: { id: string }) {
   const status = requestStatus(r, actor);
 
   return (
-    <div className="mx-auto flex w-full max-w-[960px] flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
       <PageHeader title={r.title} badge={<Badge variant={status.tone}>{status.text}</Badge>} backTo={back} />
 
       {r.returned && (
@@ -54,37 +55,65 @@ export default function RequestDetail({ id }: { id: string }) {
         </p>
       )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-h4 font-medium text-foreground">Progress</h2>
-        <ol className="flex flex-col gap-3">
+      <section aria-label="Progress">
+        <h2 className="sr-only">Progress</h2>
+        <ol className="flex flex-col sm:hidden">
           {REQUEST_STAGES.map((s, i) => {
             const done = i <= r.stage && !(r.returned && i === r.stage && i > 0);
+            const isReturned = Boolean(r.returned && i === r.stage);
+            const isMine = !r.returned && i === r.stage + 1 && canDecide;
+            const icon = isReturned ? "returned" : done ? "done" : isMine ? "mine" : "waiting";
+            const last = i === REQUEST_STAGES.length - 1;
             return (
-              <li key={s} className="flex items-center gap-3">
-                <span className={cn("size-2 shrink-0 rounded-full", done ? "bg-primary" : "bg-muted")} aria-hidden="true" />
-                <span className={cn("text-body", done ? "text-foreground" : "text-muted-foreground")}>{s}</span>
+              <li
+                key={s}
+                className={cn(
+                  "relative flex gap-3 pb-5 last:pb-0",
+                  !last && "after:absolute after:left-[7px] after:top-4 after:bottom-[-10px] after:w-px after:bg-border",
+                )}
+              >
+                <span className="z-10 mt-0.5 flex">
+                  <StageDot icon={icon} />
+                </span>
+                <span className={cn("text-body", icon === "waiting" ? "text-muted-foreground" : "text-foreground")}>{s}</span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <ol className="hidden sm:flex">
+          {REQUEST_STAGES.map((s, i) => {
+            const done = i <= r.stage && !(r.returned && i === r.stage && i > 0);
+            const isReturned = Boolean(r.returned && i === r.stage);
+            const isMine = !r.returned && i === r.stage + 1 && canDecide;
+            const icon = isReturned ? "returned" : done ? "done" : isMine ? "mine" : "waiting";
+            const last = i === REQUEST_STAGES.length - 1;
+            return (
+              <li key={s} className={cn("flex flex-col gap-2", !last ? "min-w-0 flex-1" : "shrink-0")}>
+                <div className="flex items-center gap-3">
+                  <StageDot icon={icon} />
+                  {!last && <span className="mr-3 h-px flex-1 bg-border" aria-hidden="true" />}
+                </div>
+                <span className={cn("pr-4 text-body", icon === "waiting" ? "text-muted-foreground" : "text-foreground")}>{s}</span>
               </li>
             );
           })}
         </ol>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-h4 font-medium text-foreground">Request</h2>
-        <ListCard as="div" fluidHover={false}>
-          {[
-            ...r.details,
-            ...(r.letter ? [{ label: "Letter", value: r.letter.name }] : []),
-            { label: "Raised By", value: r.raisedBy },
-            { label: "Reference", value: r.reference, tabular: true },
-          ].map((d) => (
-            <div key={d.label} className="flex items-center justify-between gap-4 px-3 py-2">
-              <span className="shrink-0 text-body text-muted-foreground">{d.label}</span>
-              <span className={cn("min-w-0 truncate text-right text-body text-foreground", "tabular" in d && d.tabular && "tabular")}>{d.value}</span>
-            </div>
-          ))}
-        </ListCard>
-      </section>
+      <ListCard as="div" fluidHover={false}>
+        {[
+          ...r.details,
+          ...(r.letter ? [{ label: "Letter", value: r.letter.name }] : []),
+          { label: "Raised By", value: r.raisedBy },
+          { label: "Reference", value: r.reference, tabular: true },
+        ].map((d) => (
+          <div key={d.label} className="flex items-center justify-between gap-4 px-3 py-2">
+            <span className="shrink-0 text-body text-muted-foreground">{d.label}</span>
+            <span className={cn("min-w-0 truncate text-right text-body text-foreground", "tabular" in d && d.tabular && "tabular")}>{d.value}</span>
+          </div>
+        ))}
+      </ListCard>
 
       {canDecide && !returning && (
         <div className="flex flex-col gap-3">
@@ -162,5 +191,22 @@ export default function RequestDetail({ id }: { id: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+function StageDot({ icon }: { icon: "done" | "returned" | "waiting" | "mine" }) {
+  return (
+    <span
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-full",
+        icon === "done" && "bg-primary text-primary-foreground",
+        icon === "returned" && "bg-warning/15 text-warning-text",
+        icon === "waiting" && "border border-dashed border-muted-foreground/60",
+        icon === "mine" && "border-2 border-primary",
+      )}
+    >
+      {icon === "done" && <Check size={10} strokeWidth={2.5} aria-hidden="true" className="translate-x-px" />}
+      {icon === "returned" && <Undo2 size={10} strokeWidth={2.5} aria-hidden="true" />}
+    </span>
   );
 }

@@ -16,12 +16,7 @@ import { useRouter } from "next/navigation";
 import { TransactionRow, TransactionTable } from "@/components/TransactionList";
 import { Button } from "@/components/ui/button";
 import { AppLoader } from "@/components/ui/loader";
-import {
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-} from "@/components/ui/icons";
+import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import { transactionHref } from "@/lib/corporate/approvals";
 import type { Transaction } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
@@ -48,8 +43,8 @@ function Pager({
 }) {
   const first = page * PAGE_SIZE + 1;
   const last = Math.min(total, (page + 1) * PAGE_SIZE);
+  // This is the latest few, not an archive: stepping back and forward is enough, and "View all" opens the rest.
   const steps = [
-    { label: "First page", Icon: ChevronFirst, to: 0, off: page === 0 },
     {
       label: "Previous page",
       Icon: ChevronLeft,
@@ -60,12 +55,6 @@ function Pager({
       label: "Next page",
       Icon: ChevronRight,
       to: page + 1,
-      off: page === pages - 1,
-    },
-    {
-      label: "Last page",
-      Icon: ChevronLast,
-      to: pages - 1,
       off: page === pages - 1,
     },
   ];
@@ -79,7 +68,7 @@ function Pager({
         className="tabular truncate text-caption text-muted-foreground"
         aria-live="polite"
       >
-        {`Page ${page + 1} of ${pages} (${first}–${last} of ${total} items)`}
+        {`${first}–${last} of ${total}`}
       </span>
       <span className="flex shrink-0 items-center">
         {steps.map(({ label, Icon, to, off }) => (

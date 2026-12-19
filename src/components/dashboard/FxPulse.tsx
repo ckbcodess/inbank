@@ -138,7 +138,7 @@ export function FxPulse() {
           <p className="text-caption text-muted-foreground">You get approximately</p>
           <div className="mt-1 flex items-center gap-2">
             <CurrencyLogo currency={toCurrency} size={22} />
-            <p className="text-body-lg font-medium leading-tight text-foreground tabular">
+            <p className="text-figure font-medium leading-tight text-foreground tabular">
               {valid ? format(result, toCurrency, showAmounts) : "—"}
             </p>
           </div>

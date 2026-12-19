@@ -68,30 +68,7 @@ export function AndroidRippleProvider({ children }: { children?: React.ReactNode
       }
 
       // Find closest interactive element via selector
-      let container = target.closest<HTMLElement>(CLICKABLE_SELECTOR);
-
-      // Fallback: check if target or immediate ancestors have cursor: pointer or onclick
-      if (!container) {
-        let curr: HTMLElement | null = target;
-        let depth = 0;
-        while (curr && curr !== document.body && depth < 5) {
-          if (
-            curr.getAttribute("onclick") ||
-            curr.dataset.interactive === "true" ||
-            curr.dataset.ripple === "true"
-          ) {
-            container = curr;
-            break;
-          }
-          const style = window.getComputedStyle(curr);
-          if (style.cursor === "pointer" && curr.tagName !== "LABEL") {
-            container = curr;
-            break;
-          }
-          curr = curr.parentElement;
-          depth++;
-        }
-      }
+      const container = target.closest<HTMLElement>(CLICKABLE_SELECTOR);
 
       if (!container) return;
 
@@ -125,13 +102,7 @@ export function AndroidRippleProvider({ children }: { children?: React.ReactNode
         return;
       }
 
-      let container = target.closest<HTMLElement>(CLICKABLE_SELECTOR);
-      if (!container) {
-        const style = window.getComputedStyle(target);
-        if (style.cursor === "pointer") {
-          container = target;
-        }
-      }
+      const container = target.closest<HTMLElement>(CLICKABLE_SELECTOR);
 
       if (!container) return;
 

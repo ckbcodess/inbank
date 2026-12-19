@@ -314,11 +314,6 @@ export default function NewRequestFlow() {
             </Field>
 
             <div className="flex flex-col gap-3">
-              <p className="text-body text-muted-foreground">
-                {straight
-                  ? "Goes to the bank under your name. Nothing changes until the bank completes it."
-                  : "Needs approval from an Authoriser at your company, then the bank. Nothing changes until the bank completes it."}
-              </p>
               <Button size="xl" className="w-full" loading={busy} onClick={submit}>
                 {straight ? "Send to the Bank" : "Submit for Approval"}
               </Button>

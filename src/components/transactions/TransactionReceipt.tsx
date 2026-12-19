@@ -33,6 +33,7 @@ import {
   ShieldQuestion,
 } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
+import PaymentDetailsReview, { ReviewGroup, ReviewRow } from "@/components/corporate/approvals/PaymentDetailsReview";
 import { useContextualBack } from "@/lib/contextual-back";
 import { Button } from "@/components/ui/button";
 import { SimpleTooltip } from "@/components/ui/tooltip";
@@ -74,6 +75,13 @@ export interface TransactionReceiptProps {
   renderActionRow?: (state: TransactionState, txn: Transaction) => React.ReactNode | undefined;
   /** A more exact status name than the state alone gives (business: Pending Approval). */
   statusLabel?: (t: Transaction) => string | undefined;
+  /** The page title. Business says "Payment" for money that went out, to match its approval page. */
+  title?: string;
+  /**
+   * "review" draws the receipt as business's payment approval page does (an amount and reference tile over Recipient,
+   * Payment and From groups), so a payment looks the same before and after it is approved. Personal keeps the ticket.
+   */
+  layout?: "ticket" | "review";
   /** Quick actions only this app has, after Share, Save as PDF and Repeat (personal: Report Issue). */
   renderActions?: (txn: Transaction) => React.ReactNode;
 }
@@ -122,6 +130,8 @@ export function TransactionReceipt({
   renderActionRow,
   renderActions,
   statusLabel,
+  title = "Transaction Details",
+  layout = "ticket",
 }: TransactionReceiptProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -141,7 +151,7 @@ export function TransactionReceipt({
   if (!txn) {
     return (
       <div className="mx-auto flex max-w-[480px] flex-col items-center justify-center gap-3 py-12 text-center">
-        <h1 className="text-body-lg text-foreground">Transaction not found</h1>
+        <h1 className="text-figure text-foreground">Transaction not found</h1>
         <p className="text-body text-muted-foreground">
           The transaction record you requested could not be located.
         </p>
@@ -278,11 +288,112 @@ ${masked ? '<p class="note">Amounts are hidden on this receipt.</p>' : ""}
     if (repeatTo) router.push(repeatTo);
   };
 
+  if (layout === "review") {
+    const last4 = (n: string) => n.replace(/\s/g, "").slice(-4);
+    const counterpartyLine = txn.counterpartyBank
+      ? `${txn.counterpartyBank} · •••• ${last4(txn.counterpartyAccount)}`
+      : txn.counterpartyAccount;
+    return (
+      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
+        <PageHeader
+          title={title}
+          badge={<TransactionStatusBadge state={state} label={statusLabel?.(txn)} />}
+          actions={
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setShareFormat("text")}>
+                <Share size={16} aria-hidden="true" />
+                Share
+              </Button>
+              <Button variant="outline" onClick={() => setShareFormat("pdf")}>
+                <FileDown size={16} aria-hidden="true" />
+                Save as PDF
+              </Button>
+              {!isCredit && repeatTo && (
+                <Button variant="outline" onClick={handleRepeat}>
+                  <RefreshCw size={16} aria-hidden="true" />
+                  Repeat
+                </Button>
+              )}
+              {renderActions?.(txn)}
+            </div>
+          }
+          backTo={fromSuccess ? back : { ...back, onClick: handleBack }}
+        />
+
+        <StateRow state={state} txn={txn} repeatTo={repeatTo} renderActionRow={renderActionRow} />
+
+        <PaymentDetailsReview
+          amount={
+            <div className="flex flex-col gap-2">
+              <span className="text-body text-muted-foreground">Amount</span>
+              <span className="tabular text-display leading-none tracking-[var(--ls-heading)] text-foreground">
+                {formatMoney(txn.amount, txn.currency, true)}
+              </span>
+              {isForeign && (
+                <span className="tabular text-caption text-muted-foreground">
+                  ≈ {formatMoney(txn.amount * exchangeRate, "GHS", true)} (1 {txn.currency} = {exchangeRate.toFixed(2)} GHS)
+                </span>
+              )}
+            </div>
+          }
+          reference={
+            <div className="flex flex-col gap-1">
+              <span className="text-caption text-muted-foreground">Reference</span>
+              <button
+                type="button"
+                aria-label="Copy reference"
+                className="cursor-pointer whitespace-nowrap text-body text-foreground underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground"
+                onClick={async () => {
+                  await handleCopyReference();
+                  toast.success("Reference copied");
+                }}
+              >
+                {txn.reference}
+              </button>
+            </div>
+          }
+          recipient={
+            <ReviewGroup title={isCredit ? "Sender" : "Recipient"}>
+              <ReviewRow label="Name" value={txn.counterparty || txn.description} />
+              {counterpartyLine && <ReviewRow label="Account" value={counterpartyLine} />}
+            </ReviewGroup>
+          }
+          payment={
+            <ReviewGroup title="Payment">
+              {txn.paymentMethod !== "loan" && <ReviewRow label="For" value={txn.description} />}
+              {txn.category && <ReviewRow label="Category" value={txn.category} />}
+              <ReviewRow label="Date" value={`${formatDate(txn.date)}, ${formattedTime}`} />
+              <ReviewRow label="Fee" value={formatMoney(feeAmount, "GHS", true)} />
+              <ReviewRow label={isCredit ? "Total Credited" : "Total Debited"} value={formatMoney(totalDebit, "GHS", true)} />
+            </ReviewGroup>
+          }
+          notes={null}
+          from={
+            fromAccount ? (
+              <ReviewGroup title={isCredit ? "To" : "From"}>
+                <ReviewRow label="Account" value={`${fromAccount.name} · •••• ${last4(fromAccount.number)}`} />
+              </ReviewGroup>
+            ) : null
+          }
+        />
+
+        <ShareReceiptDialog format={shareFormat} onClose={() => setShareFormat(null)} onShare={shareReceipt} />
+        <StateSwitcher
+          section="13.2"
+          states={[...COMMON_STATES, ...extraStates]}
+          value={state}
+          onChange={setState}
+          labels={TRANSACTION_STATE_LABEL}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="w-full flex flex-col gap-6">
       {/* Page Header with Back, Title, Status, and Action Controls */}
       <PageHeader
-        title="Transaction Details"
+        title={title}
         backTo={fromSuccess ? back : { ...back, onClick: handleBack }}
       />
 

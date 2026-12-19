@@ -101,9 +101,10 @@ export function UpcomingPanel({
         })}
       </FluidHoverList>
       {outflow > 0 && (
-        <p className="tabular mt-auto border-t border-border pt-2 text-caption text-muted-foreground">
-          {`${formatMoney(outflow, account.currency, showAmounts)} leaves this account in the next ${OUTFLOW_DAYS} days`}
-        </p>
+        <div className="mt-auto flex items-baseline justify-between gap-3 border-t border-border pt-3">
+          <span className="text-caption text-muted-foreground">{`Leaves this account in the next ${OUTFLOW_DAYS} days`}</span>
+          <span className="tabular text-body font-medium text-foreground">{formatMoney(outflow, account.currency, showAmounts)}</span>
+        </div>
       )}
     </Panel>
   );

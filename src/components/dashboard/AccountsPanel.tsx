@@ -96,7 +96,7 @@ export function AccountsPanel({ accounts }: { accounts: Account[] }) {
                     <span className="text-caption font-medium text-muted-foreground block">
                       Available Balance
                     </span>
-                    <div className="text-body-lg font-medium tracking-tight text-foreground tabular mt-0.5">
+                    <div className="text-figure font-medium tracking-tight text-foreground tabular mt-0.5">
                       {formatMoney(acc.available, acc.currency, showAmounts)}
                     </div>
                     <p className="text-caption text-muted-foreground mt-0.5">

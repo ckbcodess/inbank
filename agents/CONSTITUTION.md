@@ -164,7 +164,7 @@ here. Never fall back to dense, boxed layouts.
   text elements to `font-weight: inherit`; `font-medium` overrides that on purpose.
 - **The root font size is 14px; spacing and radius are in px.** `--spacing: 4px` (globals.css), so a step is
   4px. Rem-based values outside those scales (`max-w-md`) still follow the 14px root.
-- **Font sizes come only from the type scale** (designer, 2026-11-18). Every size is one of the eight named steps in the table (Display, Heading 1–4, Body large, Body, Caption; renamed from the role names on 2026-11-19)
+- **Font sizes come only from the type scale** (designer, 2026-11-18). Every size is one of the eight named steps in the table (Display, Heading 1–4, Figure, Body, Caption; renamed from the role names on 2026-11-19)
   below (designer, 2026-11-18: Micro, Label and two hero sizes were cut), defined once in globals.css and matching a Figma text style of the same role. Never write `text-[Npx]`,
   `text-base`, `text-lg` or `text-2xl`; lint enforces it. `text-sm` and `text-xs` still work (14 and 12px) but new
   code writes `text-body` and `text-caption`. Exempt: drawn objects and bespoke fields (card art, the cash-out ticket,
@@ -182,9 +182,9 @@ here. Never fall back to dense, boxed layouts.
 | Use | Classes |
 |---|---|
 | **Display**: balance or payment amount: dashboard hero, account page, detail pages, sheets, approvals | `text-display` (32px everywhere, so a seven-figure balance fits a phone), `tracking-[var(--ls-heading)]`, regular, `.tabular`. Balances and the amount being approved only, never a fact like a sum assured. |
-| **Heading 1**: outcome screens (success, failed), welcome dialogs, large dialog titles | `text-h1` (22 → 24px) `font-medium` |
-| **Heading 2**: page title (via `PageHeader`), flow titles and the auth screens (`AuthLayout`) | `text-h2` (18 → 20px, always 4px under Heading 1 at the same width). The utility carries the whole style (Medium, line height, `--ls-heading`), so write `text-h2` alone; never copy those classes beside it. |
-| **Body large**: key-fact value (first row, page with no balance figure) | `text-body-lg` (20px) regular, `.tabular` |
+| **Heading 1**: outcome screens (success, failed), welcome dialogs, large dialog titles | `text-h1` (26 → 28px) `font-medium` |
+| **Heading 2**: page title (via `PageHeader`), flow titles and the auth screens (`AuthLayout`) | `text-h2` (22px at every width; no other step shares a size with it). The utility carries the whole style (Medium, line height, `--ls-heading`), so write `text-h2` alone; never copy those classes beside it. |
+| **Figure**: key-fact value (first row, page with no balance figure) | `text-figure` (20px) regular, `.tabular` |
 | **Heading 3**: dialog and sheet titles | `text-h3` (18px) `font-medium` |
 | **Heading 4**: section / panel heading | `text-h4` (16px) `font-medium` (`text-body` under `sm` where space is tight) |
 | **Body**: paragraphs, row primary text, table cells, input values and placeholders | `text-body` (14px) `text-foreground`. The placeholder is the same size as the value; never size it separately. |

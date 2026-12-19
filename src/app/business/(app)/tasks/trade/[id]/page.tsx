@@ -146,6 +146,23 @@ export default function TradeApprovalDetailsPage({ params }: { params: Promise<{
     <div className="flex flex-col gap-10">
       <PageHeader
         title="Trade Approval"
+        badge={
+          <Badge
+            variant={
+              state === "decision-submitted"
+                ? outcome === "rejected"
+                  ? "destructive"
+                  : "success"
+                : "warning"
+            }
+          >
+            {state === "decision-submitted"
+              ? outcome === "rejected"
+                ? "Rejected"
+                : "Approved"
+              : "Needs Your Approval"}
+          </Badge>
+        }
         description={`${item.reference} · submitted by ${item.submittedBy}`}
         backTo={{ href: "/business/tasks", label: "Tasks" }}
       />

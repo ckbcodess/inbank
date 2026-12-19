@@ -357,8 +357,7 @@ export default function PapssPaymentFlow() {
                 {overBalance && <InsufficientFundsAlert />}
                 {overLimit && limit !== undefined && (
                   <p className="text-caption text-muted-foreground">
-                    Your limit for one payment is <span className="tabular">{formatMoney(limit, "GHS", true)}</span>. Your bank sets limits and can
-                    change them.
+                    Exceeds your limit of <span className="tabular">{formatMoney(limit, "GHS", true)}</span>.
                   </p>
                 )}
               </div>

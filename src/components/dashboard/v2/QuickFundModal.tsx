@@ -403,7 +403,7 @@ onChange={(e) => setCardCvv(formatCardCvv(e.target.value, cardNumber.replace(/\D
                 <Smartphone size={24} />
               </div>
               <div className="flex flex-col gap-1">
-                <span className="tabular-nums text-body-lg font-medium tracking-tight text-foreground">
+                <span className="tabular-nums text-figure font-medium tracking-tight text-foreground">
                   GHS {parseFloat(amount).toFixed(2)}
                 </span>
                 <p className="text-body text-muted-foreground">
@@ -425,7 +425,7 @@ onChange={(e) => setCardCvv(formatCardCvv(e.target.value, cardNumber.replace(/\D
               </div>
 
               <div className="flex flex-col gap-1">
-                <h4 className="tabular-nums text-body-lg font-medium tracking-tight text-foreground">
+                <h4 className="tabular-nums text-figure font-medium tracking-tight text-foreground">
                   GHS {parseFloat(amount).toFixed(2)} deposited
                 </h4>
                 <p className="text-body text-muted-foreground">

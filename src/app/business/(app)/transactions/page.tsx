@@ -8,7 +8,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import TransactionList from "@/components/TransactionList";
-import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
+import { businessAccounts, businessHistory } from "@/lib/corporate/accounts";
 import { approvalStatusLabel, transactionHref } from "@/lib/corporate/approvals";
 
 function BusinessTransactionsContent() {
@@ -19,7 +19,7 @@ function BusinessTransactionsContent() {
       <TransactionList
         key={accountId ?? "all"}
         layout="table"
-        transactions={businessTransactions()}
+        transactions={businessHistory()}
         accounts={businessAccounts()}
         startHref="/business/payments"
         // A payment still waiting on an Authoriser opens its approval page, not a receipt for money that has not moved.

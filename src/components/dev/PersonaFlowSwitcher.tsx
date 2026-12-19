@@ -19,6 +19,7 @@
  */
 
 import { Suspense, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -26,8 +27,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { useSession } from "@/lib/session-store";
 import { useTour } from "@/lib/tour-store";
 import { ACTORS } from "@/lib/mock-data";
-import { BusinessFlowSections } from "./BusinessFlowSections";
-import { LoginFlowSections, type LoginApp } from "./LoginFlowSections";
+import type { LoginApp } from "./LoginFlowSections";
+
+const BusinessFlowSections = dynamic(
+  () => import("./BusinessFlowSections").then((m) => m.BusinessFlowSections),
+  { ssr: false },
+);
+const LoginFlowSections = dynamic(
+  () => import("./LoginFlowSections").then((m) => m.LoginFlowSections),
+  { ssr: false },
+);
 import { homePathForActor } from "@/lib/navigation";
 import { ACTIVATION_STEPS, SIGNUP_STEPS, parseOnboardingStep } from "@/lib/onboarding-steps";
 import { setFirstRun, setPendingFundPrompt, setPendingReferral } from "@/lib/device-trust";

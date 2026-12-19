@@ -288,7 +288,7 @@ export default function AddAccountDialog({
                     <Wallet size={14} aria-hidden="true" />
                     GCB Virtual Account
                   </span>
-                  <span className="text-body-lg tracking-[var(--ls-heading)] text-foreground tabular">
+                  <span className="text-figure tracking-[var(--ls-heading)] text-foreground tabular">
                     {formatMoney(wallet.balance, "GHS", true)}
                   </span>
                 </span>

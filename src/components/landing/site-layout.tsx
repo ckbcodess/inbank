@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./landing.css";
 import { AudienceSwitcher } from "./audience-switcher";
 import { SiteBanner } from "./site-banner";
 import { SiteFooter } from "./site-footer";

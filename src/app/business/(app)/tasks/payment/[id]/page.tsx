@@ -25,9 +25,10 @@ import { toast } from "sonner";
 import PageHeader from "@/components/layout/PageHeader";
 import ApprovalTrail from "@/components/corporate/approvals/ApprovalTrail";
 import ApprovalTrailDialogButton from "@/components/corporate/approvals/ApprovalTrailDialogButton";
-import PaymentDetailsReview from "@/components/corporate/approvals/PaymentDetailsReview";
+import PaymentDetailsReview, { ReviewGroup, ReviewRow } from "@/components/corporate/approvals/PaymentDetailsReview";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import ActionDock, { DockSpacer } from "@/components/ui/action-dock";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import { Field } from "@/components/ui/field";
@@ -183,16 +184,16 @@ export default function PaymentApprovalPage({
   );
 
   const recipientDetails = (
-    <Group title="Recipient">
-      <Row label="Name" value={item.counterparty} />
-      {recipientLine && <Row label="Account" value={recipientLine} />}
-    </Group>
+    <ReviewGroup title="Recipient">
+      <ReviewRow label="Name" value={item.counterparty} />
+      {recipientLine && <ReviewRow label="Account" value={recipientLine} />}
+    </ReviewGroup>
   );
   const paymentDetails = (
-    <Group title="Payment">
-      <Row label="For" value={item.description} />
+    <ReviewGroup title="Payment">
+      <ReviewRow label="For" value={item.description} />
       {leftOut && recordHref && (
-        <Row
+        <ReviewRow
           label="Left Out"
           attention
           value={
@@ -202,8 +203,8 @@ export default function PaymentApprovalPage({
           }
         />
       )}
-      <Row label="Submitted" value={`${item.submittedBy} · ${submittedWhen}`} />
-    </Group>
+      <ReviewRow label="Submitted" value={`${item.submittedBy} · ${submittedWhen}`} />
+    </ReviewGroup>
   );
   const noteDetails = notes.length > 0 ? (
     <div className="flex flex-col gap-3">
@@ -221,9 +222,9 @@ export default function PaymentApprovalPage({
     </div>
   ) : null;
   const fromDetails = account ? (
-    <Group title="From">
-      <Row label="Account" value={accountLabel} />
-      <Row
+    <ReviewGroup title="From">
+      <ReviewRow label="Account" value={accountLabel} />
+      <ReviewRow
         label="Available"
         attention={short}
         value={
@@ -233,7 +234,7 @@ export default function PaymentApprovalPage({
           </>
         }
       />
-    </Group>
+    </ReviewGroup>
   ) : null;
 
   const commentField = returning && (
@@ -324,6 +325,23 @@ export default function PaymentApprovalPage({
     <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10">
       <PageHeader
         title={mine ? "Authorise Payment" : "Payment"}
+        badge={
+          <Badge
+            variant={
+              item.status === "authorised"
+                ? "success"
+                : "warning"
+            }
+          >
+            {item.status === "authorised"
+              ? "Approved"
+              : item.status === "returned"
+                ? "Returned"
+                : mine
+                  ? "Needs Your Approval"
+                  : "Pending"}
+          </Badge>
+        }
         actions={<ApprovalTrailDialogButton item={item} mine={mine} />}
         backTo={
           from === "transactions"
@@ -432,26 +450,6 @@ export default function PaymentApprovalPage({
 function shortStamp(at: string): string {
   const [day, time] = at.split(" ");
   return time ? `${formatShortDate(day)}, ${time}` : formatShortDate(day);
-}
-
-/** A labelled group of rows inside the payment tile: Recipient, Payment, From. Space separates the rows, not lines. */
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <span className="text-caption text-muted-foreground">{title}</span>
-      <dl className="flex flex-col gap-3">{children}</dl>
-    </div>
-  );
-}
-
-/** One fact as a row: the label on the left, the value on the right. `attention` turns it amber, for something that stops the payment. */
-function Row({ label, value, attention = false }: { label: string; value: ReactNode; attention?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-6">
-      <dt className={attention ? "shrink-0 text-body text-warning-text" : "shrink-0 text-body text-muted-foreground"}>{label}</dt>
-      <dd className={attention ? "tabular min-w-0 text-right text-body text-warning-text" : "tabular min-w-0 text-right text-body text-foreground"}>{value}</dd>
-    </div>
-  );
 }
 
 /** One of the dock's queue arrows: a link to the neighbouring task, or a disabled button at either end. */

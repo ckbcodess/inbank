@@ -14,6 +14,7 @@ import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
 import { Field } from "@/components/ui/field";
+import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
 import { ReviewSummary } from "@/components/ui/review-summary";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
@@ -266,10 +267,10 @@ export default function BillsPaymentFlow() {
                       overBalance ? (
                         <InsufficientFundsAlert />
                       ) : overLimit && limit !== undefined ? (
-                        <span>
-                          Your limit for one payment is <span className="tabular">{formatMoney(limit, "GHS", true)}</span>. Your bank sets limits and can
-                          change them.
-                        </span>
+                        <InlineError
+                          message={`Exceeds your limit of ${formatMoney(limit, "GHS", true)}.`}
+                          className="text-left"
+                        />
                       ) : undefined
                     }
                   />

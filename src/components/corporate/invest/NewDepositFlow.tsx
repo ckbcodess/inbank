@@ -204,9 +204,10 @@ export default function NewDepositFlow() {
               overBalance ? (
                 <InsufficientFundsAlert />
               ) : overLimit && limit !== undefined ? (
-                <span>
-                  Your limit for one payment is <span className="tabular">{money(limit)}</span>. Your bank sets limits and can change them.
-                </span>
+                <InlineError
+                  message={`Exceeds your limit of ${money(limit)}.`}
+                  className="text-left"
+                />
               ) : tooSmall ? (
                 <InlineError message={`The minimum is ${money(MIN_DEPOSIT)}.`} className="text-left" />
               ) : undefined

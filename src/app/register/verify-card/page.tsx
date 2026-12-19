@@ -118,7 +118,7 @@ export default function CardVerificationPage() {
               <div className="flex size-12 items-center justify-center rounded-2xl bg-success/10 text-success-text">
                 <CheckCircle2 size={28} aria-hidden="true" />
               </div>
-              <h1 className="text-body-lg font-medium tracking-tight">{isPayment ? "Payment approved" : "Card verified"}</h1>
+              <h1 className="text-figure font-medium tracking-tight">{isPayment ? "Payment approved" : "Card verified"}</h1>
               <div className="flex items-center gap-2 text-body text-muted-foreground mt-1">
                 <AppLoader size={14} />
                 Taking you back to GCB…

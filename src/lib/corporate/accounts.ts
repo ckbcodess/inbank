@@ -39,6 +39,20 @@ export function businessTransactions(): Transaction[] {
     .sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? "").localeCompare(a.time ?? ""));
 }
 
+/**
+ * Whether a payment belongs in Transaction History: money that moved or is moving. One an Authoriser returned, or that
+ * failed (a payment, a batch record, a trade request), never moved, so it lives in Tasks only until it is fixed and sent
+ * again (designer, 2026-12-19); sending it again makes it a transaction.
+ */
+export function inHistory(t: Pick<Transaction, "state">): boolean {
+  return t.state !== "returned" && !t.state.startsWith("failed-");
+}
+
+/** What Transaction History lists. */
+export function businessHistory(): Transaction[] {
+  return businessTransactions().filter(inHistory);
+}
+
 /** What a mandate means, in place, wherever it is named. */
 export function explainMandate(mandate: string | undefined): string {
   switch (mandate) {

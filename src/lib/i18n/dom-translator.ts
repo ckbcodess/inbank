@@ -86,10 +86,13 @@ export class DomTranslator {
   private touchedEls = new Set<Element>();
 
   private observer: MutationObserver | null = null;
+  private dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
   private owned = new WeakSet<Element>();
   private pending = new Map<Element, number>();
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
+  private queuedRecords: MutationRecord[] = [];
+  private flushRaf: number | null = null;
 
   /** Tests run without React; the app always requires hydrated markup. */
   constructor(private readonly requireReactOwnership = true) {}
@@ -112,13 +115,18 @@ export class DomTranslator {
       this.observer?.disconnect();
       this.observer = null;
       this.clearPending();
+      if (this.flushRaf !== null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(this.flushRaf);
+      }
+      this.flushRaf = null;
+      this.queuedRecords.length = 0;
       this.restoreAll();
       return;
     }
 
     this.processTree(document.body);
     if (!this.observer) {
-      this.observer = new MutationObserver((records) => this.onMutations(records));
+      this.observer = new MutationObserver((records) => this.scheduleMutations(records));
       this.observer.observe(document.body, {
         subtree: true,
         childList: true,
@@ -212,6 +220,20 @@ export class DomTranslator {
     return result;
   }
 
+  private formatDate(
+    locale: string,
+    opts: Intl.DateTimeFormatOptions,
+    date: Date,
+  ): string {
+    const key = `${locale}|${opts.month ?? ""}|${opts.day ?? ""}|${opts.year ?? ""}|${opts.weekday ?? ""}`;
+    let fmt = this.dateFormatters.get(key);
+    if (!fmt) {
+      fmt = new Intl.DateTimeFormat(locale, opts);
+      this.dateFormatters.set(key, fmt);
+    }
+    return fmt.format(date);
+  }
+
   private translateDate(text: string): string | null {
     if (!this.lang) return null;
     const locale = LOCALE[this.lang];
@@ -219,7 +241,9 @@ export class DomTranslator {
     const my = DATE_MY.exec(text);
     if (my) {
       const mi = MONTHS.indexOf(my[1].slice(0, 3).toLowerCase());
-      return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(
+      return this.formatDate(
+        locale,
+        { month: "long", year: "numeric" },
         new Date(Number(my[2]), mi, 1),
       );
     }
@@ -237,12 +261,16 @@ export class DomTranslator {
     const mi = MONTHS.indexOf(month.slice(0, 3).toLowerCase());
     if (mi < 0 || !day) return null;
     const date = new Date(year ? Number(year) : new Date().getFullYear(), mi, day);
-    return new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: month.length > 4 ? "long" : "short",
-      ...(year ? { year: "numeric" as const } : {}),
-      ...(weekday ? { weekday: "short" as const } : {}),
-    }).format(date);
+    return this.formatDate(
+      locale,
+      {
+        day: "numeric",
+        month: month.length > 4 ? "long" : "short",
+        ...(year ? { year: "numeric" as const } : {}),
+        ...(weekday ? { weekday: "short" as const } : {}),
+      },
+      date,
+    );
   }
 
   /** Translate raw DOM text, preserving its leading/trailing whitespace. */
@@ -355,6 +383,21 @@ export class DomTranslator {
         this.touchedEls.add(el);
       }
     }
+  }
+
+  private scheduleMutations(records: MutationRecord[]) {
+    if (!this.lang || records.length === 0) return;
+    if (typeof requestAnimationFrame === "undefined") {
+      this.onMutations(records);
+      return;
+    }
+    for (let i = 0; i < records.length; i++) this.queuedRecords.push(records[i]);
+    if (this.flushRaf !== null) return;
+    this.flushRaf = requestAnimationFrame(() => {
+      this.flushRaf = null;
+      const batch = this.queuedRecords.splice(0);
+      if (batch.length > 0) this.onMutations(batch);
+    });
   }
 
   private onMutations(records: MutationRecord[]) {

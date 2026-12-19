@@ -457,8 +457,10 @@ export function approvalStatusLabel(reference: string): string | undefined {
  * so Back returns there.
  */
 export function transactionHref(t: { id: string; reference: string; state: string }, from: "transactions" | "home" | "account"): string {
-  const item = t.state === "awaiting-approval" ? findApprovalByReference(t.reference) : undefined;
-  return item?.status === "open" && item.type === "payment" ? `/business/tasks/payment/${item.id}?from=${from}` : `/business/transactions/${t.id}`;
+  // A failed payment is a task too: its page says what went wrong and how to retry.
+  if (t.state.startsWith("failed-")) return `/business/tasks/failed/${t.id}`;
+  const item = t.state === "awaiting-approval" || t.state === "returned" ? findApprovalByReference(t.reference) : undefined;
+  return (item?.status === "open" || item?.status === "returned") && item.type === "payment" ? `/business/tasks/payment/${item.id}?from=${from}` : `/business/transactions/${t.id}`;
 }
 
 /** The step waiting now, or undefined once the request is settled. */

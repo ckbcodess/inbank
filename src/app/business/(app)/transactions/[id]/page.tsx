@@ -14,7 +14,7 @@ import { AlertCircle, Clock, Undo2 } from "@/components/ui/icons";
 import { ReceiptActionRow, TransactionReceipt } from "@/components/transactions/TransactionReceipt";
 import { approvalStatusLabel, currentStep, findApprovalByReference, transactionHref, TRADE_VERSIONS } from "@/lib/corporate/approvals";
 import { businessRepeatHref } from "@/lib/corporate/repeat-payment";
-import { businessTransactions } from "@/lib/corporate/accounts";
+import { businessTransactions, inHistory } from "@/lib/corporate/accounts";
 import type { Transaction } from "@/lib/mock-data";
 import type { TransactionState } from "@/lib/states";
 
@@ -82,16 +82,20 @@ export default function BusinessTransactionDetailsPage({ params }: { params: Pro
   const { id } = use(params);
   const router = useRouter();
   // However the person got here (a link, "View Request" after submitting), a payment still waiting on an Authoriser opens its approval page.
-  const waiting = businessTransactions().find((t) => t.id === id && t.state === "awaiting-approval");
+  const waiting = businessTransactions().find((t) => t.id === id && (t.state === "awaiting-approval" || !inHistory(t)));
   const href = waiting ? transactionHref(waiting, "transactions") : undefined;
   const toApproval = href && !href.startsWith("/business/transactions/") ? href : undefined;
   useEffect(() => {
     if (toApproval) router.replace(toApproval);
   }, [toApproval, router]);
   if (toApproval) return null;
+  // Money that went out is a payment, as on its approval page; money that came in keeps the plain title.
+  const outgoing = businessTransactions().find((t) => t.id === id)?.direction !== "credit";
   return (
     <TransactionReceipt
       id={id}
+      layout="review"
+      title={outgoing ? "Payment" : undefined}
       list={{ href: "/business/transactions", label: "Transactions" }}
       success={{ href: "/business/payments", label: "Send & Pay" }}
       repeatHref={businessRepeatHref}

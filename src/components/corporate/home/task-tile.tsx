@@ -67,9 +67,9 @@ export function TaskTile({
         </span>
       </span>
       {roll ? (
-        <RollingNumber value={count} className="tabular relative text-body-lg text-foreground" />
+        <RollingNumber value={count} className="tabular relative text-figure text-foreground" />
       ) : (
-        <span className="tabular relative text-body-lg text-foreground">{count}</span>
+        <span className="tabular relative text-figure text-foreground">{count}</span>
       )}
     </>
   );

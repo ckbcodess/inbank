@@ -1000,14 +1000,14 @@ export { RecommendedForYouCard, RecommendedForYouCard as RecommendedCard } from 
 /* ── Promo banner ────────────────────────────────────────────────────────── */
 
 /**
- * The app-download ad, drawn as one picture (`public/images/Container.png`): the line, the phone, the QR code. The
+ * The app-download ad, drawn as one picture (`public/images/Container.webp`): the line, the phone, the QR code. The
  * customer can't close it. Hidden on a phone: a QR code can't be scanned by the screen it's shown on.
  */
 export function PromoBanner({ className }: { className?: string }) {
   return (
     <div className={cn("hidden sm:block relative w-full h-[180px] sm:h-[200px] lg:h-[220px] rounded-2xl sm:rounded-3xl overflow-hidden bg-[#FFC423] shadow-xs", className)}>
       <Image
-        src="/images/Container.png"
+        src="/images/Container.webp"
         alt="Banking made easier, wherever you are. Scan the QR code to get the GCB mobile app."
         fill
         sizes="(min-width: 1440px) 1380px, calc(100vw - 96px)"

@@ -26,8 +26,8 @@ export function Hero({ audience, hero }: { audience: Audience; hero: LandingCont
       */}
       <ParallaxLayer className="relative order-last mt-6 aspect-video w-full lg:absolute lg:inset-0 lg:mt-0 lg:aspect-auto">
         <div className="absolute inset-0 hidden motion-reduce:block lg:inset-auto lg:right-0 lg:bottom-0 lg:aspect-[7680/4320] lg:w-[74%]">
-          <Image src="/images/hero-laptop-light.png" alt="" fill sizes={laptopSizes} className="object-cover object-right dark:hidden" />
-          <Image src="/images/hero-laptop-dark.png" alt="" fill sizes={laptopSizes} className="hidden object-cover object-right dark:block" />
+          <Image src="/images/hero-laptop-light.webp" alt="" fill sizes={laptopSizes} className="object-cover object-right dark:hidden" />
+          <Image src="/images/hero-laptop-dark.webp" alt="" fill sizes={laptopSizes} className="hidden object-cover object-right dark:block" />
         </div>
         <HeroFilm audience={audience} />
       </ParallaxLayer>

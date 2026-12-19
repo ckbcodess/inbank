@@ -9,6 +9,24 @@ export interface RippleOptions {
   fadeDuration?: number;
 }
 
+// Cached media query state so every pointerdown doesn't call window.matchMedia().
+let reducedMotionQuery: MediaQueryList | null = null;
+let reducedMotionCached = false;
+function getPrefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  if (!reducedMotionQuery) {
+    reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotionCached = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener("change", (ev) => {
+      reducedMotionCached = ev.matches;
+    });
+  }
+  return reducedMotionCached;
+}
+
+// Track elements whose computed position/display we've already verified so repeated clicks skip getComputedStyle.
+const positionedElements = new WeakSet<HTMLElement>();
+
 /**
  * Creates an authentic Android Material 3 ripple effect on a target container.
  * The ripple blooms from the pointer coordinates (or center if keyboard),
@@ -21,10 +39,7 @@ export function createAndroidRipple(
 ) {
   if (typeof window === "undefined" || !container) return;
 
-  // Respect prefers-reduced-motion
-  const prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
+  const prefersReducedMotion = getPrefersReducedMotion();
 
   const rect = container.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return;
@@ -56,13 +71,16 @@ export function createAndroidRipple(
   const radius = Math.hypot(dX, dY);
   const diameter = radius * 2;
 
-  // Ensure container has relative positioning for containment
-  const computedStyle = window.getComputedStyle(container);
-  if (computedStyle.position === "static") {
-    container.style.position = "relative";
-  }
-  if (computedStyle.display === "inline") {
-    container.style.display = "inline-block";
+  // Ensure container has relative positioning for containment (checked once per element)
+  if (!positionedElements.has(container)) {
+    const computedStyle = window.getComputedStyle(container);
+    if (computedStyle.position === "static") {
+      container.style.position = "relative";
+    }
+    if (computedStyle.display === "inline") {
+      container.style.display = "inline-block";
+    }
+    positionedElements.add(container);
   }
 
   // Find or create the isolated ripple overlay container

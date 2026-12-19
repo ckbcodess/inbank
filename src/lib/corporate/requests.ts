@@ -275,7 +275,7 @@ export function requestStatus(
   if (r.returned) return { text: "Returned", tone: "warning" };
   if (r.stage === 0) {
     const decides = !!actor && can(actor, "authorise") && r.raisedBy !== actor.name;
-    return decides ? { text: "Needs Your Approval", tone: "warning" } : { text: "Waiting for Approval", tone: "secondary" };
+    return decides ? { text: "Needs Your Approval", tone: "warning" } : { text: "Pending", tone: "warning" };
   }
   if (r.stage === 1) return { text: "Going to the Bank", tone: "secondary" };
   if (r.stage === 2) return { text: "With the Bank", tone: "secondary" };
