@@ -854,7 +854,7 @@ export function submitEnrolment(input: NewEnrolmentInput): EnrolmentApplication 
  */
 export function uploadEnrolmentLetter(
   reference: string,
-  letter: { fileName: string; fileSize: string },
+  letter: { fileName: string; fileSize: string } | null | undefined,
   form?: { fileName: string; fileSize: string },
   /** Any other documents added with them (a board resolution, ID copies), by name and size. */
   others?: { fileName: string; fileSize: string }[],
@@ -864,12 +864,14 @@ export function uploadEnrolmentLetter(
   const at = new Date().toISOString();
   return updateEnrolment(app.reference, {
     status: "checking_signatures",
-    pack: {
-      uploadedFileName: letter.fileName,
-      uploadedFileSize: letter.fileSize,
-      uploadedAt: at,
-      receivedVia: "upload",
-    },
+    pack: letter
+      ? {
+          uploadedFileName: letter.fileName,
+          uploadedFileSize: letter.fileSize,
+          uploadedAt: at,
+          receivedVia: "upload",
+        }
+      : app.pack,
     form: form ? { uploadedFileName: form.fileName, uploadedFileSize: form.fileSize, uploadedAt: at } : undefined,
     otherDocuments: others && others.length > 0 ? others.map((o) => ({ ...o, uploadedAt: at })) : undefined,
     signatureChecks: app.signatureChecks.map((c) => ({ ...c, status: "unreviewed" as const })),

@@ -7,7 +7,7 @@ import { RETAIL_SIDE_OPEN } from "@/lib/launch";
  */
 const RETAIL_PREFIXES = ["/register", "/select-banking", "/login/migrate", "/login/forgot-pin"];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   if (RETAIL_SIDE_OPEN) return NextResponse.next();
 
   const { pathname, searchParams } = request.nextUrl;

@@ -5,9 +5,9 @@ import { Input } from "@/components/ui/input";
 import { formatGhanaCard, GHANA_CARD_PLACEHOLDER } from "@/lib/ghana-card";
 
 /**
- * Ghana Card number field. Digits only, stops at the ten a card has (nine, then the check digit), and puts in
- * "GHA-" and the dash as they type. Pasted or autofilled numbers ("gha 123456789 0") are cleaned the same way.
- * `onValueChange` emits the formatted number ("GHA-123456789-0").
+ * Ghana Card number field. Inserts dashes automatically as the user types without prepending "GHA",
+ * stops at ten digits (nine, then the check digit), and cleans pasted values ("gha 123456789 0" → "GHA-123456789-0",
+ * "1234567890" → "123456789-0").
  */
 export function GhanaCardInput({
   value,
@@ -20,7 +20,7 @@ export function GhanaCardInput({
   return (
     <Input
       type="text"
-      inputMode="numeric"
+      inputMode="text"
       autoComplete="off"
       spellCheck={false}
       maxLength={15}

@@ -556,6 +556,22 @@ function PersonDialog({
 
         <Field label="Accounts">
           <div className="flex flex-col gap-1">
+            {accounts.length > 1 && (() => {
+              const allSelected = accounts.every((a) => accountIds.includes(a.id));
+              const someSelected = !allSelected && accounts.some((a) => accountIds.includes(a.id));
+              return (
+                <label className="-mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-hover hover:bg-muted/50">
+                  <Checkbox
+                    checked={allSelected}
+                    indeterminate={someSelected}
+                    onCheckedChange={(on) =>
+                      setAccountIds(on ? accounts.map((a) => a.id) : [])
+                    }
+                  />
+                  <span className="text-body font-medium text-foreground">Select all</span>
+                </label>
+              );
+            })()}
             {accounts.map((a) => (
               <label
                 key={a.id}

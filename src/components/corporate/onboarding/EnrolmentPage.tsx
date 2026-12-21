@@ -140,6 +140,8 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   const uploadParam = searchParams.get("upload");
   const draftParam = searchParams.get("draft");
   const [kind, setKind] = useState<BusinessKind>(routeKind);
+  /** For sole proprietors, only the signed application form is mandatory; the formal letter is optional. */
+  const letterRequired = kind !== "sole";
 
   const [step, setStep] = useState<Step>(uploadParam ? "upload" : "details");
   const [busy, setBusy] = useState(false);
@@ -585,12 +587,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   }
 
   function handleSubmit() {
-    if (!letter || !form || !agreed) return;
+    if (!form || (letterRequired && !letter) || !agreed) return;
     setBusy(true);
     window.setTimeout(() => {
       const sent = uploadEnrolmentLetter(
         reference,
-        { fileName: letter.name, fileSize: letter.size },
+        letter ? { fileName: letter.name, fileSize: letter.size } : undefined,
         { fileName: form.name, fileSize: form.size },
         others.map((o) => ({ fileName: o.name, fileSize: o.size })),
       );
@@ -747,10 +749,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     letter: {
       title: "Required Documents",
       nav: "Required documents",
-      description: "Download both documents, have your signatories sign, and upload.",
+      description: letterRequired
+        ? "Download both documents, have your signatories sign, and upload."
+        : "Download the application form, sign it, and upload. The letter of request is optional.",
     },
     upload: {
-      title: "Upload the Signed Documents",
+      title: letterRequired ? "Upload the Signed Documents" : "Upload the Signed Form",
       nav: "",
       description: savedRequest ? `${savedRequest.companyName} · ${reference}` : reference,
     },
@@ -1207,8 +1211,13 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     }
   };
   // The submit button names what is still outstanding, as the other steps do.
-  const uploadLack =
-    !form && !letter
+  const uploadLack = !letterRequired
+    ? !form
+      ? "Upload the Signed Form"
+      : !agreed
+        ? "Agree to the Terms"
+        : ""
+    : !form && !letter
       ? "Upload the Signed Documents"
       : !form
         ? "Upload the Signed Form"
@@ -1224,15 +1233,19 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
    */
   const docRow = (kind: "form" | "letter") => {
     const label = kind === "form" ? "Application Form" : "Formal Letter of Request";
+    const optional = kind === "letter" && !letterRequired;
     const file = kind === "form" ? form : letter;
     const preview = () => (kind === "form" ? setFormOpen(true) : setUploadedOpen(true));
     return (
       <div key={kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 [&+div]:border-t [&+div]:border-border">
         <DocIcon tint={DOC_TINT[kind]} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-body font-medium text-foreground">{label}</span>
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="truncate text-body font-medium text-foreground">{label}</span>
+            {optional && <span className="shrink-0 text-caption italic text-muted-foreground">(optional)</span>}
+          </span>
           <span className="tabular truncate text-caption text-muted-foreground">
-            {file ? `${file.name} · ${file.size}` : "Waiting for the signed copy"}
+            {file ? `${file.name} · ${file.size}` : optional ? "Optional" : "Waiting for the signed copy"}
           </span>
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1">
@@ -1314,8 +1327,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
               {docRow("letter")}
             </div>
             <p className="text-caption text-muted-foreground">
-              {outOfDate && !(letter && form)
-                ? "Request details changed. Download both documents again, so they match what you are asking for."
+              {outOfDate && !(form && (!letterRequired || letter))
+                ? letterRequired
+                  ? "Request details changed. Download both documents again, so they match what you are asking for."
+                  : "Request details changed. Download the application form again, so it matches what you are asking for."
                 : "*Personalised from your earlier responses"}
             </p>
           </div>
@@ -1501,7 +1516,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
         {peopleLack || "Save & Continue"}
       </Button>
     ) : (
-      <Button size="xl" loading={busy} disabled={!letter || !form || !agreed} onClick={handleSubmit} className={actionWidth}>
+      <Button size="xl" loading={busy} disabled={!form || (letterRequired && !letter) || !agreed} onClick={handleSubmit} className={actionWidth}>
         {uploadLack || "Submit Request"}
       </Button>
     );
