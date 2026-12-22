@@ -314,6 +314,14 @@ function MacBookProModel({ theme, boxScreen, screenUI, timeRef, onLoaded }: MacB
     let pivot: THREE.Group | null = null;
     const lidNode = cloned.getObjectByName(LID_NODE_NAME);
     if (lidNode && lidNode.parent) {
+      // Disable shadow casting on the display lid frame so back/side lights never cast a harsh
+      // rectangular screen-frame shadow across the keyboard deck or front stone platform.
+      lidNode.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = false;
+        }
+      });
+
       const parent = lidNode.parent;
       parent.updateWorldMatrix(true, false);
       const hingeLocal = parent.worldToLocal(new THREE.Vector3(0, 0.01, -12.43));
@@ -396,13 +404,14 @@ function MacBookProModel({ theme, boxScreen, screenUI, timeRef, onLoaded }: MacB
  * - Real MacBook Pro M3 16" GLB that physically opens its lid on cue and wakes the crisp live GCB UI
  */
 export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioSceneProps) {
-  const { camera, gl } = useThree();
+  const { camera, gl, scene } = useThree();
   const timeRef = useRef(0);
   const readySignalled = useRef(false);
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
+  const sweepLightRef = useRef<THREE.PointLight>(null);
   const backPointLightRef = useRef<THREE.PointLight>(null);
   const backHaloGroupRef = useRef<THREE.Group>(null);
   const backHaloInnerMatRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -502,20 +511,24 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
     camera.position.set(pos[0] + mx * 0.62, pos[1] - my * 0.28, pos[2] - Math.abs(mx) * 0.09);
     camera.lookAt(target[0] + mx * 0.08, target[1] - my * 0.05, target[2]);
 
-    // Sequential studio light turn-on + sweeping 3D light motion (all settle as the laptop opens; Back Glow rises last!)
+    // Sequential 4-stage studio light turn-on + sweeping reflection/beam motion (all main lights settle at 4.82s when lid opens; Back Glow rises last!)
     const choreo = lights.holdCoin
       ? {
           key: { intensity: 1, offset: [0, 0, 0] as [number, number, number] },
           fill: { intensity: 1, offset: [0, 0, 0] as [number, number, number] },
           rim: { intensity: 1, offset: [0, 0, 0] as [number, number, number] },
           backGlow: { intensity: 1, yOffset: 0, scaleMul: 1 },
+          sweepSpot: { intensity: 0, pos: [0, 4, 3] as [number, number, number] },
+          envIntensityDark: 1,
+          envIntensityLight: 1,
+          envRotY: 0,
           hemiMul: 1,
-          exposureMul: 1,
         }
       : evalLightChoreography(t);
 
-    const baseExposure = isLight ? 1.08 : 1.12;
-    gl.toneMappingExposure = baseExposure * choreo.exposureMul;
+    // Animate IBL environment intensity (3 distinct power-on beats) & reflection rotation sweep!
+    scene.environmentIntensity = isLight ? choreo.envIntensityLight : choreo.envIntensityDark;
+    scene.environmentRotation.set(0, choreo.envRotY, 0);
 
     if (hemiLightRef.current) {
       hemiLightRef.current.intensity = (isLight ? 0.55 : 0.18) * choreo.hemiMul;
@@ -543,6 +556,10 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         lights.rim.y + choreo.rim.offset[1],
         lights.rim.z + choreo.rim.offset[2],
       );
+    }
+    if (sweepLightRef.current) {
+      sweepLightRef.current.intensity = (isLight ? 4.5 : 11.0) * choreo.sweepSpot.intensity;
+      sweepLightRef.current.position.set(choreo.sweepSpot.pos[0], choreo.sweepSpot.pos[1], choreo.sweepSpot.pos[2]);
     }
     if (backPointLightRef.current) {
       backPointLightRef.current.intensity = lights.backGlow.pointIntensity * choreo.backGlow.intensity;
@@ -720,13 +737,13 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         args={[isLight ? "#f6f6f7" : "#a8a8ac", isLight ? "#d5d5d7" : "#0b0b0c", (isLight ? 0.55 : 0.18) * 0.22]}
       />
 
-      {/* 1. KEY LIGHT — Turns on first (0.05 -> 0.85s) & sweeps across the rolling coin before settling */}
+      {/* 1. KEY LIGHT — Turns on first (0.05 -> 0.90s) & sweeps across the rolling coin (only casts shadow when overhead!) */}
       <directionalLight
         ref={keyLightRef}
         position={[lights.key.x, lights.key.y, lights.key.z]}
         intensity={0}
         color={lights.key.color}
-        castShadow
+        castShadow={lights.key.y > 0.5}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={1}
@@ -740,7 +757,7 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         shadow-radius={4}
       />
 
-      {/* 2. FILL LIGHT — Turns on second (0.85 -> 1.70s) as the coin leans into its topple */}
+      {/* 2. FILL LIGHT — Turns on second (1.35 -> 2.25s) & sweeps across the right flank */}
       <directionalLight
         ref={fillLightRef}
         position={[lights.fill.x, lights.fill.y, lights.fill.z]}
@@ -748,25 +765,16 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         color={lights.fill.color}
       />
 
-      {/* 3. RIM LIGHT — Turns on third (2.10 -> 2.95s), outlining the closed MacBook lid & coin rim */}
+      {/* 3. RIM LIGHT — Turns on third (2.65 -> 3.65s), no shadow-casting so the lid frame never casts weird artifacts */}
       <directionalLight
         ref={rimLightRef}
         position={[lights.rim.x, lights.rim.y, lights.rim.z]}
         intensity={0}
         color={lights.rim.color}
-        castShadow
-        shadow-mapSize-width={512}
-        shadow-mapSize-height={512}
-        shadow-camera-near={1}
-        shadow-camera-far={20}
-        shadow-camera-left={-5.0}
-        shadow-camera-right={5.0}
-        shadow-camera-top={4.5}
-        shadow-camera-bottom={-3.5}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-radius={4}
       />
+
+      {/* Traveling studio sweep light that glides across the coin, stone & opening MacBook and settles cleanly by 4.82s */}
+      <pointLight ref={sweepLightRef} position={[-5.8, 3.4, 4.8]} intensity={0} distance={16} decay={2} color="#fffcf5" />
 
       {/* 4. BACK LIGHT — Turns on LAST (4.85 -> 6.00s) right after the MacBook lid finishes opening */}
       <pointLight

@@ -269,52 +269,65 @@ export interface LightChoreography {
   fill: { intensity: number; offset: [number, number, number] };
   rim: { intensity: number; offset: [number, number, number] };
   backGlow: { intensity: number; yOffset: number; scaleMul: number };
+  sweepSpot: { intensity: number; pos: [number, number, number] };
+  envIntensityDark: number;
+  envIntensityLight: number;
+  envRotY: number;
   hemiMul: number;
-  exposureMul: number;
 }
 
 /**
- * Visible sequential studio light turn-on + sweeping 3D motion:
- *  1. Key light ignites first (0.05 -> 0.85s) & sweeps across the rolling coin (settles 2.60s)
- *  2. Fill light ignites second (1.15 -> 2.00s) & glides across the right flank (settles 3.60s)
- *  3. Rim light ignites third (2.35 -> 3.25s) & arcs behind the opening MacBook lid (settles 4.82s)
- *  4. Back light & behind-platform halo rise LAST (4.65 -> 5.75s) right as the laptop finishes opening
- *  - Scene hemisphere bounce & exposure swell smoothly from a dramatic low-key opening so every
- *    light turn-on and sweep reads clearly in both light and dark modes.
+ * Dramatic 4-stage sequential studio light turn-on + sweeping light motion:
+ *  Stage 1 (0.05 -> 0.90s): Key bank switches on & sweeps across the rolling coin & stone platform
+ *  Stage 2 (1.35 -> 2.25s): Fill bank switches on as a distinct second light beat
+ *  Stage 3 (2.65 -> 3.65s): Rim bank switches on & all main light motion settles cleanly as the lid finishes opening (4.82s)
+ *  Stage 4 (4.85 -> 6.10s): Warm back light & behind-platform halo rise LAST after the laptop finishes opening
  */
 export function evalLightChoreography(t: number): LightChoreography {
-  const keyInt = smooth5((t - 0.05) / 0.8);
+  const s1 = smooth5((t - 0.05) / 0.85); // Beat 1: Key bank
+  const s2 = smooth5((t - 1.35) / 0.85); // Beat 2: Fill bank
+  const s3 = smooth5((t - 2.65) / 0.95); // Beat 3: Rim bank
+  const s4 = smooth5((t - 4.85) / 1.2); // Beat 4: Back light AFTER laptop opens (4.82s)
+
+  // Continuous sweeping motion across the intro that locks completely still at T_LID_OPEN_END (4.82s)
   const keySweep = 1 - smooth5(t / 2.6);
+  const fillSweep = 1 - smooth5((t - 1.2) / 2.5);
+  const rimSweep = 1 - smooth5((t - 2.4) / 2.42); // settles at 4.82s
+  const envSweep = 1 - smooth5(t / 4.82); // IBL reflection sweep settles right as lid opens!
+  const backRise = 1 - smooth5((t - 4.85) / 1.2);
 
-  const fillInt = smooth5((t - 1.15) / 0.85);
-  const fillSweep = 1 - smooth5((t - 1.0) / 2.6);
-
-  const rimInt = smooth5((t - 2.35) / 0.9);
-  const rimSweep = 1 - smooth5((t - 2.2) / 2.62); // settles cleanly at T_LID_OPEN_END = 4.82s
-
-  const backInt = smooth5((t - 4.65) / 1.1);
-  const backRise = 1 - smooth5((t - 4.65) / 1.15);
+  // Visible traveling studio sweep light across the stone apron & opening laptop (fades cleanly by 4.82s)
+  const spotU = clamp01(t / 4.82);
+  const spotFadeIn = smooth5(t / 0.55);
+  const spotFadeOut = 1 - smooth5((t - 3.6) / 1.22);
 
   return {
     key: {
-      intensity: keyInt,
-      offset: [-5.4 * keySweep, -2.4 * keySweep, 4.2 * keySweep],
+      intensity: s1,
+      offset: [-5.6 * keySweep, -2.0 * keySweep, 4.4 * keySweep],
     },
     fill: {
-      intensity: fillInt,
-      offset: [5.2 * fillSweep, 2.8 * fillSweep, 4.4 * fillSweep],
+      intensity: s2,
+      offset: [5.4 * fillSweep, 2.8 * fillSweep, 4.5 * fillSweep],
     },
     rim: {
-      intensity: rimInt,
+      intensity: s3,
       offset: [-6.4 * rimSweep, -2.2 * rimSweep, -1.8 * rimSweep],
     },
     backGlow: {
-      intensity: backInt,
-      yOffset: -2.2 * backRise,
-      scaleMul: lerp(0.55, 1.0, backInt),
+      intensity: s4,
+      yOffset: -2.4 * backRise,
+      scaleMul: lerp(0.45, 1.0, s4),
     },
-    hemiMul: lerp(0.22, 1.0, smooth5(t / 2.8)),
-    exposureMul: lerp(0.74, 1.0, smooth5(t / 3.2)),
+    sweepSpot: {
+      intensity: spotFadeIn * spotFadeOut,
+      pos: [lerp(-5.8, 3.8, smooth3(spotU)), lerp(3.4, 5.2, smooth3(spotU)), lerp(4.8, 2.2, smooth3(spotU))],
+    },
+    // Distinct 3-step studio power-up on the IBL environment so every light turn-on is unmistakable!
+    envIntensityDark: 0.08 + 0.32 * s1 + 0.3 * s2 + 0.3 * s3,
+    envIntensityLight: 0.24 + 0.28 * s1 + 0.24 * s2 + 0.24 * s3,
+    envRotY: -0.78 * envSweep,
+    hemiMul: 0.15 + 0.3 * s1 + 0.28 * s2 + 0.27 * s3,
   };
 }
 
