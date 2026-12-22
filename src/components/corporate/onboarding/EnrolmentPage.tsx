@@ -805,7 +805,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           id="requesterEmail"
           type="email"
           autoComplete="email"
-          placeholder="name@company.com"
+          placeholder="Enter your email address"
           value={requesterEmail}
           onChange={(e) => setRequesterEmail(e.target.value)}
         />

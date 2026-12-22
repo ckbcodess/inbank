@@ -159,7 +159,7 @@ export default function ContinueRequestPage() {
             id="continue-email"
             type="email"
             autoComplete="email"
-            placeholder="name@company.com"
+            placeholder="Enter your email address"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);

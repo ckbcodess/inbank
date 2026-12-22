@@ -63,7 +63,7 @@ export function NewRequestDialog({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!actor || !category || !info) return;
+    if (!actor || !category || !info || extras.length === 0) return;
     setBusy(true);
     const trimmed = comment.trim();
     const request = raiseRequest(
@@ -105,7 +105,7 @@ export function NewRequestDialog({
               </Select>
             </Field>
 
-            <Field label="Supporting Documents" optional>
+            <Field label="Supporting Documents">
               <div className="flex flex-col gap-2">
                 <div className="overflow-hidden rounded-xl border border-field-border bg-field">
                   {extras.length > 0 && (
@@ -178,7 +178,7 @@ export function NewRequestDialog({
             <Button type="button" variant="outline" size="md" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="md" loading={busy} disabled={!category}>
+            <Button type="submit" size="md" loading={busy} disabled={!category || extras.length === 0}>
               {straight ? "Send to the Bank" : "Submit for Approval"}
             </Button>
           </DialogFooter>
