@@ -1,9 +1,10 @@
 "use client";
 
-import { ContactShadows, Environment, Lightformer, RoundedBox, useGLTF } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { loadMacBookScene } from "./macbook-loader";
 import { evalLidOpenAngle, evalLightChoreography, evalMainCamera, evalScreenWake, smooth3 } from "./motion";
 import { PlatformSilverCoin } from "./PlatformSilverCoin";
 import { ScreenUIRenderer } from "./screen-ui";
@@ -16,7 +17,6 @@ interface LaptopStudioSceneProps {
   onReady?: () => void;
 }
 
-const MACBOOK_GLB_URL = "/models/macbook-pro-16.glb";
 const LID_NODE_NAME = "VCQqxpxkUlzqcJI_62";
 const SCREEN_NODE_NAME = "Object_123";
 const SCREEN_MAT_NAME = "sfCQkHOWyrsLmor";
@@ -183,13 +183,25 @@ interface MacBookModelProps {
  * and shader-compile stalls, and inserts a verified hinge pivot on the display lid (VCQqxpxkUlzqcJI_62).
  */
 function MacBookProModel({ theme, boxScreen, screenUI, timeRef, onLoaded }: MacBookModelProps) {
-  const { scene } = useGLTF(MACBOOK_GLB_URL);
+  const [sourceScene, setSourceScene] = useState<THREE.Group | null>(null);
   const isLight = theme === "light";
   const beadAluMaps = useMemo(() => getBeadBlastedAluminumMaps(), []);
 
+  // Load from our shared pre-fetched 510 KB .glb.gz cache (no Suspense waterfall or double-fetch!)
+  useEffect(() => {
+    let cancelled = false;
+    void loadMacBookScene().then((grp) => {
+      if (!cancelled) setSourceScene(grp);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Clone geometry hierarchy & install the lid hinge pivot ONCE when the GLB loads
-  const { model, lidPivot, screenMat, glassMat, themedMats } = useMemo(() => {
-    const cloned = scene.clone(true);
+  const prepared = useMemo(() => {
+    if (!sourceScene) return null;
+    const cloned = sourceScene.clone(true);
     cloned.updateMatrixWorld(true);
 
     const displayMaterial = new THREE.MeshBasicMaterial({
@@ -227,12 +239,6 @@ function MacBookProModel({ theme, boxScreen, screenUI, timeRef, onLoaded }: MacB
       roughness: 0.05,
       envMapIntensity: 1.35,
     });
-    const appleLogoMat = new THREE.MeshStandardMaterial({
-      color: "#0b0c10",
-      metalness: 0.98,
-      roughness: 0.03,
-      envMapIntensity: 1.85,
-    });
     const genericMetalMat = new THREE.MeshStandardMaterial({
       color: "#aeb3bc",
       metalness: 0.88,
@@ -264,8 +270,9 @@ function MacBookProModel({ theme, boxScreen, screenUI, timeRef, onLoaded }: MacB
         obj.material = bezelMat;
         obj.castShadow = false;
         obj.receiveShadow = false;
-      } else if (matName === APPLE_LOGO_MAT_NAME) {
-        obj.material = appleLogoMat;
+      } else if (matName === APPLE_LOGO_MAT_NAME || obj.name === "Object_125") {
+        // Hide the Apple logo on the back of the lid (lid shell behind it is solid anodized aluminum)
+        obj.visible = false;
         obj.castShadow = false;
         obj.receiveShadow = false;
       } else if (matName === TRACKPAD_MAT_NAME) {
@@ -341,13 +348,14 @@ function MacBookProModel({ theme, boxScreen, screenUI, timeRef, onLoaded }: MacB
       lidPivot: pivot as THREE.Group | null,
       screenMat: displayMaterial,
       glassMat: screenGlassMaterial,
-      themedMats: { aluMat, trackpadMat, keycapMat, bezelMat, appleLogoMat, genericMetalMat },
+      themedMats: { aluMat, trackpadMat, keycapMat, bezelMat, genericMetalMat },
     };
-  }, [scene, screenUI, beadAluMaps]);
+  }, [sourceScene, screenUI, beadAluMaps]);
 
   // Update theme colors in-place on the shared materials (instant theme switches, zero re-cloning!)
   useEffect(() => {
-    const { aluMat, trackpadMat, keycapMat, bezelMat, appleLogoMat, genericMetalMat } = themedMats;
+    if (!prepared) return;
+    const { aluMat, trackpadMat, keycapMat, bezelMat, genericMetalMat } = prepared.themedMats;
     aluMat.color.set(isLight ? "#c8c8cc" : "#646467");
     aluMat.metalness = isLight ? 0.91 : 0.92;
     aluMat.roughness = isLight ? 0.94 : 0.86;
@@ -363,35 +371,36 @@ function MacBookProModel({ theme, boxScreen, screenUI, timeRef, onLoaded }: MacB
 
     bezelMat.envMapIntensity = isLight ? 1.35 : 1.5;
 
-    appleLogoMat.color.set(isLight ? "#0b0b0d" : "#1c1c1e");
-    appleLogoMat.envMapIntensity = isLight ? 1.85 : 2.2;
-
     genericMetalMat.color.set(isLight ? "#b0b0b4" : "#545457");
     genericMetalMat.envMapIntensity = isLight ? 1.2 : 1.45;
-  }, [themedMats, isLight]);
+  }, [prepared, isLight]);
 
   useEffect(() => {
-    updateScreenBoxGlassUniforms(glassMat, boxScreen);
-  }, [glassMat, boxScreen]);
+    if (!prepared) return;
+    updateScreenBoxGlassUniforms(prepared.glassMat, boxScreen);
+  }, [prepared, boxScreen]);
 
   useEffect(() => {
-    onLoaded();
-  }, [onLoaded]);
+    if (prepared) onLoaded();
+  }, [prepared, onLoaded]);
 
   useFrame(() => {
+    if (!prepared) return;
     const t = timeRef.current;
-    if (lidPivot) {
-      lidPivot.rotation.x = evalLidOpenAngle(t);
+    if (prepared.lidPivot) {
+      prepared.lidPivot.rotation.x = evalLidOpenAngle(t);
     }
     const wake = evalScreenWake(t);
-    screenMat.color.setRGB(wake, wake, wake);
+    prepared.screenMat.color.setRGB(wake, wake, wake);
   });
+
+  if (!prepared) return null;
 
   return (
     // GLB is authored in centimeters with rubber feet bottom at y = -1.0653 cm.
     // Scaling by 0.1 and lifting +0.1065 places the rubber feet flush on the stone platform (y = 0).
     <group position={[0, 0.1065, 0.35]} scale={0.1}>
-      <primitive object={model} />
+      <primitive object={prepared.model} />
     </group>
   );
 }
@@ -605,8 +614,8 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
       <color attach="background" args={[isLight ? "#f3f3f5" : "#000000"]} />
       <fog attach="fog" args={[isLight ? "#f3f3f5" : "#000000", isLight ? 16 : 13, isLight ? 38 : 31]} />
 
-      {/* 3-Point Studio Softbox Environment (Pure Neutral Studio White + Warm Key + Negative-Fill Flags) */}
-      <Environment key={`env-${theme}`} resolution={256} frames={1}>
+      {/* 3-Point Studio Softbox Environment (128px = 4x faster GPU PMREM bake on first frame!) */}
+      <Environment key={`env-${theme}`} resolution={128} frames={1}>
         {/* Negative-fill studio walls & floor (pure neutral charcoal/black — zero blue cast) */}
         <Lightformer
           form="rect"
@@ -909,15 +918,13 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
       <PlatformSilverCoin timeRef={timeRef} theme={theme} />
 
       {/* Real MacBook Pro M3 16" 3D Model — physically opens lid when the coin's stone ripple reaches it */}
-      <Suspense fallback={null}>
-        <MacBookProModel
-          theme={theme}
-          boxScreen={lights.boxScreen}
-          screenUI={screenUI}
-          timeRef={timeRef}
-          onLoaded={handleModelLoaded}
-        />
-      </Suspense>
+      <MacBookProModel
+        theme={theme}
+        boxScreen={lights.boxScreen}
+        screenUI={screenUI}
+        timeRef={timeRef}
+        onLoaded={handleModelLoaded}
+      />
     </>
   );
 }

@@ -27,7 +27,7 @@ const SCREEN_URLS = [
   "/hero-film/personal/screens/screen-07.jpg",
   "/hero-film/personal/screens/screen-08.jpg",
   null, // screen-09 unused — avoid downloading dead asset
-  "/hero-film/personal/screens/screen-10.png",
+  "/hero-film/personal/screens/screen-10.jpg",
 ] as const;
 
 type Rect = [x: number, y: number, w: number, h: number];
@@ -83,7 +83,7 @@ const HISTORY_ROWS: readonly Rect[] = [
 ];
 
 const LOGIN_START = 2.6;
-const LOGIN_DUR = 6.5; // cursor enters at 5.20s right after lid opens & screen wakes (4.82s), finishes at 9.10s
+const LOGIN_DUR = 6.5; // cursor enters at 5.20s right after lid opens (4.82s), finishes at 9.10s
 const HOME_START = 9.1;
 const TOUR_START = 12.6;
 const TOUR_DUR = 16.0;

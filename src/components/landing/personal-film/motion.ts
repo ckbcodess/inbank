@@ -2,19 +2,16 @@
  * Analytical rigid-body roll & C2-smooth Euler's-disk topple physics + C1-smooth studio B-roll
  * camera choreography for the R3F Personal Internet Banking hero film (Light & Dark modes).
  *
- * Timeline (seconds):
- *  0.00 -> 1.15 : Zoomed-in macro shot on the honed stone platform as a mirror-luster sterling
- *                 silver coin rolls briskly left-to-right across the apron in front of the closed MacBook Pro.
- *  1.15 -> 3.35 : Smooth Euler's disk roll-to-topple physics: momentum brakes under stone friction,
- *                 coin leans & accelerates into graceful precession, then eases smoothly (zero-jerk
- *                 d/dt = 0 & d2/dt2 = 0) flat face-up onto the stone (GCB Eagle upright!).
- *  3.18 -> 4.30 : Subtle metallic silver ripple radiates across the stone plinth from the settling coin.
- *  3.32 -> 4.82 : MacBook Pro lid smoothly opens in 3D (+109.5 deg -> 0 deg) on its hinge pivot.
- *  3.82 -> 4.72 : Liquid Retina display wakes smoothly from pure OLED black into the crisp Login UI.
- *  3.15 -> 5.00 : B-roll camera rises & pulls back smoothly to the iconic wide stone platform shot
- *                 while the flat coin gracefully scales away (3.85 -> 4.70s).
- *  5.00 -> 6.10 : Wide platform establishing hold as the Login cursor enters (5.20s) & types.
- *  6.10 -> 13.0 : Studio camera glides forward to hero framing, then breathes gently forever.
+ * Calm, deliberate cinematic timeline (seconds):
+ *  0.00 -> 1.15 : Zoomed-in macro shot on the honed stone platform as a sterling silver coin rolls in
+ *  1.15 -> 3.35 : Smooth C2-eased Euler's-disk roll-to-topple (GCB Eagle settles upright!)
+ *  3.18 -> 4.30 : Subtle metallic silver ripple radiates across the stone plinth
+ *  3.32 -> 4.82 : MacBook Pro lid smoothly opens in 3D (+109.5 deg -> 0 deg) on its hinge pivot
+ *  3.82 -> 4.72 : Liquid Retina display wakes smoothly from pure OLED black into the crisp Login UI
+ *  3.15 -> 5.00 : B-roll camera rises & pulls back smoothly to the wide stone platform establishing shot
+ *  4.85 -> 6.05 : Warm back light & behind-platform halo rise LAST after the laptop finishes opening
+ *  5.20 -> 9.10 : Login cursor enters, types credentials, and clicks Log in -> Home Dashboard
+ *  6.10 -> 13.0 : Studio camera glides gently forward to hero framing, then breathes softly forever
  */
 
 export const COIN_R = 0.46;
@@ -130,7 +127,6 @@ function coinForwardVelocityRaw(t: number) {
 
 const coinBaseXEval = integrateNormalized(coinForwardVelocityRaw, T_BRAKE_END, X_START, X_REST);
 
-// 2 full graceful precessions (4*PI -> ends at 0 mod 2*PI); shortest alignment keeps the GCB Eagle upright!
 const PRECESS_TOTAL = Math.PI * 4;
 const ROLL_AT_BRAKE = -(X_REST - X_START) / COIN_R;
 const ROLL_ALIGNED_END = Math.round((ROLL_AT_BRAKE + PRECESS_TOTAL) / (Math.PI * 2)) * Math.PI * 2 - PRECESS_TOTAL;
@@ -145,18 +141,10 @@ export interface CoinPhysicsState {
   rollZ: number;
   scale: number;
   heightAboveStone: number;
-  flatness: number; // 0 = vertical rim, 1 = flat face-up
+  flatness: number;
   visible: boolean;
 }
 
-/**
- * Evaluates the coin's rigid-body pose directly on the honed stone platform (y = 0):
- *  - Pure weighted no-slip roll (0.00 -> 1.15s)
- *  - Smooth Euler's-disk roll-to-topple (1.15 -> 3.35s): builds precession momentum through the
- *    middle of the lean, then decelerates via quintic C2 easing (zero velocity & zero acceleration
- *    at u = 1) so the coin cushions effortlessly flat face-up with zero abrupt stop!
- *  - Graceful sink/scale-away as the MacBook Pro opens (3.85 -> 4.70s)
- */
 export function evalCoinState(t: number): CoinPhysicsState {
   let x = coinBaseXEval(Math.min(t, T_BRAKE_END));
   let z = COIN_Z;
@@ -167,39 +155,31 @@ export function evalCoinState(t: number): CoinPhysicsState {
   if (t >= T_TOPPLE_START && t < T_TOPPLE_END) {
     const u = (t - T_TOPPLE_START) / (T_TOPPLE_END - T_TOPPLE_START);
 
-    // Quintic-eased inclination β (0 -> π/2): dβ/dt = 0 & d2β/dt2 = 0 at both u = 0 and u = 1
     const betaBase = (Math.PI / 2) * smooth5(Math.pow(u, 1.15));
-    // Gentle mid-late rim flutter that fades completely out before u = 0.88 so the final cushion is silky
     const flutterEnv = smooth3((u - 0.42) / 0.2) * (1 - smooth5((u - 0.68) / 0.2));
     const flutter = 0.032 * flutterEnv * Math.abs(Math.sin(u * u * 22));
     const beta = Math.min(Math.PI / 2, Math.max(0, betaBase - flutter));
     tiltX = -beta;
 
-    // Precession ψ(u): builds genuine speed through u = 0.4..0.72, then glides via smooth5 to zero velocity at u = 1!
     const pPhase = smooth5(Math.pow(u, 1.42));
     precessY = PRECESS_TOTAL * pPhase;
 
-    // Tightening center-of-mass orbit on the stone that also eases C2-smoothly to 0 at u = 1
     const orbitDecay = Math.pow(1 - smooth5(u), 1.35);
     const orbitR = 0.13 * Math.sin(beta) * orbitDecay;
     x += Math.cos(precessY) * orbitR;
     z += Math.sin(precessY) * orbitR;
 
-    // Velocity-matched quintic alignment so the eagle lands 100% upright with zero angular snap
     rollZ += smooth5(u) * ROLL_ALIGN_DELTA;
   } else if (t >= T_TOPPLE_END) {
-    // Flat face-up on the honed stone platform (eagle upright!)
     tiltX = -Math.PI / 2;
     precessY = PRECESS_TOTAL;
     rollZ = ROLL_ALIGNED_END;
   }
 
-  // Exact tangent contact height above stone platform y = 0 for any tilt angle (zero clipping, zero floating)
   const absCos = Math.abs(Math.cos(tiltX));
   const absSin = Math.abs(Math.sin(tiltX));
   const y = COIN_R * absCos + COIN_HALF_T * absSin;
 
-  // Graceful scale-down & subtle sink once the MacBook lid opens and claims hero focus (3.85 -> 4.70s)
   let scale = 1;
   let sink = 0;
   if (t > 3.85) {
@@ -223,10 +203,6 @@ export function evalCoinState(t: number): CoinPhysicsState {
   };
 }
 
-/**
- * Subtle silver studio light-ripple expanding across the honed stone platform as the coin
- * settles flat (3.18 -> 4.30s), visually triggering the MacBook Pro lid awakening.
- */
 export function evalStoneRipple(t: number) {
   if (t < T_RIPPLE_START || t > T_RIPPLE_START + 1.15) {
     return { radius: COIN_R, opacity: 0, visible: false };
@@ -242,11 +218,6 @@ export function evalStoneRipple(t: number) {
   };
 }
 
-/**
- * Physical 3D MacBook Pro lid opening angle (radians) around the verified hinge pivot.
- * Starts cleanly closed (+109.5 deg = +1.911 rad) while the coin rolls & topples on the front apron,
- * then smoothly opens to 0 rad (full 110 deg open display) as the coin's ripple reaches the laptop.
- */
 export function evalLidOpenAngle(t: number) {
   if (t <= T_LID_OPEN_START) return LID_CLOSED_RAD;
   if (t >= T_LID_OPEN_END) return 0;
@@ -254,10 +225,6 @@ export function evalLidOpenAngle(t: number) {
   return LID_CLOSED_RAD * (1 - smooth5(u));
 }
 
-/**
- * Liquid Retina OLED display wake ramp (0 = pure OLED sleep black, 1 = crisp full brightness UI).
- * Wakes smoothly as the lid clears ~55 deg open (3.82 -> 4.72s) with zero white wash.
- */
 export function evalScreenWake(t: number) {
   if (t <= 3.82) return 0;
   if (t >= 4.72) return 1;
@@ -277,26 +244,24 @@ export interface LightChoreography {
 }
 
 /**
- * Dramatic 4-stage sequential studio light turn-on + sweeping light motion:
- *  Stage 1 (0.05 -> 0.90s): Key bank switches on & sweeps across the rolling coin & stone platform
+ * Calm 4-stage sequential studio light turn-on + sweeping light motion:
+ *  Stage 1 (0.05 -> 0.90s): Key bank switches on & sweeps across the rolling coin
  *  Stage 2 (1.35 -> 2.25s): Fill bank switches on as a distinct second light beat
  *  Stage 3 (2.65 -> 3.65s): Rim bank switches on & all main light motion settles cleanly as the lid finishes opening (4.82s)
- *  Stage 4 (4.85 -> 6.10s): Warm back light & behind-platform halo rise LAST after the laptop finishes opening
+ *  Stage 4 (4.85 -> 6.05s): Warm back light & behind-platform halo rise LAST after the laptop finishes opening
  */
 export function evalLightChoreography(t: number): LightChoreography {
-  const s1 = smooth5((t - 0.05) / 0.85); // Beat 1: Key bank
-  const s2 = smooth5((t - 1.35) / 0.85); // Beat 2: Fill bank
-  const s3 = smooth5((t - 2.65) / 0.95); // Beat 3: Rim bank
-  const s4 = smooth5((t - 4.85) / 1.2); // Beat 4: Back light AFTER laptop opens (4.82s)
+  const s1 = smooth5((t - 0.05) / 0.85);
+  const s2 = smooth5((t - 1.35) / 0.85);
+  const s3 = smooth5((t - 2.65) / 0.95);
+  const s4 = smooth5((t - 4.85) / 1.2);
 
-  // Continuous sweeping motion across the intro that locks completely still at T_LID_OPEN_END (4.82s)
   const keySweep = 1 - smooth5(t / 2.6);
   const fillSweep = 1 - smooth5((t - 1.2) / 2.5);
-  const rimSweep = 1 - smooth5((t - 2.4) / 2.42); // settles at 4.82s
-  const envSweep = 1 - smooth5(t / 4.82); // IBL reflection sweep settles right as lid opens!
+  const rimSweep = 1 - smooth5((t - 2.4) / 2.42);
+  const envSweep = 1 - smooth5(t / 4.82);
   const backRise = 1 - smooth5((t - 4.85) / 1.2);
 
-  // Visible traveling studio sweep light across the stone apron & opening laptop (fades cleanly by 4.82s)
   const spotU = clamp01(t / 4.82);
   const spotFadeIn = smooth5(t / 0.55);
   const spotFadeOut = 1 - smooth5((t - 3.6) / 1.22);
@@ -323,7 +288,6 @@ export function evalLightChoreography(t: number): LightChoreography {
       intensity: spotFadeIn * spotFadeOut,
       pos: [lerp(-5.8, 3.8, smooth3(spotU)), lerp(3.4, 5.2, smooth3(spotU)), lerp(4.8, 2.2, smooth3(spotU))],
     },
-    // Distinct 3-step studio power-up on the IBL environment so every light turn-on is unmistakable!
     envIntensityDark: 0.08 + 0.32 * s1 + 0.3 * s2 + 0.3 * s3,
     envIntensityLight: 0.24 + 0.28 * s1 + 0.24 * s2 + 0.24 * s3,
     envRotY: -0.78 * envSweep,
@@ -331,7 +295,7 @@ export function evalLightChoreography(t: number): LightChoreography {
   };
 }
 
-// ---------- Main Studio B-Roll Camera (Zoomed-In Platform Coin -> Wide Establishing Shot -> Hero Push-In) ----------
+// ---------- Main Studio B-Roll Camera (Calm Macro Coin -> Wide Platform Shot -> Hero Push-In) ----------
 
 const camPosX = makeSpline([
   [0.0, -1.62],
@@ -411,7 +375,6 @@ export function evalMainCamera(t: number) {
   let py = camPosY(tc);
   let pz = camPosZ(tc);
 
-  // Subtle endless studio breathing drift once settled
   if (t > 11.4) {
     const fade = smooth3((t - 11.4) / 3.0);
     const phase = ((t - 11.4) / 20) * Math.PI * 2;
