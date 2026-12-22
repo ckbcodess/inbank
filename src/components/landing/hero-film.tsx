@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Audience } from "@/content/landing";
 import { handOverFilm } from "./film-handover";
+
+const PersonalHeroScene = dynamic(
+  () => import("./personal-film/PersonalHeroScene").then((m) => m.PersonalHeroScene),
+  { ssr: false },
+);
 
 type Theme = "light" | "dark";
 
@@ -26,9 +32,12 @@ function useTheme(): Theme | null {
 
 /**
  * The hero copy finishes entering about 1.1s after load (see .hero-enter); the
- * film waits a further 800ms so the words land first.
+ * film waits a further 800ms so the words land first. For the R3F 3D scene we also
+ * defer mounting until 1.25s so WebGL/GLB initialization never competes with the
+ * initial CSS text stagger on page load.
  */
 const FILM_REVEAL_DELAY = 1900;
+const R3F_MOUNT_DELAY = 1250;
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
@@ -80,15 +89,21 @@ export function HeroFilm({ audience, className = "" }: { audience: Audience; cla
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const [loaded, setLoaded] = useState<Theme[]>([]);
+  const [r3fMounted, setR3fMounted] = useState(false);
+  const [r3fReady, setR3fReady] = useState(false);
   const [due, setDue] = useState(false);
   const [standby, setStandby] = useState(false);
   const frames = useRef<Partial<Record<Theme, HTMLIFrameElement | null>>>({});
-  const showing = theme !== null && due && loaded.includes(theme);
+  const isPersonal = audience === "personal";
+  const showing = theme !== null && due && (isPersonal ? r3fReady : loaded.includes(theme));
+  const handleR3fReady = useCallback(() => setR3fReady(true), []);
 
   useEffect(() => {
+    const mountR3f = window.setTimeout(() => setR3fMounted(true), R3F_MOUNT_DELAY);
     const reveal = window.setTimeout(() => setDue(true), FILM_REVEAL_DELAY);
     const prepare = window.setTimeout(() => setStandby(true), STANDBY_DELAY);
     return () => {
+      window.clearTimeout(mountR3f);
       window.clearTimeout(reveal);
       window.clearTimeout(prepare);
     };
@@ -96,6 +111,7 @@ export function HeroFilm({ audience, className = "" }: { audience: Audience; cla
 
   // Keep each film iframe's edge mask in sync with `.landing-site` (live updates from the dev tuner).
   useEffect(() => {
+    if (isPersonal) return;
     const source = document.querySelector(".landing-site") ?? document.documentElement;
     const syncAll = () => {
       for (const film of THEMES) syncMaskVars(frames.current[film]?.contentDocument, source);
@@ -104,18 +120,23 @@ export function HeroFilm({ audience, className = "" }: { audience: Audience; cla
     const observer = new MutationObserver(syncAll);
     observer.observe(source, { attributes: true, attributeFilter: ["style"] });
     return () => observer.disconnect();
-  }, [loaded]);
+  }, [loaded, isPersonal]);
 
   // Each film page holds its first frame (html.hold) so nothing plays unseen. A layout
   // effect, so the new film is at the right moment before the theme cross-fade captures it.
   useLayoutEffect(() => {
-    if (!showing || !theme) return;
+    if (isPersonal || !showing || !theme) return;
     const next = frames.current[theme]?.contentDocument;
     const previous = frames.current[theme === "dark" ? "light" : "dark"]?.contentDocument;
     if (next) handOverFilm(next, previous);
-  }, [showing, theme]);
+  }, [showing, theme, isPersonal]);
 
   if (!theme || reducedMotion) return null;
+
+  if (isPersonal) {
+    if (!r3fMounted) return null;
+    return <PersonalHeroScene theme={theme} showing={showing} onReady={handleR3fReady} className={className} />;
+  }
 
   return THEMES.filter((film) => film === theme || standby || loaded.includes(film)).map((film) => {
     const ready = loaded.includes(film);

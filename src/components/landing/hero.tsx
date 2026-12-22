@@ -6,6 +6,7 @@ import { container } from "@/components/ui/layout";
 import { HeroFilm } from "./hero-film";
 import { HeroFilmTuner } from "./hero-film-tuner";
 import { ParallaxLayer } from "./parallax-layer";
+import { StudioLightsTuner } from "./personal-film/StudioLightsTuner";
 import { ScrollCue } from "./scroll-cue";
 
 const laptopSizes = "(min-width: 1024px) 74vw, 100vw";
@@ -67,7 +68,12 @@ export function Hero({ audience, hero }: { audience: Audience; hero: LandingCont
         </div>
       </div>
       <ScrollCue style={enter(hero.title.length + 4)} />
-      {process.env.NODE_ENV === "development" ? <HeroFilmTuner /> : null}
+      {process.env.NODE_ENV === "development" ? (
+        <>
+          <HeroFilmTuner />
+          {audience === "personal" ? <StudioLightsTuner slot={2} /> : null}
+        </>
+      ) : null}
     </section>
   );
 }
