@@ -253,14 +253,11 @@
   --hero-film-mask-bottom: 5.5%;
 }
 
-/* Fold phone placement and pin length. Tune live with the dev panel (fold-phone-tuner.tsx). */
+/* Fold phone placement & 3D scale beneath the section copy. Tune live with the dev panel (fold-phone-tuner.tsx). */
 .landing-site {
   --fold-x: 0%;
-  --fold-y: 8.5%;
-  --fold-scale: 1.6;
-  --fold-start: 0vh;
-  --fold-parallax: 12vh;
-  --fold-pin: 150vh;
+  --fold-y: 3.5%;
+  --fold-scale: 1.24;
 }
 
 /* Hero copy enters line by line on page load; --enter-delay staggers each line. */

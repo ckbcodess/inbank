@@ -22,7 +22,7 @@ export function SecuritySection({
     <section
       id="security"
       aria-labelledby="security-title"
-      className="w-full overflow-hidden pb-16 lg:pb-24"
+      className="w-full overflow-hidden pb-8 lg:pb-12"
     >
       <MorphCard className="bg-[linear-gradient(180deg,#181819,#000000)]">
         {/* Content keeps the settled card's width, so only the card edges move. */}

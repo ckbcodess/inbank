@@ -2,24 +2,21 @@
 
 import { DevTuner, type TunerControl } from "./dev-tuner";
 
-/** Dev-only: places the fold phone and sets how long the section stays pinned. */
+/** Dev-only: positions and scales the 3D flip phone (3D WebGL scale preserves full 4K sharpness). */
 const controls: TunerControl[] = [
   { name: "--fold-x", label: "Left / right", min: -40, max: 40, step: 0.5, unit: "%", initial: 0 },
-  { name: "--fold-y", label: "Up / down (hinge)", min: -40, max: 40, step: 0.5, unit: "%", initial: 8.5 },
-  { name: "--fold-scale", label: "Scale", min: 0.5, max: 1.8, step: 0.01, unit: "", initial: 1.6 },
-  { name: "--fold-start", label: "Animation start (+ before pin, − into pin)", min: -100, max: 100, step: 5, unit: "vh", initial: 0 },
-  { name: "--fold-parallax", label: "Copy parallax (drift up)", min: 0, max: 40, step: 1, unit: "vh", initial: 12 },
-  { name: "--fold-pin", label: "Pinned scroll length", min: 50, max: 300, step: 10, unit: "vh", initial: 150 },
+  { name: "--fold-y", label: "Up / down", min: -40, max: 40, step: 0.5, unit: "%", initial: 3.5 },
+  { name: "--fold-scale", label: "Scale", min: 0.6, max: 1.6, step: 0.02, unit: "", initial: 1.24 },
 ];
 
 export function FoldPhoneTuner() {
   return (
     <DevTuner
       title="Phone"
-      storageKey="fold-phone-tuner"
+      storageKey="fold-phone-tuner-v6"
       controls={controls}
       slot={1}
-      note="Saved in this browser. Paste the CSS into :root in globals.css to ship it."
+      note="Saved in this browser. Paste the CSS into .landing-site in landing.css to ship it."
     />
   );
 }
