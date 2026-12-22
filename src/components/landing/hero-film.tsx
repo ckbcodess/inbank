@@ -31,13 +31,14 @@ function useTheme(): Theme | null {
 }
 
 /**
- * The hero copy finishes entering about 1.1s after load (see .hero-enter); the
- * film waits a further 800ms so the words land first. For the R3F 3D scene we also
- * defer mounting until 1.25s so WebGL/GLB initialization never competes with the
- * initial CSS text stagger on page load.
+ * The hero copy finishes entering about 1.0s after load (see .hero-enter).
+ * We warm the browser cache for the GLB + Login screen immediately over the network
+ * (zero main-thread work), prefetch the R3F JS chunk at 300ms, mount WebGL at 850ms
+ * as the copy lands, and reveal at 1150ms so the live animation starts right on cue.
  */
-const FILM_REVEAL_DELAY = 1900;
-const R3F_MOUNT_DELAY = 1250;
+const FILM_REVEAL_DELAY = 1150;
+const R3F_PREFETCH_DELAY = 300;
+const R3F_MOUNT_DELAY = 850;
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
@@ -99,15 +100,26 @@ export function HeroFilm({ audience, className = "" }: { audience: Audience; cla
   const handleR3fReady = useCallback(() => setR3fReady(true), []);
 
   useEffect(() => {
+    // Warm HTTP cache immediately in the background (off main thread) so the GLB is ready before WebGL mounts
+    if (isPersonal) {
+      void fetch("/models/macbook-pro-16.glb").catch(() => undefined);
+      void fetch("/hero-film/personal/screens/screen-10.png").catch(() => undefined);
+    }
+    const prefetchJs = isPersonal
+      ? window.setTimeout(() => {
+          void import("./personal-film/PersonalHeroScene");
+        }, R3F_PREFETCH_DELAY)
+      : 0;
     const mountR3f = window.setTimeout(() => setR3fMounted(true), R3F_MOUNT_DELAY);
     const reveal = window.setTimeout(() => setDue(true), FILM_REVEAL_DELAY);
     const prepare = window.setTimeout(() => setStandby(true), STANDBY_DELAY);
     return () => {
+      if (prefetchJs) window.clearTimeout(prefetchJs);
       window.clearTimeout(mountR3f);
       window.clearTimeout(reveal);
       window.clearTimeout(prepare);
     };
-  }, []);
+  }, [isPersonal]);
 
   // Keep each film iframe's edge mask in sync with `.landing-site` (live updates from the dev tuner).
   useEffect(() => {

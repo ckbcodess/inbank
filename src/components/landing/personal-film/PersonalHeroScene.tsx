@@ -63,7 +63,7 @@ export function PersonalHeroScene({ theme, showing, onReady, className = "" }: P
       ref={hostRef}
       aria-hidden
       style={stageMaskStyle}
-      className={`pointer-events-none absolute inset-0 size-full transition-opacity duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:[scale:var(--hero-film-scale)] lg:[translate:var(--hero-film-x)_var(--hero-film-y)] ${showing ? "opacity-100" : "opacity-0"} ${className}`}
+      className={`pointer-events-none absolute inset-0 size-full transition-opacity duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:[scale:var(--hero-film-scale)] lg:[translate:var(--hero-film-x)_var(--hero-film-y)] ${showing ? "opacity-100" : "opacity-0"} ${className}`}
     >
       <Canvas
         frameloop={active ? "always" : "never"}
