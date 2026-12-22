@@ -4,7 +4,7 @@ import { ContactShadows, Environment, Lightformer, RoundedBox, useGLTF } from "@
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { evalLidOpenAngle, evalMainCamera, evalScreenWake, smooth3 } from "./motion";
+import { evalLidOpenAngle, evalLightChoreography, evalMainCamera, evalScreenWake, smooth3 } from "./motion";
 import { PlatformSilverCoin } from "./PlatformSilverCoin";
 import { ScreenUIRenderer } from "./screen-ui";
 import { useStudioLights, type BoxLightConfig } from "./studio-lights-store";
@@ -399,6 +399,14 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
   const { camera, gl } = useThree();
   const timeRef = useRef(0);
   const readySignalled = useRef(false);
+  const hemiLightRef = useRef<THREE.HemisphereLight>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight>(null);
+  const fillLightRef = useRef<THREE.DirectionalLight>(null);
+  const rimLightRef = useRef<THREE.DirectionalLight>(null);
+  const backPointLightRef = useRef<THREE.PointLight>(null);
+  const backHaloGroupRef = useRef<THREE.Group>(null);
+  const backHaloInnerMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const backHaloOuterMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const screenGlowRef = useRef<THREE.PointLight>(null);
   const mouseTargetRef = useRef({ x: 0, y: 0 });
   const mouseSmoothRef = useRef({ x: 0, y: 0 });
@@ -473,8 +481,7 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
 
     const t = timeRef.current;
 
-    // Freeze shadow-map re-renders once the coin is gone and the lid has finished opening (t > 5.05s)
-    // — saves 2 full shadow passes every frame while only the camera moves!
+    // Freeze shadow-map re-renders once the coin, lid, and sweeping Key/Rim lights have all settled (t > 5.05s)
     const shouldFreezeShadows = t > 5.05 && !lights.holdCoin;
     if (shouldFreezeShadows !== shadowsFrozenRef.current) {
       shadowsFrozenRef.current = shouldFreezeShadows;
@@ -494,6 +501,70 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
     const my = mouseSmoothRef.current.y * parallaxBlend;
     camera.position.set(pos[0] + mx * 0.62, pos[1] - my * 0.28, pos[2] - Math.abs(mx) * 0.09);
     camera.lookAt(target[0] + mx * 0.08, target[1] - my * 0.05, target[2]);
+
+    // Sequential studio light turn-on + sweeping 3D light motion (all settle as the laptop opens; Back Glow rises last!)
+    const choreo = lights.holdCoin
+      ? {
+          key: { intensity: 1, offset: [0, 0, 0] as [number, number, number] },
+          fill: { intensity: 1, offset: [0, 0, 0] as [number, number, number] },
+          rim: { intensity: 1, offset: [0, 0, 0] as [number, number, number] },
+          backGlow: { intensity: 1, yOffset: 0, scaleMul: 1 },
+          hemiMul: 1,
+          exposureMul: 1,
+        }
+      : evalLightChoreography(t);
+
+    const baseExposure = isLight ? 1.08 : 1.12;
+    gl.toneMappingExposure = baseExposure * choreo.exposureMul;
+
+    if (hemiLightRef.current) {
+      hemiLightRef.current.intensity = (isLight ? 0.55 : 0.18) * choreo.hemiMul;
+    }
+    if (keyLightRef.current) {
+      keyLightRef.current.intensity = lights.key.intensity * choreo.key.intensity;
+      keyLightRef.current.position.set(
+        lights.key.x + choreo.key.offset[0],
+        lights.key.y + choreo.key.offset[1],
+        lights.key.z + choreo.key.offset[2],
+      );
+    }
+    if (fillLightRef.current) {
+      fillLightRef.current.intensity = lights.fill.intensity * choreo.fill.intensity;
+      fillLightRef.current.position.set(
+        lights.fill.x + choreo.fill.offset[0],
+        lights.fill.y + choreo.fill.offset[1],
+        lights.fill.z + choreo.fill.offset[2],
+      );
+    }
+    if (rimLightRef.current) {
+      rimLightRef.current.intensity = lights.rim.intensity * choreo.rim.intensity;
+      rimLightRef.current.position.set(
+        lights.rim.x + choreo.rim.offset[0],
+        lights.rim.y + choreo.rim.offset[1],
+        lights.rim.z + choreo.rim.offset[2],
+      );
+    }
+    if (backPointLightRef.current) {
+      backPointLightRef.current.intensity = lights.backGlow.pointIntensity * choreo.backGlow.intensity;
+      backPointLightRef.current.position.set(
+        lights.backGlow.x,
+        Math.min(0.35, lights.backGlow.y - 0.55) + choreo.backGlow.yOffset * 0.5,
+        lights.backGlow.z + 0.35,
+      );
+    }
+    if (backHaloGroupRef.current) {
+      backHaloGroupRef.current.position.set(0, choreo.backGlow.yOffset, 0);
+      const s = choreo.backGlow.scaleMul;
+      backHaloGroupRef.current.scale.set(s, s, 1);
+    }
+    if (backHaloInnerMatRef.current) {
+      backHaloInnerMatRef.current.opacity = lights.backGlow.haloOpacity * choreo.backGlow.intensity;
+      backHaloInnerMatRef.current.visible = choreo.backGlow.intensity > 0.002;
+    }
+    if (backHaloOuterMatRef.current) {
+      backHaloOuterMatRef.current.opacity = lights.backGlow.haloOpacity * 0.52 * choreo.backGlow.intensity;
+      backHaloOuterMatRef.current.visible = choreo.backGlow.intensity > 0.002;
+    }
 
     // Wake subtle display spill light onto the keyboard deck only as the OLED actually wakes
     if (screenGlowRef.current) {
@@ -643,15 +714,17 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         />
       </Environment>
 
-      {/* Neutral studio sky/floor hemisphere bounce */}
+      {/* Neutral studio sky/floor hemisphere bounce (swells up from low-key as studio lights come on) */}
       <hemisphereLight
-        args={[isLight ? "#f6f6f7" : "#a8a8ac", isLight ? "#d5d5d7" : "#0b0b0c", isLight ? 0.55 : 0.18]}
+        ref={hemiLightRef}
+        args={[isLight ? "#f6f6f7" : "#a8a8ac", isLight ? "#d5d5d7" : "#0b0b0c", (isLight ? 0.55 : 0.18) * 0.22]}
       />
 
-      {/* 1. KEY LIGHT — Primary warm-daylight sculptor (45 deg front-left, elevated), casts single soft key shadow */}
+      {/* 1. KEY LIGHT — Turns on first (0.05 -> 0.85s) & sweeps across the rolling coin before settling */}
       <directionalLight
+        ref={keyLightRef}
         position={[lights.key.x, lights.key.y, lights.key.z]}
-        intensity={lights.key.intensity}
+        intensity={0}
         color={lights.key.color}
         castShadow
         shadow-mapSize-width={1024}
@@ -667,17 +740,19 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         shadow-radius={4}
       />
 
-      {/* 2. FILL LIGHT — Softer neutral studio fill */}
+      {/* 2. FILL LIGHT — Turns on second (0.85 -> 1.70s) as the coin leans into its topple */}
       <directionalLight
+        ref={fillLightRef}
         position={[lights.fill.x, lights.fill.y, lights.fill.z]}
-        intensity={lights.fill.intensity}
+        intensity={0}
         color={lights.fill.color}
       />
 
-      {/* 3. WARM BACK RIM LIGHT — Shadow-casting low-angle rim behind the laptop so the lid physically blocks top-down spill onto the keyboard! */}
+      {/* 3. RIM LIGHT — Turns on third (2.10 -> 2.95s), outlining the closed MacBook lid & coin rim */}
       <directionalLight
+        ref={rimLightRef}
         position={[lights.rim.x, lights.rim.y, lights.rim.z]}
-        intensity={lights.rim.intensity}
+        intensity={0}
         color={lights.rim.color}
         castShadow
         shadow-mapSize-width={512}
@@ -693,10 +768,11 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         shadow-radius={4}
       />
 
-      {/* Physical warm backlight tucked behind the rear platform lip (tight reach so it warms ONLY the rear stone & laptop back, never the front table) */}
+      {/* 4. BACK LIGHT — Turns on LAST (4.85 -> 6.00s) right after the MacBook lid finishes opening */}
       <pointLight
+        ref={backPointLightRef}
         position={[lights.backGlow.x, Math.min(0.35, lights.backGlow.y - 0.55), lights.backGlow.z + 0.35]}
-        intensity={lights.backGlow.pointIntensity}
+        intensity={0}
         distance={lights.backGlow.distance}
         decay={2}
         color={lights.backGlow.color}
@@ -705,15 +781,17 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
       {/* Subtle practical glow from the Liquid Retina OLED onto the keyboard & palm rest once awake */}
       <pointLight ref={screenGlowRef} position={[0, 1.25, -0.15]} intensity={0} distance={4.2} decay={2} color="#f2f2f0" />
 
-      {/* Warm backlight glow sitting physically behind the stone platform (z < -3.65) & behind the laptop silhouette */}
-      <group>
+      {/* Warm backlight glow sitting physically behind the stone platform (z < -3.65) — rises last after lid opens */}
+      <group ref={backHaloGroupRef}>
         <mesh position={[lights.backGlow.x, lights.backGlow.y, lights.backGlow.z]} rotation={[0, 0.16, 0]} renderOrder={1}>
           <planeGeometry args={[7.4 * lights.backGlow.haloScale, 4.4 * lights.backGlow.haloScale]} />
           <meshBasicMaterial
+            ref={backHaloInnerMatRef}
             map={warmGlowTex}
             color={lights.backGlow.color}
             transparent
-            opacity={lights.backGlow.haloOpacity}
+            opacity={0}
+            visible={false}
             depthWrite={false}
             depthTest
             toneMapped={false}
@@ -727,10 +805,12 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         >
           <planeGeometry args={[13.2 * lights.backGlow.haloScale, 7.6 * lights.backGlow.haloScale]} />
           <meshBasicMaterial
+            ref={backHaloOuterMatRef}
             map={warmGlowTex}
             color={lights.backGlow.color}
             transparent
-            opacity={lights.backGlow.haloOpacity * 0.52}
+            opacity={0}
+            visible={false}
             depthWrite={false}
             depthTest
             toneMapped={false}

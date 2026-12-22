@@ -18,9 +18,9 @@ interface PersonalHeroSceneProps {
  */
 const stageMaskStyle: CSSProperties = {
   maskImage:
-    "linear-gradient(90deg, transparent, #000 var(--hero-film-mask-left, 38.5%), #000 calc(100% - var(--hero-film-mask-right, 9%)), transparent), linear-gradient(180deg, transparent 1%, #000 var(--hero-film-mask-top, 25%), #000 calc(100% - var(--hero-film-mask-bottom, 9%)), transparent 98%)",
+    "linear-gradient(90deg, transparent, #000 var(--hero-film-mask-left, 9.5%), #000 calc(100% - var(--hero-film-mask-right, 32%)), transparent), linear-gradient(180deg, transparent 1%, #000 var(--hero-film-mask-top, 25%), #000 calc(100% - var(--hero-film-mask-bottom, 5.5%)), transparent 98%)",
   WebkitMaskImage:
-    "linear-gradient(90deg, transparent, #000 var(--hero-film-mask-left, 38.5%), #000 calc(100% - var(--hero-film-mask-right, 9%)), transparent), linear-gradient(180deg, transparent 1%, #000 var(--hero-film-mask-top, 25%), #000 calc(100% - var(--hero-film-mask-bottom, 9%)), transparent 98%)",
+    "linear-gradient(90deg, transparent, #000 var(--hero-film-mask-left, 9.5%), #000 calc(100% - var(--hero-film-mask-right, 32%)), transparent), linear-gradient(180deg, transparent 1%, #000 var(--hero-film-mask-top, 25%), #000 calc(100% - var(--hero-film-mask-bottom, 5.5%)), transparent 98%)",
   maskComposite: "intersect",
   WebkitMaskComposite: "source-in",
   maskRepeat: "no-repeat",

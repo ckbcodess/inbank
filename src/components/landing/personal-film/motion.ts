@@ -264,6 +264,60 @@ export function evalScreenWake(t: number) {
   return smooth3((t - 3.82) / (4.72 - 3.82));
 }
 
+export interface LightChoreography {
+  key: { intensity: number; offset: [number, number, number] };
+  fill: { intensity: number; offset: [number, number, number] };
+  rim: { intensity: number; offset: [number, number, number] };
+  backGlow: { intensity: number; yOffset: number; scaleMul: number };
+  hemiMul: number;
+  exposureMul: number;
+}
+
+/**
+ * Visible sequential studio light turn-on + sweeping 3D motion:
+ *  1. Key light ignites first (0.05 -> 0.85s) & sweeps across the rolling coin (settles 2.60s)
+ *  2. Fill light ignites second (1.15 -> 2.00s) & glides across the right flank (settles 3.60s)
+ *  3. Rim light ignites third (2.35 -> 3.25s) & arcs behind the opening MacBook lid (settles 4.82s)
+ *  4. Back light & behind-platform halo rise LAST (4.65 -> 5.75s) right as the laptop finishes opening
+ *  - Scene hemisphere bounce & exposure swell smoothly from a dramatic low-key opening so every
+ *    light turn-on and sweep reads clearly in both light and dark modes.
+ */
+export function evalLightChoreography(t: number): LightChoreography {
+  const keyInt = smooth5((t - 0.05) / 0.8);
+  const keySweep = 1 - smooth5(t / 2.6);
+
+  const fillInt = smooth5((t - 1.15) / 0.85);
+  const fillSweep = 1 - smooth5((t - 1.0) / 2.6);
+
+  const rimInt = smooth5((t - 2.35) / 0.9);
+  const rimSweep = 1 - smooth5((t - 2.2) / 2.62); // settles cleanly at T_LID_OPEN_END = 4.82s
+
+  const backInt = smooth5((t - 4.65) / 1.1);
+  const backRise = 1 - smooth5((t - 4.65) / 1.15);
+
+  return {
+    key: {
+      intensity: keyInt,
+      offset: [-5.4 * keySweep, -2.4 * keySweep, 4.2 * keySweep],
+    },
+    fill: {
+      intensity: fillInt,
+      offset: [5.2 * fillSweep, 2.8 * fillSweep, 4.4 * fillSweep],
+    },
+    rim: {
+      intensity: rimInt,
+      offset: [-6.4 * rimSweep, -2.2 * rimSweep, -1.8 * rimSweep],
+    },
+    backGlow: {
+      intensity: backInt,
+      yOffset: -2.2 * backRise,
+      scaleMul: lerp(0.55, 1.0, backInt),
+    },
+    hemiMul: lerp(0.22, 1.0, smooth5(t / 2.8)),
+    exposureMul: lerp(0.74, 1.0, smooth5(t / 3.2)),
+  };
+}
+
 // ---------- Main Studio B-Roll Camera (Zoomed-In Platform Coin -> Wide Establishing Shot -> Hero Push-In) ----------
 
 const camPosX = makeSpline([

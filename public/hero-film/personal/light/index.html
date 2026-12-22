@@ -11,7 +11,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent
 /* The stage is authored at 1440 x 810. It is scaled with `zoom` (set below), which
    re-lays it out at the target size (contain fit: the whole scene shows, edges feathered), so text, gradients and edges render at the
    screen's full resolution instead of being a stretched bitmap. */
-#stage{position:absolute;left:50%;top:50%;width:1440px;height:810px;translate:-50% -50%;mask-image:linear-gradient(90deg,transparent,#000 var(--mask-left,38.5%),#000 calc(100% - var(--mask-right,9%)),transparent),linear-gradient(180deg,transparent 1%,#000 var(--mask-top,25%),#000 calc(100% - var(--mask-bottom,9%)),transparent 98%);mask-composite:intersect;mask-repeat:no-repeat;clip-path:inset(0.5%)}
+#stage{position:absolute;left:50%;top:50%;width:1440px;height:810px;translate:-50% -50%;mask-image:linear-gradient(90deg,transparent,#000 var(--mask-left,9.5%),#000 calc(100% - var(--mask-right,32%)),transparent),linear-gradient(180deg,transparent 1%,#000 var(--mask-top,25%),#000 calc(100% - var(--mask-bottom,5.5%)),transparent 98%);mask-composite:intersect;mask-repeat:no-repeat;clip-path:inset(0.5%)}
 /* The fades finish just inside the top and bottom edges, and the clip trims the edges themselves: the mask misses the last pixel row at some sizes, which showed as a thin line. */
 body{margin:0;background:transparent}
 .gcbf-cam{animation:gcbf-intro 30s linear both}
