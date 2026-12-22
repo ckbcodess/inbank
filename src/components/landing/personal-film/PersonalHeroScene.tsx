@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import * as THREE from "three";
 import { LaptopStudioScene } from "./LaptopStudioScene";
 
@@ -29,17 +29,44 @@ const stageMaskStyle: CSSProperties = {
 
 /**
  * React Three Fiber Personal Internet Banking hero film.
- * Renders a photorealistic softbox-lit studio with the architectural stone platform,
- * brushed aluminum MacBook Pro, live projected banking UI, and minted 3D fine silver coin.
+ * Pauses the WebGL render loop automatically (frameloop="never") whenever the hero scrolls
+ * off-screen or the browser tab is hidden so background CPU/GPU usage drops to zero.
  */
 export function PersonalHeroScene({ theme, showing, onReady, className = "" }: PersonalHeroSceneProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        setInView(entries[0]?.isIntersecting ?? true);
+      },
+      { rootMargin: "120px 0px", threshold: 0 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => setTabVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  const active = inView && tabVisible;
+
   return (
     <div
+      ref={hostRef}
       aria-hidden
       style={stageMaskStyle}
       className={`pointer-events-none absolute inset-0 size-full transition-opacity duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:[scale:var(--hero-film-scale)] lg:[translate:var(--hero-film-x)_var(--hero-film-y)] ${showing ? "opacity-100" : "opacity-0"} ${className}`}
     >
       <Canvas
+        frameloop={active ? "always" : "never"}
         shadows="soft"
         dpr={[1, 1.5]}
         resize={{ scroll: false, offsetSize: true }}
@@ -53,7 +80,7 @@ export function PersonalHeroScene({ theme, showing, onReady, className = "" }: P
         }}
         className="size-full"
       >
-        <LaptopStudioScene theme={theme} playing={showing} onReady={onReady} />
+        <LaptopStudioScene theme={theme} playing={showing && active} onReady={onReady} />
       </Canvas>
     </div>
   );

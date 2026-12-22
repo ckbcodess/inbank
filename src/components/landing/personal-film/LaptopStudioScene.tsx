@@ -428,10 +428,16 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
 
   const isLight = theme === "light";
   const lights = useStudioLights(theme);
+  const shadowsFrozenRef = useRef(false);
 
   useEffect(() => {
     gl.toneMappingExposure = isLight ? 1.08 : 1.12;
   }, [gl, isLight]);
+
+  // Whenever lights or theme change (e.g., via dev Lights tuner), refresh static shadow maps once
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+  }, [gl, theme, lights.key, lights.rim, lights.holdCoin]);
 
   const stoneMaps = useMemo(() => getHonedStoneMaps(theme), [theme]);
   const warmGlowTex = useMemo(() => getWarmHorizonGlowTex(theme), [theme]);
@@ -466,6 +472,17 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
     }
 
     const t = timeRef.current;
+
+    // Freeze shadow-map re-renders once the coin is gone and the lid has finished opening (t > 5.05s)
+    // — saves 2 full shadow passes every frame while only the camera moves!
+    const shouldFreezeShadows = t > 5.05 && !lights.holdCoin;
+    if (shouldFreezeShadows !== shadowsFrozenRef.current) {
+      shadowsFrozenRef.current = shouldFreezeShadows;
+      gl.shadowMap.autoUpdate = !shouldFreezeShadows;
+      if (shouldFreezeShadows) {
+        gl.shadowMap.needsUpdate = true;
+      }
+    }
 
     // Smoothly damp mouse parallax and blend in gently once the camera rises from the macro coin shot
     mouseSmoothRef.current.x = THREE.MathUtils.damp(mouseSmoothRef.current.x, mouseTargetRef.current.x, 3.2, dt);

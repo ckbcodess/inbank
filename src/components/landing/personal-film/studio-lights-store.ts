@@ -62,18 +62,18 @@ export const DEFAULT_STUDIO_LIGHTS: Record<StudioTheme, StudioLightsConfig> = {
     holdCoin: false,
   },
   dark: {
-    key: { x: -5.2, y: 6.8, z: 5.8, intensity: 2.55, color: "#fffcf7" },
-    fill: { x: 6.2, y: 2.7, z: 5.4, intensity: 0.62, color: "#f4f4f5" },
-    rim: { x: -0.4, y: 1.35, z: -7.2, intensity: 2.6, color: "#ffbe64" },
+    key: { x: -5.3, y: 4.4, z: -8.2, intensity: 0.65, color: "#fffcf7" },
+    fill: { x: 2.1, y: 3.7, z: 3.1, intensity: 0.62, color: "#f4f4f5" },
+    rim: { x: -0.3, y: 5.5, z: -8.4, intensity: 0.9, color: "#878787" },
     backGlow: {
-      x: -0.45,
-      y: 0.95,
-      z: -4.25,
+      x: -0.55,
+      y: -2,
+      z: -8.85,
       pointIntensity: 8.5,
-      distance: 4.8,
-      haloOpacity: 0.92,
-      haloScale: 1.0,
-      color: "#ffb142",
+      distance: 7.4,
+      haloOpacity: 0.56,
+      haloScale: 1.35,
+      color: "#ff9500",
     },
     boxScreen: { x: -2.95, y: 5.45, z: 4.75, halfW: 2.35, halfH: 1.35, strength: 0.135 },
     showMarkers: false,
@@ -81,7 +81,7 @@ export const DEFAULT_STUDIO_LIGHTS: Record<StudioTheme, StudioLightsConfig> = {
   },
 };
 
-const STORAGE_KEY = "nibs-studio-lights-v2";
+const STORAGE_KEY = "nibs-studio-lights-v3";
 
 function cloneDefaults(): Record<StudioTheme, StudioLightsConfig> {
   return {

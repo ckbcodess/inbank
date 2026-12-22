@@ -12,10 +12,10 @@ import { clamp01, lerp, smooth3 } from "./motion";
 
 const LOGICAL_W = 840;
 const LOGICAL_H = 534;
-const SCALE = 1.5; // 1260x801 — crisp without 7MB/frame upload stalls
+const SCALE = 1.25; // 1050x668 — sharp on laptop screen with 31% lower GPU texture upload bandwidth
 const VIEW_TOP = 46;
 const VIEW_H = 442;
-const MIN_FRAME_STEP = 1 / 30; // cap canvas redraw + GPU upload to 30fps
+const MIN_FRAME_STEP = 1 / 24; // cap canvas redraw + GPU texture upload to 24fps
 
 const SCREEN_URLS = [
   "/hero-film/personal/screens/screen-01.png",
@@ -26,7 +26,7 @@ const SCREEN_URLS = [
   "/hero-film/personal/screens/screen-06.jpg",
   "/hero-film/personal/screens/screen-07.jpg",
   "/hero-film/personal/screens/screen-08.jpg",
-  "/hero-film/personal/screens/screen-09.png",
+  null, // screen-09 unused — avoid downloading dead asset
   "/hero-film/personal/screens/screen-10.png",
 ] as const;
 
@@ -211,6 +211,7 @@ export class ScreenUIRenderer {
   readonly texture: THREE.CanvasTexture;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly images: (HTMLImageElement | undefined)[] = [];
+  private readonly requested = new Set<number>();
   private loadedCount = 0;
   private lastDrawnT = -1;
   private lastLoadedCount = -1;
@@ -226,9 +227,18 @@ export class ScreenUIRenderer {
     this.texture.generateMipmaps = false;
     this.texture.minFilter = THREE.LinearFilter;
     this.texture.magFilter = THREE.LinearFilter;
-    this.texture.anisotropy = 8;
+    this.texture.anisotropy = 4;
 
-    SCREEN_URLS.forEach((url, idx) => {
+    // Load only the initial Login screenshot right away; stage Home & Tour images lazily later
+    this.ensureImages([9]);
+  }
+
+  private ensureImages(indices: readonly number[]) {
+    for (const idx of indices) {
+      if (this.requested.has(idx)) continue;
+      const url = SCREEN_URLS[idx];
+      if (!url) continue;
+      this.requested.add(idx);
       const img = new Image();
       img.decoding = "async";
       img.onload = () => {
@@ -236,14 +246,22 @@ export class ScreenUIRenderer {
       };
       img.src = url;
       this.images[idx] = img;
-    });
+    }
   }
 
   get ready() {
-    return this.loadedCount >= 2;
+    return this.loadedCount >= 1;
   }
 
   draw(t: number) {
+    // Stage downstream screenshots ~3s before they enter so initial page load saves ~1 MB of image data
+    if (t >= 5.5) this.ensureImages([0, 1]);
+    if (t >= 9.5) this.ensureImages([2, 3, 4, 5, 6, 7]);
+
+    const loginU = (t - LOGIN_START) / LOGIN_DUR;
+    const isStaticPreCursor = loginU < 0.4 && this.lastDrawnT >= 0 && this.loadedCount === this.lastLoadedCount;
+    if (isStaticPreCursor) return;
+
     if (this.lastDrawnT >= 0 && Math.abs(t - this.lastDrawnT) < MIN_FRAME_STEP && this.loadedCount === this.lastLoadedCount) {
       return;
     }
@@ -264,7 +282,6 @@ export class ScreenUIRenderer {
     ctx.rect(0, VIEW_TOP, LOGICAL_W, VIEW_H);
     ctx.clip();
 
-    const loginU = (t - LOGIN_START) / LOGIN_DUR;
     const loginAlpha = loginU < 0.9591 ? 1 : 1 - clamp01((loginU - 0.9591) / 0.0409);
 
     // 1. Dashboard & Product Tour underneath login (visible once login begins fading out at ~10.33s)

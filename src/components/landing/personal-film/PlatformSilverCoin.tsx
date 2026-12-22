@@ -174,9 +174,24 @@ export function PlatformSilverCoin({ timeRef, theme }: PlatformSilverCoinProps) 
   const shadowTex = useMemo(() => getCoinGroundShadowTex(theme), [theme]);
   const rippleTex = useMemo(() => getRippleTex(theme), [theme]);
 
+  const wasHiddenRef = useRef(false);
+
   useFrame(() => {
     const t = timeRef.current;
     const state = evalCoinState(t);
+    const rp = evalStoneRipple(t);
+
+    // Once the coin & ripple have finished disappearing, skip all per-frame transform work
+    if (!state.visible && !rp.visible) {
+      if (!wasHiddenRef.current) {
+        wasHiddenRef.current = true;
+        if (outerRef.current) outerRef.current.visible = false;
+        if (groundShadowRef.current) groundShadowRef.current.visible = false;
+        if (rippleRef.current) rippleRef.current.visible = false;
+      }
+      return;
+    }
+    wasHiddenRef.current = false;
 
     if (outerRef.current) {
       outerRef.current.position.set(state.x, state.y, state.z);
@@ -206,7 +221,6 @@ export function PlatformSilverCoin({ timeRef, theme }: PlatformSilverCoinProps) 
     }
 
     if (rippleRef.current && rippleMatRef.current) {
-      const rp = evalStoneRipple(t);
       rippleRef.current.visible = rp.visible;
       if (rp.visible) {
         rippleRef.current.position.set(0.08, 0.004, COIN_Z);
