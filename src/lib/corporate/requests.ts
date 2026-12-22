@@ -97,13 +97,13 @@ export function requestTitle(category: RequestCategory, kind: string): string {
     case "limit":
       return "Limit Enhancement";
     case "user":
-      return kind === "Add" ? "Add a User" : "Deactivate a User";
+      return kind === "Add" ? "Add a User" : kind === "Deactivate" ? "Deactivate a User" : "Add or Deactivate a User";
     case "role":
       return "Role Change";
     case "account":
-      return kind === "Add" ? "Add an Account" : "Remove an Account";
+      return kind === "Add" ? "Add an Account" : kind === "Remove" ? "Remove an Account" : "Add or Remove an Account";
     case "contact":
-      return kind === "Email" ? "Email Change" : "Phone Change";
+      return kind === "Email" ? "Email Change" : kind === "Phone" ? "Phone Change" : "Email or Phone Change";
     default:
       return "Other Request";
   }

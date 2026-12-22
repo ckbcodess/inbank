@@ -61,6 +61,7 @@ import {
   type RequestStatus,
   type Task,
 } from "@/lib/corporate/tasks";
+import { NewRequestDialog } from "@/components/corporate/requests/NewRequestFlow";
 import { useSession } from "@/lib/session-store";
 
 const LIST_STATES: readonly ListState[] = [
@@ -126,11 +127,12 @@ export default function TasksPage() {
 function Tasks() {
   const actor = useSession((s) => s.actor);
   const version = useControlsVersion();
-  // Asking the bank for a change (a limit, a person, a role, an account) is raised here and tracked in this list, so
-  // it has no tab of its own (designer, 2026-12-18). Only people who start things see the button.
+  // Asking the bank for a change (a limit, a person, a role, an account) is raised here in a modal and tracked in this
+  // list, so it has no tab or separate page of its own. Only people who start things see the button.
   const mayRaise = actor ? canInitiate(actor) : false;
+  const [newRequestOpen, setNewRequestOpen] = useState(false);
   const newRequest = (
-    <Button size="md" nativeButton={false} render={<Link href="/business/tasks/request/new" />}>
+    <Button size="md" onClick={() => setNewRequestOpen(true)}>
       <Plus size={15} aria-hidden="true" />
       New Request
     </Button>
@@ -366,6 +368,7 @@ function Tasks() {
           </Skeleton>
         )}
       </section>
+      <NewRequestDialog open={newRequestOpen} onOpenChange={setNewRequestOpen} />
     </div>
   );
 }

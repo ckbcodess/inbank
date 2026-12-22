@@ -214,13 +214,13 @@ export default function HeaderBreadcrumbs() {
   }
 
   // A request is one page too: its "request" segment is not a page (`/business/tasks/request` does not exist), so the
-  // trail goes straight from Tasks to the request, or to New Request.
+  // trail goes straight from Tasks to the request.
   if (segments[0] === "business" && segments[1] === "tasks" && segments[2] === "request" && segments.length > 3) {
     return (
       <BreadcrumbView
         list={[
           { label: "Tasks", href: "/business/tasks", isLast: false },
-          { label: segments[3] === "new" ? "New Request" : "Request Details", href: pathname, isLast: true },
+          { label: "Request Details", href: pathname, isLast: true },
         ]}
       />
     );
