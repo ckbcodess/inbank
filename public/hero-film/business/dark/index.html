@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GCB Internet Banking hero film</title>
+<title>GCB Business Internet Banking hero film (dark)</title>
 <style>
 /* Held at the first frame until the page reveals the film (hero-film.tsx removes .hold). */
 html.hold *,html.hold *::before,html.hold *::after{animation-play-state:paused!important}
@@ -12,38 +12,36 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent
 /* The stage is authored at 1440 x 810. It is scaled with `zoom` (set below), which
    re-lays it out at the target size (contain fit: the whole scene shows, edges feathered), so text, gradients and edges render at the
    screen's full resolution instead of being a stretched bitmap. */
-#stage{position:absolute;left:50%;top:50%;width:1440px;height:810px;translate:-50% -50%;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent 1%,#000 8%,#000 86%,transparent 98%);mask-composite:intersect;mask-repeat:no-repeat;clip-path:inset(0.5%)}
+#stage{position:absolute;left:50%;top:50%;width:1440px;height:810px;translate:-50% -50%;mask-image:linear-gradient(90deg,transparent,#000 var(--mask-left,38.5%),#000 calc(100% - var(--mask-right,9%)),transparent),linear-gradient(180deg,transparent 1%,#000 var(--mask-top,25%),#000 calc(100% - var(--mask-bottom,9%)),transparent 98%);mask-composite:intersect;mask-repeat:no-repeat;clip-path:inset(0.5%)}
 /* The fades finish just inside the top and bottom edges, and the clip trims the edges themselves: the mask misses the last pixel row at some sizes, which showed as a thin line. */
-
 body{margin:0;background:transparent}
-a{color:#ffffff}a:hover{color:#F9C632}
-.cam{animation:intro 22s linear both}
-@keyframes intro{0%{transform:scale(1.3) rotateX(-2deg) rotateY(-52deg);animation-timing-function:cubic-bezier(.22,1,.36,1)}21%{transform:scale(.66) rotateX(-11deg) rotateY(-22deg)}28%{transform:scale(.66) rotateX(-11deg) rotateY(-22deg);animation-timing-function:cubic-bezier(.65,0,.35,1)}40%{transform:scale(.95) rotateX(-8deg) rotateY(-16deg);animation-timing-function:ease-in-out}100%{transform:scale(.99) rotateX(-7deg) rotateY(-12deg)}}
-.rig{animation:drift 20s 9s ease-in-out infinite}
-@keyframes drift{0%,100%{transform:rotateY(0deg) rotateX(0deg) scale(1)}50%{transform:rotateY(2.5deg) rotateX(-.6deg) scale(1.02)}}
-@keyframes dark{from{opacity:1}to{opacity:0}}
-@keyframes light{from{opacity:0}to{opacity:1}}
-.pw{opacity:1}
-.glint{background-size:300% 100%;animation:glint 12s 5.5s ease-in-out infinite both}@keyframes glint{0%{background-position:130% 0}35%,100%{background-position:-30% 0}}
-.swp{background-size:300% 100%;animation:swp 10s 4s ease-in-out infinite}@keyframes swp{0%{background-position:130% 0}40%,100%{background-position:-30% 0}}
-.b1,.b2,.b3,.b4,.b5,.cur,.prs,.rip,.rs,.rp,.rb,.rt,.hv1,.hv2,.hv3,.hv4,.hv5,.okc,.okr,.okp{animation-duration:20s;animation-iteration-count:infinite;animation-delay:5s;animation-fill-mode:both}
-.b1{animation-name:b1}.b2{animation-name:b2}.b3{animation-name:b3}.b4{animation-name:b4}.b5{animation-name:b5}.b1,.b2,.b3,.b4,.b5{animation-timing-function:linear}
-@keyframes b1{0%,19.5%{opacity:1}20.5%,99%{opacity:0}100%{opacity:1}}@keyframes b2{0%,19.5%{opacity:0}20.5%,39.5%{opacity:1}40.5%,100%{opacity:0}}
-@keyframes b3{0%,39.5%{opacity:0}40.5%,59.5%{opacity:1}60.5%,100%{opacity:0}}@keyframes b4{0%,59.5%{opacity:0}60.5%,79.5%{opacity:1}80.5%,100%{opacity:0}}
-@keyframes b5{0%,79.5%{opacity:0}80.5%,99%{opacity:1}100%{opacity:0}}
-.cur{animation-name:cur;animation-timing-function:cubic-bezier(.6,0,.3,1)}@keyframes cur{0%,5%{left:3.7%;top:9.6%}14%,21%{left:64.7%;top:36.2%}33%,41%{left:69.1%;top:28.7%}53%,61%{left:4.9%;top:26.5%}73%,81%{left:6.3%;top:43.4%}93%,100%{left:3.7%;top:9.6%}}
-.prs{animation-name:prs;animation-timing-function:linear}@keyframes prs{0%,18.4%,19.4%,38.4%,39.4%,58.4%,59.4%,78.4%,79.4%,96.9%,97.9%,100%{transform:scale(1)}18.8%,38.8%,58.8%,78.8%,97.3%{transform:scale(.8)}}
-.rip{animation-name:rip;animation-timing-function:linear}@keyframes rip{0%,18.4%,20.6%,38.4%,40.6%,58.4%,60.6%,78.4%,80.6%,96.9%,99.1%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18.5%,38.5%,58.5%,78.5%,97.0%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}20.5%,40.5%,60.5%,80.5%,99.0%{opacity:0;transform:translate(-50%,-50%) scale(2.3)}}
-.rh{animation:rh0 .7s ease-out both,rh 20s ease-out infinite}
+.gcbf-cam{animation:gcbf-intro 46s linear both}
+@keyframes gcbf-intro{0%,45.43%{transform:scale(1.8) rotateX(-14deg) rotateY(0deg) rotateZ(0deg) translate3d(0px,37px,300px);animation-timing-function:cubic-bezier(.55,0,.35,1)}48.91%{transform:scale(1.36) rotateX(-12deg) rotateY(9deg) rotateZ(1.5deg) translate3d(0px,22px,170px);animation-timing-function:cubic-bezier(.3,0,.2,1)}52.17%{transform:scale(1.04) rotateX(-14deg) rotateY(30deg) rotateZ(0deg) translate3d(0px,0px,0px);animation-timing-function:cubic-bezier(.22,1,.36,1)}62.17%{transform:scale(0.66) rotateX(-11deg) rotateY(-22deg) rotateZ(0deg) translate3d(0px,0px,0px)}65.57%{transform:scale(0.66) rotateX(-11deg) rotateY(-22deg) rotateZ(0deg) translate3d(0px,0px,0px);animation-timing-function:cubic-bezier(.65,0,.35,1)}71.30%{transform:scale(0.95) rotateX(-8deg) rotateY(-16deg) rotateZ(0deg) translate3d(0px,0px,0px);animation-timing-function:ease-in-out}100%{transform:scale(0.99) rotateX(-7deg) rotateY(-12deg) rotateZ(0deg) translate3d(0px,0px,0px)}}
+.gcbf-rig{animation:gcbf-drift 20s 33.00s ease-in-out infinite}
+@keyframes gcbf-drift{0%,100%{transform:rotateY(0deg) rotateX(0deg) scale(1)}50%{transform:rotateY(2.5deg) rotateX(-.6deg) scale(1.02)}}
+@keyframes gcbf-dark{from{opacity:1}to{opacity:0}}
+@keyframes gcbf-light{from{opacity:0}to{opacity:1}}
+.gcbf-pw{opacity:1}
+.gcbf-glint{background-size:300% 100%;animation:gcbf-glint 12s 29.50s ease-in-out infinite both}@keyframes gcbf-glint{0%{background-position:130% 0}35%,100%{background-position:-30% 0}}
+.gcbf-swp{background-size:300% 100%;animation:gcbf-swp 10s 28.00s ease-in-out infinite}@keyframes gcbf-swp{0%{background-position:130% 0}40%,100%{background-position:-30% 0}}
+.gcbf-b1,.gcbf-b2,.gcbf-b3,.gcbf-b4,.gcbf-b5,.gcbf-cur,.gcbf-prs,.gcbf-rip,.rs,.rp,.rb,.rt,.hv1,.hv2,.hv3,.hv4,.hv5,.okc,.okr,.okp{animation-duration:20s;animation-iteration-count:infinite;animation-delay:35.00s;animation-fill-mode:both}
+.gcbf-b1{animation-name:gcbf-b1}.gcbf-b2{animation-name:gcbf-b2}.gcbf-b3{animation-name:gcbf-b3}.gcbf-b4{animation-name:gcbf-b4}.gcbf-b5{animation-name:gcbf-b5}.gcbf-b1,.gcbf-b2,.gcbf-b3,.gcbf-b4,.gcbf-b5{animation-timing-function:linear}
+@keyframes gcbf-b1{0%,19.5%{opacity:1}20.5%,99%{opacity:0}100%{opacity:1}}@keyframes gcbf-b2{0%,19.5%{opacity:0}20.5%,39.5%{opacity:1}40.5%,100%{opacity:0}}
+@keyframes gcbf-b3{0%,39.5%{opacity:0}40.5%,59.5%{opacity:1}60.5%,100%{opacity:0}}@keyframes gcbf-b4{0%,59.5%{opacity:0}60.5%,79.5%{opacity:1}80.5%,100%{opacity:0}}
+@keyframes gcbf-b5{0%,79.5%{opacity:0}80.5%,99%{opacity:1}100%{opacity:0}}
+.gcbf-cur{animation-name:gcbf-cur;animation-timing-function:cubic-bezier(.6,0,.3,1)}@keyframes gcbf-cur{0%,5%{left:3.7%;top:9.6%}14%,21%{left:5.4%;top:21.6%}33%,41%{left:69.1%;top:28.7%}53%,61%{left:4.9%;top:26.5%}73%,81%{left:6.3%;top:43.4%}93%,100%{left:3.7%;top:9.6%}}
+.gcbf-prs{animation-name:gcbf-prs;animation-timing-function:linear}@keyframes gcbf-prs{0%,18.4%,19.4%,38.4%,39.4%,58.4%,59.4%,78.4%,79.4%,96.9%,97.9%,100%{transform:scale(1)}18.8%,38.8%,58.8%,78.8%,97.3%{transform:scale(.8)}}
+.gcbf-rip{animation-name:gcbf-rip;animation-timing-function:linear}@keyframes gcbf-rip{0%,18.4%,20.6%,38.4%,40.6%,58.4%,60.6%,78.4%,80.6%,96.9%,99.1%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18.5%,38.5%,58.5%,78.5%,97.0%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}20.5%,40.5%,60.5%,80.5%,99.0%{opacity:0;transform:translate(-50%,-50%) scale(2.3)}}
+.rh{animation:rh0 .7s 24.00s ease-out both,rh 20s 24.00s ease-out infinite}
 @keyframes rh0{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes rh{0%{opacity:0;transform:translateY(10px)}3.5%,100%{opacity:1;transform:none}}
-.rg{animation:rg0 1.1s cubic-bezier(.2,.8,.3,1) both,rg 20s cubic-bezier(.2,.8,.3,1) infinite}
+.rg{animation:rg0 1.1s 24.00s cubic-bezier(.2,.8,.3,1) both,rg 20s 24.00s cubic-bezier(.2,.8,.3,1) infinite}
 @keyframes rg0{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes rg{0%{transform:scaleY(0)}5.5%,100%{transform:scaleY(1)}}
 .rs,.rp,.rb,.rt{animation-timing-function:ease-out}.rs{animation-name:rs}.rp{animation-name:rp}.rb{animation-name:rb}.rt{animation-name:rt}
 @keyframes rs{0%,20%{opacity:0;transform:translateY(10px)}23.5%,100%{opacity:1;transform:none}}
 @keyframes rp{0%,44%{opacity:0;transform:translateY(6px)}46.5%,100%{opacity:1;transform:none}}
 @keyframes rb{0%,60%{opacity:0;transform:translateY(10px)}63.5%,100%{opacity:1;transform:none}}
 @keyframes rt{0%,80%{opacity:0;transform:translateX(-14px)}83.5%,100%{opacity:1;transform:none}}
-.bob{animation:bob 1.4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.bob{animation:bob 1.4s 24.00s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .okc,.okr{transform-box:fill-box;transform-origin:center}.okc{animation-name:okc;animation-timing-function:linear}.okr{animation-name:okr;animation-timing-function:ease-out}.okp{animation-name:okp;animation-timing-function:ease-out}
 @keyframes okc{0%,40.6%{transform:scale(0)}42.2%{transform:scale(1.18)}43.2%,100%{transform:scale(1)}}@keyframes okr{0%,42%{transform:scale(1);opacity:0}42.2%{opacity:.8}46%,100%{transform:scale(1.9);opacity:0}}
 @keyframes okp{0%,42.8%{stroke-dashoffset:30}45%,100%{stroke-dashoffset:0}}
@@ -51,15 +49,51 @@ a{color:#ffffff}a:hover{color:#F9C632}
 @keyframes hv1{0%,13.5%{opacity:0}15%,19%{opacity:1}20%,100%{opacity:0}}@keyframes hv2{0%,32.5%{opacity:0}34%,39%{opacity:1}40%,100%{opacity:0}}
 @keyframes hv3{0%,52.5%{opacity:0}54%,59%{opacity:1}60%,100%{opacity:0}}@keyframes hv4{0%,72.5%{opacity:0}74%,79%{opacity:1}80%,100%{opacity:0}}
 @keyframes hv5{0%,91.5%{opacity:0}93%,97.2%{opacity:1}98%,100%{opacity:0}}
-
+.lin{animation:none;--x:lin .9s 24.00s cubic-bezier(.16,1,.3,1) both}@keyframes lin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lgout,.lc,.lprs,.lrip,.lfe,.lfp,.lce,.lcp,.lte,.ltp,.lhv{animation-duration:11.0s;animation-fill-mode:both;animation-timing-function:linear}
+.lgout{animation-name:lgout}@keyframes lgout{0%,95.91%{opacity:1}100%{opacity:0}}
+.lc{animation-name:lc;animation-timing-function:cubic-bezier(.6,0,.3,1)}@keyframes lc{0%,40.00%{left:62%;top:75%;opacity:0}42.73%{opacity:1}50.91%,71.82%{left:54%;top:45.5%}75.45%,86.36%{left:56%;top:54%}90.00%,93.64%{left:52%;top:64.4%}100%{left:3.7%;top:9.6%;opacity:1}}
+.lprs{animation-name:lprs}@keyframes lprs{0%,52.27%,54.09%,75.91%,77.73%,91.36%,93.18%,100%{transform:scale(1)}53.18%,76.82%,92.27%{transform:scale(.8)}}
+.lrip{animation-name:lrip}@keyframes lrip{0%,52.64%,57.27%,76.27%,80.91%,91.73%,96.36%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}52.73%,76.36%,91.82%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}56.82%,80.45%,95.91%{opacity:0;transform:translate(-50%,-50%) scale(2.3)}}
+.lfe{animation-name:lfe}@keyframes lfe{0%,52.73%{opacity:0}54.09%,75.45%{opacity:1}76.82%,100%{opacity:0}}
+.lfp{animation-name:lfp}@keyframes lfp{0%,76.36%{opacity:0}77.73%,90.00%{opacity:1}91.36%,100%{opacity:0}}
+.lce{animation-name:lce}@keyframes lce{0%,54.55%{opacity:0}54.73%,100%{opacity:1}}
+.lcp{animation-name:lcp}@keyframes lcp{0%,77.73%{opacity:0}77.91%,100%{opacity:1}}
+.lte{animation-name:lte;animation-timing-function:steps(28,end)}@keyframes lte{0%,54.55%{clip-path:inset(0 100% 0 0)}70.00%,100%{clip-path:inset(0 0 0 0)}}
+.ltp{animation-name:ltp;animation-timing-function:steps(10,end)}@keyframes ltp{0%,77.73%{clip-path:inset(0 100% 0 0)}85.00%,100%{clip-path:inset(0 0 0 0)}}
+.lhv{animation-name:lhv}@keyframes lhv{0%,87.73%{opacity:0;transform:scale(1)}89.55%{opacity:1}91.82%{transform:scale(.985)}93.18%{opacity:1;transform:scale(1)}95.45%,100%{opacity:0}}
+.mote{position:absolute;border-radius:50%;animation-name:mote;animation-iteration-count:infinite;animation-timing-function:linear}
+@keyframes mote{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.lgout,.lc,.lprs,.lrip,.lfe,.lfp,.lce,.lcp,.lte,.ltp,.lhv{animation-delay:24.0s}
+.plx{transform:rotateY(calc(var(--mx,0) * 3deg)) rotateX(calc(var(--my,0) * -2deg));transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.gclock{animation:gclock 3600s linear both}@keyframes gclock{from{opacity:0}to{opacity:0}}
+.k1p{animation:k1p 24.0s cubic-bezier(.45,0,.55,1) both}@keyframes k1p{0.00%{transform:translate3d(-420px,-118px,95px)}100.00%{transform:translate3d(700px,-118px,95px)}}
+.k1r,.k2r{animation:none!important;transform:rotateY(-18deg)}.k1f{animation:none!important}
+.k1t{animation-timing-function:cubic-bezier(.45,0,.55,1)!important}
+.k1t{animation:k1p 24.0s linear both}
+.k1tf{animation:k1tf 24.0s linear both}@keyframes k1tf{0%,100%{opacity:.8}}
+.trl{animation:trl .5s ease-in-out infinite alternate}@keyframes trl{from{opacity:.55;transform:translateX(0)}to{opacity:1;transform:translateX(-26px)}}
+.lapv{animation:lapv 24.0s linear both}@keyframes lapv{0%,87.50%{filter:blur(7px) brightness(.7)}98.33%,100%{filter:blur(0) brightness(1)}}
+.sglr{animation:sglr 24.0s linear both}@keyframes sglr{0%,88.33%{opacity:0;background-position:120% 0}91.67%{opacity:1}98.33%,100%{opacity:0;background-position:-20% 0}}
+.k1r{animation:k1r 24.0s linear both}@keyframes k1r{0%{transform:rotateZ(0deg)}100%{transform:rotateZ(-544deg)}}
+.k1f{animation:k1f 24.0s linear both}@keyframes k1f{0%,13.54%{transform:rotateX(0deg)}18.75%,100%{transform:rotateX(360deg)}}
+.k2p{animation:k2p 24.0s cubic-bezier(.45,0,.55,1) both}@keyframes k2p{0%{transform:translate3d(10px,-74px,10px)}100%{transform:translate3d(1130px,-74px,10px)}}
+.k2r{animation:k2r 24.0s linear both}@keyframes k2r{0%{transform:rotateZ(0deg)}100%{transform:rotateZ(-867deg)}}
+.g1{animation:g1 24.0s cubic-bezier(.45,0,.55,1) both}@keyframes g1{0%{transform:translate3d(-420px,0,95px)}100%{transform:translate3d(700px,0,95px)}}
+.g2{animation:g2 24.0s cubic-bezier(.45,0,.55,1) both}@keyframes g2{0%{transform:translate3d(10px,0,10px)}100%{transform:translate3d(1130px,0,10px)}}
+.kcam{animation:kcam 24.0s linear both}@keyframes kcam{0%{transform:translateZ(70px) rotateX(-8deg) rotateY(46deg) translate3d(300px,50px,-95px);animation-timing-function:linear}10.00%{transform:translateZ(105px) rotateX(-10deg) rotateY(40deg) translate3d(-60px,50px,-95px);animation-timing-function:cubic-bezier(.6,0,.3,1)}17.08%{transform:translateZ(-50px) rotateX(-34deg) rotateY(-26deg) translate3d(-260px,10px,-95px);animation-timing-function:linear}22.50%{transform:translateZ(-20px) rotateX(-34deg) rotateY(-24deg) translate3d(-470px,10px,-95px);animation-timing-function:ease-out}100%{transform:translateZ(-120px) rotateX(-24deg) rotateY(-14deg) translate3d(-620px,30px,-95px)}}
+.rstreak{animation:rstreak 1.1s linear infinite}@keyframes rstreak{from{background-position:160% 0}to{background-position:-60% 0}}
+.rsheen{animation:rsheen 24.0s linear both}@keyframes rsheen{from{background-position:-40% 0}to{background-position:140% 0}}
+.slog{animation:slog 24.0s linear both}@keyframes slog{0%,94.58%{opacity:0}97.92%,100%{opacity:1}}
+.ilay{animation:ilay 24.4s linear both}@keyframes ilay{0%,97.95%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
 <div id="stage">
-<div style="position: relative; width: 1440px; height: 810px; overflow: hidden; background: #000000" data-canvas-width="1440" data-canvas-height="810" data-document-role="page" data-label="Business — Laptop film, dark">
-<div style="position: absolute; inset: 0; perspective: 3400px; perspective-origin: 50% 42%">
-<div class="cam" role="img" aria-label="A laptop on a stone plinth under a spotlight plays through GCB Business Banking: home, send and pay, submitted for approval, bulk upload and transaction history" style="position: absolute; left: 720px; top: 430px; width: 0; height: 0; transform-style: preserve-3d">
-<div class="rig" style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d">
+<div class="gcbroot" style="position: relative; width: 1440px; height: 810px; overflow: hidden; background: #000000">
+<div class="lapv" style="position: absolute; inset: 0; perspective: 3400px; perspective-origin: 50% 42%"><div class="plx" style="position: absolute; inset: 0; transform-style: preserve-3d">
+<div class="gcbf-cam" aria-hidden="true" style="position: absolute; left: 720px; top: 430px; width: 0; height: 0; transform-style: preserve-3d">
+<div class="gcbf-rig" style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d">
 <div style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translate3d(0, 250px, 60px)">
 <div style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translate3d(1500px, -500px, -1300px)">
 <div style="position: absolute; left: -700px; top: 0; width: 1400px; height: 1200px; transform-origin: top center; transform: translateZ(-600px) rotateX(90deg); background: linear-gradient(180deg,#3a3d44,#1d1f23)"></div>
@@ -68,7 +102,7 @@ a{color:#ffffff}a:hover{color:#F9C632}
 <div style="position: absolute; left: -500px; top: 0; width: 1200px; height: 1800px; transform-origin: right center; transform: translateZ(600px) rotateY(-90deg); background: linear-gradient(180deg, #3b3e45 0%, #1a1b1f 45%, #070708 100%)"></div>
 </div>
 <div style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translate3d(0px, 26px, 40px)">
-<div style="position: absolute; left: -850px; top: 0; width: 1700px; height: 1300px; transform-origin: top center; transform: translateZ(-650px) rotateX(90deg); background: radial-gradient(ellipse at 28% 70%, #b4b8bf 0%, #7a7e87 26%, #43464d 58%, #1b1d21 100%)"><div style="position: absolute; left: 230px; top: 160px; width: 1040px; height: 780px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 40%, rgba(0,0,0,0) 70%); filter: blur(14px)"></div><div class="pw" style="position: absolute; left: 330px; top: 60px; width: 840px; height: 520px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(205,215,240,0.18) 0%, rgba(0,0,0,0) 70%)"></div></div>
+<div style="position: absolute; left: -850px; top: 0; width: 1700px; height: 1300px; transform-origin: top center; transform: translateZ(-650px) rotateX(90deg); background: radial-gradient(ellipse at 28% 70%, #b4b8bf 0%, #7a7e87 26%, #43464d 58%, #1b1d21 100%)"><div style="position: absolute; left: 230px; top: 160px; width: 1040px; height: 780px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 40%, rgba(0,0,0,0) 70%); filter: blur(14px)"></div><div class="gcbf-pw" style="position: absolute; left: 330px; top: 60px; width: 840px; height: 520px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(205,215,240,0.18) 0%, rgba(0,0,0,0) 70%)"></div></div>
 <div style="position: absolute; left: -850px; top: 0; width: 1700px; height: 1600px; transform: translateZ(650px); background: linear-gradient(180deg, #474a52 0%, #222428 30%, #0d0e11 72%, #050506 100%)"></div>
 <div style="position: absolute; left: -850px; top: 0; width: 1300px; height: 1600px; transform-origin: left center; transform: translateZ(650px) rotateY(90deg); background: linear-gradient(180deg, #6a6e77 0%, #383b42 30%, #151619 72%, #070809 100%)"></div>
 <div style="position: absolute; left: -450px; top: 0; width: 1300px; height: 1600px; transform-origin: right center; transform: translateZ(650px) rotateY(-90deg); background: linear-gradient(180deg, #6a6e77 0%, #383b42 30%, #151619 72%, #070809 100%)"></div>
@@ -80,6 +114,10 @@ a{color:#ffffff}a:hover{color:#F9C632}
 <div style="position: absolute; left: -550px; top: 0; width: 1200px; height: 1600px; transform-origin: right center; transform: translateZ(600px) rotateY(-90deg); background: linear-gradient(180deg, #6a6e77 0%, #383b42 30%, #151619 72%, #070809 100%)"></div>
 </div>
 </div>
+</div>
+</div>
+<div class="gcbf-cam" role="img" aria-label="A warm amber globe turns into view, its borders drawing in, as gold payouts fly one at a time from Accra to Lagos, Nairobi, Johannesburg, Cairo and world trade hubs; a payment travels and is approved; the camera pulls back to reveal it was on the screen of a laptop on a stone plinth, which signs in to GCB Business Banking, then plays through home, send and pay, submitted for approval, bulk upload and transaction history" style="position: absolute; left: 720px; top: 430px; width: 0; height: 0; transform-style: preserve-3d">
+<div class="gcbf-rig" style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d">
 <div style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translate3d(0, 250px, 60px)">
 <div style="position: absolute; left: -430px; top: 0; width: 860px; height: 600px; border-radius: 22px; transform-origin: top center; transform: translateZ(-300px) rotateX(90deg); background-color: #4d4849; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, rgba(0,0,0,0.02) 1px 2px, rgba(0,0,0,0) 2px 4px), linear-gradient(100deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.35) 42%, rgba(255,255,255,0) 60%), radial-gradient(ellipse at 32% 22%, rgba(255,246,240,0.28) 0%, rgba(255,255,255,0) 50%), linear-gradient(170deg, #9b9395 0%, #6f696b 30%, #4b4648 62%, #2c292a 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35), inset 0 2px 0 rgba(255,255,255,0.75), inset 0 -2px 6px rgba(0,0,0,0.45)">
 <div style="position: absolute; left: 96px; top: 0; width: 668px; height: 12px; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, #0a0a0b 0%, #151618 100%); box-shadow: 0 1px 1px rgba(255,255,255,0.35)"></div>
@@ -166,11 +204,11 @@ a{color:#ffffff}a:hover{color:#F9C632}
 <div style="position: absolute; left: 679.4px; top: 280px; width: 43.3px; height: 45px; border-radius: 6px; background: linear-gradient(180deg, #202124 0%, #141517 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(0,0,0,0.6), 0 1px 1px rgba(0,0,0,0.7)"></div>
 <div style="position: absolute; left: 728.7px; top: 280px; width: 43.3px; height: 45px; border-radius: 6px; background: linear-gradient(180deg, #202124 0%, #141517 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(0,0,0,0.6), 0 1px 1px rgba(0,0,0,0.7)"></div>
 <div style="position: absolute; left: 228px; top: 378px; width: 404px; height: 200px; border-radius: 14px; outline: 1px solid transparent; background: linear-gradient(160deg, #6a6466 0%, #4a4547 45%, #363234 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), inset 0 0 0 1px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.25)"></div>
-<div class="pw" style="position: absolute; inset: 0; border-radius: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(215,222,245,0.14) 0%, rgba(0,0,0,0) 60%)"></div>
-<div class="glint" style="position: absolute; inset: 0; border-radius: 22px; background-image: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 58%); pointer-events: none"></div>
+<div class="gcbf-pw" style="position: absolute; inset: 0; border-radius: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(215,222,245,0.14) 0%, rgba(0,0,0,0) 60%)"></div>
+<div class="gcbf-glint" style="position: absolute; inset: 0; border-radius: 22px; background-image: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 58%); pointer-events: none"></div>
 </div>
 <div style="position: absolute; left: -430px; top: 0; width: 860px; height: 26px; transform: translateZ(300px); border-radius: 0 0 22px 22px; background: linear-gradient(90deg, rgba(255,236,214,0.85) 0%, rgba(255,255,255,0.15) 2.2%, rgba(255,255,255,0) 6%, rgba(255,255,255,0) 94%, rgba(255,255,255,0.2) 97.8%, rgba(255,255,255,0.95) 100%), linear-gradient(180deg, #ffffff 0px, #f3eef0 1.5px, #2b2728 3.5px, #5e5759 7px, #b9b0b2 12px, #8d8587 16px, #3c3738 21px, #141213 100%)">
-<div class="glint" style="position: absolute; inset: 0; border-radius: 0 0 22px 22px; background-image: linear-gradient(100deg, rgba(255,255,255,0) 40%, rgba(255,250,245,0.9) 50%, rgba(255,255,255,0) 60%)"></div>
+<div class="gcbf-glint" style="position: absolute; inset: 0; border-radius: 0 0 22px 22px; background-image: linear-gradient(100deg, rgba(255,255,255,0) 40%, rgba(255,250,245,0.9) 50%, rgba(255,255,255,0) 60%)"></div>
 <div style="position: absolute; left: 70px; top: 24px; width: 90px; height: 7px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #2a2b2e, #111214)"></div>
 <div style="position: absolute; left: 700px; top: 24px; width: 90px; height: 7px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #2a2b2e, #111214)"></div>
 <div style="position: absolute; left: 370px; top: 0; width: 150px; height: 9px; border-radius: 0 0 75px 75px; background: linear-gradient(180deg, #1c191a, #5c5557 70%, #a39b9d); box-shadow: inset 0 1px 2px rgba(0,0,0,0.6)"></div>
@@ -185,77 +223,92 @@ a{color:#ffffff}a:hover{color:#F9C632}
 <div style="position: absolute; left: -430px; top: -572px; width: 860px; height: 572px; box-sizing: border-box; border-radius: 22px 22px 8px 8px; background: linear-gradient(150deg, #17181b 0%, #050506 30%, #020203 100%); border: 2px solid #d8d1d3; border-bottom-color: #141213; box-shadow: inset 0 0 0 1px #0a0a0b, 0 0 140px rgba(150,170,230,0.10); transform: translateZ(3px); backface-visibility: hidden; -webkit-backface-visibility: hidden">
 <div style="position: absolute; left: 8px; top: 8px; width: 840px; height: 534px; overflow: hidden; border-radius: 14px 14px 4px 4px; background: #0a0a0a">
 <div style="position: absolute; left: 0; top: 46px; width: 840px; height: 442px; overflow: hidden">
-<div class="b1" style="position: absolute; inset: 0">
+<div class="gcbf-b1" style="position: absolute; inset: 0">
 <img src="../screens/screen-01.png" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
-<div class="rh" style="position: absolute; left: 137.8px; top: 45.3px; width: 679.2px; height: 24.6px; overflow: hidden; animation-delay: 0.35s, 25.00s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -137.8px; top: -45.3px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 145.7px; top: 81.7px; width: 660.0px; height: 111.7px; overflow: hidden; animation-delay: 0.45s, 25.10s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -145.7px; top: -81.7px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 150.1px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 0.55s, 25.20s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -150.1px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 281.5px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 0.65s, 25.30s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -281.5px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 413.0px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 0.75s, 25.40s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -413.0px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 544.4px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 0.85s, 25.50s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -544.4px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 675.8px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 0.95s, 25.60s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -675.8px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 150.1px; top: 259.4px; width: 321.9px; height: 176.7px; overflow: hidden; animation-delay: 1.05s, 25.70s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -150.1px; top: -259.4px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rh" style="position: absolute; left: 478.4px; top: 259.4px; width: 321.9px; height: 55.6px; overflow: hidden; animation-delay: 1.15s, 25.80s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -478.4px; top: -259.4px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rg" style="position: absolute; left: 478.4px; top: 315.0px; width: 321.9px; height: 121.1px; overflow: hidden; animation-delay: 1.40s, 26.00s; transform-origin: 50% 100%"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -478.4px; top: -315.0px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="hv1" style="position: absolute; left: 506.9px; top: 149.1px; width: 73.9px; height: 21.7px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.85), 0 0 16px rgba(249,198,50,0.35); background: rgba(255,255,255,0.04); pointer-events: none"></div>
+<div class="rh" style="position: absolute; left: 137.8px; top: 45.3px; width: 679.2px; height: 24.6px; overflow: hidden; animation-delay: 35.05s, 55.00s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -137.8px; top: -45.3px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 145.7px; top: 81.7px; width: 660.0px; height: 111.7px; overflow: hidden; animation-delay: 35.15s, 55.10s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -145.7px; top: -81.7px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 150.1px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 35.25s, 55.20s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -150.1px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 281.5px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 35.35s, 55.30s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -281.5px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 413.0px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 35.45s, 55.40s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -413.0px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 544.4px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 35.55s, 55.50s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -544.4px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 675.8px; top: 201.8px; width: 124.5px; height: 50.7px; overflow: hidden; animation-delay: 35.65s, 55.60s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -675.8px; top: -201.8px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 150.1px; top: 259.4px; width: 321.9px; height: 176.7px; overflow: hidden; animation-delay: 35.75s, 55.70s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -150.1px; top: -259.4px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rh" style="position: absolute; left: 478.4px; top: 259.4px; width: 321.9px; height: 55.6px; overflow: hidden; animation-delay: 35.85s, 55.80s"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -478.4px; top: -259.4px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rg" style="position: absolute; left: 478.4px; top: 315.0px; width: 321.9px; height: 121.1px; overflow: hidden; animation-delay: 36.00s, 56.00s; transform-origin: 50% 100%"><img src="../screens/screen-02.png" alt="" style="position: absolute; left: -478.4px; top: -315.0px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="hv1" style="position: absolute; left: 3.9px; top: 82.7px; width: 102.0px; height: 19.3px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.85), 0 0 16px rgba(249,198,50,0.35); background: rgba(255,255,255,0.04); pointer-events: none"></div>
 </div>
-<div class="b2" style="position: absolute; inset: 0">
-<img src="../screens/screen-03.png" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
-<div class="rs" style="position: absolute; left: 255.9px; top: 46.8px; width: 438.1px; height: 25.6px; overflow: hidden; animation-delay: 5.00s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -255.9px; top: -46.8px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rs" style="position: absolute; left: 258.4px; top: 91.1px; width: 36.9px; height: 14.3px; overflow: hidden; animation-delay: 5.07s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.4px; top: -91.1px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rs" style="position: absolute; left: 258.9px; top: 111.2px; width: 213.6px; height: 32.0px; overflow: hidden; animation-delay: 5.14s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.9px; top: -111.2px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rs" style="position: absolute; left: 478.4px; top: 111.2px; width: 213.6px; height: 32.0px; overflow: hidden; animation-delay: 5.21s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -478.4px; top: -111.2px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rs" style="position: absolute; left: 258.9px; top: 148.6px; width: 213.6px; height: 36.4px; overflow: hidden; animation-delay: 5.28s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.9px; top: -148.6px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rs" style="position: absolute; left: 478.4px; top: 148.6px; width: 213.6px; height: 36.4px; overflow: hidden; animation-delay: 5.35s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -478.4px; top: -148.6px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rs" style="position: absolute; left: 258.4px; top: 204.3px; width: 36.9px; height: 14.3px; overflow: hidden; animation-delay: 5.42s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.4px; top: -204.3px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rs" style="position: absolute; left: 258.9px; top: 224.0px; width: 213.6px; height: 32.5px; overflow: hidden; animation-delay: 5.49s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.9px; top: -224.0px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="gcbf-b2" style="position: absolute; inset: 0">
+<img src="../screens/screen-03.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
+<div class="rs" style="position: absolute; left: 255.9px; top: 46.8px; width: 438.1px; height: 25.6px; overflow: hidden; animation-delay: 35.00s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -255.9px; top: -46.8px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rs" style="position: absolute; left: 258.4px; top: 91.1px; width: 36.9px; height: 14.3px; overflow: hidden; animation-delay: 35.07s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.4px; top: -91.1px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rs" style="position: absolute; left: 258.9px; top: 111.2px; width: 213.6px; height: 32.0px; overflow: hidden; animation-delay: 35.14s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.9px; top: -111.2px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rs" style="position: absolute; left: 478.4px; top: 111.2px; width: 213.6px; height: 32.0px; overflow: hidden; animation-delay: 35.21s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -478.4px; top: -111.2px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rs" style="position: absolute; left: 258.9px; top: 148.6px; width: 213.6px; height: 36.4px; overflow: hidden; animation-delay: 35.28s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.9px; top: -148.6px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rs" style="position: absolute; left: 478.4px; top: 148.6px; width: 213.6px; height: 36.4px; overflow: hidden; animation-delay: 35.35s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -478.4px; top: -148.6px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rs" style="position: absolute; left: 258.4px; top: 204.3px; width: 36.9px; height: 14.3px; overflow: hidden; animation-delay: 35.42s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.4px; top: -204.3px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rs" style="position: absolute; left: 258.9px; top: 224.0px; width: 213.6px; height: 32.5px; overflow: hidden; animation-delay: 35.49s"><img src="../screens/screen-04.png" alt="" style="position: absolute; left: -258.9px; top: -224.0px; width: 840.7px; height: 442px; max-width: none"></div>
 <div class="hv2" style="position: absolute; left: 476.4px; top: 109.2px; width: 217.6px; height: 36.0px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.85), 0 0 16px rgba(249,198,50,0.35); background: rgba(255,255,255,0.04); pointer-events: none"></div>
 </div>
-<div class="b3" style="position: absolute; inset: 0">
+<div class="gcbf-b3" style="position: absolute; inset: 0">
 <img src="../screens/screen-05.png" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
-<svg sc-camel-view-box="-25 -25 50 50" width="50" height="50" aria-hidden="true" style="position: absolute; left: 450.0px; top: 68.5px; overflow: visible"><circle class="okr" r="21.7" fill="none" stroke="#22c55e" stroke-width="2"></circle><circle class="okc" r="21.7" fill="#22c55e"></circle><path class="okp" d="M-9 0.5 L-2.5 7 L9.5 -6" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="30"></path></svg>
-<div class="rp" style="position: absolute; left: 379.0px; top: 127.0px; width: 192.0px; height: 20.7px; overflow: hidden; animation-delay: 5.00s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -379.0px; top: -127.0px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rp" style="position: absolute; left: 383.9px; top: 147.7px; width: 182.1px; height: 27.6px; overflow: hidden; animation-delay: 5.18s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -383.9px; top: -147.7px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rp" style="position: absolute; left: 423.3px; top: 186.1px; width: 108.3px; height: 41.3px; overflow: hidden; animation-delay: 5.36s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -423.3px; top: -186.1px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rp" style="position: absolute; left: 360.8px; top: 239.2px; width: 228.9px; height: 29.5px; overflow: hidden; animation-delay: 5.54s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -360.8px; top: -239.2px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rp" style="position: absolute; left: 360.8px; top: 281.0px; width: 228.9px; height: 25.1px; overflow: hidden; animation-delay: 5.72s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -360.8px; top: -281.0px; width: 840.7px; height: 442px; max-width: none"></div>
+<svg viewBox="-25 -25 50 50" width="50" height="50" aria-hidden="true" style="position: absolute; left: 450.0px; top: 68.5px; overflow: visible"><circle class="okr" r="21.7" fill="none" stroke="#22c55e" stroke-width="2"></circle><circle class="okc" r="21.7" fill="#22c55e"></circle><path class="okp" d="M-9 0.5 L-2.5 7 L9.5 -6" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="30"></path></svg>
+<div class="rp" style="position: absolute; left: 379.0px; top: 127.0px; width: 192.0px; height: 20.7px; overflow: hidden; animation-delay: 35.00s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -379.0px; top: -127.0px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rp" style="position: absolute; left: 383.9px; top: 147.7px; width: 182.1px; height: 27.6px; overflow: hidden; animation-delay: 35.18s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -383.9px; top: -147.7px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rp" style="position: absolute; left: 423.3px; top: 186.1px; width: 108.3px; height: 41.3px; overflow: hidden; animation-delay: 35.36s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -423.3px; top: -186.1px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rp" style="position: absolute; left: 360.8px; top: 239.2px; width: 228.9px; height: 29.5px; overflow: hidden; animation-delay: 35.54s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -360.8px; top: -239.2px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rp" style="position: absolute; left: 360.8px; top: 281.0px; width: 228.9px; height: 25.1px; overflow: hidden; animation-delay: 35.72s"><img src="../screens/screen-06.png" alt="" style="position: absolute; left: -360.8px; top: -281.0px; width: 840.7px; height: 442px; max-width: none"></div>
 <div class="hv3" style="position: absolute; left: 3.9px; top: 107.3px; width: 102.4px; height: 19.8px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.85), 0 0 16px rgba(249,198,50,0.35); background: rgba(255,255,255,0.04); pointer-events: none"></div>
 </div>
-<div class="b4" style="position: absolute; inset: 0">
-<img src="../screens/screen-07.png" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
-<div class="rb" style="position: absolute; left: 337.7px; top: 49.2px; width: 90.6px; height: 20.7px; overflow: hidden; animation-delay: 5.00s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -337.7px; top: -49.2px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rb" style="position: absolute; left: 137.8px; top: 91.1px; width: 59.1px; height: 64.5px; overflow: hidden; animation-delay: 5.10s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -137.8px; top: -91.1px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rb" style="position: absolute; left: 336.7px; top: 90.1px; width: 277.1px; height: 120.1px; overflow: hidden; animation-delay: 5.20s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -336.7px; top: -90.1px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rb" style="position: absolute; left: 336.7px; top: 214.6px; width: 92.5px; height: 11.8px; overflow: hidden; animation-delay: 5.30s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -336.7px; top: -214.6px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rb" style="position: absolute; left: 464.6px; top: 118.1px; width: 21.7px; height: 21.7px; background: #161616; border-radius: 6px; animation-delay: 5.20s"></div>
-<div class="rb" style="position: absolute; left: 0; top: 0; width: 0; height: 0; animation-delay: 5.20s"><div class="bob" style="position: absolute; left: 464.6px; top: 118.1px; width: 21.7px; height: 21.7px; overflow: hidden; animation-delay: 0s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -464.6px; top: -118.1px; width: 840.7px; height: 442px; max-width: none"></div></div>
+<div class="gcbf-b4" style="position: absolute; inset: 0">
+<img src="../screens/screen-07.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
+<div class="rb" style="position: absolute; left: 337.7px; top: 49.2px; width: 90.6px; height: 20.7px; overflow: hidden; animation-delay: 35.00s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -337.7px; top: -49.2px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rb" style="position: absolute; left: 137.8px; top: 91.1px; width: 59.1px; height: 64.5px; overflow: hidden; animation-delay: 35.10s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -137.8px; top: -91.1px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rb" style="position: absolute; left: 336.7px; top: 90.1px; width: 277.1px; height: 120.1px; overflow: hidden; animation-delay: 35.20s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -336.7px; top: -90.1px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rb" style="position: absolute; left: 336.7px; top: 214.6px; width: 92.5px; height: 11.8px; overflow: hidden; animation-delay: 35.30s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -336.7px; top: -214.6px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rb" style="position: absolute; left: 464.6px; top: 118.1px; width: 21.7px; height: 21.7px; background: #161616; border-radius: 6px; animation-delay: 35.20s"></div>
+<div class="rb" style="position: absolute; left: 0; top: 0; width: 0; height: 0; animation-delay: 35.20s"><div class="bob" style="position: absolute; left: 464.6px; top: 118.1px; width: 21.7px; height: 21.7px; overflow: hidden; animation-delay: 24.00s"><img src="../screens/screen-08.png" alt="" style="position: absolute; left: -464.6px; top: -118.1px; width: 840.7px; height: 442px; max-width: none"></div></div>
 <div class="hv4" style="position: absolute; left: 3.9px; top: 182.1px; width: 102.4px; height: 19.8px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.85), 0 0 16px rgba(249,198,50,0.35); background: rgba(255,255,255,0.04); pointer-events: none"></div>
 </div>
-<div class="b5" style="position: absolute; inset: 0">
-<img src="../screens/screen-09.png" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
-<div class="rt" style="position: absolute; left: 255.9px; top: 38.4px; width: 438.1px; height: 22.6px; overflow: hidden; animation-delay: 5.00s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -255.9px; top: -38.4px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 255.9px; top: 80.7px; width: 438.1px; height: 24.1px; overflow: hidden; animation-delay: 5.07s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -255.9px; top: -80.7px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 110.3px; width: 435.1px; height: 21.7px; overflow: hidden; animation-delay: 5.14s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -110.3px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 131.9px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.21s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -131.9px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 157.5px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.28s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -157.5px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 183.6px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.35s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -183.6px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 209.7px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.42s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -209.7px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 235.3px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.49s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -235.3px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 261.4px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.56s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -261.4px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 287.4px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.63s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -287.4px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 313.0px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.70s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -313.0px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 339.1px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.77s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -339.1px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 257.9px; top: 365.2px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 5.84s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -365.2px; width: 840.7px; height: 442px; max-width: none"></div>
-<div class="rt" style="position: absolute; left: 255.9px; top: 394.7px; width: 438.1px; height: 21.7px; overflow: hidden; animation-delay: 5.91s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -255.9px; top: -394.7px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="gcbf-b5" style="position: absolute; inset: 0">
+<img src="../screens/screen-09.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top">
+<div class="rt" style="position: absolute; left: 255.9px; top: 38.4px; width: 438.1px; height: 22.6px; overflow: hidden; animation-delay: 35.00s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -255.9px; top: -38.4px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 255.9px; top: 80.7px; width: 438.1px; height: 24.1px; overflow: hidden; animation-delay: 35.07s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -255.9px; top: -80.7px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 110.3px; width: 435.1px; height: 21.7px; overflow: hidden; animation-delay: 35.14s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -110.3px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 131.9px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.21s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -131.9px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 157.5px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.28s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -157.5px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 183.6px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.35s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -183.6px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 209.7px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.42s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -209.7px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 235.3px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.49s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -235.3px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 261.4px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.56s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -261.4px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 287.4px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.63s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -287.4px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 313.0px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.70s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -313.0px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 339.1px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.77s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -339.1px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 257.9px; top: 365.2px; width: 435.1px; height: 25.6px; overflow: hidden; animation-delay: 35.84s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -257.9px; top: -365.2px; width: 840.7px; height: 442px; max-width: none"></div>
+<div class="rt" style="position: absolute; left: 255.9px; top: 394.7px; width: 438.1px; height: 21.7px; overflow: hidden; animation-delay: 35.91s"><img src="../screens/screen-10.png" alt="" style="position: absolute; left: -255.9px; top: -394.7px; width: 840.7px; height: 442px; max-width: none"></div>
 <div class="hv5" style="position: absolute; left: 3.9px; top: 32.5px; width: 102.4px; height: 19.8px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.85), 0 0 16px rgba(249,198,50,0.35); background: rgba(255,255,255,0.04); pointer-events: none"></div>
 </div>
-<div class="cur" style="position: absolute; left: 3.7%; top: 9.6%; width: 18px; height: 18px; margin: -2px 0 0 -3px">
-<span class="rip" style="position: absolute; left: 3px; top: 2px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(249,198,50,0.9); background: rgba(249,198,50,0.22)"></span>
-<svg class="prs" width="18" height="18" sc-camel-view-box="0 0 24 24" aria-hidden="true" style="position: absolute; left: 0; top: 0; transform-origin: 4px 2px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55))"><path d="M4 2l16 9.5-7 1.6L9.6 20z" fill="#FFFFFF" stroke="#111111" stroke-width="1.4" stroke-linejoin="round"></path></svg>
+<div class="gcbf-cur" style="position: absolute; left: 3.7%; top: 9.6%; width: 18px; height: 18px; margin: -2px 0 0 -3px">
+<span class="gcbf-rip" style="position: absolute; left: 3px; top: 2px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(249,198,50,0.9); background: rgba(249,198,50,0.22)"></span>
+<svg class="gcbf-prs" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 0; top: 0; transform-origin: 4px 2px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55))"><path d="M4 2l16 9.5-7 1.6L9.6 20z" fill="#FFFFFF" stroke="#111111" stroke-width="1.4" stroke-linejoin="round"></path></svg>
+</div>
+<div class="lgout" style="position: absolute; inset: 0; z-index: 5; overflow: hidden">
+<img src="../screens/screen-11.png" alt="" style="position: absolute; left: 0; top: 0; width: 840.0px; height: 465.7px; max-width: none">
+<div class="lin" style="position: absolute; left: 0.0px; top: 27.5px; width: 840.0px; height: 167.7px; overflow: hidden; animation-delay: 24.25s"><img src="../screens/screen-12.jpg" alt="" style="position: absolute; left: -0.0px; top: -27.5px; width: 840.0px; height: 465.7px; max-width: none"></div>
+<div class="lin" style="position: absolute; left: 296.1px; top: 120.5px; width: 247.9px; height: 225.2px; overflow: hidden; animation-delay: 24.55s"><img src="../screens/screen-12.jpg" alt="" style="position: absolute; left: -296.1px; top: -120.5px; width: 840.0px; height: 465.7px; max-width: none"></div>
+<div class="lin" style="position: absolute; left: 356.1px; top: 351.1px; width: 127.9px; height: 14.3px; overflow: hidden; animation-delay: 24.80s"><img src="../screens/screen-12.jpg" alt="" style="position: absolute; left: -356.1px; top: -351.1px; width: 840.0px; height: 465.7px; max-width: none"></div>
+<div class="lin" style="position: absolute; left: 802.6px; top: 427.9px; width: 30.5px; height: 30.5px; overflow: hidden; animation-delay: 24.90s"><img src="../screens/screen-12.jpg" alt="" style="position: absolute; left: -802.6px; top: -427.9px; width: 840.0px; height: 465.7px; max-width: none"></div>
+<div class="lfe" style="position: absolute; left: 308.4px; top: 189.8px; width: 222.8px; height: 22.6px; border-radius: 5px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.9)"></div>
+<div class="lfp" style="position: absolute; left: 308.4px; top: 227.2px; width: 222.8px; height: 22.6px; border-radius: 5px; box-shadow: 0 0 0 1.5px rgba(249,198,50,0.9)"></div>
+<div class="lce" style="position: absolute; left: 312.8px; top: 194.8px; width: 115.1px; height: 13.3px; background: #1c1c1c"></div>
+<div class="lcp" style="position: absolute; left: 312.8px; top: 232.1px; width: 110.2px; height: 13.3px; background: #1c1c1c"></div>
+<div class="lte" style="position: absolute; left: 315.2px; top: 196.2px; font: 500 7.38px/9.8px Inter, 'Segoe UI', system-ui, sans-serif; color: #f2f2f2; white-space: nowrap">ransford@adinkratextiles.com</div>
+<div class="ltp" style="position: absolute; left: 315.2px; top: 233.1px; font: 700 8.48px/9.8px system-ui, sans-serif; letter-spacing: 1.08px; color: #f2f2f2; white-space: nowrap">••••••••••</div>
+<div class="lhv" style="position: absolute; left: 307.9px; top: 273.0px; width: 223.8px; height: 23.6px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgba(255,236,170,0.95), 0 0 18px rgba(249,198,50,0.55); background: rgba(255,255,255,0.10)"></div>
+<div class="lc" style="position: absolute; left: 62%; top: 75%; width: 18px; height: 18px; margin: -2px 0 0 -3px"><span class="lrip" style="position: absolute; left: 3px; top: 2px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(249,198,50,0.9); background: rgba(249,198,50,0.22)"></span><svg class="lprs" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 0; top: 0; transform-origin: 4px 2px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55))"><path d="M4 2l16 9.5-7 1.6L9.6 20z" fill="#FFFFFF" stroke="#111111" stroke-width="1.4" stroke-linejoin="round"></path></svg></div>
 </div>
 </div>
 <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0) 35%); pointer-events: none"></div>
-<div class="swp" style="position: absolute; inset: 0; background-image: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.06) 47%, rgba(255,255,255,0) 56%); pointer-events: none"></div>
+<div class="gcbf-swp" style="position: absolute; inset: 0; background-image: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.06) 47%, rgba(255,255,255,0) 56%); pointer-events: none"></div>
 <div style="position: absolute; left: 366px; top: 0; width: 108px; height: 22px; border-radius: 0 0 11px 11px; background: #030304"></div>
 </div>
 </div>
@@ -263,7 +316,7 @@ a{color:#ffffff}a:hover{color:#F9C632}
 </div>
 </div>
 </div>
-</div>
+</div></div><div class="ilay" aria-hidden="true" style="position: absolute; inset: 0; perspective: 3400px; perspective-origin: 50% 42%; pointer-events: none"><div class="plx" style="position: absolute; inset: 0; transform-style: preserve-3d"><div class="gcbf-cam" style="position: absolute; left: 720px; top: 430px; width: 0; height: 0; transform-style: preserve-3d"><div class="gcbf-rig" style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d"><div style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translate3d(0, 250px, 60px)"><div style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translateZ(-292px) rotateX(14deg)"><div style="position: absolute; left: -420px; top: -562px; width: 840px; height: 534px; overflow: hidden; border-radius: 14px 14px 4px 4px; transform: translateZ(3.6px)"><div class="cfilm" style="position: absolute; inset: 0; overflow: hidden; background: #050302"><canvas class="gcv" style="position: absolute; left: 0; top: 0; width: 840px; height: 534px; display: block"></canvas><canvas class="ghud" style="position: absolute; left: 0; top: 0; width: 840px; height: 534px; display: block"></canvas><canvas class="gpan" style="position: absolute; left: 0; top: 0; width: 840px; height: 534px; display: block"></canvas><img class="gland" src="../screens/screen-13.png" alt="" style="display: none"><img class="gids" src="../screens/screen-14.png" alt="" style="display: none"><div class="gclock" style="position: absolute; width: 1px; height: 1px; opacity: 0"></div></div><div class="slog" style="position: absolute; inset: 0; background: #0a0a0a"><div style="position: absolute; left: 0; top: 46px; width: 840px; height: 442px; overflow: hidden"><img src="../screens/screen-12.jpg" alt="" style="position: absolute; left: 0; top: 0; width: 840px; height: 465.7px; max-width: none"></div><div style="position: absolute; left: 366px; top: 0; width: 108px; height: 22px; border-radius: 0 0 11px 11px; background: #030304"></div></div><div class="sglr" style="position: absolute; inset: 0; background-image: linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,0.14) 47%, rgba(255,255,255,0.03) 53%, rgba(255,255,255,0) 62%); background-size: 300% 100%"></div></div></div></div></div></div></div></div>
 <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 60% at 28% 6%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%)"></div>
 <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 48%, rgba(0,0,0,0.7) 100%)"></div>
 </div>
@@ -279,6 +332,464 @@ if(window===window.top)document.documentElement.classList.remove("hold");
   }
   fit();
   addEventListener("resize",fit);
+})();
+</script>
+
+<script src="../three.min.js"></script>
+<script src="../globe-lines.js"></script>
+<script>
+// GCB Business globe film — sharp WebGL globe (Three.js) + vector HUD + WebGL glass panels.
+// GCBGlobe(root, clockEl, theme): root holds canvas.gcv (globe), canvas.ghud (2D), canvas.gpan (panels),
+// img.gland (land mask), img.gids (country id map). Needs window.THREE and window.GCBGLOBE_LINES.
+function GCBGlobe(root, clockEl, theme) {
+  var THREE = window.THREE;
+  var W = 1680, H = 1068;                                      // logical units (CSS 840 x 534, x2)
+  var DPR = window.devicePixelRatio || 1;
+  var K = window.GCB_GLOBE_K || Math.max(1, Math.min(2, DPR));            // globe + routes
+  var KP = window.GCB_PANEL_K || Math.max(1.35, Math.min(2.6, 1.35 * DPR)); // glass panels (text stays crisp)
+  var LT = theme === 'white' || theme === 'light';
+  var TC = LT ? { label: '58,30,18', stroke: 'rgba(255,250,244,0.75)', arc: '176,104,8', glow: '242,183,5', node: '150,78,14', head: '255,214,120', accra: '120,60,10' }
+             : { label: '255,240,215', stroke: 'rgba(10,5,3,0.55)', arc: '255,236,180', glow: '249,198,50', node: '255,230,160', head: '255,250,230', accra: '255,244,214' };
+  var cvG = root.querySelector('.gcv'), cvH = root.querySelector('.ghud'), cvP = root.querySelector('.gpan');
+  var landImg = root.querySelector('.gland'), idsImg = root.querySelector('.gids');
+  var TILT = 14 * Math.PI / 180;
+
+  function E(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function ease(x) { x = E(x); return x * x * (3 - 2 * x); }
+  function eo(x) { x = E(x); return 1 - Math.pow(1 - x, 3); }
+  function eio(x) { x = E(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function seg(t, a, b) { return E((t - a) / (b - a)); }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function ll2v(lon, lat, r) { var la = lat * Math.PI / 180, lo = lon * Math.PI / 180; r = r || 1;
+    return new THREE.Vector3(Math.cos(la) * Math.sin(lo) * r, Math.sin(la) * r, Math.cos(la) * Math.cos(lo) * r); }
+
+  // ================= globe renderer =================
+  var rG = new THREE.WebGLRenderer({ canvas: cvG, antialias: true, alpha: false, preserveDrawingBuffer: false });
+  rG.setPixelRatio(K); rG.setSize(W, H, false); rG.setClearColor(LT ? 0xf7f2ec : 0x050302, 1);
+  var sceneG = new THREE.Scene();
+  var camG = new THREE.OrthographicCamera(0, W, 0, -H, -20000, 20000);
+
+  // background: warm dark radial + faint stars
+  var bgU = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(W, H) } };
+  var bg = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ uniforms: bgU, depthWrite: false, depthTest: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: [
+      'uniform float uT; uniform vec2 uRes; varying vec2 vUv;',
+      'float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }',
+      'void main(){ vec2 p = vUv * uRes; vec2 c = vec2(.40, .50) * uRes;',
+      '  float d = length((p - c) / uRes.x);',
+      LT ? '  vec3 col = mix(vec3(.985,.968,.945), vec3(.925,.885,.845), smoothstep(0., .8, d));' : '  vec3 col = mix(vec3(.085,.045,.028), vec3(.014,.009,.007), smoothstep(0., .75, d));',
+      LT ? '' : '  vec2 g = floor(p / 3.); float s = h(g); if (s > .9965) { float tw = .45 + .55 * sin(uT * 1.3 + s * 80.); col += vec3(1.,.86,.66) * .30 * tw; }',
+      '  gl_FragColor = vec4(col, 1.); }'].join('\n') }));
+  bg.position.set(W / 2, -H / 2, -15000); bg.renderOrder = -10; sceneG.add(bg);
+
+  var place0 = new THREE.Group(), tiltG = new THREE.Group(), spin = new THREE.Group();
+  sceneG.add(place0); place0.add(tiltG); tiltG.add(spin); tiltG.rotation.x = TILT;
+
+  function texFrom(img, nearest) {
+    var t = new THREE.Texture(img); t.generateMipmaps = !nearest;
+    t.minFilter = nearest ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter; t.magFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter;
+    t.anisotropy = 8; var go = function () { t.needsUpdate = true; };
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go); return t;
+  }
+  var landTex = texFrom(landImg, false), idsTex = texFrom(idsImg, true);
+  landImg.addEventListener('error', function () { if (window.console) console.warn('GCB globe: land map did not load'); });
+  var C = function (h) { return new THREE.Color(h); };
+  var U = {
+    uTime: { value: 0 }, uReveal: { value: 0 }, uLight: { value: new THREE.Vector3(-.45, .55, .75).normalize() },
+    uLand: { value: landTex }, uIds: { value: idsTex }, uHi: { value: new Array(12).fill(0) },
+    uBase: { value: C(LT ? '#f3dccb' : '#3e170c') }, uB: { value: (LT ? ['#f2b705', '#a24e3e', '#f6ece6', '#b8604c', '#e39a5a', '#ffffff'] : ['#ffb000', '#7a1810', '#3d0f24', '#c2461a', '#ff8a1f', '#120504']).map(C) },
+    uBlobA: { value: LT ? .6 : .68 }, uShade: { value: C(LT ? '#7a3a22' : '#000000') }, uShadeA: { value: LT ? .30 : .66 }, uSpecA: { value: LT ? .3 : .14 },
+    uRim: { value: C(LT ? '#ffffff' : '#ffd28a') }, uRimA: { value: LT ? .8 : .75 }, uBounce: { value: C(LT ? '#ffd27a' : '#ff7a1a') }, uBounceA: { value: LT ? .4 : .35 },
+    uHL: { value: C(LT ? '#fff3cf' : '#ffc14d') }, uHome: { value: C(LT ? '#ffe39a' : '#ffd66b') },
+    uOcean: { value: LT ? .93 : .42 }, uLandMul: { value: LT ? 1.0 : 1.12 }
+  };
+  var surf = new THREE.ShaderMaterial({ uniforms: U, transparent: true,
+    vertexShader: 'varying vec3 vN; varying vec3 vObj; void main(){ vObj = position; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: [
+      'uniform float uTime, uReveal, uBlobA, uShadeA, uSpecA, uRimA, uBounceA, uOcean, uLandMul; uniform float uHi[12];',
+      'uniform vec3 uLight, uBase, uB[6], uShade, uRim, uBounce, uHL, uHome; uniform sampler2D uLand, uIds;',
+      'varying vec3 vN; varying vec3 vObj;',
+      'float blob(vec2 p, vec2 c, float r){ return smoothstep(r, 0., length(p-c)); }',
+      'mat2 rot(float a){ float s=sin(a), c=cos(a); return mat2(c,-s,s,c); }',
+      'void main(){',
+      '  vec3 n = normalize(vN); vec2 p = n.xy; vec3 V = vec3(0.,0.,1.);',
+      '  vec2 p1 = rot(uTime*.16) * p, p2 = rot(-uTime*.11) * p;',
+      '  vec3 col = uBase;',
+      '  col = mix(col, uB[0], .8*uBlobA*blob(p1, vec2(-.62, .34), 1.05));',
+      '  col = mix(col, uB[1], uBlobA*blob(p1, vec2( .10, .66), 1.05));',
+      '  col = mix(col, uB[2], uBlobA*blob(p1, vec2( .64,-.48), .95));',
+      '  col = mix(col, uB[3], .8*uBlobA*blob(p2, vec2(-.40,-.26), .85));',
+      '  col = mix(col, uB[4], .55*uBlobA*blob(p2, vec2( .48, .40), .8));',
+      '  col = mix(col, uB[5], .6*blob(p, vec2(.56,-.70), .9));',
+      '  vec3 o = normalize(vObj); float lon = degrees(atan(o.x, o.z)), lat = degrees(asin(clamp(o.y,-1.,1.)));',
+      '  vec2 uv = vec2((lon + 180.) / 360., (lat + 90.) / 180.);',
+      '  float land = texture2D(uLand, uv).r;',
+      '  col *= mix(uOcean, uLandMul, land); col += vec3(.06,.035,.015) * land;',
+      '  float id = floor(texture2D(uIds, uv).r * 255. / 20. + .5); float hi = 0.;',
+      '  for (int i = 1; i < 12; i++) { if (abs(id - float(i)) < .5) hi = uHi[i]; }',
+      '  col = mix(col, id == 1. ? uHome : uHL, hi * .62);',
+      '  vec3 L = normalize(uLight); float ndl = dot(n, L);',
+      '  col = mix(col, uShade, uShadeA * (1. - smoothstep(-.35, .85, ndl)));',
+      '  float back = pow(clamp(dot(n, -L) * .5 + .5, 0., 1.), 3.) * pow(1. - max(dot(n,V),0.), 2.);',
+      '  col += uBounce * uBounceA * back;',
+      '  float spec = pow(max(dot(reflect(-L, n), V), 0.), 18.), glint = pow(max(dot(reflect(-L, n), V), 0.), 90.);',
+      '  col += vec3(1.) * (spec * uSpecA * .5 + glint * uSpecA * .15) * mix(1., .55, land);',
+      '  float fres = pow(1. - max(dot(n, V), 0.), 3.2);',
+      '  col += uRim * uRimA * fres * smoothstep(-.4, .7, ndl);',
+      '  gl_FragColor = vec4(col, uReveal);',
+      '}'].join('\n') });
+  var sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 144), surf); spin.add(sphere);
+
+  // thin atmosphere (a soft rim, no flare)
+  var atmoU = { uA: { value: 0 }, uLight: U.uLight };
+  var atmo = new THREE.Mesh(new THREE.SphereGeometry(1.075, 128, 96), new THREE.ShaderMaterial({ uniforms: atmoU, side: THREE.BackSide, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'uniform float uA; uniform vec3 uLight; varying vec3 vN; void main(){ float i = pow(smoothstep(0., .45, -vN.z), 2.4); float lit = .45 + .55*clamp(dot(-vN, normalize(uLight))*.5+.5,0.,1.); gl_FragColor = vec4(' + (LT ? 'vec3(.95,.72,.54)' : 'vec3(1.,.62,.22)') + ', i * uA * lit); }' }));
+  place0.add(atmo);
+
+  // ---- vector lines: coasts, borders (Africa brighter), graticule
+  function lineGeo(lines, r) {
+    var pos = [], dist = [], idx = [], total = 0, n = 0;
+    for (var li = 0; li < lines.length; li++) { var l = lines[li], prev = null;
+      for (var i = 0; i < l.length; i += 2) { var v = ll2v(l[i], l[i + 1], r); pos.push(v.x, v.y, v.z);
+        if (prev) { total += v.distanceTo(prev); idx.push(n - 1, n); } dist.push(total); prev = v; n++; } }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.Float32BufferAttribute(dist, 1));
+    g.setIndex(idx); g.userData.total = total; return g;
+  }
+  var LINEVS = 'attribute float aDist; varying float vD; varying vec3 vP; varying float vZ; void main(){ vD = aDist; vP = position; vec4 mv = modelViewMatrix*vec4(position,1.); vZ = normalize(normalMatrix * normalize(position)).z; gl_Position = projectionMatrix*mv; }';
+  var spotV = new THREE.Vector3(0, 0, 1);
+  function lineMat(color, alpha, total, comet) {
+    var u = { uTime: U.uTime, uDraw: { value: 0 }, uTotal: { value: total }, uC: { value: C(color) }, uA: { value: alpha }, uSpot: { value: spotV }, uSpotW: { value: 0 } };
+    var fs = comet
+      ? 'uniform float uTime, uDraw, uTotal, uA, uSpotW; uniform vec3 uC, uSpot; varying float vD; varying vec3 vP; varying float vZ; void main(){ if (vD / uTotal > uDraw || vZ < 0.) discard; float ph = fract(vD * 7. - uTime * .45); float c = smoothstep(0., .02, ph) * smoothstep(.09, .02, ph); float sp = smoothstep(.5, 0., distance(normalize(vP), uSpot)) * uSpotW; gl_FragColor = vec4(uC * (c * .9 + sp * .7) * uA * smoothstep(0., .25, vZ), 1.); }'
+      : 'uniform float uTime, uDraw, uTotal, uA, uSpotW; uniform vec3 uC, uSpot; varying float vD; varying vec3 vP; varying float vZ; void main(){ if (vD / uTotal > uDraw || vZ < 0.) discard; float edge = smoothstep(0., .22, vZ); float sp = smoothstep(.42, 0., distance(normalize(vP), uSpot)) * uSpotW; gl_FragColor = vec4(mix(uC, vec3(1.,.93,.75), sp), min(1., uA + sp * .5) * edge); }';
+    return new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, depthTest: false, vertexShader: LINEVS, fragmentShader: fs,
+      blending: comet ? THREE.AdditiveBlending : THREE.NormalBlending });
+  }
+  var D = window.GCBGLOBE_LINES, mats = [];
+  var gCoast = lineGeo(D.coast, 1.001), gBA = lineGeo(D.bordA, 1.0012), gBW = lineGeo(D.bordW, 1.0012);
+  var grat = []; for (var glon = -180; glon < 180; glon += 15) { var l1 = []; for (var glat = -90; glat <= 90; glat += 3) l1.push(glon, glat); grat.push(l1); }
+  for (var glat2 = -75; glat2 <= 75; glat2 += 15) { var l2 = []; for (var glon2 = -180; glon2 <= 180; glon2 += 3) l2.push(glon2, glat2); grat.push(l2); }
+  var gGrat = lineGeo(grat, 1.0005);
+  (LT ? [[gGrat, '#7a3f2a', .08, false], [gCoast, '#6e3a2f', .5, false], [gBW, '#6e3a2f', .22, false], [gBA, '#ffffff', .95, false], [gBA, '#fff1c2', .9, true], [gCoast, '#fff1c2', .5, true]]
+       : [[gGrat, '#ffd9a8', .07, false], [gCoast, '#ffe2b8', .62, false], [gBW, '#ffe2b8', .26, false], [gBA, '#ffe7c2', .62, false], [gBA, '#ffe6a0', 1, true], [gCoast, '#ffe6a0', .55, true]])
+    .forEach(function (s) { var m = lineMat(s[1], s[2], s[0].userData.total, s[3]); mats.push(m); var o = new THREE.LineSegments(s[0], m); o.renderOrder = 2; spin.add(o); });
+
+  // ================= HUD (vector arcs, nodes, labels) =================
+  cvH.width = Math.round(W * K); cvH.height = Math.round(H * K);
+  var ctx = cvH.getContext('2d');
+  function vec(lat, lon, rot, h) {
+    var la = lat * Math.PI / 180, lo = lon * Math.PI / 180 - rot;
+    var x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = Math.cos(la) * Math.cos(lo);
+    var ct = Math.cos(TILT), st = Math.sin(TILT), k = 1 + (h || 0);
+    return [x * k, (y * ct - z * st) * k, (y * st + z * ct) * k];
+  }
+  function slerp(a, b, t) {
+    var dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), om = Math.acos(dot), so = Math.sin(om);
+    if (so < 1e-5) return a; var s1 = Math.sin((1 - t) * om) / so, s2 = Math.sin(t * om) / so;
+    return [a[0] * s1 + b[0] * s2, a[1] * s1 + b[1] * s2, a[2] * s1 + b[2] * s2];
+  }
+  var HUB = { accra: [5.6, -0.19], lagos: [6.52, 3.38], abidjan: [5.36, -4.03], kinshasa: [-4.32, 15.31], johannesburg: [-26.2, 28.05],
+              nairobi: [-1.29, 36.82], cairo: [30.04, 31.24], london: [51.51, -0.13], frankfurt: [50.11, 8.68], dubai: [25.2, 55.27],
+              newyork: [40.71, -74.0], tamale: [9.40, -0.85] };
+  var ROUTES = ['lagos', 'abidjan', 'kinshasa', 'johannesburg', 'nairobi', 'cairo', 'london', 'frankfurt', 'dubai', 'newyork'];
+  // one payout at a time: [destination, start time]
+  // every destination keeps flying in and out, staggered so they never appear all at once
+  var ORDER = ['lagos', 'london', 'nairobi', 'dubai', 'johannesburg', 'newyork', 'cairo', 'frankfurt', 'kinshasa', 'abidjan'];
+  var LIFE = 2.0, GAP = 0.4;
+  function activeRoutes(t) {
+    var out = [], i, s0;
+    for (i = 0; i < ORDER.length; i++) { s0 = 4.3 + i * GAP; if (t > s0 && t < s0 + LIFE) out.push([ORDER[i], s0]); }
+    if (t > 18.6) { var n1 = Math.floor((t - 18.6) / GAP);
+      for (i = Math.max(0, n1 - Math.ceil(LIFE / GAP)); i <= n1; i++) { s0 = 18.6 + i * GAP; if (t > s0 && t < s0 + LIFE) out.push([ORDER[i % ORDER.length], s0]); } }
+    return out;
+  }
+  var CID = { lagos: 2, abidjan: 3, kinshasa: 4, johannesburg: 5, nairobi: 6, cairo: 7, london: 8, frankfurt: 9, dubai: 10, newyork: 11 };
+  var NAMES = { accra: 'Accra', lagos: 'Lagos', abidjan: 'Abidjan', kinshasa: 'Kinshasa', johannesburg: 'Johannesburg', nairobi: 'Nairobi', cairo: 'Cairo',
+                london: 'London', frankfurt: 'Frankfurt', dubai: 'Dubai', newyork: 'New York' };
+  var LOFF = { lagos: [14, -16, 'left'], abidjan: [-14, -16, 'right'], london: [-14, -14, 'right'], frankfurt: [14, -12, 'left'] };
+  var GOLD = '249,198,50', GREEN = '34,197,94';
+  function arcPts(a, b, rot, n) {
+    var A = vec(a[0], a[1], rot), B = vec(b[0], b[1], rot), out = [];
+    var dist = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])));
+    for (var i = 0; i <= n; i++) { var t = i / n, p = slerp(A, B, t), h = Math.sin(Math.PI * t) * (0.05 + dist * 0.14); out.push([p[0] * (1 + h), p[1] * (1 + h), p[2] * (1 + h)]); }
+    return out;
+  }
+  function visible(p) { return p[2] > 0 || (p[0] * p[0] + p[1] * p[1]) > 1.0; }
+  function text(s, x, y, size, color, weight, align) {
+    ctx.font = (weight || 500) + ' ' + size + "px Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+    ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = TC.stroke; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y);
+    ctx.fillStyle = color; ctx.fillText(s, x, y);
+  }
+
+  // ================= panels (WebGL planes with crisp canvas faces) =================
+  var rP = new THREE.WebGLRenderer({ canvas: cvP, antialias: true, alpha: true, preserveDrawingBuffer: false });
+  rP.setPixelRatio(KP); rP.setSize(W, H, false); rP.setClearColor(0x000000, 0);
+  var sceneP = new THREE.Scene(), camP = new THREE.PerspectiveCamera();
+  (function () { var d = 2200, ox = 0.72 * W, oy = 0.45 * H, n = 10, f = 8000;
+    camP.position.set(ox, -oy, d); camP.updateMatrixWorld();
+    camP.projectionMatrix.makePerspective(-ox * n / d, (W - ox) * n / d, oy * n / d, -(H - oy) * n / d, n, f);
+    camP.projectionMatrixInverse.copy(camP.projectionMatrix).invert(); })();
+  var TS = 2 * KP * 1.25;     // texture px per panel CSS px
+  var FONT = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function mkCanvas(w, h) { var c = document.createElement('canvas'); c.width = Math.ceil(w * TS); c.height = Math.ceil(h * TS); return c; }
+  function canvasTex(c) { var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t; }
+  function slabCanvas(w, h) {
+    var c = mkCanvas(w, h), x = c.getContext('2d'); x.scale(TS, TS);
+    var g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#3a2a1e'); g.addColorStop(1, '#090605');
+    rr(x, 0.5, 0.5, w - 1, h - 1, 16); x.fillStyle = g; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(255,205,140,0.18)'; x.stroke(); return c;
+  }
+  function shadowCanvas(w, h) {
+    var pad = 60, c = mkCanvas(w + pad * 2, h + pad * 2), x = c.getContext('2d'); x.scale(TS, TS);
+    x.shadowColor = 'rgba(0,0,0,0.85)'; x.shadowBlur = 34 * TS; x.shadowOffsetX = 0; x.shadowOffsetY = 0;
+    rr(x, pad, pad, w, h, 16); x.fillStyle = 'rgba(0,0,0,0.9)'; x.fill(); return c;
+  }
+  var ICON = {
+    arrows: 'M7 7h11l-3-3M17 17H6l3 3', bulk: 'M4 7h16M4 12h16M4 17h10',
+    salary: 'M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 19c0-3 3-5 6-5s6 2 6 5M16 11h5M18.5 8.5v5',
+    approve: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
+    intl: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'
+  };
+  function icon(x, key, px, py) {
+    rr(x, px, py, 30, 30, 9); x.fillStyle = 'rgba(249,198,50,0.16)'; x.fill();
+    x.strokeStyle = 'rgba(255,255,255,0.12)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 9, py + 0.5); x.lineTo(px + 21, py + 0.5); x.stroke();
+    x.save(); x.translate(px + 7, py + 7); x.scale(16 / 24, 16 / 24); x.strokeStyle = '#F9C632'; x.lineWidth = key === 'arrows' ? 2.2 : 1.9;
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke(new Path2D(ICON[key])); x.restore();
+  }
+  function face(x, w, h, sheen) {
+    var g = x.createLinearGradient(0, 0, w * 0.6, h); g.addColorStop(0, 'rgba(64,46,34,0.96)'); g.addColorStop(0.62, 'rgba(22,15,12,0.97)'); g.addColorStop(1, 'rgba(14,10,8,0.98)');
+    rr(x, 0.5, 0.5, w - 1, h - 1, 16); x.fillStyle = g; x.fill();
+    x.save(); rr(x, 0.5, 0.5, w - 1, h - 1, 16); x.clip();
+    var s0 = sheen * (w + h) * 1.6 - h; var sg = x.createLinearGradient(s0, 0, s0 + h * 0.9, h * 0.35);
+    sg.addColorStop(0, 'rgba(255,240,215,0)'); sg.addColorStop(0.5, 'rgba(255,240,215,0.10)'); sg.addColorStop(1, 'rgba(255,240,215,0)');
+    x.fillStyle = sg; x.fillRect(0, 0, w, h);
+    var tg = x.createLinearGradient(0, 0, 0, 40); tg.addColorStop(0, 'rgba(255,255,255,0.07)'); tg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = tg; x.fillRect(0, 0, w, 40);
+    x.restore();
+    rr(x, 0.5, 0.5, w - 1, h - 1, 16); x.lineWidth = 1; x.strokeStyle = 'rgba(255,214,160,0.26)'; x.stroke();
+    x.beginPath(); x.moveTo(18, 1.2); x.lineTo(w - 18, 1.2); x.strokeStyle = 'rgba(255,255,255,0.22)'; x.stroke();
+  }
+  function ftext(x, s, px, py, size, color, weight, align) { x.font = (weight || 500) + ' ' + size + 'px ' + FONT; x.fillStyle = color; x.textAlign = align || 'left'; x.textBaseline = 'middle'; x.fillText(s, px, py); }
+  function pill(x, s, right, py, bgc, fg) {
+    x.font = '600 9.5px ' + FONT; var tw = x.measureText(s).width + 16; rr(x, right - tw, py, tw, 18, 9); x.fillStyle = bgc; x.fill(); ftext(x, s, right - tw / 2, py + 9.3, 9.5, fg, 600, 'center'); return tw;
+  }
+  var STEPS = ['Transaction initiated', 'Request received', 'Processing', 'Verification', 'Approval granted', 'Transaction completed'];
+  function spring(x) { x = E(x); return 1 - Math.exp(-6.5 * x) * Math.cos(7.5 * x); }
+  var TICK = new Path2D('M4 8.5l2.6 2.6L12 5.6'), OK = new Path2D('M48 71l15 15 30-32');
+  function drawTransfer(p, t) {
+    var x = p.ctx, w = p.w, h = p.h; x.setTransform(TS, 0, 0, TS, 0, 0); x.clearRect(0, 0, w, h);
+    face(x, w, h, ((t - p.a) * 0.22) % 1.6);
+    icon(x, 'arrows', 16, 16); ftext(x, p.title, 56, 25, 13, '#f7efe6', 600); ftext(x, p.route, 56, 40, 10.5, 'rgba(240,226,210,0.62)', 500);
+    if (p.kind === 'Local') pill(x, 'Local', w - 16, 18, 'rgba(249,198,50,0.15)', '#F9C632'); else pill(x, 'International', w - 16, 18, 'rgba(120,180,255,0.16)', '#a9cfff');
+    var y0 = 56, s0 = p.s0, dt = p.dt;
+    x.lineCap = 'round'; x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,0.10)'; x.beginPath(); x.moveTo(26, y0 + 14.5); x.lineTo(26, y0 + 14.5 + 29 * 5); x.stroke();
+    var bar = E(seg(t, s0, s0 + dt * 5.2));
+    if (bar > 0) { var bg2 = x.createLinearGradient(0, y0 + 14.5, 0, y0 + 14.5 + 145); bg2.addColorStop(0, '#F9C632'); bg2.addColorStop(1, '#22c55e');
+      x.strokeStyle = bg2; x.beginPath(); x.moveTo(26, y0 + 14.5); x.lineTo(26, y0 + 14.5 + 145 * bar); x.stroke(); }
+    for (var i = 0; i < 6; i++) {
+      var a = s0 + i * dt, on = spring(seg(t, a, a + 0.55)), lin = E(seg(t, a, a + 0.25)), cy = y0 + 14.5 + 29 * i, green = i >= 4;
+      var r = 10 * (0.6 + 0.4 * on);
+      x.save(); x.shadowColor = 'rgba(0,0,0,0.45)'; x.shadowBlur = 8 * TS; x.shadowOffsetY = 3 * TS;
+      x.beginPath(); x.arc(26, cy, r, 0, 7); x.fillStyle = lin > 0 ? 'rgba(' + (green ? GREEN : GOLD) + ',' + (0.25 + 0.75 * lin) + ')' : 'rgba(255,255,255,0.10)'; x.fill(); x.restore();
+      if (lin > 0) { x.beginPath(); x.arc(26, cy - r * 0.35, r * 0.7, Math.PI * 1.15, Math.PI * 1.85); x.strokeStyle = 'rgba(255,255,255,' + 0.35 * lin + ')'; x.lineWidth = 1.2; x.stroke(); }
+      var tk = E(seg(t, a + 0.1, a + 0.45));
+      if (tk > 0) { x.save(); x.translate(26 - 7 * (0.6 + 0.4 * on), cy - 7 * (0.6 + 0.4 * on)); x.scale(14 / 16 * (0.6 + 0.4 * on), 14 / 16 * (0.6 + 0.4 * on));
+        x.setLineDash([14, 14]); x.lineDashOffset = 14 * (1 - tk); x.strokeStyle = '#1a0f08'; x.lineWidth = 2.4; x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke(TICK); x.restore(); }
+      x.globalAlpha = 0.42 + 0.58 * lin; ftext(x, STEPS[i], 46 + (1 - on) * 10, cy + 0.5, 12, '#f7efe6', 500); x.globalAlpha = 1;
+    }
+  }
+  function drawAppr(p, t) {
+    var x = p.ctx, w = p.w, h = p.h; x.setTransform(TS, 0, 0, TS, 0, 0); x.clearRect(0, 0, w, h);
+    face(x, w, h, ((t - p.a) * 0.22) % 1.6);
+    icon(x, 'salary', 16, 16); ftext(x, 'Salary payment request', 56, 25, 13, '#f7efe6', 600); ftext(x, 'GHS 86,450.00 \u00b7 24 staff', 56, 40, 10.5, 'rgba(240,226,210,0.62)', 500);
+    var st = t < 15.8 ? 0 : t < 17.0 ? 1 : 2;
+    var lab = ['Pending', 'Under review', 'Approved'][st];
+    x.font = '600 10.5px ' + FONT; var cw = x.measureText(lab).width + 20;
+    rr(x, 16, 56, cw, 20, 10); x.fillStyle = ['rgba(249,198,50,0.16)', 'rgba(120,180,255,0.16)', 'rgba(34,197,94,0.18)'][st]; x.fill();
+    ftext(x, lab, 16 + cw / 2, 66.5, 10.5, ['#F9C632', '#a9cfff', '#4ade80'][st], 600, 'center');
+    var ox = (w - 140) / 2, oy = 86, cx = ox + 70, cy = oy + 70;
+    var rev = st === 0 ? 0.04 : st === 1 ? 0.04 + 0.96 * ease(seg(t, 15.8, 17.0)) : 1;
+    if (st === 1) { x.save(); x.beginPath(); x.rect(0, 60, w, 170); x.clip(); var sy = 60 + ((t - 15.8) / 0.8 % 1) * 150;
+      var sgr = x.createLinearGradient(0, sy, 0, sy + 24); sgr.addColorStop(0, 'rgba(120,180,255,0)'); sgr.addColorStop(1, 'rgba(120,180,255,0.26)'); x.fillStyle = sgr; x.fillRect(0, sy, w, 24);
+      x.fillStyle = 'rgba(170,210,255,0.7)'; x.fillRect(0, sy + 23.5, w, 1); x.restore(); }
+    x.lineWidth = 9; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,0.09)'; x.beginPath(); x.arc(cx, cy, 60, 0, 7); x.stroke();
+    x.strokeStyle = st === 2 ? '#22c55e' : st === 1 ? '#78b4ff' : '#F9C632';
+    x.save(); x.shadowColor = x.strokeStyle; x.shadowBlur = 14 * TS; x.beginPath(); x.arc(cx, cy, 60, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rev); x.stroke(); x.restore();
+    var okk = ease(seg(t, 17.0, 17.5));
+    if (okk > 0) { x.save(); x.translate(ox, oy); x.setLineDash([90, 90]); x.lineDashOffset = 90 * (1 - okk); x.strokeStyle = '#22c55e'; x.lineWidth = 9; x.lineJoin = 'round'; x.stroke(OK); x.restore(); }
+    var burst = seg(t, 17.0, 17.9);
+    if (st === 2 && burst < 1) { x.globalAlpha = (1 - burst) * 0.9; x.lineWidth = 3; x.strokeStyle = '#22c55e'; x.beginPath(); x.arc(cx, cy, 60 * (1 + burst * 0.9), 0, 7); x.stroke(); x.globalAlpha = 1; }
+    ftext(x, st === 2 ? 'Approved by authorised officer' : 'Authorised officer review', w / 2, oy + 140 + 14, 10.5, 'rgba(240,226,210,0.66)', 500, 'center');
+  }
+  function drawSvc(p, t) {
+    var x = p.ctx, w = p.w, h = p.h; x.setTransform(TS, 0, 0, TS, 0, 0); x.clearRect(0, 0, w, h);
+    face(x, w, h, ((t - p.a) * 0.22) % 1.6); icon(x, p.icon, 14, 12); ftext(x, p.label, 56, 27.5, 13, '#f7efe6', 600);
+  }
+  var panels = [];
+  function addPanel(o) {
+    o.c = mkCanvas(o.w, o.h); o.ctx = o.c.getContext('2d'); o.tex = canvasTex(o.c);
+    var grp = new THREE.Group(), lw = o.w * 2, lh = o.h * 2;
+    var shc = shadowCanvas(o.w, o.h), shm = new THREE.MeshBasicMaterial({ map: canvasTex(shc), transparent: true, depthWrite: false, opacity: 0.5 });
+    var sh = new THREE.Mesh(new THREE.PlaneGeometry(lw + 240, lh + 240), shm); sh.position.set(0, -40, -70); grp.add(sh);
+    var slm = new THREE.MeshBasicMaterial({ map: canvasTex(slabCanvas(o.w, o.h)), transparent: true, depthWrite: false });
+    var sl = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), slm); sl.position.z = -24; grp.add(sl);
+    var fm = new THREE.MeshBasicMaterial({ map: o.tex, transparent: true, depthWrite: false });
+    var fc = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), fm); grp.add(fc);
+    sh.renderOrder = 0; sl.renderOrder = 1; fc.renderOrder = 2;
+    o.grp = grp; o.mats = [[shm, 0.5], [slm, 1], [fm, 1]]; o.cx = (o.left + o.w / 2) * 2; o.cy = (o.top + o.h / 2) * 2;
+    grp.visible = false; sceneP.add(grp); panels.push(o); return o;
+  }
+  addPanel({ kind: 'Local', title: 'Local transfer', route: 'Accra \u2192 Tamale', left: 528, top: 92, w: 284, h: 244, a: 8.1, b: 11.25, s0: 8.7, dt: 0.42, draw: drawTransfer });
+  addPanel({ kind: 'Intl', title: 'International transfer', route: 'Accra \u2192 London', left: 528, top: 92, w: 284, h: 244, a: 11.55, b: 14.75, s0: 12.0, dt: 0.46, draw: drawTransfer });
+  addPanel({ left: 540, top: 100, w: 266, h: 270, a: 14.9, b: 18.25, draw: drawAppr });
+  [['bulk', 'Bulk payments', 118], ['salary', 'Salary payments', 172], ['approve', 'Transaction approvals', 246], ['intl', 'International transfers', 300]].forEach(function (s, i) {
+    addPanel({ icon: s[0], label: s[1], left: 566, top: s[2], w: 232, h: 54, a: 18.5 + (i >> 1) * 0.75 + (i & 1) * 0.16, b: 99, draw: drawSvc });
+  });
+  function placePanel(p, t) {
+    var a = p.a, b = p.b, k = spring(seg(t, a, a + 1.0)), o = ease(seg(t, b, b + 0.55)), vis = E(seg(t, a, a + 0.35)) * (1 - o);
+    p.grp.visible = vis > 0.002; if (!p.grp.visible) return 0;
+    var iy = Math.sin(t * 0.9 + a) * 0.8, ix = Math.cos(t * 0.7 + a) * 0.5;
+    var tx = (1 - k) * 70 + o * 50, ty = (1 - k) * 16 - o * 10, tz = (1 - k) * -320 - o * 220;
+    var ry = ((1 - k) * -42 + o * 30 - 4 + iy) * Math.PI / 180, rx = ((1 - k) * 14 + 1.5 + ix) * Math.PI / 180;
+    p.grp.position.set(p.cx + tx * 2, -(p.cy + ty * 2), tz * 2); p.grp.rotation.order = 'YXZ'; p.grp.rotation.set(-rx, ry, 0);
+    for (var i = 0; i < p.mats.length; i++) p.mats[i][0].opacity = p.mats[i][1] * vis;
+    p.draw(p, t); p.tex.needsUpdate = true; return vis;
+  }
+
+  // ================= frame =================
+  var KZ = [[0, 1.85, 0, 0.56, 1.10], [4.8, 1, 0, 0.5, 0.52], [6.5, 1, 0, 0.36, 0.52], [7.8, 1, 0, 0.36, 0.52], [8.9, 3.0, 1, 0.36, 0.70],
+            [10.9, 3.0, 1, 0.36, 0.70], [12.0, 1.6, 1, 0.38, 0.80], [14.6, 1.6, 1, 0.38, 0.80], [15.4, 1.45, 1, 0.36, 0.74],
+            [18.2, 1.45, 1, 0.36, 0.74], [19.6, 1, 0, 0.36, 0.52], [99, 1, 0, 0.36, 0.52]];
+  function frame(t) {
+    U.uTime.value = t; bgU.uT.value = t;
+    var ki = 0; while (ki < KZ.length - 2 && t > KZ[ki + 1][0]) ki++;
+    var k0 = KZ[ki], k1 = KZ[ki + 1], kk = (ki === 0 ? eio : ease)((t - k0[0]) / Math.max(0.001, k1[0] - k0[0]));
+    var zoom = lerp(k0[1], k1[1], kk), fb = lerp(k0[2], k1[2], kk), fx = lerp(k0[3], k1[3], kk) * W, fy = lerp(k0[4], k1[4], kk) * H;
+    var zin = E((zoom - 1) / 1.5), early = t < 4.8;
+    var rad = 430 * zoom;
+    var centerLon = t < 8 ? lerp(112, -2, eio(t / 8)) : -2 - (t - 8) * 0.6;
+    var rot = centerLon * Math.PI / 180, Af = vec(HUB.accra[0], HUB.accra[1], rot);
+    var cx = lerp(fx, fx - Af[0] * rad, fb), cy = lerp(fy, fy + Af[1] * rad, fb);
+
+    // globe
+    U.uReveal.value = ease(seg(t, 0.15, 1.6));
+    atmoU.uA.value = 0.55 * ease(seg(t, 0.6, 2.4)) * (1 - 0.6 * zin);
+    var draw = eio(seg(t, 0.5, 4.2));
+    mats.forEach(function (m) { m.uniforms.uDraw.value = draw; m.uniforms.uSpotW.value = 0.8 * ease(seg(t, 2.5, 4)) * (1 - zin); });
+    var sa = t / 2.6; spotV.copy(ll2v(18 + 30 * Math.cos(sa), 2 + 28 * Math.sin(sa * 1.3))).normalize();
+    place0.position.set(cx, -cy, 0); place0.scale.setScalar(rad); spin.rotation.y = -rot;
+    // country lights
+    var hi = U.uHi.value; for (var z = 0; z < 12; z++) hi[z] = 0;
+    hi[1] = 0.45 * ease(seg(t, 3.4, 4.2)) + 0.4 * (ease(seg(t, 8.4, 8.9)) * (1 - ease(seg(t, 11.0, 11.6)))) + 0.3 * ease(seg(t, 14.9, 15.6)) * (1 - ease(seg(t, 18.3, 19)));
+    var SEQ = activeRoutes(t);
+    for (var ri = 0; ri < SEQ.length; ri++) { var a0 = SEQ[ri][1] + 0.7; var c0 = CID[SEQ[ri][0]]; hi[c0] = Math.max(hi[c0], 0.75 * ease(seg(t, a0, a0 + 0.3)) * (1 - ease(seg(t, a0 + 0.8, a0 + 1.4))) * (1 - 0.6 * zin)); }
+    hi[8] = Math.max(hi[8], 0.85 * ease(seg(t, 13.6, 14.3)) * (1 - ease(seg(t, 14.6, 15.2))));
+    rG.render(sceneG, camG);
+
+    // HUD
+    ctx.setTransform(K, 0, 0, K, 0, 0); ctx.clearRect(0, 0, W, H);
+    function P(p) { return [cx + p[0] * rad, cy - p[1] * rad]; }
+    var accra = HUB.accra, conv = ease(seg(t, 17.2, 18.6)), network = seg(t, 4.2, 7.4);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (ri = 0; ri < SEQ.length; ri++) {
+      var key = SEQ[ri][0], u = t - SEQ[ri][1];
+      if (u <= 0 || u >= LIFE) continue;
+      var head = eo(seg(u, 0, 0.75)), tail = ease(seg(u, 0.95, 1.55)), fade = 1 - ease(seg(u, 1.45, 1.9));
+      var dimR = (1 - 0.7 * E(zin * 1.5)) * fade;
+      var pts = arcPts(accra, HUB[key], rot, 90), i0 = Math.min(89, Math.round(90 * tail)), i1 = Math.min(90, Math.max(i0 + 1, Math.round(90 * head)));
+      if (tail < 0.999) for (var pass = 0; pass < 2; pass++) {
+        ctx.beginPath(); var started = false;
+        for (var j = i0; j <= i1; j++) { var p = pts[j]; if (!visible(p)) { started = false; continue; } var q = P(p); if (!started) { ctx.moveTo(q[0], q[1]); started = true; } else ctx.lineTo(q[0], q[1]); }
+        ctx.strokeStyle = pass ? 'rgba(' + TC.arc + ',' + 0.95 * dimR + ')' : 'rgba(' + TC.glow + ',' + 0.2 * dimR + ')';
+        ctx.lineWidth = pass ? 2.4 : 9; ctx.stroke();
+      }
+      // travelling light on the head while it flies, on the tail while it leaves
+      var hp = head < 1 ? pts[i1] : (tail > 0 && tail < 1 ? pts[i0] : null);
+      if (hp && visible(hp)) { var qh0 = P(hp), hg0 = ctx.createRadialGradient(qh0[0], qh0[1], 0, qh0[0], qh0[1], 22);
+        hg0.addColorStop(0, 'rgba(' + TC.head + ',' + dimR + ')'); hg0.addColorStop(1, 'rgba(' + TC.glow + ',0)'); ctx.fillStyle = hg0; ctx.beginPath(); ctx.arc(qh0[0], qh0[1], 22, 0, 7); ctx.fill(); }
+      var dst = vec(HUB[key][0], HUB[key][1], rot), arr = seg(u, 0.72, 1.35), pop = spring(seg(u, 0.7, 1.15));
+      if (dst[2] > 0.05 && u > 0.7) { var qd = P(dst);
+        if (arr > 0 && arr < 1) { ctx.strokeStyle = 'rgba(' + TC.arc + ',' + (1 - arr) * 0.85 * dimR + ')'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(qd[0], qd[1], 6 + arr * 30, 0, 7); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(' + TC.node + ',' + dimR + ')'; ctx.beginPath(); ctx.arc(qd[0], qd[1], 5 * pop, 0, 7); ctx.fill();
+        var la = dimR * E(pop) * (1 - E(zin * 5)) * E((dst[2] - 0.05) * 6);
+        if (la > 0.01) { var lo = LOFF[key] || [14, -14, 'left'];
+          ctx.save(); ctx.translate(qd[0] + lo[0], qd[1] + lo[1]); var sc = 0.85 + 0.15 * pop; ctx.scale(sc, sc);
+          text(NAMES[key], 0, -6 * (1 - pop), 23, 'rgba(' + TC.label + ',' + 0.95 * la + ')', 600, lo[2]); ctx.restore(); }
+      }
+    }
+    var A = vec(accra[0], accra[1], rot);
+    if (A[2] > 0.25 && t > 3.4) {
+      var qa = P(A), pul = (t * 0.8) % 1, ap = eo(seg(t, 3.4, 4.2)) * E((A[2] - 0.25) * 4);
+      ctx.strokeStyle = 'rgba(' + GOLD + ',' + (1 - pul) * 0.8 * ap + ')'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(qa[0], qa[1], 9 + pul * 34, 0, 7); ctx.stroke();
+      var ag = ctx.createRadialGradient(qa[0], qa[1], 0, qa[0], qa[1], 22); ag.addColorStop(0, 'rgba(255,236,170,' + 0.55 * ap + ')'); ag.addColorStop(1, 'rgba(255,200,80,0)');
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(qa[0], qa[1], 22, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(' + TC.accra + ',' + ap + ')'; ctx.beginPath(); ctx.arc(qa[0], qa[1], 6.5, 0, 7); ctx.fill();
+      if (zin < 0.2) text('Accra', qa[0] + 16, qa[1] + 22, 25, 'rgba(' + TC.label + ',' + ap * (1 - zin * 5) + ')', 600);
+    }
+    function journey(from, to, t0, t1, lift, name) {
+      var tj = seg(t, t0 - 0.3, t1 + 0.9); if (tj <= 0 || tj >= 1) return;
+      var pts2 = arcPts(from, to, rot, 140);
+      if (lift) for (var q = 0; q <= 140; q++) { var hh = 1 + Math.sin(Math.PI * q / 140) * lift, pq = pts2[q], ln = Math.hypot(pq[0], pq[1], pq[2]); pts2[q] = [pq[0] / ln * hh, pq[1] / ln * hh, pq[2] / ln * hh]; }
+      var vis = ease(seg(t, t0 - 0.3, t0 + 0.2)) * (1 - ease(seg(t, t1 + 0.4, t1 + 0.9)));
+      for (var pass = 0; pass < 2; pass++) {
+        ctx.beginPath(); var st0 = false;
+        for (var j = 0; j <= 140; j++) { var pz = pts2[j]; if (!visible(pz)) { st0 = false; continue; } var qz = P(pz); if (!st0) { ctx.moveTo(qz[0], qz[1]); st0 = true; } else ctx.lineTo(qz[0], qz[1]); }
+        ctx.strokeStyle = pass ? 'rgba(' + TC.arc + ',' + 0.95 * vis + ')' : 'rgba(' + TC.glow + ',' + 0.24 * vis + ')'; ctx.lineWidth = pass ? 3 : 12; ctx.stroke();
+      }
+      var prog = ease(seg(t, t0, t1)), pi2 = Math.round(prog * 140);
+      if (prog > 0 && prog < 1) {
+        for (var j2 = Math.max(0, pi2 - 30); j2 <= pi2; j2++) { var p3 = pts2[j2]; if (!visible(p3)) continue; var q3 = P(p3), a3 = (j2 - pi2 + 30) / 30;
+          ctx.fillStyle = 'rgba(' + TC.head + ',' + 0.42 * a3 + ')'; ctx.beginPath(); ctx.arc(q3[0], q3[1], 2.5 + 5 * a3, 0, 7); ctx.fill(); }
+        var head = pts2[pi2];
+        if (visible(head)) { var qh = P(head), hg = ctx.createRadialGradient(qh[0], qh[1], 0, qh[0], qh[1], 40);
+          hg.addColorStop(0, 'rgba(255,255,242,1)'); hg.addColorStop(0.3, 'rgba(249,198,50,0.7)'); hg.addColorStop(1, 'rgba(249,198,50,0)');
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(qh[0], qh[1], 40, 0, 7); ctx.fill();
+          var vr = seg(prog, 0.45, 0.75);
+          if (vr > 0 && vr < 1) for (var rgi = 0; rgi < 2; rgi++) { var rk = E(vr * 1.4 - rgi * 0.35); ctx.strokeStyle = 'rgba(140,200,255,' + (1 - rk) * 0.85 + ')'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(qh[0], qh[1], 24 + rk * 64, 11 + rk * 29, -0.5, 0, 7); ctx.stroke(); }
+        }
+      }
+      var D2 = vec(to[0], to[1], rot), ok = seg(t, t1, t1 + 0.7);
+      if (D2[2] > 0) { var qd2 = P(D2);
+        ctx.fillStyle = ok > 0 ? 'rgba(' + GREEN + ',' + vis + ')' : 'rgba(' + GOLD + ',' + vis + ')'; ctx.beginPath(); ctx.arc(qd2[0], qd2[1], 8, 0, 7); ctx.fill();
+        if (ok > 0 && ok < 1) { ctx.strokeStyle = 'rgba(' + GREEN + ',' + (1 - ok) + ')'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(qd2[0], qd2[1], 10 + ok * 60, 0, 7); ctx.stroke(); }
+        text(name, qd2[0] + 18, qd2[1] - 20, 26, 'rgba(' + TC.label + ',' + vis + ')', 600);
+      }
+      var A2 = vec(from[0], from[1], rot);
+      if (A2[2] > 0) { var qa2 = P(A2); text('Accra', qa2[0] + 18, qa2[1] + 24, 26, 'rgba(' + TC.label + ',' + vis + ')', 600); }
+    }
+    journey(HUB.accra, HUB.tamale, 8.7, 10.9, 0.03, 'Tamale');
+    journey(HUB.accra, HUB.london, 12.0, 14.4, 0, 'London');
+    var back = seg(t, 17.1, 17.9);
+    if (back > 0 && back < 1) { var Ab = vec(HUB.accra[0], HUB.accra[1], rot); if (Ab[2] > 0) { var qb = P(Ab); ctx.strokeStyle = 'rgba(' + GREEN + ',' + (1 - back) + ')'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(qb[0], qb[1], 12 + back * 74, 0, 7); ctx.stroke(); } }
+
+    // panels
+    var any = false; for (var pi = 0; pi < panels.length; pi++) any = placePanel(panels[pi], t) > 0 || any;
+    rP.render(sceneP, camP);
+  }
+  var raf = 0, lastT = -1, failed = false, stopped = false;
+  function loop() {
+    var t = 0, an = clockEl.getAnimations ? clockEl.getAnimations() : [];
+    if (an.length && an[0].currentTime != null) t = an[0].currentTime / 1000;
+    if (t !== lastT) { lastT = t; try { frame(t); } catch (err) { if (!failed) { failed = true; if (window.console) console.warn('GCB globe frame skipped:', err && err.message); } } }
+    if (!stopped) raf = requestAnimationFrame(loop);
+  }
+  loop();
+  return { stop: function () { stopped = true; cancelAnimationFrame(raf); try { rG.dispose(); rG.forceContextLoss(); rP.dispose(); rP.forceContextLoss(); } catch (e) {} }, draw: frame };
+}
+</script>
+<script>
+(function(){
+  function startGlobes(){
+    document.querySelectorAll('.gcv').forEach(function(cv){
+      var r=cv.parentNode;
+      if(r.__g)return;
+      r.__g=GCBGlobe(r,r.querySelector('.gclock'),'dark');
+    });
+  }
+  startGlobes();
 })();
 </script>
 </body>

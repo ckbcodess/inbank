@@ -47,8 +47,9 @@ export function DevTuner({ title, storageKey, controls, note, slot = 0 }: Props)
   const toCss = () => controls.map((c) => `${c.name}: ${values[c.name]}${c.unit};`).join("\n");
 
   useEffect(() => {
-    const root = document.documentElement.style;
-    for (const c of controls) root.setProperty(c.name, `${values[c.name]}${c.unit}`);
+    // landing.css defines these defaults on `.landing-site`, so writing to `<html>` would be shadowed.
+    const target = document.querySelector<HTMLElement>(".landing-site") ?? document.documentElement;
+    for (const c of controls) target.style.setProperty(c.name, `${values[c.name]}${c.unit}`);
     window.localStorage.setItem(storageKey, JSON.stringify(values));
   }, [values, controls, storageKey]);
 

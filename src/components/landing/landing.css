@@ -242,11 +242,15 @@
   visibility: visible;
 }
 
-/* Hero film placement on desktop. Tune live with the dev panel (hero-film-tuner.tsx). */
+/* Hero film placement and edge masking on desktop. Tune live with the dev panel (hero-film-tuner.tsx). */
 .landing-site {
-  --hero-film-x: 18%;
-  --hero-film-y: 0%;
-  --hero-film-scale: 0.94;
+  --hero-film-x: 14%;
+  --hero-film-y: 7%;
+  --hero-film-scale: 0.9;
+  --hero-film-mask-left: 38.5%;
+  --hero-film-mask-right: 9%;
+  --hero-film-mask-top: 25%;
+  --hero-film-mask-bottom: 9%;
 }
 
 /* Fold phone placement and pin length. Tune live with the dev panel (fold-phone-tuner.tsx). */

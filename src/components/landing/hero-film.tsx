@@ -46,6 +46,24 @@ function usePrefersReducedMotion(): boolean {
 
 const THEMES: Theme[] = ["light", "dark"];
 
+/** Maps CSS variables on `.landing-site` to the matching variables on each film iframe's `:root`. */
+const MASK_VARS = [
+  ["--hero-film-mask-left", "--mask-left"],
+  ["--hero-film-mask-right", "--mask-right"],
+  ["--hero-film-mask-top", "--mask-top"],
+  ["--hero-film-mask-bottom", "--mask-bottom"],
+] as const;
+
+function syncMaskVars(doc: Document | null | undefined, source: Element) {
+  if (!doc) return;
+  const styles = window.getComputedStyle(source);
+  const root = doc.documentElement.style;
+  for (const [from, to] of MASK_VARS) {
+    const value = styles.getPropertyValue(from).trim();
+    if (value) root.setProperty(to, value);
+  }
+}
+
 /** Once the first film has faded in, the other theme's film loads out of sight, ready for a switch. */
 const STANDBY_DELAY = FILM_REVEAL_DELAY + 1400;
 
@@ -75,6 +93,18 @@ export function HeroFilm({ audience, className = "" }: { audience: Audience; cla
       window.clearTimeout(prepare);
     };
   }, []);
+
+  // Keep each film iframe's edge mask in sync with `.landing-site` (live updates from the dev tuner).
+  useEffect(() => {
+    const source = document.querySelector(".landing-site") ?? document.documentElement;
+    const syncAll = () => {
+      for (const film of THEMES) syncMaskVars(frames.current[film]?.contentDocument, source);
+    };
+    syncAll();
+    const observer = new MutationObserver(syncAll);
+    observer.observe(source, { attributes: true, attributeFilter: ["style"] });
+    return () => observer.disconnect();
+  }, [loaded]);
 
   // Each film page holds its first frame (html.hold) so nothing plays unseen. A layout
   // effect, so the new film is at the right moment before the theme cross-fade captures it.
