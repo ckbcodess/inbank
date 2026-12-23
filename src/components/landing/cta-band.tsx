@@ -1,28 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ShaderEffect, type Shader } from "@figma/expressive-components";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import {
-  manifest,
-  render,
-  setup,
-} from "@/lib/custom-effects/CodeComponentId_8b149d5270f8d80ad8281db6fa72c4f467bb4ab2_417";
 
-/**
- * Parameters of the "Pattern refraction" shader, as set in the frame except
- * iorDispersion: the frame's 20 split the colour channels and, under the
- * colour-dodge blend, left a green fringe. 0 keeps the refraction without it.
- */
-const params = {
-  iorDispersion: 0,
-  frost: 0,
-  centerHandle: { x: 50, y: 50, radius: 0, angle: 0 },
-  amount: 58,
-  patternType: 4,
-  seamlessness: 16,
-  pixelWrapMode: 1,
-};
+const CtaShader = dynamic(() => import("./cta-shader").then((m) => m.CtaShader), {
+  ssr: false,
+});
 
 /** How many lights make up the pointer's glow: one under it, the rest trailing. */
 const TRAIL_LIGHTS = 9;
@@ -31,11 +15,10 @@ type CtaBandProps = { pattern: string; getStartedHref: string; loginHref: string
 
 /**
  * "Banking that puts you in control." Orange band whose line pattern is run
- * through Figma's Pattern refraction shader (WebGPU + HTML-in-Canvas). Where
- * the browser lacks those APIs, ShaderEffect shows the plain pattern instead.
+ * through Figma's Pattern refraction shader (WebGPU + HTML-in-Canvas), lazy-loaded
+ * only once the band enters view so the shader runtime stays out of the initial JS bundle.
  */
 export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
-  const shaders = useMemo<Shader[]>(() => [{ setup, render, params, manifest }], []);
   const sectionRef = useRef<HTMLElement>(null);
   const [seen, setSeen] = useState(false);
 
@@ -100,9 +83,14 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
     const start = () => {
       if (!frame) frame = requestAnimationFrame(tick);
     };
+    // Cache bounding rect across pointermove events; invalidate only on scroll/resize.
+    let cachedRect: DOMRect | null = null;
+    const invalidateRect = () => {
+      cachedRect = null;
+    };
     const onMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      const rect = section.getBoundingClientRect();
+      const rect = cachedRect ?? (cachedRect = section.getBoundingClientRect());
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;
       pointer.dx = pointer.x - rect.width / 2;
@@ -119,15 +107,20 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
     };
     const onLeave = () => {
       pointer.inside = false;
+      cachedRect = null;
       start();
     };
 
     section.addEventListener("pointermove", onMove);
     section.addEventListener("pointerleave", onLeave);
+    window.addEventListener("scroll", invalidateRect, { passive: true });
+    window.addEventListener("resize", invalidateRect, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       section.removeEventListener("pointermove", onMove);
       section.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("scroll", invalidateRect);
+      window.removeEventListener("resize", invalidateRect);
     };
   }, []);
 
@@ -163,12 +156,12 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
   const artwork = (
     <div className="relative h-[368px] w-[1513px]">
       {/* eslint-disable-next-line @next/next/no-img-element -- rasterised into the shader's canvas, must be a plain img */}
-      <img src={pattern} alt="" width={1513} height={368} className="absolute inset-0 block max-w-none" />
+      <img src={pattern} alt="" width={1513} height={368} loading="lazy" decoding="async" className="absolute inset-0 block max-w-none" />
     </div>
   );
 
   return (
-    <section ref={sectionRef} aria-labelledby="cta-title" className="relative isolate h-[400px] w-full overflow-hidden bg-[#070302]">
+    <section ref={sectionRef} aria-labelledby="cta-title" className="relative isolate h-[400px] w-full overflow-hidden bg-[#070302] [contain:layout_paint]">
       {/*
         Lava-lamp glow under the pattern: deep red, orange and amber blobs that drift
         slowly. The colour-dodge pattern above lights up most where the glow is brightest.
@@ -193,21 +186,15 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
       */}
       <div aria-hidden className="absolute top-1/2 left-1/2 h-[368px] w-[1513px] -translate-x-1/2 -translate-y-1/2 scale-[1.09] opacity-80 mix-blend-overlay grayscale min-[1650px]:scale-[1.28] min-[1930px]:scale-[1.72]">
         <div className="size-full -scale-y-100 rotate-180">
-          {seen ? (
-            <ShaderEffect shaders={shaders} width={1513} height={368} className="size-full">
-              {artwork}
-            </ShaderEffect>
-          ) : (
-            artwork
-          )}
+          {seen ? <CtaShader>{artwork}</CtaShader> : artwork}
         </div>
       </div>
 
-      {/* Sweeping stroke from the frame, anchored to the right edge. */}
+      {/* Sweeping stroke from the frame, pre-rasterised as lightweight WebP (replaces a 5360px SVG feGaussianBlur). */}
       <div aria-hidden className="pointer-events-none absolute top-[-215.83px] right-[-1312.99px] h-[744.993px] w-[5059.939px]">
         <div className="absolute inset-[-20.13%_-2.96%]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative vector at native size */}
-          <img src="/icons/cta-stroke.svg" alt="" width={5359.94} height={1044.99} className="block max-w-none" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- pre-blurred decorative stroke scaled cleanly */}
+          <img src="/images/cta-stroke.webp" alt="" width={5360} height={1045} loading="lazy" decoding="async" className="block size-full max-w-none" />
         </div>
       </div>
 

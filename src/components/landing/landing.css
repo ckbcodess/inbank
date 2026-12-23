@@ -1,4 +1,9 @@
-@import "lenis/dist/lenis.css";
+/* Native hardware-composited smooth scrolling for in-page anchor links (#features, #faqs…). */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-site) {
+    scroll-behavior: smooth;
+  }
+}
 
 /* Dark mode follows the shared ThemeProvider on <html>. */
 
@@ -25,7 +30,7 @@
   /* Secondary copy (intros, card text, nav), after the reference site's muted grey. */
   --ink-muted: #5f646a;
 
-  --header-bg: rgb(243 243 245 / 0.72);
+  --header-bg: rgb(243 243 245 / 0.84);
   --header-line: rgb(27 33 39 / 0.08);
   --hero-bg: #f3f3f5;
   --hero-body: rgb(0 0 0 / 0.88);
@@ -46,6 +51,14 @@
   --btn-solid-fg: #ffffff;
 
   --band: #f9f9f9;
+  --features-band: linear-gradient(
+    180.22deg,
+    rgb(71 85 96) 22.45%,
+    rgb(170 178 185) 52.56%,
+    rgb(170 178 185 / 0) 85.32%
+  );
+  --features-card-bg: linear-gradient(180deg, #606f7b 0%, #202d36 35%, #000000 100%);
+  --features-card-border: #9d9d9d;
   --biz-card: #ffffff;
   --biz-card-shadow: 0 30px 30px rgb(20 32 42 / 0.3);
 
@@ -72,7 +85,7 @@
   --ink-body: #e5e5e5;
   --ink-muted: #a1a4a5;
 
-  --header-bg: rgb(0 0 0 / 0.6);
+  --header-bg: rgb(0 0 0 / 0.76);
   --header-line: rgb(255 255 255 / 0.08);
   --hero-bg: #000000;
   --hero-body: rgb(229 229 229 / 0.88);
@@ -98,6 +111,14 @@
     rgb(8 8 8 / 0.865) 75%,
     #000000 100%
   );
+  --features-band: linear-gradient(
+    180.22deg,
+    rgb(56 67 76 / 0.92) 22.45%,
+    rgb(32 45 54 / 0.45) 52.56%,
+    rgb(0 0 0 / 0) 85.32%
+  );
+  --features-card-bg: linear-gradient(180deg, #475560 0%, #1a242c 35%, #000000 100%);
+  --features-card-border: rgb(255 255 255 / 0.16);
   --biz-card: #141414;
   --biz-card-shadow: none;
 
@@ -256,20 +277,21 @@
 /* Fold phone placement & 3D scale beneath the section copy. Tune live with the dev panel (fold-phone-tuner.tsx). */
 .landing-site {
   --fold-x: 0%;
-  --fold-y: 3.5%;
-  --fold-scale: 1.24;
+  --fold-y: 1.5%;
+  --fold-scale: 1.04;
 }
 
 /* Hero copy enters line by line on page load; --enter-delay staggers each line. */
 @keyframes hero-enter {
   from {
     opacity: 0;
-    translate: 0 0.6em;
-    filter: blur(10px);
+    translate: 0 0.5em;
+    filter: blur(6px);
   }
 }
 .landing-site .hero-enter {
-  animation: hero-enter 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, translate, filter;
+  animation: hero-enter 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: var(--enter-delay, 0ms);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -390,9 +412,10 @@
   );
 }
 
-/* CTA band lava-lamp glow (cta-band.tsx). Slow, overlapping drifts so it never repeats visibly. */
+/* CTA band lava-lamp glow (cta-band.tsx). Soft multi-stop radial gradients eliminate an 80px
+   real-time full-width Gaussian blur filter while keeping the same warm drifting atmosphere. */
 .landing-site .cta-lava {
-  filter: blur(80px) saturate(1.15);
+  contain: strict;
 }
 .landing-site .cta-blob {
   position: absolute;
@@ -404,43 +427,43 @@
   --drift-time: 15s;
   --dx: 18vw;
   --dy: -40px;
-  left: -10%;
-  bottom: -55%;
-  width: 70%;
-  height: 120%;
-  background: radial-gradient(closest-side, #c8340f, #8a1805 60%, transparent);
+  left: -18%;
+  bottom: -68%;
+  width: 84%;
+  height: 150%;
+  background: radial-gradient(closest-side, rgb(200 52 15 / 0.92), rgb(138 24 5 / 0.58) 42%, rgb(138 24 5 / 0.16) 72%, transparent);
 }
 .landing-site .cta-blob-2 {
   --drift-time: 19s;
   --dx: -22vw;
   --dy: -30px;
-  right: -8%;
-  bottom: -45%;
-  width: 62%;
-  height: 115%;
-  background: radial-gradient(closest-side, #f08b00, #b83a0a 55%, transparent);
+  right: -16%;
+  bottom: -58%;
+  width: 78%;
+  height: 145%;
+  background: radial-gradient(closest-side, rgb(240 139 0 / 0.9), rgb(184 58 10 / 0.52) 40%, rgb(184 58 10 / 0.14) 72%, transparent);
   animation-delay: -6s;
 }
 .landing-site .cta-blob-3 {
   --drift-time: 13s;
   --dx: 26vw;
   --dy: -55px;
-  left: 20%;
-  bottom: -35%;
-  width: 34%;
-  height: 75%;
-  background: radial-gradient(closest-side, #f9c632, #f08b00 45%, transparent);
+  left: 14%;
+  bottom: -46%;
+  width: 48%;
+  height: 105%;
+  background: radial-gradient(closest-side, rgb(249 198 50 / 0.85), rgb(240 139 0 / 0.44) 42%, rgb(240 139 0 / 0.1) 74%, transparent);
   animation-delay: -9s;
 }
 .landing-site .cta-blob-4 {
   --drift-time: 17s;
   --dx: -18vw;
   --dy: -45px;
-  right: 12%;
-  bottom: -30%;
-  width: 26%;
-  height: 65%;
-  background: radial-gradient(closest-side, #f9c632, #e2600a 50%, transparent);
+  right: 6%;
+  bottom: -42%;
+  width: 40%;
+  height: 95%;
+  background: radial-gradient(closest-side, rgb(249 198 50 / 0.82), rgb(226 96 10 / 0.44) 44%, rgb(226 96 10 / 0.1) 74%, transparent);
   animation-delay: -3s;
 }
 .landing-site [data-resting="true"] .cta-blob {

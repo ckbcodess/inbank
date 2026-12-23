@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { prefetchZFlipBuffer } from "./zflip-loader";
 
 const FoldPhone3D = dynamic(() => import("./fold-phone-3d").then((m) => m.FoldPhone3D), {
   ssr: false,
@@ -79,31 +80,77 @@ export function FoldPhone({ screen, alt, opened }: FoldPhoneProps) {
     const el = hostRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
 
-    // Pre-mount 350px before entering so the 653 KB GLB is already ready when the middle hits viewport
+    // Early zero-blocking prefetch (240 KB .glb.gz + 39 KB WebP + R3F chunk) before entering view
+    const prefetchObs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void prefetchZFlipBuffer().catch(() => undefined);
+          void import("./fold-phone-3d").catch(() => undefined);
+          void fetch(screen)
+            .then((r) => r.arrayBuffer())
+            .catch(() => undefined);
+          prefetchObs.disconnect();
+        }
+      },
+      { rootMargin: "900px 0px", threshold: 0 },
+    );
+    prefetchObs.observe(el);
+
+    // Mount WebGL canvas cleanly once near view & scrolling settles (or immediately on entering view)
+    // so initializing the second WebGL context never causes a mid-scroll hitch.
+    let mountTimer = 0;
+    let nearView = false;
+    const commitMount = () => {
+      setMounted(true);
+      preObs.disconnect();
+      enterObs.disconnect();
+      window.removeEventListener("scroll", onScrollPause);
+      window.clearTimeout(mountTimer);
+    };
+    const onScrollPause = () => {
+      if (!nearView) return;
+      window.clearTimeout(mountTimer);
+      mountTimer = window.setTimeout(commitMount, 140);
+    };
     const preObs = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setMounted(true);
-          preObs.disconnect();
+          nearView = true;
+          mountTimer = window.setTimeout(commitMount, 140);
+          window.addEventListener("scroll", onScrollPause, { passive: true });
         }
       },
-      { rootMargin: "350px 0px", threshold: 0 },
+      { rootMargin: "500px 0px", threshold: 0 },
     );
     preObs.observe(el);
+
+    const enterObs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          commitMount();
+        }
+      },
+      { rootMargin: "40px 0px", threshold: 0 },
+    );
+    enterObs.observe(el);
 
     const viewObs = new IntersectionObserver(
       (entries) => {
         setInView(entries[0]?.isIntersecting ?? false);
       },
-      { rootMargin: "120px 0px", threshold: 0 },
+      { rootMargin: "40px 0px", threshold: 0 },
     );
     viewObs.observe(el);
 
     return () => {
+      window.clearTimeout(mountTimer);
+      window.removeEventListener("scroll", onScrollPause);
+      prefetchObs.disconnect();
       preObs.disconnect();
+      enterObs.disconnect();
       viewObs.disconnect();
     };
-  }, []);
+  }, [screen]);
 
   useEffect(() => {
     const onVis = () => setTabVisible(document.visibilityState === "visible");

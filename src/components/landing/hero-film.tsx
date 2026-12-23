@@ -32,14 +32,15 @@ function useTheme(): Theme | null {
 }
 
 /**
- * Zero-waterfall hero startup:
- * - At t = 0ms: immediately fetches the 510 KB .glb.gz (decompressed in ~4ms via native C++
- *   DecompressionStream) + 60 KB login JPEG + R3F JS chunk in parallel, completely off the main thread.
- * - At t = 250ms: mounts WebGL so shaders & 128px PMREM bake while the headline finishes staggering.
- * - At t = 850ms: reveals smoothly right as the headline lands with zero multi-second live wait.
+ * Zero-glitch hero startup:
+ * - At t = 0ms: immediately fetches the 1.0 MB full-detail .glb.gz (decompressed in ~4ms via native C++
+ *   DecompressionStream) + 68 KB login JPEG + R3F JS chunk in parallel, completely off the main thread.
+ * - At t = 680ms: mounts WebGL AFTER the headline stagger has mostly settled so shader compilation and
+ *   GLB parsing never interrupt or glitch the CSS text reveal.
+ * - At t = 950ms (and once 3 real WebGL frames have rendered warm): fades smoothly from opacity 0 -> 1.
  */
-const FILM_REVEAL_DELAY = 850;
-const R3F_MOUNT_DELAY = 250;
+const FILM_REVEAL_DELAY = 950;
+const R3F_MOUNT_DELAY = 680;
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 

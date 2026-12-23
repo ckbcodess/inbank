@@ -35,7 +35,7 @@ export function StandingOrdersSection() {
   return (
     <section
       aria-labelledby="standing-title"
-      className="relative w-full overflow-hidden bg-standing pt-10 pb-8 h-[min(90svh,760px)] min-h-[640px] lg:pt-12"
+      className="relative w-full overflow-hidden bg-standing pt-10 pb-8 h-[min(108svh,900px)] min-h-[780px] [contain:layout_paint] lg:pt-12"
     >
       {/* Invisible marker at the exact vertical middle of the section to trigger the unfold once in view */}
       <div ref={middleSentinelRef} aria-hidden className="pointer-events-none absolute top-1/2 left-0 h-px w-full" />
@@ -53,7 +53,7 @@ export function StandingOrdersSection() {
       {/* Full-section 3D stage behind the copy so the phone has generous headroom and never clips */}
       <div className="pointer-events-none absolute inset-0 z-0">
         <FoldPhone
-          screen="/images/fold-screen-live.png"
+          screen="/images/fold-screen-live.webp"
           alt="A Samsung Galaxy Z Flip 3 opening into Flex Mode to reveal the GCB Internet Banking dashboard"
           opened={opened}
         />

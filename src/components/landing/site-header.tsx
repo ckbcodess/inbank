@@ -30,19 +30,39 @@ export function SiteHeader() {
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Hide while scrolling down, show again on the first scroll up.
+  // Hide while scrolling down, show again on the first scroll up (RAF-batched, zero redundant renders).
   useEffect(() => {
     let last = window.scrollY;
-    const onScroll = () => {
+    let lastScrolled = last > 8;
+    let lastHidden = false;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
       const y = window.scrollY;
-      setScrolled(y > 8);
+      const nextScrolled = y > 8;
+      if (nextScrolled !== lastScrolled) {
+        lastScrolled = nextScrolled;
+        setScrolled(nextScrolled);
+      }
       if (Math.abs(y - last) < 4) return;
-      setHidden(y > last && y > 120);
+      const nextHidden = y > last && y > 120;
+      if (nextHidden !== lastHidden) {
+        lastHidden = nextHidden;
+        setHidden(nextHidden);
+      }
       last = y;
     };
-    onScroll();
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    setScrolled(lastScrolled);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -59,8 +79,8 @@ export function SiteHeader() {
     <div className="sticky top-0 z-50 h-0">
       <header
         onFocus={() => setHidden(false)}
-        className={`absolute inset-x-0 top-0 border-b transition-[translate,background-color,border-color,backdrop-filter] duration-300 ease-out motion-reduce:transition-none ${
-          solid ? "border-[var(--header-line)] bg-[var(--header-bg)] backdrop-blur-xl" : "border-transparent"
+        className={`absolute inset-x-0 top-0 border-b transition-[translate,background-color,border-color] duration-300 ease-out motion-reduce:transition-none ${
+          solid ? "border-[var(--header-line)] bg-[var(--header-bg)] backdrop-blur-md" : "border-transparent"
         } ${tucked ? "-translate-y-full" : "translate-y-0"}`}
       >
         <div className="mx-auto grid h-16 max-w-[1280px] grid-cols-[1fr_auto] items-center gap-3 px-5 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:gap-6">

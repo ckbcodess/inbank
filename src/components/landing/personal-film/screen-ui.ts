@@ -19,7 +19,7 @@ const MIN_FRAME_STEP = 1 / 24; // cap canvas redraw + GPU texture upload to 24fp
 
 const SCREEN_URLS = [
   "/hero-film/personal/screens/screen-01.png",
-  "/hero-film/personal/screens/screen-02.png",
+  "/hero-film/personal/screens/screen-02.webp",
   "/hero-film/personal/screens/screen-03.jpg",
   "/hero-film/personal/screens/screen-04.jpg",
   "/hero-film/personal/screens/screen-05.jpg",

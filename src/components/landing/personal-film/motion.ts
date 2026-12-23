@@ -240,7 +240,8 @@ export interface LightChoreography {
   envIntensityDark: number;
   envIntensityLight: number;
   envRotY: number;
-  hemiMul: number;
+  hemiMulDark: number;
+  hemiMulLight: number;
 }
 
 /**
@@ -289,9 +290,10 @@ export function evalLightChoreography(t: number): LightChoreography {
       pos: [lerp(-5.8, 3.8, smooth3(spotU)), lerp(3.4, 5.2, smooth3(spotU)), lerp(4.8, 2.2, smooth3(spotU))],
     },
     envIntensityDark: 0.08 + 0.32 * s1 + 0.3 * s2 + 0.3 * s3,
-    envIntensityLight: 0.24 + 0.28 * s1 + 0.24 * s2 + 0.24 * s3,
+    envIntensityLight: 0.62 + 0.16 * s1 + 0.12 * s2 + 0.1 * s3,
     envRotY: -0.78 * envSweep,
-    hemiMul: 0.15 + 0.3 * s1 + 0.28 * s2 + 0.27 * s3,
+    hemiMulDark: 0.15 + 0.3 * s1 + 0.28 * s2 + 0.27 * s3,
+    hemiMulLight: 0.72 + 0.12 * s1 + 0.08 * s2 + 0.08 * s3,
   };
 }
 

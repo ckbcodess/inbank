@@ -13,6 +13,9 @@ const variants = {
   /** Secondary section action. */
   outline:
     "h-11 border border-[var(--btn-outline-border)] px-6 text-button text-ink hover:bg-black/[0.04] dark:hover:bg-white/[0.06]",
+  /** Secondary action on a dark or slate-gradient band. */
+  outlineOnDark:
+    "h-11 border border-white/25 bg-transparent px-6 text-button text-white hover:bg-white/[0.1]",
   /** Primary section action: near-black in light, amber in dark. */
   solid:
     "h-11 gap-3 bg-[var(--btn-solid-bg)] px-6 text-button text-[var(--btn-solid-fg)] hover:opacity-90",

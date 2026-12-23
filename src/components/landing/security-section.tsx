@@ -51,7 +51,7 @@ export function SecuritySection({
               <li
                 key={tip.title}
                 style={{ "--i": i } as CSSProperties}
-                className="reveal-item flex items-center gap-[18px] rounded-[20px] border-[0.667px] border-white/10 bg-white/[0.06] px-5 py-[22px] backdrop-blur-[6px] sm:px-6"
+                className="reveal-item flex items-center gap-[18px] rounded-[20px] border-[0.667px] border-white/10 bg-white/[0.07] px-5 py-[22px] sm:px-6"
               >
                 <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-amber">
                   <Icon src={tip.icon} width={20} />

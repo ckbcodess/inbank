@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import * as THREE from "three";
 import { LaptopStudioScene } from "./LaptopStudioScene";
+import { evalMainCamera } from "./motion";
 
 interface PersonalHeroSceneProps {
   theme: "light" | "dark";
@@ -36,6 +37,7 @@ export function PersonalHeroScene({ theme, showing, onReady, className = "" }: P
   const hostRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
+  const [scrolling, setScrolling] = useState(false);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -44,7 +46,7 @@ export function PersonalHeroScene({ theme, showing, onReady, className = "" }: P
       (entries) => {
         setInView(entries[0]?.isIntersecting ?? true);
       },
-      { rootMargin: "120px 0px", threshold: 0 },
+      { rootMargin: "0px", threshold: 0 },
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -56,21 +58,42 @@ export function PersonalHeroScene({ theme, showing, onReady, className = "" }: P
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
-  const active = inView && tabVisible;
+  // Yield 100% of GPU/main-thread budget while scrolling away from the hero so scroll stays locked at 60/120fps.
+  useEffect(() => {
+    let timer = 0;
+    const onScroll = () => {
+      if (window.scrollY <= 40) return;
+      setScrolling((prev) => (prev ? prev : true));
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setScrolling(false), 140);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  const active = inView && tabVisible && !scrolling;
 
   return (
     <div
       ref={hostRef}
       aria-hidden
       style={stageMaskStyle}
-      className={`pointer-events-none absolute inset-0 size-full transition-opacity duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:[scale:var(--hero-film-scale)] lg:[translate:var(--hero-film-x)_var(--hero-film-y)] ${showing ? "opacity-100" : "opacity-0"} ${className}`}
+      className={`pointer-events-none absolute inset-0 size-full will-change-[opacity] transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:[scale:var(--hero-film-scale)] lg:[translate:var(--hero-film-x)_var(--hero-film-y)] ${showing ? "opacity-100" : "opacity-0"} ${className}`}
     >
       <Canvas
         frameloop={active ? "always" : "never"}
-        shadows="soft"
+        shadows
         dpr={[1, 1.5]}
         resize={{ scroll: false, offsetSize: true }}
         camera={{ fov: 32, near: 0.1, far: 80, position: [-1.62, 1.02, 5.25] }}
+        onCreated={({ camera }) => {
+          const { pos, target } = evalMainCamera(0);
+          camera.position.set(pos[0], pos[1], pos[2]);
+          camera.lookAt(target[0], target[1], target[2]);
+        }}
         gl={{
           antialias: true,
           alpha: true,

@@ -25,34 +25,54 @@ export function ParallaxLayer({
     if (!node) return;
     const desktop = window.matchMedia("(min-width: 1024px)");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let height = node.offsetHeight || window.innerHeight;
+    let lastY = -1;
     let frame = 0;
 
-    const update = () => {
+    const apply = (force = false) => {
       frame = 0;
-      const height = node.offsetHeight || window.innerHeight;
-      const y = Math.min(window.scrollY, height);
-      if (!desktop.matches || reduced.matches || y <= 0) {
+      if (!desktop.matches || reduced.matches) {
+        if (lastY !== 0 || force) {
+          lastY = 0;
+          node.style.transform = "";
+        }
+        return;
+      }
+      const y = Math.min(Math.max(window.scrollY, 0), height);
+      if (!force && y === lastY) return;
+      lastY = y;
+      if (y <= 0) {
         node.style.transform = "";
         return;
       }
       const progress = y / height;
       // Shrinks toward 70% as the hero scrolls away, eased so it starts gently.
       const eased = progress * progress * (3 - 2 * progress);
-      node.style.transform = `translate3d(0, ${y * speed}px, 0) scale(${1 - eased * 0.3})`;
+      node.style.transform = `translate3d(0, ${(y * speed).toFixed(2)}px, 0) scale(${(1 - eased * 0.3).toFixed(4)})`;
     };
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      // Skip scheduling RAF once the hero is already scrolled past and clamped.
+      const raw = window.scrollY;
+      if (lastY === height && raw >= height) return;
+      if (lastY === 0 && raw <= 0) return;
+      if (!frame) frame = requestAnimationFrame(() => apply(false));
+    };
+    const onResize = () => {
+      height = node.offsetHeight || window.innerHeight;
+      if (!frame) frame = requestAnimationFrame(() => apply(true));
     };
 
-    update();
+    apply(true);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    desktop.addEventListener("change", onScroll);
+    window.addEventListener("resize", onResize, { passive: true });
+    desktop.addEventListener("change", onResize);
+    reduced.addEventListener("change", onResize);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      desktop.removeEventListener("change", onScroll);
+      window.removeEventListener("resize", onResize);
+      desktop.removeEventListener("change", onResize);
+      reduced.removeEventListener("change", onResize);
     };
   }, [speed]);
 

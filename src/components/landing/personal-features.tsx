@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { PillLink } from "@/components/ui/pill-link";
-import { container, sectionIntro, sectionTitle, sectionY } from "@/components/ui/layout";
+import { container, sectionY } from "@/components/ui/layout";
 import { links, personalFeatures } from "@/content/landing";
 import { FeatureCardArt } from "./feature-card-art";
 
@@ -10,10 +10,8 @@ const count = personalFeatures.length;
 const CARD_W = 324;
 const GAP = 24;
 
-/** Active-card and resting-card scale per breakpoint (the active card is the large one). */
-function scales() {
-  return window.matchMedia("(min-width: 640px)").matches ? { s: 1.22, r: 1 } : { s: 0.98, r: 0.86 };
-}
+const DESKTOP_SCALES = { s: 1.22, r: 1 } as const;
+const MOBILE_SCALES = { s: 0.98, r: 0.86 } as const;
 
 /** Wraps a card's offset from the current position into (-1, count - 1]. */
 function offsetOf(index: number, pos: number) {
@@ -36,6 +34,8 @@ export function PersonalFeatures() {
   const pos = useRef(0);
   const target = useRef(0);
   const frame = useRef(0);
+  const scaleRef = useRef<{ s: number; r: number }>(DESKTOP_SCALES);
+  const reducedRef = useRef(false);
   const drag = useRef<{ startX: number; startPos: number; lastX: number; lastT: number; v: number; moved: boolean } | null>(
     null,
   );
@@ -43,8 +43,8 @@ export function PersonalFeatures() {
   const [dragging, setDragging] = useState(false);
 
   /** Writes every card's geometry for the current position. */
-  const paint = useCallback(() => {
-    const { s, r } = scales();
+  const paint = useCallback((settled = false) => {
+    const { s, r } = scaleRef.current;
     const step = CARD_W * r + GAP;
     cardRefs.current.forEach((card, i) => {
       if (!card) return;
@@ -70,9 +70,15 @@ export function PersonalFeatures() {
         // The card about to loop round fades in at the far right.
         if (o > count - 2) opacity = 1 - (o - (count - 2));
       }
-      card.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${scale.toFixed(4)})`;
+      // Snap X to whole pixels and drop the 3D compositor hint when settled so
+      // browsers re-rasterize text, borders and artwork crisply at the final scale.
+      const xVal = settled ? `${Math.round(x)}px` : `${x.toFixed(2)}px`;
+      const scaleVal = scale.toFixed(4);
+      card.style.transform = settled
+        ? `translate(${xVal}, 0) scale(${scaleVal})`
+        : `translate3d(${xVal}, 0, 0) scale(${scaleVal})`;
       card.style.opacity = opacity.toFixed(3);
-      card.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
+      card.style.filter = !settled && blur > 0.2 ? `blur(${blur.toFixed(2)}px)` : "";
       card.style.zIndex = String(Math.round(20 - Math.abs(o) * 2));
       card.style.pointerEvents = o <= -0.5 ? "none" : "";
       const dim = dimRefs.current[i];
@@ -82,31 +88,41 @@ export function PersonalFeatures() {
     setActive((prev) => (prev === nearest ? prev : nearest));
   }, []);
 
-  /** Glides pos toward target, easing out. */
+  /** Glides pos toward target, easing out smoothly regardless of display refresh rate (60Hz / 120Hz / 144Hz). */
   const run = useCallback(() => {
     if (frame.current) return;
-    const tick = () => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let lastTime = 0;
+    const tick = (now: number) => {
+      const dt = lastTime ? Math.min((now - lastTime) / 16.67, 3) : 1;
+      lastTime = now;
       const diff = target.current - pos.current;
-      if (reduce || Math.abs(diff) < 0.0008) {
+      if (reducedRef.current || Math.abs(diff) < 0.0008) {
         pos.current = target.current;
         frame.current = 0;
-        paint();
+        paint(true);
         return;
       }
-      pos.current += diff * 0.11;
-      paint();
+      pos.current += diff * (1 - Math.pow(1 - 0.11, dt));
+      paint(false);
       frame.current = requestAnimationFrame(tick);
     };
     frame.current = requestAnimationFrame(tick);
   }, [paint]);
 
   useEffect(() => {
-    paint();
-    const onResize = () => paint();
-    window.addEventListener("resize", onResize);
+    const mqDesktop = window.matchMedia("(min-width: 640px)");
+    const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMedia = () => {
+      scaleRef.current = mqDesktop.matches ? DESKTOP_SCALES : MOBILE_SCALES;
+      reducedRef.current = mqReduced.matches;
+      paint(!frame.current);
+    };
+    syncMedia();
+    mqDesktop.addEventListener("change", syncMedia);
+    mqReduced.addEventListener("change", syncMedia);
     return () => {
-      window.removeEventListener("resize", onResize);
+      mqDesktop.removeEventListener("change", syncMedia);
+      mqReduced.removeEventListener("change", syncMedia);
       cancelAnimationFrame(frame.current);
     };
   }, [paint]);
@@ -137,7 +153,7 @@ export function PersonalFeatures() {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     if (!d.moved) return;
-    const { r } = scales();
+    const { r } = scaleRef.current;
     const step = CARD_W * r + GAP;
     const dt = Math.max(event.timeStamp - d.lastT, 1);
     d.v = lerp(d.v, (event.clientX - d.lastX) / dt, 0.4);
@@ -158,7 +174,7 @@ export function PersonalFeatures() {
       return;
     }
     // Carry the flick: project where it would coast to, then settle on a card.
-    const { r } = scales();
+    const { r } = scaleRef.current;
     const step = CARD_W * r + GAP;
     const projected = pos.current - (d.v * 220) / step;
     target.current = Math.round(Math.max(Math.min(projected, pos.current + 2), pos.current - 2));
@@ -182,15 +198,22 @@ export function PersonalFeatures() {
   const current = personalFeatures[active];
 
   return (
-    <section id="features" aria-labelledby="features-title" className={`w-full overflow-hidden bg-page ${sectionY}`}>
+    <section
+      id="features"
+      aria-labelledby="features-title"
+      className={`relative w-full overflow-hidden bg-page ${sectionY}`}
+      style={{ backgroundImage: "var(--features-band)" }}
+    >
       <div className={`${container} flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between`}>
         <div className="max-w-[30rem]">
-          <h2 id="features-title" className={sectionTitle}>
+          <h2 id="features-title" className="text-h2 text-balance text-white">
             Banking at your convenience
           </h2>
-          <p className={sectionIntro}>Enjoy a convenient way to manage your finances, wherever life takes you.</p>
+          <p className="mt-4 text-lead text-pretty text-white/85">
+            Enjoy a convenient way to manage your finances, wherever life takes you.
+          </p>
         </div>
-        <PillLink variant="outline" href={links.personalRegister} className="self-start sm:self-auto">
+        <PillLink variant="outlineOnDark" href={links.personalRegister} className="self-start sm:self-auto">
           Get started
         </PillLink>
       </div>
@@ -224,12 +247,13 @@ export function PersonalFeatures() {
                   cardRefs.current[i] = el;
                 }}
                 aria-hidden={offsetOf(i, active) < 0 || undefined}
-                className="absolute bottom-0 left-0 h-[457px] w-[324px] origin-bottom-left overflow-hidden rounded-[21px] bg-[linear-gradient(180deg,#141414,#000000)] will-change-transform"
+                className="absolute bottom-0 left-0 h-[457px] w-[324px] origin-bottom-left overflow-hidden rounded-[21px]"
+                style={{ backgroundImage: "var(--features-card-bg)" }}
               >
                 <FeatureCardArt id={feature.id} />
-                <div className="absolute top-10 left-[41px] w-[242px]">
+                <div className="absolute top-[39px] left-[40px] z-10 w-[242px]">
                   <h3 className="text-h3 text-white">{feature.title}</h3>
-                  <p className="pt-2 text-small text-white/70">{feature.body}</p>
+                  <p className="pt-2.5 text-small text-white">{feature.body}</p>
                 </div>
                 {/* Dims cards by how far they are from the first slot. */}
                 <span
@@ -237,7 +261,13 @@ export function PersonalFeatures() {
                   ref={(el) => {
                     dimRefs.current[i] = el;
                   }}
-                  className="pointer-events-none absolute inset-0 bg-black"
+                  className="pointer-events-none absolute inset-0 z-20 rounded-[21px] bg-black"
+                />
+                {/* Inset rim drawn above art and dim overlay so the rounded border never clips. */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 z-40 rounded-[21px]"
+                  style={{ boxShadow: "inset 0 0 0 1px var(--features-card-border)" }}
                 />
                 <button
                   type="button"
@@ -245,7 +275,7 @@ export function PersonalFeatures() {
                   aria-label={isActive ? `${feature.title}, current` : `Show ${feature.title}`}
                   aria-current={isActive ? "step" : undefined}
                   onClick={() => goTo(i)}
-                  className={`absolute inset-0 rounded-[21px] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white ${
+                  className={`absolute inset-0 z-30 rounded-[21px] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white ${
                     dragging ? "cursor-grabbing" : "cursor-grab"
                   }`}
                 />

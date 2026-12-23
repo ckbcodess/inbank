@@ -12,7 +12,7 @@ import { ScrollCue } from "./scroll-cue";
 const laptopSizes = "(min-width: 1024px) 74vw, 100vw";
 
 /** Each line of the hero copy starts this much later than the one before. */
-const enter = (order: number) => ({ "--enter-delay": `${100 + order * 140}ms` }) as CSSProperties;
+const enter = (order: number) => ({ "--enter-delay": `${60 + order * 100}ms` }) as CSSProperties;
 // Padding (cancelled by negative margin) widens the painted box so descenders and overhangs are not cut off by bg-clip-text.
 const gradientText =
   "-my-[0.12em] -mr-[0.1em] py-[0.12em] pr-[0.1em] dark:bg-[linear-gradient(90deg,#cecaca_9%,#ffffff)] dark:bg-clip-text dark:text-transparent";
@@ -36,16 +36,16 @@ export function Hero({ audience, hero }: { audience: Audience; hero: LandingCont
       {/* Keeps the copy readable where the laptop runs under it on narrower desktops. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 hidden w-[48%] bg-[linear-gradient(90deg,var(--hero-bg)_22%,transparent)] lg:block"
+        className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-[48%] bg-[linear-gradient(90deg,var(--hero-bg)_22%,transparent)] lg:block"
       />
       {/* Softens the film where it runs past the right edge. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[8%] bg-[linear-gradient(270deg,var(--hero-bg),transparent)] lg:block"
+        className="pointer-events-none absolute inset-y-0 right-0 z-[1] hidden w-[8%] bg-[linear-gradient(270deg,var(--hero-bg),transparent)] lg:block"
       />
 
       {/* Below lg the top padding clears the header, and the audience switcher. */}
-      <div className={`${container} relative flex h-full flex-col justify-center pt-[168px] lg:pt-16`}>
+      <div className={`${container} relative z-10 flex h-full flex-col justify-center pt-[168px] lg:pt-16`}>
         <div className="flex flex-col items-start">
           <h1 className="text-headline text-ink-strong">
             {hero.title.map((line, i) => (

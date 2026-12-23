@@ -430,6 +430,7 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
   const mouseSmoothRef = useRef({ x: 0, y: 0 });
   const [modelLoaded, setModelLoaded] = useState(false);
   const handleModelLoaded = useCallback(() => setModelLoaded(true), []);
+  const warmFramesRef = useRef(0);
 
   // Subtle dynamic mouse-driven camera parallax (fine pointer only; smoothly recentered on leave)
   useEffect(() => {
@@ -469,17 +470,14 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
   const warmGlowTex = useMemo(() => getWarmHorizonGlowTex(theme), [theme]);
   const screenUI = useMemo(() => new ScreenUIRenderer(), []);
 
-  // StrictMode-safe ready signal: only mark readySignalled once the RAF actually fires
-  // (if React 19 StrictMode cancels the first RAF on synthetic unmount, the remount still fires onReady!)
+  // Reset warm-frame counter when the model finishes loading so we wait for 3 real rendered
+  // WebGL frames (ensuring Environment PMREM, ContactShadows, and MacBook shaders are 100% warm)
+  // before signalling onReady and starting the opacity fade.
   useEffect(() => {
-    if (!modelLoaded || readySignalled.current) return;
-    const id = requestAnimationFrame(() => {
-      if (readySignalled.current) return;
-      readySignalled.current = true;
-      onReady?.();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [modelLoaded, onReady]);
+    if (!modelLoaded) {
+      warmFramesRef.current = 0;
+    }
+  }, [modelLoaded]);
 
   // Position camera accurately on mount
   useEffect(() => {
@@ -490,6 +488,14 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
   }, [camera, screenUI]);
 
   useFrame((_, delta) => {
+    if (modelLoaded && !readySignalled.current) {
+      warmFramesRef.current += 1;
+      if (warmFramesRef.current >= 3) {
+        readySignalled.current = true;
+        onReady?.();
+      }
+    }
+
     const dt = Math.min(delta, 0.05);
     if (lights.holdCoin) {
       timeRef.current = 1.05;
@@ -531,7 +537,8 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
           envIntensityDark: 1,
           envIntensityLight: 1,
           envRotY: 0,
-          hemiMul: 1,
+          hemiMulDark: 1,
+          hemiMulLight: 1,
         }
       : evalLightChoreography(t);
 
@@ -540,7 +547,7 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
     scene.environmentRotation.set(0, choreo.envRotY, 0);
 
     if (hemiLightRef.current) {
-      hemiLightRef.current.intensity = (isLight ? 0.55 : 0.18) * choreo.hemiMul;
+      hemiLightRef.current.intensity = isLight ? 0.58 * choreo.hemiMulLight : 0.18 * choreo.hemiMulDark;
     }
     if (keyLightRef.current) {
       keyLightRef.current.intensity = lights.key.intensity * choreo.key.intensity;
@@ -740,10 +747,10 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         />
       </Environment>
 
-      {/* Neutral studio sky/floor hemisphere bounce (swells up from low-key as studio lights come on) */}
+      {/* Neutral studio sky/floor hemisphere bounce (brighter base in light mode so stone blends into #f3f3f5) */}
       <hemisphereLight
         ref={hemiLightRef}
-        args={[isLight ? "#f6f6f7" : "#a8a8ac", isLight ? "#d5d5d7" : "#0b0b0c", (isLight ? 0.55 : 0.18) * 0.22]}
+        args={[isLight ? "#f6f6f7" : "#a8a8ac", isLight ? "#e5e5e8" : "#0b0b0c", isLight ? 0.58 * 0.72 : 0.18 * 0.15]}
       />
 
       {/* 1. KEY LIGHT — Turns on first (0.05 -> 0.90s) & sweeps across the rolling coin (only casts shadow when overhead!) */}
@@ -753,8 +760,8 @@ export function LaptopStudioScene({ theme, playing, onReady }: LaptopStudioScene
         intensity={0}
         color={lights.key.color}
         castShadow={lights.key.y > 0.5}
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
         shadow-camera-near={1}
         shadow-camera-far={22}
         shadow-camera-left={-4.8}

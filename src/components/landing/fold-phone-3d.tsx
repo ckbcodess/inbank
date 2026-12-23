@@ -1,9 +1,10 @@
 "use client";
 
-import { ContactShadows, Environment, Lightformer, useGLTF, useTexture } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { loadZFlipScene } from "./zflip-loader";
 
 interface FoldPhone3DProps {
   screen: string;
@@ -16,7 +17,6 @@ interface FoldPhone3DProps {
   offsetY: number;
 }
 
-const ZFLIP_GLB_URL = "/models/galaxy-z-flip-3.glb";
 // L-shape Flex Mode: bottom half rests flat horizontally (-90 deg),
 // top half starts folded shut (+84 deg) and opens slowly upright (-3 deg, ~93 deg L-shape) facing head-on.
 const CLOSED_TOP_RAD = (84 * Math.PI) / 180;
@@ -50,23 +50,49 @@ interface ZFlipModelProps {
   screen: string;
   theme: "light" | "dark";
   opened: boolean;
+  active: boolean;
   reducedMotion: boolean;
   phoneScale: number;
   offsetX: number;
   offsetY: number;
+  onModelLoaded: () => void;
 }
 
-function ZFlip3Model({ screen, theme, opened, reducedMotion, phoneScale, offsetX, offsetY }: ZFlipModelProps) {
-  const { gl } = useThree();
-  const { scene } = useGLTF(ZFLIP_GLB_URL);
+function ZFlip3Model({
+  screen,
+  theme,
+  opened,
+  active,
+  reducedMotion,
+  phoneScale,
+  offsetX,
+  offsetY,
+  onModelLoaded,
+}: ZFlipModelProps) {
+  const { gl, invalidate } = useThree();
+  const [baseScene, setBaseScene] = useState<THREE.Group | null>(null);
   const screenTex = useTexture(screen);
   const isLight = theme === "light";
 
+  useEffect(() => {
+    let mounted = true;
+    loadZFlipScene()
+      .then((loaded) => {
+        if (!mounted) return;
+        setBaseScene(loaded);
+        onModelLoaded();
+        invalidate();
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, [onModelLoaded, invalidate]);
+
   const rigRef = useRef<THREE.Group>(null);
   const unfoldClockRef = useRef(reducedMotion ? UNFOLD_DURATION : 0);
-  const driftClockRef = useRef(0);
 
-  // Configure 1920x3840 4K screen texture at maximum anisotropic sharpness (16x)
+  // Configure screen texture at maximum anisotropic sharpness (16x)
   useEffect(() => {
     screenTex.colorSpace = THREE.SRGBColorSpace;
     screenTex.anisotropy = gl.capabilities.getMaxAnisotropy();
@@ -76,8 +102,9 @@ function ZFlip3Model({ screen, theme, opened, reducedMotion, phoneScale, offsetX
     screenTex.needsUpdate = true;
   }, [screenTex, gl]);
 
-  const { model, topPivot, screenMat, themedMats } = useMemo(() => {
-    const cloned = scene.clone(true);
+  const built = useMemo(() => {
+    if (!baseScene) return null;
+    const cloned = baseScene.clone(true);
 
     // Pure unwashed 4K OLED display material — modulated black -> white as the phone unfolds
     const displayMat = new THREE.MeshBasicMaterial({
@@ -163,10 +190,6 @@ function ZFlip3Model({ screen, theme, opened, reducedMotion, phoneScale, offsetX
 
       if (matName === "Screen") {
         obj.material = displayMat;
-        // Expand screen mesh cleanly to the inner frame rail so zero black side gutters appear
-        obj.scale.x = 1.045;
-        obj.scale.y = 1.012;
-        obj.position.z += 0.0005;
         return;
       }
       if (matName === "metal" || matName === "Line") {
@@ -211,6 +234,13 @@ function ZFlip3Model({ screen, theme, opened, reducedMotion, phoneScale, offsetX
       speakerBack.position.set(0, 0.442, -0.016);
       pivot.add(speakerBack);
 
+      // Solid matte-black backing directly behind the front selfie punch-hole camera cutout
+      // (CameraGlass center x=0.0033, y=0.4203, z=0.0008; lens z=-0.0021..0.0002) so zero white bleeds through
+      const selfieBack = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.006, 24), darkMatteMat);
+      selfieBack.rotation.x = Math.PI / 2;
+      selfieBack.position.set(0.0033, 0.4203, -0.0055);
+      pivot.add(selfieBack);
+
       // Flush left & right outer bezel hinge-notch seals (strictly outside the screen, behind z = -0.008)
       const leftNotch = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.044, 0.018), bezelPlasticMat);
       leftNotch.position.set(-0.181, 0.018, -0.016);
@@ -232,22 +262,27 @@ function ZFlip3Model({ screen, theme, opened, reducedMotion, phoneScale, offsetX
       screenMat: displayMat,
       themedMats: { metalMat, hingeMat, backGlassMat },
     };
-  }, [scene, screenTex]);
+  }, [baseScene, screenTex]);
 
+  // Trigger demand-driven redraw whenever scene state, theme, or tuner offsets change
   useEffect(() => {
-    const { metalMat, hingeMat, backGlassMat } = themedMats;
+    if (!built) return;
+    const { metalMat, hingeMat, backGlassMat } = built.themedMats;
     metalMat.color.set(isLight ? "#6c707a" : "#565962");
     hingeMat.color.set(isLight ? "#5a5d66" : "#484b54");
     backGlassMat.color.set(isLight ? "#202228" : "#15161b");
-  }, [themedMats, isLight]);
+    invalidate();
+    const raf = requestAnimationFrame(() => invalidate());
+    return () => cancelAnimationFrame(raf);
+  }, [built, isLight, opened, active, reducedMotion, phoneScale, offsetX, offsetY, screenTex, invalidate]);
 
   useFrame((_, delta) => {
+    if (!built) return;
     const dt = Math.min(delta, 0.05);
-    driftClockRef.current += dt;
 
     if (reducedMotion) {
       unfoldClockRef.current = UNFOLD_DURATION;
-    } else if (opened && unfoldClockRef.current < UNFOLD_DURATION) {
+    } else if (opened && active && unfoldClockRef.current < UNFOLD_DURATION) {
       unfoldClockRef.current = Math.min(UNFOLD_DURATION, unfoldClockRef.current + dt);
     }
 
@@ -255,32 +290,38 @@ function ZFlip3Model({ screen, theme, opened, reducedMotion, phoneScale, offsetX
     const unfold = easeOutQuint(rawP);
     const poseP = easeOutCubic(rawP);
 
-    // 1. Clamshell opens halfway into a crisp ~96 deg L-shape Flex Mode (84 deg shut -> -6 deg upright!)
-    if (topPivot) {
-      topPivot.rotation.x = lerp(CLOSED_TOP_RAD, OPEN_TOP_RAD, unfold);
+    // 1. Clamshell opens halfway into a crisp ~93 deg L-shape Flex Mode (84 deg shut -> -3 deg upright)
+    if (built.topPivot) {
+      built.topPivot.rotation.x = lerp(CLOSED_TOP_RAD, OPEN_TOP_RAD, unfold);
     }
 
     // 2. OLED wakes cleanly from pitch black once the top half lifts clear
     const wake = reducedMotion ? 1 : smooth3((rawP - 0.14) / 0.45);
-    screenMat.color.setRGB(wake, wake, wake);
+    built.screenMat.color.setRGB(wake, wake, wake);
 
-    // 3. Head-on symmetrical Flex Mode presentation cleanly framed below the section copy with zero clipping
+    // 3. Head-on symmetrical Flex Mode presentation framing the entire open phone cleanly below the copy
     if (rigRef.current) {
-      const floatY = reducedMotion ? 0 : Math.sin(driftClockRef.current * 1.15) * 0.006;
-
       rigRef.current.position.x = offsetX * 0.025;
-      rigRef.current.position.y = lerp(-0.34, -0.58, poseP) - offsetY * 0.022 + floatY;
-      rigRef.current.position.z = lerp(0.12, -0.05, poseP);
+      rigRef.current.position.y = lerp(-0.3, -0.44, poseP) - offsetY * 0.022;
+      rigRef.current.position.z = lerp(0.08, -0.02, poseP);
       rigRef.current.rotation.y = 0;
       rigRef.current.rotation.x = lerp(0.1, 0.0, poseP);
     }
+
+    // Demand-driven rendering: animate smoothly at 60/120fps ONLY during the 2.15s unfold,
+    // then drop to 0fps / 0% GPU so scrolling past the 4K phone is completely effortless.
+    if (active && opened && !reducedMotion && unfoldClockRef.current < UNFOLD_DURATION) {
+      invalidate();
+    }
   });
 
-  // Scaled purely inside 3D WebGL (never CSS-scaled) so the 4K UI stays razor-sharp with zero edge clipping
+  if (!built) return null;
+
+  // Scaled purely inside 3D WebGL (never CSS-scaled) so the UI stays razor-sharp with zero edge clipping
   return (
     <group ref={rigRef}>
-      <group scale={2.65 * phoneScale}>
-        <primitive object={model} />
+      <group scale={2.74 * phoneScale}>
+        <primitive object={built.model} />
       </group>
     </group>
   );
@@ -288,13 +329,15 @@ function ZFlip3Model({ screen, theme, opened, reducedMotion, phoneScale, offsetX
 
 export function FoldPhone3D({ screen, theme, opened, active, reducedMotion, phoneScale, offsetX, offsetY }: FoldPhone3DProps) {
   const isLight = theme === "light";
+  const [modelLoaded, setModelLoaded] = useState(false);
+  const handleModelLoaded = useCallback(() => setModelLoaded(true), []);
 
   return (
     <Canvas
-      frameloop={active ? "always" : "never"}
+      frameloop="demand"
       dpr={[1, 2]}
       resize={{ scroll: false, offsetSize: true }}
-      camera={{ fov: 28, near: 0.1, far: 40, position: [0, 0.68, 4.25] }}
+      camera={{ fov: 28, near: 0.1, far: 40, position: [0, 1.04, 5.1] }}
       gl={{
         antialias: true,
         alpha: true,
@@ -303,7 +346,7 @@ export function FoldPhone3D({ screen, theme, opened, active, reducedMotion, phon
         toneMappingExposure: isLight ? 1.06 : 1.12,
       }}
       onCreated={({ camera }) => {
-        camera.lookAt(0, 0.34, 0.12);
+        camera.lookAt(0, 0.16, 0.18);
       }}
       className="size-full"
     >
@@ -320,28 +363,32 @@ export function FoldPhone3D({ screen, theme, opened, active, reducedMotion, phon
       <directionalLight position={[5.2, 2.4, 4.2]} intensity={isLight ? 0.9 : 0.7} color="#f2f3f5" />
       <directionalLight position={[1.5, 4.0, -5.8]} intensity={isLight ? 1.4 : 2.2} color="#fff5e4" />
 
-      {/* Grounding contact shadow directly beneath the horizontal L-shape base */}
-      <ContactShadows
-        key={`zflip-shadow-${theme}`}
-        frames={1}
-        position={[0, -0.64, 0.55]}
-        opacity={isLight ? 0.32 : 0.6}
-        scale={3.6}
-        blur={2.2}
-        far={1.6}
-        resolution={256}
-        color="#000000"
-      />
+      {/* Grounding contact shadow baked once (frames={1}) directly beneath the full horizontal L-shape base */}
+      {modelLoaded ? (
+        <ContactShadows
+          key={`zflip-shadow-${theme}`}
+          frames={1}
+          position={[0, -0.54, 0.62]}
+          opacity={isLight ? 0.32 : 0.6}
+          scale={3.8}
+          blur={2.2}
+          far={1.6}
+          resolution={256}
+          color="#000000"
+        />
+      ) : null}
 
       <Suspense fallback={null}>
         <ZFlip3Model
           screen={screen}
           theme={theme}
           opened={opened}
+          active={active}
           reducedMotion={reducedMotion}
           phoneScale={phoneScale}
           offsetX={offsetX}
           offsetY={offsetY}
+          onModelLoaded={handleModelLoaded}
         />
       </Suspense>
     </Canvas>
