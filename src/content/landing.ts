@@ -66,7 +66,7 @@ export type LandingContent = {
     loginHref: string;
   };
   security: { body: string };
-  faq: { lead: string; items: Faq[]; help?: string };
+  faq: { lead: string; items: Faq[] };
   ctaPattern: string;
 };
 
@@ -128,11 +128,10 @@ export const content: Record<Audience, LandingContent> = {
       loginHref: links.personalLogin,
     },
     security: {
-      body: `Keep your banking details safe by never sharing your PIN, password or OTP with anyone, not even GCB staff. If you notice any suspicious activity or need assistance, contact us on our toll-free number.`,
+      body: "Never share your PIN, password, or OTP—even with GCB staff. Report suspicious activity or get help through our toll-free number.",
     },
     faq: {
       lead: "Quick answers for Personal Internet Banking customers.",
-      help: `For further assistance with GCB Personal Internet Banking, contact us on ${SUPPORT_PHONE}.`,
       items: [
         {
           question: "How do I register for Personal Internet Banking?",

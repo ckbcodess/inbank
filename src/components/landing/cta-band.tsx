@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { SUPPORT_PHONE, SUPPORT_TEL } from "@/content/landing";
 
 const CtaShader = dynamic(() => import("./cta-shader").then((m) => m.CtaShader), {
   ssr: false,
@@ -219,6 +220,16 @@ export function CtaBand({ pattern, getStartedHref, loginHref }: CtaBandProps) {
             Log in <span aria-hidden className="-ml-2 inline-block w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,margin,opacity,translate] duration-300 ease-out group-hover:ml-0 group-hover:w-4 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-4 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none">→</span>
           </Link>
         </div>
+        <p className="pt-6 text-small text-white/80">
+          <span className="font-semibold text-white">Need assistance?</span> For further assistance with GCB Internet Banking, contact us on{" "}
+          <a
+            href={SUPPORT_TEL}
+            className="tabular font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
+          >
+            {SUPPORT_PHONE}
+          </a>
+          .
+        </p>
       </div>
     </section>
   );

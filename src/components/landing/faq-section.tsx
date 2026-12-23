@@ -33,11 +33,6 @@ export function FaqSection({ faq }: { faq: LandingContent["faq"] }) {
               <p className="max-w-[40rem] pb-6 text-h4 leading-[1.7] text-ink-muted">{item.answer}</p>
             </details>
           ))}
-          {faq.help ? (
-            <p className="pt-8 text-small text-ink-muted">
-              <span className="font-semibold text-ink-strong">Need assistance?</span> {faq.help}
-            </p>
-          ) : null}
         </div>
       </div>
     </section>
