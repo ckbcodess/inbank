@@ -24,23 +24,15 @@ import { Skeleton } from "skullet/react";
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertTriangle,
-  FileText,
-  Landmark,
-  Plus,
-  Send,
-  Undo2,
-  UserCheck,
-} from "@/components/ui/icons";
+import { AlertTriangle, FileText, Plus, Send, Undo2, UserCheck } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { STATUS_TILES, type StatusKey } from "@/components/corporate/home/status-tiles";
 import { TaskTile } from "@/components/corporate/home/task-tile";
-import { DateFilter, type DaySpan } from "@/components/corporate/tasks/date-filter";
+import { DATE_OPTIONS, currentDateOption, spanForDateOption, type DaySpan } from "@/components/corporate/tasks/date-filter";
+import { AppliedFilters, FilterPanel, type FilterGroup } from "@/components/ui/filter-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import {
@@ -255,6 +247,54 @@ function Tasks() {
     setState("populated");
   }
 
+  const filterGroups: FilterGroup[] = [
+    {
+      id: "date",
+      label: "Date",
+      kind: "single",
+      value: currentDateOption(span, end).value,
+      anyValue: "all",
+      anyLabel: "All Dates",
+      options: DATE_OPTIONS.filter((o) => o.value !== "all").map((o) => ({ value: o.value, label: o.label })),
+      chipLabel: () => currentDateOption(span, end).label,
+      onChange: (v) => setSpan(spanForDateOption(v, end)),
+    },
+    {
+      id: "type",
+      label: "Type",
+      kind: "single",
+      value: requestType,
+      anyValue: "all",
+      anyLabel: "All Types",
+      options: [
+        { value: "financial", label: "Financial" },
+        { value: "non-financial", label: "Non-financial" },
+      ],
+      onChange: (v) => setRequestType(v as RequestTypeFilter),
+    },
+    ...(accounts.length > 1
+      ? [
+          {
+            id: "account",
+            label: "Account",
+            kind: "single" as const,
+            value: account,
+            anyValue: "all",
+            anyLabel: "All Accounts",
+            options: accounts.map((a) => ({ value: a.id, label: a.number })),
+            onChange: (v: string) => setAccount(v),
+          },
+        ]
+      : []),
+  ];
+
+  function clearMobileFilters() {
+    setSpanState(null);
+    setRequestTypeState("all");
+    setAccountState("all");
+    writeParams({ from: null, to: null, type: null, account: null });
+  }
+
   return (
     <div className="flex flex-col gap-10">
       <PageHeader title="Tasks" actions={mayRaise ? newRequest : undefined} />
@@ -278,41 +318,20 @@ function Tasks() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 pt-4">
-          <SearchField value={query} onChange={setQuery} placeholder="Search customer, account, initiator, amount or date" className="min-w-[240px]" />
-          <div className="flex flex-wrap items-center gap-2">
-            <DateFilter value={span} onChange={setSpan} end={end} />
-            <Select value={requestType} onValueChange={(value) => value && setRequestType(value as RequestTypeFilter)}>
-              <SelectTrigger size="md" aria-label="Filter by request type" className="w-auto">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="start">
-                <SelectItem value="all" label="All Types">All Types</SelectItem>
-                <SelectItem value="financial" label="Financial">Financial</SelectItem>
-                <SelectItem value="non-financial" label="Non-financial">Non-financial</SelectItem>
-              </SelectContent>
-            </Select>
-            {accounts.length > 1 && (
-              <Select value={account} onValueChange={(v) => v && setAccount(v)}>
-                <SelectTrigger size="md" aria-label="Filter by account" className="w-auto">
-                  <span className="flex items-center gap-2">
-                    <Landmark size={15} aria-hidden="true" className="text-muted-foreground" />
-                    <SelectValue />
-                  </span>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  <SelectItem value="all" label="All Accounts">
-                    All Accounts
-                  </SelectItem>
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id} label={a.number}>
-                      <span className="tabular">{a.number}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+        <div className="flex flex-col pt-4">
+          <div className="flex w-full items-center gap-2">
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder="Search customer, account, initiator, amount or date"
+              className="min-w-0 flex-1"
+            />
+            <FilterPanel
+              groups={filterGroups}
+              onClear={clearMobileFilters}
+            />
           </div>
+          <AppliedFilters groups={filterGroups} layout="row" />
         </div>
 
         {effective === "loading" && !(rows.length > 0) && <ListSkeleton rows={4} />}
@@ -344,27 +363,40 @@ function Tasks() {
           effective === "partial-load" ||
           (effective === "loading" && rows.length > 0)) && (
           <Skeleton loading={effective === "loading"}>
-            <TableCard>
-              <Table className="min-w-[880px]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>From Account</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>{byApprover ? "Approver" : "Initiator"}</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((e) => (
-                    <EntryRow key={e.key} entry={e} accountNumber={accountNumber(e.accountId)} byApprover={byApprover} />
-                  ))}
-                </TableBody>
-              </Table>
-              {effective === "partial-load" && <PartialLoadFooter />}
-            </TableCard>
+            <div className="@container w-full min-w-0">
+              {/* Below 880px container width (the table's measured minimum), render rows as calm stacked cards. */}
+              <TableCard className="divide-y divide-border/60 @min-[880px]:hidden">
+                {rows.map((e) => (
+                  <EntryCard key={e.key} entry={e} accountNumber={accountNumber(e.accountId)} byApprover={byApprover} />
+                ))}
+                {effective === "partial-load" && <PartialLoadFooter />}
+              </TableCard>
+
+              {/* At 880px+ container width, show the full 7-column table. */}
+              <div className="hidden @min-[880px]:block">
+                <TableCard>
+                  <Table className="min-w-[880px]">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>From Account</TableHead>
+                        <TableHead>Customer</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead>{byApprover ? "Approver" : "Initiator"}</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((e) => (
+                        <EntryRow key={e.key} entry={e} accountNumber={accountNumber(e.accountId)} byApprover={byApprover} />
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {effective === "partial-load" && <PartialLoadFooter />}
+                </TableCard>
+              </div>
+            </div>
           </Skeleton>
         )}
       </section>
@@ -406,6 +438,66 @@ const STATUS_BADGE: Record<RequestStatus, "success" | "warning" | "info" | "dest
   returned: "info",
   rejected: "destructive",
 };
+
+function EntryCard({ entry, accountNumber, byApprover }: { entry: RequestEntry; accountNumber?: string; byApprover: boolean }) {
+  const { task, done } = entry;
+  const href = task?.href ?? done?.href;
+  if (!href) return null;
+  const name = task ? task.name : done!.name;
+  const amount = task?.amount ?? done?.amount;
+  const currency = task?.currency ?? done?.currency;
+  const type = task ? task.service : done!.service;
+  const icon = task ? (
+    <TaskIcon task={task} />
+  ) : (
+    <KindIcon kind={done!.outcome === "returned" ? "returned" : (done!.approvalType ?? "payment")} />
+  );
+  const time = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(entry.at) ? entry.at.slice(11, 16) : "";
+  const person = byApprover ? entry.approver : entry.initiator;
+
+  return (
+    <Link
+      href={href}
+      className="flex min-w-0 flex-col gap-2 p-4 transition-colors duration-hover hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+    >
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{name}</span>
+        <span className="shrink-0 tabular text-body font-medium text-foreground">
+          {amount !== undefined ? formatMoney(amount, currency, true) : "—"}
+        </span>
+      </div>
+
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2 text-caption text-muted-foreground">
+          {icon}
+          <span className="truncate">{type}</span>
+        </span>
+        <Badge variant={STATUS_BADGE[entry.status]} className="shrink-0">
+          {STATUS_LABEL[entry.status]}
+        </Badge>
+      </div>
+
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tabular text-caption text-muted-foreground">
+        <span>
+          {formatShortDate(entry.at.slice(0, 10))}
+          {time && `, ${time}`}
+        </span>
+        {person && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{person}</span>
+          </>
+        )}
+        {accountNumber && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{accountNumber}</span>
+          </>
+        )}
+      </div>
+    </Link>
+  );
+}
 
 /**
  * One request as a table row, the same table as Transactions: what it is (an icon for the kind, the sentence, and under

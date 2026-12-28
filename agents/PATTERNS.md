@@ -88,11 +88,14 @@ Each pattern has the same fields: **When** · **Structure** · **Behavior** · *
   - One `FilterGroup[]` per page drives both the panel and the chips. A group is `single` (one
     choice or Any) or `multi` (none means Any). Fields that need more, like a custom date range, go
     in `extra`.
-  - Single-group filters render options directly in a clean vertical list. Multi-group filters (such as Transactions)
-    collapse into Linear-style category rows with icons and right carets (`▸`) that fly out into focused submenus,
-    displaying active values inline.
+  - From `sm` up: pin up to **3** high-frequency groups (`pinned: true`, typically Date, Status, and Account) inline
+    beside Search; the rest collapse into one `Filters` button (whose badge counts only active unpinned filters). When
+    no group sets `pinned`, 3 or fewer groups render inline and more than 3 collapse into `Filters`.
+  - Below `sm`: **always** one `Filters` button opening a bottom `Sheet`. Single-group sheets apply and close on tap
+    (2 taps total). Multi-group sheets open to compact **accordion** rows (no Back/Done drill-in) with a sticky
+    **Apply** button and "Clear all filters" shown only when a draft filter is active.
   - The button shows how many groups are on. "Clear all filters" appears only when one is.
-- **Don't:** put filter dropdowns or pills straight in the toolbar, or build a separate mobile sheet.
+- **Don't:** put filter dropdowns or pills straight in the toolbar, or build a separate per-page mobile sheet.
 - **Examples:** `components/TransactionList.tsx` (most groups, custom date range),
   `app/(customer)/locate-us/page.tsx` (small page), `components/ui/filter-panel.tsx`.
 - **Behavior:** filters, tabs and periods live in the URL and update with `router.replace`, never

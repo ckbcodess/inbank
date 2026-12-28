@@ -66,6 +66,7 @@ import { StateIllustration } from "@/components/states/StateIllustration";
 import type { StateIllustrationId } from "@/lib/state-illustrations";
 import Image from "next/image";
 import { FluidHoverList } from "@/components/ui/fluid-hover";
+import { useRoutePrefix } from "@/lib/route-prefix";
 
 /* ── Types ───────────────────────────────────────────────────────────────── */
 
@@ -421,6 +422,7 @@ export function AccountSwitcher({
   tone?: "plain" | "hero";
 }) {
   const { t } = useTranslation();
+  const prefix = useRoutePrefix();
   const account = selectedAccount(data);
   if (!account) return null;
 
@@ -435,7 +437,7 @@ export function AccountSwitcher({
 
   if (data.accounts.length < 2) {
     return (
-      <Link href={`/accounts/${account.id}`} className={trigger} aria-label={t("dashboard.accountDetails", "Account details")}>
+      <Link href={`${prefix}/accounts/${account.id}`} className={trigger} aria-label={t("dashboard.accountDetails", "Account details")}>
         <AccountLabel account={account} bare={hero} />
         <ChevronRight size={16} className={chevron} />
       </Link>
@@ -655,9 +657,10 @@ export function ComingUpCard({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const prefix = useRoutePrefix();
   return (
     <Card className={className}>
-      <CardHeader title={t("dashboard.comingUp", "Coming up")} href="/payments/standing-orders" cta={t("common.manage", "Manage")} />
+      <CardHeader title={t("dashboard.comingUp", "Coming up")} href={prefix ? `${prefix}/payments/standing` : "/payments/standing-orders"} cta={t("common.manage", "Manage")} />
       {loading ? (
         <PanelSkeleton rows={3} avatar={false} />
       ) : data.upcoming.length === 0 ? (
@@ -849,18 +852,19 @@ export function CardsCard({
   onOpenFundModal?: () => void;
 }) {
   const { t } = useTranslation();
+  const prefix = useRoutePrefix();
   const account = selectedAccount(data);
   const isUnfunded = (account?.balance ?? 0) === 0;
 
   return (
     <Card className={className}>
-      <CardHeader title={t("dashboard.cards", "Cards")} href="/cards" />
+      <CardHeader title={t("dashboard.cards", "Cards")} href={`${prefix}/cards`} />
       {loading ? (
         <Skeleton loading>
           <CardsMini cards={CARDS_SAMPLE} limit={2} />
         </Skeleton>
       ) : data.cards.length === 0 ? (
-        <PanelEmpty icon={CreditCard} illustration="empty-cards" text={t("dashboard.noCardsOnAccount", "No card on this account.")} action={{ label: t("dashboard.requestCard", "Request a card"), href: "/cards/new" }} />
+        <PanelEmpty icon={CreditCard} illustration="empty-cards" text={t("dashboard.noCardsOnAccount", "No card on this account.")} action={{ label: t("dashboard.requestCard", "Request a card"), href: `${prefix}/cards/new` }} />
       ) : (
         <div className="flex flex-1 flex-col justify-between gap-2">
           <CardsMini cards={data.cards} />

@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useInsureBase } from "@/lib/route-prefix";
 import { toast } from "sonner";
 import PageHeader from "@/components/layout/PageHeader";
 import { ListCard } from "@/components/ui/list-card";
@@ -22,6 +23,7 @@ import { findPlan } from "@/lib/insurance-plans";
 import { useInsurance, useInsuranceHydrated, usePolicy, type BeneficiaryShare, type Policy } from "@/lib/insurance";
 
 function Editor({ policy }: { policy: Policy }) {
+  const insureBase = useInsureBase();
   const router = useRouter();
   const { showAmounts } = useAmountVisibility();
   const { ownerId, people } = usePolicy(policy.id);
@@ -30,7 +32,7 @@ function Editor({ policy }: { policy: Policy }) {
   const [trusteeId, setTrusteeId] = useState<string | undefined>(policy.trusteeId);
   const [authOpen, setAuthOpen] = useState(false);
 
-  const base = `/insure/policies/${policy.id}`;
+  const base = `${insureBase}/policies/${policy.id}`;
   const plan = findPlan(policy.planId);
   const changed =
     JSON.stringify(list) !== JSON.stringify(policy.beneficiaries) || (trusteeId ?? "") !== (policy.trusteeId ?? "");

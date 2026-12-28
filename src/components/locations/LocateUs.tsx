@@ -18,7 +18,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { ListCard } from "@/components/ui/list-card";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AppliedFilters, FilterPanel, type FilterGroup } from "@/components/ui/filter-panel";
 import { FilteredEmptyState } from "@/components/states/ListStates";
 import { LOCATIONS, LOCATION_TYPE_LABEL, hoursRows, openStatus, type BranchLocation, type LocationType } from "@/lib/locations";
 import { cn } from "@/lib/utils";
@@ -167,21 +167,40 @@ export default function LocateUs({ backTo }: { backTo?: { href: string; label: s
         <SegmentedControl aria-label="Branches or ATMs" options={KIND_OPTIONS} value={kind} onChange={(v) => setParam("type", v)} />
       </div>
 
-      <div className="flex w-full items-center gap-2">
-        <SearchField value={query} onChange={setQuery} placeholder="Search branch, area or service" />
-        <Select value={selectedCity} onValueChange={(v) => setParam("city", (v as string) ?? "all")}>
-          <SelectTrigger size="md" className="w-40 shrink-0 sm:w-48" aria-label="Location">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All locations</SelectItem>
-            {CITIES.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex flex-col">
+        <div className="flex w-full items-center gap-2">
+          <SearchField value={query} onChange={setQuery} placeholder="Search branch, area or service" />
+          <FilterPanel
+            groups={[
+              {
+                id: "city",
+                label: "Location",
+                kind: "single",
+                value: selectedCity,
+                anyValue: "all",
+                anyLabel: "All locations",
+                options: CITIES.map((c) => ({ value: c, label: c })),
+                onChange: (v) => setParam("city", v),
+              },
+            ] satisfies FilterGroup[]}
+            onClear={() => setParam("city", "all")}
+          />
+        </div>
+        <AppliedFilters
+          groups={[
+            {
+              id: "city",
+              label: "Location",
+              kind: "single",
+              value: selectedCity,
+              anyValue: "all",
+              anyLabel: "All locations",
+              options: CITIES.map((c) => ({ value: c, label: c })),
+              onChange: (v) => setParam("city", v),
+            },
+          ] satisfies FilterGroup[]}
+          layout="row"
+        />
       </div>
 
       {filtered.length === 0 ? (

@@ -20,8 +20,8 @@ import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTi
 import { ListCard } from "@/components/ui/list-card";
 import { PayeeAvatar } from "@/components/ui/payee-avatar";
 import { SearchField } from "@/components/ui/search-field";
+import { AppliedFilters, FilterPanel, type FilterGroup } from "@/components/ui/filter-panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SimpleTooltip } from "@/components/ui/tooltip";
 import { FilteredEmptyState, TrueEmptyState } from "@/components/states/ListStates";
 import BeneficiaryDetailSheet from "./BeneficiaryDetailSheet";
@@ -135,29 +135,48 @@ export default function BusinessBeneficiaries() {
         />
       </div>
 
-      <div className="flex h-(--control-md) w-full items-center gap-2">
-        <SearchField
-          value={query}
-          onChange={setQuery}
-          placeholder={tab === "beneficiaries" ? "Search by name or number" : "Search by group or member"}
-          clearLabel="Clear search query"
-        />
+      <div className="flex flex-col">
+        <div className="flex w-full items-center gap-2">
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder={tab === "beneficiaries" ? "Search by name or number" : "Search by group or member"}
+            clearLabel="Clear search query"
+          />
+          {tab === "beneficiaries" && kindsPresent.length > 1 && (
+            <FilterPanel
+              groups={[
+                {
+                  id: "type",
+                  label: "Type",
+                  kind: "single",
+                  value: typeFilter,
+                  anyValue: "all",
+                  anyLabel: "All types",
+                  options: kindsPresent.map((k) => ({ value: k, label: DESTINATION_LABEL[k].many })),
+                  onChange: (v) => setTypeFilter(v as TypeFilter),
+                },
+              ] satisfies FilterGroup[]}
+              onClear={() => setTypeFilter("all")}
+            />
+          )}
+        </div>
         {tab === "beneficiaries" && kindsPresent.length > 1 && (
-          <Select value={typeFilter} onValueChange={(v) => v && setTypeFilter(v as TypeFilter)}>
-            <SelectTrigger size="md" aria-label="Type" className="w-auto min-w-[10.5rem] shrink-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="all" label="All types">
-                All types
-              </SelectItem>
-              {kindsPresent.map((k) => (
-                <SelectItem key={k} value={k} label={DESTINATION_LABEL[k].many}>
-                  {DESTINATION_LABEL[k].many}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppliedFilters
+            groups={[
+              {
+                id: "type",
+                label: "Type",
+                kind: "single",
+                value: typeFilter,
+                anyValue: "all",
+                anyLabel: "All types",
+                options: kindsPresent.map((k) => ({ value: k, label: DESTINATION_LABEL[k].many })),
+                onChange: (v) => setTypeFilter(v as TypeFilter),
+              },
+            ] satisfies FilterGroup[]}
+            layout="row"
+          />
         )}
       </div>
 

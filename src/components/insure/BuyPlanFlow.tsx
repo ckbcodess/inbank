@@ -19,6 +19,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useInsureBase } from "@/lib/route-prefix";
 import { Plus, ShieldCheck, X } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -281,16 +282,17 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
   }, [pickedFrom, accounts, defaultId]);
   const from = accounts.find((a) => a.id === fromId);
 
+  const insureBase = useInsureBase();
   const record = bankRecordOf(actor?.id);
   const age = record ? ageOn(record.dateOfBirth) : DEFAULT_AGE;
-  const planHref = `/insure/plans/${planId}`;
+  const planHref = `${insureBase}/plans/${planId}`;
   const back = { href: planHref, label: plan?.name ?? "Plan" };
 
   if (!plan || !plan.kind) return null;
   if (!hydrated) return <FormPageSkeleton fields={4} />;
 
   if (!profile) {
-    const next = `/insure/plans/${planId}/buy`;
+    const next = `${insureBase}/plans/${planId}/buy`;
     return (
       <StepSwipe stepKey={screen} direction={swipeDirection} className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
         <PageHeader title={plan.name} backTo={back} />
@@ -299,7 +301,7 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
           title="Create your insurance profile first"
           description="We will bring you back here when it is done."
           action={
-            <Button nativeButton={false} render={<Link href={`/insure/profile?next=${encodeURIComponent(next)}&label=${encodeURIComponent(plan.name)}`} />}>
+            <Button nativeButton={false} render={<Link href={`${insureBase}/profile?next=${encodeURIComponent(next)}&label=${encodeURIComponent(plan.name)}`} />}>
               Create Profile
             </Button>
           }
@@ -433,9 +435,9 @@ export function BuyPlanFlow({ planId }: { planId: PlanId }) {
         ]}
         showSaveBeneficiary={false}
         customActionCards={[]}
-        onPrimaryAction={() => router.push(`/insure/policies/${bought.id}`)}
+        onPrimaryAction={() => router.push(`${insureBase}/policies/${bought.id}`)}
         primaryActionLabel="View Policy"
-        onSecondaryAction={() => router.push("/insure")}
+        onSecondaryAction={() => router.push(insureBase)}
         secondaryActionLabel="Back to Insure"
       />
     );

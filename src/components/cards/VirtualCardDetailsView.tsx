@@ -4,6 +4,7 @@
 import PageHeader from "@/components/layout/PageHeader";
 import { NetworkLogo } from "@/components/cards/NetworkLogo";
 import { securityCodeLabel } from "@/lib/card-schemes";
+import { useRoutePrefix } from "@/lib/route-prefix";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
@@ -178,7 +179,8 @@ export function VirtualCardDetailsView({
   onUpdateCard,
   extraDevGroups,
 }: VirtualCardDetailsViewProps) {
-  const { handleBack: handleBackNavigation } = useContextualBack("/cards");
+  const prefix = useRoutePrefix();
+  const { handleBack: handleBackNavigation } = useContextualBack(`${prefix}/cards`);
   const activeProfile = useSession((s) => s.activeProfile);
   const actor = useSession((s) => s.actor);
   const availableAccounts = accountsForProfile(activeProfile?.kind ?? "RETAIL");
@@ -1733,7 +1735,7 @@ export function VirtualCardDetailsView({
             </Button>
             <Button
               nativeButton={false}
-              render={<Link href={`/cards/new?replace=${encodeURIComponent(currentCard.id)}`} />}
+              render={<Link href={`${prefix}/cards/new?replace=${encodeURIComponent(currentCard.id)}`} />}
             >
               Continue
             </Button>

@@ -12,6 +12,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useInsureBase } from "@/lib/route-prefix";
 import { CheckCircle2, Receipt } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ export function PayArrearsFlow({ policyId }: { policyId: string }) {
   const [result, setResult] = useState<{ trn: string; amount: number; months: number } | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const insureBase = useInsureBase();
   const fromId = useMemo(() => {
     if (pickedFrom && accounts.some((a) => a.id === pickedFrom)) return pickedFrom;
     return accounts.find((a) => a.id === policy?.accountId)?.id ?? accounts[0]?.id ?? "";
@@ -51,7 +53,7 @@ export function PayArrearsFlow({ policyId }: { policyId: string }) {
   if (!hydrated) return <FormPageSkeleton fields={2} />;
   if (!policy && !result) return <PolicyNotFound title="Pay Outstanding" />;
 
-  const base = `/insure/policies/${policyId}`;
+  const base = `${insureBase}/policies/${policyId}`;
   const plan = policy ? findPlan(policy.planId) : undefined;
   const back = { href: base, label: plan?.name ?? "Policy" };
 

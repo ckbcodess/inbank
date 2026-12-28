@@ -17,6 +17,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useInsureBase } from "@/lib/route-prefix";
 import { Check } from "@/components/ui/icons";
 import { StepBar } from "@/components/ui/step-bar";
 import { StepSwipe, useStepSwipeDirection } from "@/components/ui/step-swipe";
@@ -92,13 +93,14 @@ function availableTypes(policy: Policy, kind: string | undefined, all: readonly 
 }
 
 function ClaimForm({ policy }: { policy: Policy }) {
+  const insureBase = useInsureBase();
   const router = useRouter();
   const { ownerId, personOf } = usePolicy(policy.id);
   const fileClaim = useInsurance((s) => s.fileClaim);
   const failRequests = useInsurance((s) => s.failRequests);
   const accounts = useTreasuryAccounts();
   const plan = findPlan(policy.planId);
-  const base = `/insure/policies/${policy.id}`;
+  const base = `${insureBase}/policies/${policy.id}`;
 
   const [screen, setScreen] = useState<"form" | "review" | "success" | "failed">("form");
   const swipeDirection = useStepSwipeDirection(screen, ["form", "review", "success", "failed"]);
@@ -505,6 +507,7 @@ function ClaimForm({ policy }: { policy: Policy }) {
 }
 
 export function ClaimFlow({ policyId }: { policyId: string }) {
+  const insureBase = useInsureBase();
   const hydrated = useInsuranceHydrated();
   const { policy } = usePolicy(policyId);
   if (!hydrated) return <FormPageSkeleton fields={3} />;
@@ -512,12 +515,12 @@ export function ClaimFlow({ policyId }: { policyId: string }) {
   if (policy.status === "pending-medical") {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-        <PageHeader title="File a Claim" backTo={{ href: `/insure/policies/${policy.id}`, label: "Policy" }} />
+        <PageHeader title="File a Claim" backTo={{ href: `${insureBase}/policies/${policy.id}`, label: "Policy" }} />
         <TrueEmptyState
           title="This policy has not started yet"
           description="Claims open once your medical assessment is done and your cover is confirmed."
           action={
-            <Button nativeButton={false} render={<Link href={`/insure/policies/${policy.id}`} />}>
+            <Button nativeButton={false} render={<Link href={`${insureBase}/policies/${policy.id}`} />}>
               Back to Policy
             </Button>
           }

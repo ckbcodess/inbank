@@ -53,7 +53,7 @@ export function SegmentedControl<T extends string>({
       className={cn(
         fullWidth
           ? "flex h-(--control-md) w-full items-center rounded-xl bg-chip p-1"
-          : "inline-flex h-(--control-md) w-fit max-w-full flex-nowrap items-center overflow-x-auto no-scrollbar rounded-xl bg-chip p-1",
+          : "inline-flex h-(--control-md) w-fit max-w-full flex-nowrap items-center overflow-x-auto overflow-y-hidden no-scrollbar rounded-xl bg-chip p-1",
         className
       )}
     >

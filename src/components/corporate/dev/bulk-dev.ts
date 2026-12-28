@@ -4,7 +4,7 @@
  */
 
 import type { DevStateGroup } from "@/components/providers/DevStateProvider";
-import { CSV_HEADER, duplicateProblem, FILE_NOT_CSV, FILE_UNREADABLE, findBatch, parseCsv, type BulkLine } from "@/lib/corporate/bulk";
+import { CSV_HEADER, duplicateProblem, FILE_NOT_CSV, FILE_TOO_LARGE, FILE_UNREADABLE, findBatch, parseCsv, type BulkLine } from "@/lib/corporate/bulk";
 
 const FILE_STATES = [
   { id: "empty", label: "Nothing uploaded" },
@@ -12,7 +12,8 @@ const FILE_STATES = [
   { id: "checking", label: "Running checks" },
   { id: "checks-failed", label: "Some records failed checks" },
   { id: "checks-all-failed", label: "Every record failed checks" },
-  { id: "not-csv", label: "Not a CSV file" },
+  { id: "not-csv", label: "Not a CSV or Excel file" },
+  { id: "too-large", label: "File too large (over 5 MB)" },
   { id: "unreadable", label: "Couldn't be read" },
   { id: "file-empty", label: "Empty file" },
   { id: "columns", label: "Missing columns" },
@@ -23,6 +24,7 @@ const FILE_STATES = [
 
 const LINE_STATES = [
   { id: "clean", label: "All payments good" },
+  { id: "name-mismatch", label: "Name check mismatch" },
   { id: "one-error", label: "One needs attention" },
   { id: "all-errors", label: "Every line error" },
   { id: "hundred", label: "100 payments" },
@@ -36,6 +38,7 @@ const BATCH_STATES = [
 
 const AFTER_STATES = [
   { id: "review", label: "Review" },
+  { id: "review-scheduled", label: "Review (scheduled)" },
   { id: "review-left-out", label: "Review, some left out" },
   { id: "waiting", label: "Submitted for approval" },
   { id: "released", label: "Batch on its way" },
@@ -80,7 +83,8 @@ const BROKEN = [
   "Kofi Boateng,AT Money,,02774567,MOMO,1200.00,October salary",
   "Esi Quaye,Absa Bank Ghana Limited,030104,0119223477333,WIRE,1500.00,October salary",
   "Adjoa Frimpong,Stanbic Bank,,9040007712399,ACH,2750.00,October salary",
-  "Kwesi Amoah,Absa Bank Ghana Limited,030104,0119223477810,ACH,0,October salary",
+  "Kwesi Amoah,Absa Bank Ghana Limited,030104,0119223477810,ACH,-500,October salary",
+  "Kojo Mensah,GCB Bank PLC,,1.00123E+12,GCB,2100.00,October salary",
   GOOD[0],
 ];
 
@@ -135,6 +139,8 @@ export interface BulkSnapshot {
   intake?: { phase: "uploading" | "checking" | "result"; lines: BulkLine[] };
   /** For the success screen: whether the batch left or is waiting. */
   outcome?: "awaiting-approval" | "released";
+  /** Optional pre-filled schedule for Dev Mode preview. */
+  scheduled?: boolean;
 }
 
 export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available: number }[], limit: number | undefined): BulkSnapshot {
@@ -157,6 +163,8 @@ export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available
       return { ...base, intake: { phase: "result", lines: read(BROKEN.slice(1, 5)) } };
     case "not-csv":
       return { ...base, fileProblem: FILE_NOT_CSV };
+    case "too-large":
+      return { ...base, fileProblem: FILE_TOO_LARGE };
     case "unreadable":
       return { ...base, fileProblem: FILE_UNREADABLE };
     case "file-empty":
@@ -171,6 +179,16 @@ export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available
       return { ...filled, fileProblem: problemOf(CSV_HEADER) };
     case "clean":
       return filled;
+    case "name-mismatch":
+      return {
+        ...filled,
+        lines: read([
+          GOOD[0],
+          "Yaw Mensah,Ecobank Ghana Ltd,080101,1441009879999,GIP,4100.00,October salary",
+          GOOD[2],
+          "Kwame Osei,Absa Bank Ghana Limited,030104,0119223470000,ACH,2500.00,October salary",
+        ]),
+      };
     case "one-error":
       return { ...filled, lines: read([...GOOD.slice(0, 3), BROKEN[8]]) };
     case "all-errors":
@@ -185,6 +203,8 @@ export function bulkSnapshot(id: BulkScenario, accounts: { id: string; available
       return { ...filled, fromId: poorest?.id ?? "", lines: worth(Math.round(poorest?.available ?? 0) + 5_000) };
     case "review":
       return { ...filled, step: "review" };
+    case "review-scheduled":
+      return { ...filled, step: "review", scheduled: true };
     case "review-left-out":
       return { ...filled, step: "review", lines: read([...GOOD, BROKEN[8], BROKEN[10]]) };
     case "waiting":

@@ -1,5 +1,5 @@
-import { WorkInProgress } from "@/components/states/WorkInProgress";
+import { RatesView } from "@/components/rates/RatesView";
 
-export default function BusinessFxRatesPage() {
-  return <WorkInProgress title="Rates" />;
+export default function BusinessRatesPage() {
+  return <RatesView />;
 }

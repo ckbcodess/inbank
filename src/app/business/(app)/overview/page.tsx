@@ -16,6 +16,7 @@ import { requestProductTour } from "@/lib/product-tour";
 import { BusinessHero } from "@/components/corporate/home/hero";
 import { HOME_GRID, homeLayout, type HomeContext } from "@/components/corporate/home/modules";
 import { TasksRow } from "@/components/corporate/home/tasks-row";
+import { SoleDashboard } from "@/components/corporate/home/SoleDashboard";
 import { HeroStack } from "@/components/hero/hero-frame";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { ListErrorState } from "@/components/states/ListStates";
@@ -23,7 +24,7 @@ import { DashboardSkeleton } from "@/components/states/PageSkeletons";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
 import { latestDay } from "@/lib/corporate/analytics";
-import { companyRoleLabel, useControlsVersion } from "@/lib/corporate/controls";
+import { useControlsVersion } from "@/lib/corporate/controls";
 import { canInitiate, isApprover } from "@/lib/corporate/roles";
 import { requestEntriesFor, tasksFor } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
@@ -67,7 +68,6 @@ function BusinessHome() {
   }, []);
 
   const actor = useSession((s) => s.actor);
-  const activeProfile = useSession((s) => s.activeProfile);
   const previousSignIn = useSession((s) => s.previousSignIn);
   const { showAmounts } = useAmountVisibility();
   // Re-renders when an approval is settled or a payment submitted.
@@ -114,9 +114,8 @@ function BusinessHome() {
     showAmounts,
   };
 
-  const role = companyRoleLabel(actor);
-  // The day's request tiles: a sole proprietor has no approvals and a Viewer neither makes nor settles any.
-  const requests = !sole && (approver || initiator) ? requestEntriesFor(actor) : undefined;
+  // The day's request tiles: anyone who can initiate or authorise (including a sole proprietor with failed payments).
+  const requests = approver || initiator ? requestEntriesFor(actor) : undefined;
 
   return (
     <div className="flex flex-col gap-5 sm:gap-10">
@@ -124,19 +123,11 @@ function BusinessHome() {
       {switcher}
 
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-h2 text-foreground" suppressHydrationWarning>
-            {`${greeting(new Date().getHours())}, ${actor.name.split(" ")[0]}`}
-          </h1>
-          {/* From sm the header's profile shows the company and role, so this line is for phones only. */}
-          <span className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground sm:hidden">
-            <span translate="no">{activeProfile?.name}</span>
-            {role && <span aria-hidden="true">·</span>}
-            {role && <span>{role}</span>}
-          </span>
-        </div>
+        <h1 className="text-h2 text-foreground" suppressHydrationWarning>
+          {`${greeting(new Date().getHours())}, ${actor.name.split(" ")[0]}`}
+        </h1>
         {previousSignIn && (
-          <span className="tabular text-caption text-muted-foreground" suppressHydrationWarning>
+          <span className="hidden tabular text-caption text-muted-foreground sm:inline" suppressHydrationWarning>
             {`Last login: ${lastLogin(previousSignIn)}`}
           </span>
         )}
@@ -154,7 +145,7 @@ function BusinessHome() {
               account={home.account}
               onSelect={(id) => router.replace(`${pathname}?account=${id}`, { scroll: false })}
               canPay={initiator}
-              canBulk={initiator && !sole}
+              canBulk={initiator}
               approvals={tasks.filter((t) => t.kind === "approval").length}
             />
           }
@@ -166,6 +157,8 @@ function BusinessHome() {
                 description="We couldn't load your dashboard. Your money hasn't moved. Try again."
               />
             </div>
+          ) : sole ? (
+            <SoleDashboard home={home} requests={requests} firstName={actor.name.split(" ")[0]} />
           ) : (
             <div data-product-tour="biz-overview" className="relative flex flex-col gap-2 sm:gap-4">
               <TasksRow entries={requests} today={home.today} />

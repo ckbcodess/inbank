@@ -28,10 +28,12 @@ import { InsureDevTools, PlanPolicyRow } from "@/components/insure/parts";
 import { useCardLooks } from "@/components/insure/PlanCards";
 import { PlanPitchBody } from "@/components/insure/PlanInfo";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
-import { INSURE_HOME, findPlan, type PlanId } from "@/lib/insurance-plans";
+import { findPlan, type PlanId } from "@/lib/insurance-plans";
+import { useInsureBase } from "@/lib/route-prefix";
 import { needsAttention, useInsuranceHydrated, useMyInsurance } from "@/lib/insurance";
 
 export function PlanPage({ planId }: { planId: PlanId }) {
+  const insureBase = useInsureBase();
   const hydrated = useInsuranceHydrated();
   const { profile, policies } = useMyInsurance();
   const { showAmounts } = useAmountVisibility();
@@ -44,14 +46,14 @@ export function PlanPage({ planId }: { planId: PlanId }) {
   const mine = policies
     .filter((p) => p.planId === planId)
     .sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)) || b.createdOn.localeCompare(a.createdOn));
-  const buyHref = `/insure/plans/${planId}/buy`;
-  const startHref = profile ? buyHref : `/insure/profile?next=${encodeURIComponent(buyHref)}&label=${encodeURIComponent(plan.name)}`;
+  const buyHref = `${insureBase}/plans/${planId}/buy`;
+  const startHref = profile ? buyHref : `${insureBase}/profile?next=${encodeURIComponent(buyHref)}&label=${encodeURIComponent(plan.name)}`;
 
   return (
     <div className={NARROW_COLUMN}>
       <PageHeader
         title={plan.name}
-        backTo={{ href: INSURE_HOME, label: "Insure" }}
+        backTo={{ href: insureBase, label: "Insure" }}
         badge={
           mine.length > 0 ? (
             <AboutSheet title={`About ${plan.name}`}>

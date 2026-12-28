@@ -18,23 +18,23 @@ export interface DaySpan {
 
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
 
-const OPTIONS = [
+export const DATE_OPTIONS = [
   { value: "all", label: "All Dates" },
   { value: "today", label: "Today" },
   { value: "3days", label: "Last 3 Days" },
 ] as const;
 
-function spanFor(value: string, end: string): DaySpan | null {
+export function spanForDateOption(value: string, end: string): DaySpan | null {
   if (value === "today") return { from: end, to: end };
   if (value === "3days") return { from: iso(subDays(parseISO(end), 2)), to: end };
   return null;
 }
 
 /** Which option the span is, or a label for a day or range that came in through the address. */
-function current(span: DaySpan | null, end: string): { value: string; label: string } {
+export function currentDateOption(span: DaySpan | null, end: string): { value: string; label: string } {
   if (!span) return { value: "all", label: "All Dates" };
-  for (const o of OPTIONS) {
-    const s = spanFor(o.value, end);
+  for (const o of DATE_OPTIONS) {
+    const s = spanForDateOption(o.value, end);
     if (s && s.from === span.from && s.to === span.to) return { value: o.value, label: o.label };
   }
   const from = format(parseISO(span.from), "d MMM");
@@ -52,9 +52,9 @@ export function DateFilter({
   /** The newest day there is, standing in for today. */
   end: string;
 }) {
-  const now = current(value, end);
+  const now = currentDateOption(value, end);
   return (
-    <Select value={now.value} onValueChange={(v) => v && v !== "custom" && onChange(spanFor(v, end))}>
+    <Select value={now.value} onValueChange={(v) => v && v !== "custom" && onChange(spanForDateOption(v, end))}>
       <SelectTrigger size="md" aria-label="Filter by date" className="w-auto">
         <span className="flex items-center gap-2">
           <Calendar size={15} aria-hidden="true" className="text-muted-foreground" />
@@ -62,7 +62,7 @@ export function DateFilter({
         </span>
       </SelectTrigger>
       <SelectContent align="start">
-        {OPTIONS.map((o) => (
+        {DATE_OPTIONS.map((o) => (
           <SelectItem key={o.value} value={o.value} label={o.label}>
             {o.label}
           </SelectItem>

@@ -146,7 +146,14 @@ export default function TopHeader({
   const devToolsHidden = useDevToolsHidden();
   const simUserType = useDevUserStore((s) => s.userType);
   const activeProfile = useSession((s) => s.activeProfile);
+  const previousSignIn = useSession((s) => s.previousSignIn);
   const business = isBusinessProfile(activeProfile);
+  const formatLastLogin = (ms: number) => {
+    const d = new Date(ms);
+    const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const time = d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
+    return `${date}, ${time}`;
+  };
   // Business shows who you're acting for and as: the company, with your role under it.
   const businessRole = business ? companyRoleLabel(actor) : undefined;
   // A business is tested as a role, not a personal demo customer.
@@ -308,16 +315,28 @@ export default function TopHeader({
             )}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="w-[280px] p-2 rounded-2xl bg-menu/97! dark:bg-menu/92! backdrop-blur-3xl">
-            {/* Header: a centred avatar, with the name and email under it */}
-            <div className="flex flex-col items-center gap-3 px-4 pt-4 pb-3 text-center">
-              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted border border-border/80 text-foreground font-medium text-figure shadow-2xs">
+            {/* Header: centred avatar, name and email */}
+            <div className="flex flex-col items-center gap-3 px-3 pt-4 pb-3 text-center">
+              <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted border border-border/80 text-foreground font-medium text-figure shadow-2xs">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small data URL from the profile photo store */}
                 {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
               </div>
               <div className="flex w-full min-w-0 flex-col items-center gap-0.5">
                 <span className="w-full truncate text-h4 font-medium text-foreground tracking-[var(--ls-tight)]">{actor.name}</span>
-                <span className="w-full truncate text-body text-muted-foreground">{actor.email}</span>
+                <span className="w-full truncate text-caption text-muted-foreground">{actor.email}</span>
               </div>
+              {business && activeProfile && (
+                <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2 text-left">
+                  <span className="min-w-0 truncate text-caption font-medium text-foreground" translate="no">
+                    {activeProfile.name}
+                  </span>
+                  {businessRole && (
+                    <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-caption text-muted-foreground">
+                      {businessRole}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <DropdownMenuSeparator className="my-1" />
@@ -381,6 +400,18 @@ export default function TopHeader({
                 <span>{t("header.signOut", "Log out")}</span>
               </span>
             </DropdownMenuItem>
+
+            {previousSignIn && (
+              <>
+                <DropdownMenuSeparator className="my-1" />
+                <p
+                  className="px-2 py-1 text-center tabular text-caption text-muted-foreground"
+                  suppressHydrationWarning
+                >
+                  {t("dashboard.lastLogin", "Last login: {0}", { 0: formatLastLogin(previousSignIn) })}
+                </p>
+              </>
+            )}
 
           </DropdownMenuContent>
         </DropdownMenu>

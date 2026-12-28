@@ -12,7 +12,32 @@ import type { Actor } from "../roles";
 import { canInitiate } from "./roles";
 import { canHaveTasks, needsYouCount } from "./tasks";
 
+function soleProprietorNav(actor: Actor): NavItem[] {
+  return [
+    { key: "overview", label: "Home", path: "/business/overview", icon: "Home", group: "primary" },
+    ...(canHaveTasks(actor)
+      ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: "ClipboardCheck", group: "primary", count: needsYouCount(actor) } as NavItem]
+      : []),
+    { key: "accounts", label: "Accounts", path: "/business/accounts", icon: "Wallet", group: "primary" },
+    { key: "payments", label: "Send & Pay", path: "/business/payments", icon: "Send", group: "primary" },
+    { key: "bulk-transfer", label: "Bulk Upload", path: "/business/payments/bulk", icon: "Users", group: "primary" },
+    ...(TRADE_FINANCE_OPEN && actor.tradeEligible
+      ? [{ key: "trade-finance", label: "Trade Payments", path: "/business/trade", icon: "Ship", group: "primary" } as NavItem]
+      : []),
+    { key: "cards", label: "Cards", path: "/business/cards", icon: "CreditCard", group: "products" },
+    { key: "insure", label: "Insure", path: "/business/insure", icon: "Shield", group: "products" },
+    { key: "invest", label: "Invest", path: "/business/invest", icon: "LineChart", group: "products" },
+    { key: "loans", label: "Loans", path: "/business/loans", icon: "Landmark", group: "products" },
+    { key: "beneficiaries", label: "Beneficiaries", path: "/business/beneficiaries", icon: "UserCheck", group: "records" },
+    { key: "transactions", label: "Transaction History", path: "/business/transactions", icon: "ArrowLeftRight", group: "records" },
+    { key: "lifestyle", label: "Lifestyle", path: "/business/lifestyle", icon: "Sparkles", group: "More Services" },
+    { key: "fx-rates", label: "Rates", path: "/business/fx-rates", icon: "TrendingUp", group: "More Services" },
+    { key: "eaglesave", label: "EagleSave", path: "/business/eaglesave", icon: "PiggyBank", group: "More Services" },
+  ];
+}
+
 export function businessNav(actor: Actor): NavItem[] {
+  if (actor.role === "SOLE_PROPRIETOR") return soleProprietorNav(actor);
   const initiates = canInitiate(actor);
 
   return [

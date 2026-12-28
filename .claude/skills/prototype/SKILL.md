@@ -55,12 +55,9 @@ Before writing any code, list the set: a name and an axis for each. Names descri
 
 **Completion criterion:** every variant has a name and a stated axis, and no two variants share an axis position.
 
-### Phase 4 — Build the picker harness
+### Phase 4 — Build the standalone HTML prototype
 
-Two branches, by what exists:
-
-- **In a project with a dev server** — an isolated route or page (`/prototypes/<slug>`, or the framework's equivalent), one file per variant plus a small harness file. Nothing imports from the prototype surface into production code.
-- **No project / static context** — a single self-contained HTML file (inline CSS/JS) the user can open directly in a browser.
+**Always output a single self-contained HTML file inside `prototype/<slug>.html`** (inline CSS and JS, zero framework routes, never create files under `src/app/`). The file must open directly in any browser by double-clicking it.
 
 The picker's markup, styles, keyboard wiring, and placement come from [PICKER.md](PICKER.md), verbatim — load it now and build exactly that. Beyond the picker itself, the harness must render **one variant at a time, full size, in realistic surrounding context** — a toast needs a page behind it, a card needs siblings, a button needs a form. Side-by-side thumbnails distort spacing and scale; never judge UI at postage-stamp size. Switching is **instant** — flipping is a 100+/session action; by the frequency rule the variant swap gets no animation.
 

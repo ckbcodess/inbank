@@ -31,6 +31,7 @@ import { FX_RATES, FX_PUBLISHED_AT, setCardStatus, type Account, type Transactio
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { BlockReasonDialog } from "@/components/cards/BlockReasonDialog";
 import { useRouter } from "next/navigation";
+import { useRoutePrefix } from "@/lib/route-prefix";
 import type {
   BalancePoint,
   Slice,
@@ -509,7 +510,8 @@ export function RecentTransactions({
   limit?: number;
 }) {
   const router = useRouter();
-  const openReceipt = (t: Transaction) => router.push(`/transactions/${t.id}`);
+  const prefix = useRoutePrefix();
+  const openReceipt = (t: Transaction) => router.push(`${prefix}/transactions/${t.id}`);
 
   if (txns.length === 0) {
     return (

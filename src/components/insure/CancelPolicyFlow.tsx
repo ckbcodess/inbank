@@ -19,7 +19,8 @@ import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen
 import { PolicyNotFound } from "@/components/insure/parts";
 import { formatMoney } from "@/lib/mock-data";
 import { MOCK_TODAY } from "@/lib/treasury";
-import { CANCEL_REASONS, INSURE_HOME, PROVIDER, findPlan } from "@/lib/insurance-plans";
+import { CANCEL_REASONS, PROVIDER, findPlan } from "@/lib/insurance-plans";
+import { useInsureBase } from "@/lib/route-prefix";
 import { surrenderValue, useInsurance, useInsuranceHydrated, usePolicy } from "@/lib/insurance";
 
 const money = (n: number) => formatMoney(n, "GHS", true);
@@ -29,6 +30,7 @@ export function CancelPolicyFlow({ policyId }: { policyId: string }) {
   const hydrated = useInsuranceHydrated();
   const { policy } = usePolicy(policyId);
   const requestCancellation = useInsurance((s) => s.requestCancellation);
+  const insureBase = useInsureBase();
   const [reason, setReason] = useState("");
   const [other, setOther] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,7 +40,7 @@ export function CancelPolicyFlow({ policyId }: { policyId: string }) {
   if (!policy) return <PolicyNotFound title="Cancel Policy" />;
 
   const plan = findPlan(policy.planId);
-  const base = `/insure/policies/${policy.id}`;
+  const base = `${insureBase}/policies/${policy.id}`;
   const withdraw = policy.status === "pending-medical";
   const title = withdraw ? "Withdraw Application" : "Cancel Policy";
 
@@ -49,7 +51,7 @@ export function CancelPolicyFlow({ policyId }: { policyId: string }) {
         message={`${PROVIDER} will contact you shortly to complete it. Your cover continues until then. Thank you for your feedback.`}
         onPrimaryAction={() => router.push(base)}
         primaryActionLabel="Back to Policy"
-        onSecondaryAction={() => router.push(INSURE_HOME)}
+        onSecondaryAction={() => router.push(insureBase)}
         secondaryActionLabel="Back to Insure"
         showSaveBeneficiary={false}
         customActionCards={[]}

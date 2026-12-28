@@ -16,11 +16,12 @@ import { TrueEmptyState } from "@/components/states/ListStates";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import type { DevStateGroup } from "@/components/providers/DevStateProvider";
 import { formatDate, formatMoney, recordTransaction, type Account } from "@/lib/mock-data";
-import { INSURE_HOME, PROVIDER, findPlan, type PlanId } from "@/lib/insurance-plans";
+import { PROVIDER, findPlan, type PlanId } from "@/lib/insurance-plans";
 import type { Frequency } from "@/lib/insurance-plans";
 import { maturityOf, sampleProfile, useInsurance, useMyInsurance, type Policy } from "@/lib/insurance";
 import { useTreasuryAccounts } from "@/lib/treasury";
 import { cn } from "@/lib/utils";
+import { useInsureBase } from "@/lib/route-prefix";
 
 /** Anything that gets a card: an insurance plan, the salary advance on Loans, or a kind of investment on Invest. */
 export type ProductKey = PlanId | "advance" | "personal-loan" | "business-loan" | "sme-loan" | "term-deposits" | "treasury-bills" | "bonds" | "treasury";
@@ -266,11 +267,12 @@ function policyMeta(p: Policy): string {
 }
 
 export function PolicyRow({ policy, showAmounts }: { policy: Policy; showAmounts: boolean }) {
+  const insureBase = useInsureBase();
   const plan = findPlan(policy.planId);
   return (
     <li>
       <Link
-        href={`/insure/policies/${policy.id}`}
+        href={`${insureBase}/policies/${policy.id}`}
         className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
       >
         <PlanIcon planId={policy.planId} />
@@ -294,6 +296,7 @@ export function PolicyRow({ policy, showAmounts }: { policy: Policy; showAmounts
  * the right, the sum assured, then when it ends (or, with no end date, the premium). Each fact appears once.
  */
 export function PlanPolicyRow({ policy, showAmounts }: { policy: Policy; showAmounts: boolean }) {
+  const insureBase = useInsureBase();
   const attention = attentionOf(policy);
   const maturity = maturityOf(policy);
   const covers =
@@ -306,7 +309,7 @@ export function PlanPolicyRow({ policy, showAmounts }: { policy: Policy; showAmo
   return (
     <li>
       <Link
-        href={`/insure/policies/${policy.id}`}
+        href={`${insureBase}/policies/${policy.id}`}
         className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
       >
         <span className="flex min-w-0 flex-1 flex-col">
@@ -327,15 +330,16 @@ export function PlanPolicyRow({ policy, showAmounts }: { policy: Policy; showAmo
 
 /** A policy that isn't there (another customer's, or reset from Dev Mode). Says so and goes back to Insure. */
 export function PolicyNotFound({ title = "Policy" }: { title?: string }) {
+  const insureBase = useInsureBase();
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-      <PageHeader title={title} backTo={{ href: INSURE_HOME, label: "Insure" }} />
+      <PageHeader title={title} backTo={{ href: insureBase, label: "Insure" }} />
       <TrueEmptyState
         icon={<FileText size={22} strokeWidth={1.8} />}
         title="We could not find this policy"
         description="Your other policies are still on your Insure page."
         action={
-          <Button nativeButton={false} render={<Link href={INSURE_HOME} />}>
+          <Button nativeButton={false} render={<Link href={insureBase} />}>
             Back to Insure
           </Button>
         }

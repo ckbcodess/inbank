@@ -101,6 +101,7 @@ const recent: Entry[] = [
   ["Update Password", "Mettre à jour le mot de passe", "Actualizar contraseña", "更新密码"],
   ["Dashboard colour", "Couleur du tableau de bord", "Color del panel", "主页颜色"],
   ["Smoke", "Fumée", "Humo", "烟灰"],
+  ["Pebble", "Galet", "Guijarro", "卵石"],
   ["Forest", "Forêt", "Bosque", "森林绿"],
   ["Sea", "Mer", "Mar", "海蓝"],
   ["Savanna", "Savane", "Sabana", "草原"],

@@ -5,6 +5,7 @@ import PageHeader from "@/components/layout/PageHeader";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useContextualBack } from "@/lib/contextual-back";
+import { useRoutePrefix } from "@/lib/route-prefix";
 import { motion, AnimatePresence } from "framer-motion";
 import { stepSwipe } from "@/lib/motion";
 import { useStepSwipeDirection } from "@/components/ui/step-swipe";
@@ -123,8 +124,9 @@ export function RequestCardFlow() {
   }, [searchParams]);
   const isReplacement = replacing !== null;
 
+  const prefix = useRoutePrefix();
   const { handleBack: handleBackNavigation } = useContextualBack(
-    replacing ? `/cards/${replacing.id}` : "/cards"
+    replacing ? `${prefix}/cards/${replacing.id}` : `${prefix}/cards`
   );
 
   // Flow State
@@ -850,7 +852,7 @@ export function RequestCardFlow() {
           }
           showSaveBeneficiary={false}
           customActionCards={[]}
-          onPrimaryAction={() => router.replace(`/cards/${createdCard.id}`)}
+          onPrimaryAction={() => router.replace(`${prefix}/cards/${createdCard.id}`)}
           primaryActionLabel="View Card"
         />
       )}

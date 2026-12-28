@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { accountsForProfile, formatMoney, type PaymentCard } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { Bone } from "@/components/states/PageSkeletons";
+import { useRoutePrefix } from "@/lib/route-prefix";
 
 export interface CardsLayoutProps {
   cards: PaymentCard[];
@@ -83,6 +84,7 @@ export function StatusPill({
 }
 
 export function CardDetails({ card }: { card: PaymentCard }) {
+  const prefix = useRoutePrefix();
   const figure = cardFigure(card);
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4">
@@ -96,7 +98,7 @@ export function CardDetails({ card }: { card: PaymentCard }) {
         </span>
       </div>
       <Button nativeButton={false}
-        render={<Link href={`/cards/${card.id}`} />}
+        render={<Link href={`${prefix}/cards/${card.id}`} />}
         variant="outline"
         className="h-8 shrink-0 px-3 text-body"
       >

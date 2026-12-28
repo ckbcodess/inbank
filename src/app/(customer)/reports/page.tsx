@@ -239,42 +239,71 @@ export default function ReportsPage() {
 
       {(effective === "populated" || (effective === "loading" && rowCount > 0)) && (
       <Skeleton loading={effective === "loading"}>
-        <TableCard>
-          <Table className="min-w-[720px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Reference</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {txRows.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell>
-                    {/* NFR-25 drill-down to transaction level */}
-                    <Link
-                      href={`/transactions?open=${encodeURIComponent(t.id)}`}
-                      className="text-foreground underline-offset-4 hover:underline tabular"
-                    >
-                      {t.reference}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground tabular">{formatDate(t.date)}</TableCell>
-                  <TableCell className="text-foreground">{t.description}</TableCell>
-                  <TableCell className="text-right text-foreground tabular">
+        <div className="@container w-full min-w-0">
+          <TableCard className="divide-y divide-border/60 @min-[720px]:hidden">
+            {txRows.map((t) => (
+              <Link
+                key={t.id}
+                href={`/transactions?open=${encodeURIComponent(t.id)}`}
+                className="flex min-w-0 flex-col gap-2 p-4 transition-colors duration-hover hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+              >
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{t.description}</span>
+                  <span className="shrink-0 tabular text-body font-medium text-foreground">
                     {formatMoney(t.amount, t.currency)}
-                  </TableCell>
-                  <TableCell>
-                    <TransactionStatusBadge state={t.state} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableCard>
+                  </span>
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <span className="tabular truncate text-caption text-muted-foreground">
+                    {formatDate(t.date)}{t.time ? `, ${t.time}` : ""} · {t.reference}
+                  </span>
+                  <TransactionStatusBadge state={t.state} />
+                </div>
+              </Link>
+            ))}
+          </TableCard>
+
+          <div className="hidden @min-[720px]:block">
+            <TableCard>
+              <Table className="min-w-[720px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Reference</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {txRows.map((t) => (
+                    <TableRow key={t.id}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground tabular">
+                        {formatDate(t.date)}{t.time ? `, ${t.time}` : ""}
+                      </TableCell>
+                      <TableCell>
+                        {/* NFR-25 drill-down to transaction level */}
+                        <Link
+                          href={`/transactions?open=${encodeURIComponent(t.id)}`}
+                          className="text-foreground underline-offset-4 hover:underline tabular"
+                        >
+                          {t.reference}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-foreground">{t.description}</TableCell>
+                      <TableCell className="text-right text-foreground tabular">
+                        {formatMoney(t.amount, t.currency)}
+                      </TableCell>
+                      <TableCell>
+                        <TransactionStatusBadge state={t.state} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableCard>
+          </div>
+        </div>
       </Skeleton>
       )}
     </div>

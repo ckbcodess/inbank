@@ -16,6 +16,7 @@ import type { DevStateGroup } from "@/components/providers/DevStateProvider";
 import { recordTransaction, type Account } from "@/lib/mock-data";
 import { ADVANCE_PRODUCTS, totalRepaid, useLoans, useMyLoans, type Advance, type IncomeScenario } from "@/lib/loans";
 import { MOCK_TODAY, useTreasuryAccounts } from "@/lib/treasury";
+import { useLoansBase } from "@/lib/route-prefix";
 
 export const LOANS_HOME = "/loans";
 /** The advance's own page: the customer's loans under it, what it is, and one button to apply. */
@@ -76,15 +77,16 @@ export function postLoanEntry({
 
 /** An advance that isn't there (another customer's, or reset from Dev Mode). Says so and goes back to Loans. */
 export function AdvanceNotFound({ title = "Salary Advance" }: { title?: string }) {
+  const loansBase = useLoansBase();
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-      <PageHeader title={title} backTo={{ href: LOANS_HOME, label: "Loans" }} />
+      <PageHeader title={title} backTo={{ href: loansBase, label: "Loans" }} />
       <TrueEmptyState
         icon={<FileText size={22} strokeWidth={1.8} />}
         title="We could not find this advance"
         description="Your other loans are still on your Loans page."
         action={
-          <Button nativeButton={false} render={<Link href={LOANS_HOME} />}>
+          <Button nativeButton={false} render={<Link href={loansBase} />}>
             Back to Loans
           </Button>
         }

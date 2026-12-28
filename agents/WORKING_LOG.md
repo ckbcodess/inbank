@@ -1947,6 +1947,11 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 - Decision: retail log-in's second step is the 4-digit PIN (after mobile number and password), not the SMS code. Set in `app/login/verify-device/page.tsx` (`usesPin`). Business is unchanged: PIN, or the code on a new device. Matches CONSTITUTION §2 (sign-in keeps its PIN). Reverses the 2026-12-08 copy that said personal customers get a code.
 - Gap: the "Enter Your Code" OTP screen in `business/(entry)/register/continue` and `login/forgot-pin` still uses the code. Check whether those are the right flows.
 
+## 2026-12-26
+
+- Decision: `FilterPanel` (`components/ui/filter-panel.tsx`) now opens a bottom `Sheet` below `sm` (draft state + Apply + conditional Clear; compact drill-in category rows for multi-group filters) and keeps the dropdown from `sm` up. Migrated `/beneficiaries`, business beneficiaries, `/locate-us`, and `/business/tasks` (mobile trigger; desktop inline selects kept for now) to `FilterPanel`, removed the Tasks-only sheet, and updated `PATTERNS.md` §4.
+- Decision: record tables now wrap in `@container w-full min-w-0` and switch to stacked `<TableCard>` rows below each table's measured `min-w` (`tasks`, `bulk/history`, `bulk/[id]`, `LeftOutList`, `reports`, `admin/fee-concessions`, and `RatesView` FX board). Matrix/spreadsheet tables (`bulk/page.tsx`, Fixed Deposits matrix) stay horizontally scrollable inside `TableCard`.
+
 ## Consolidation history
 - **2026-10-03:** Bootstrap. Built the five files from these sources:
   - `.ai/INTERFACE.md`, `LEARNINGS.md`, `EXECUTION.md` and `STATES.md`

@@ -12,7 +12,7 @@ import { ListCard } from "@/components/ui/list-card";
 import { TrueEmptyState } from "@/components/states/ListStates";
 import { ListPageSkeleton } from "@/components/states/PageSkeletons";
 import { AdvanceRow } from "@/components/loans/AdvanceProductPage";
-import { ADVANCE_PRODUCT_HREF } from "@/components/loans/parts";
+import { useLoansBase } from "@/lib/route-prefix";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { formatMoney } from "@/lib/mock-data";
 import { sumMoney } from "@/lib/money";
@@ -21,6 +21,7 @@ import { useLoansHydrated, useMyLoans, type Advance } from "@/lib/loans";
 const whenOf = (a: Advance) => a.repaidOn ?? a.requestedOn;
 
 export function AdvanceHistory() {
+  const loansBase = useLoansBase();
   const hydrated = useLoansHydrated();
   const { advances } = useMyLoans();
   const { showAmounts } = useAmountVisibility();
@@ -29,7 +30,7 @@ export function AdvanceHistory() {
 
   const repaid = advances.filter((a) => a.status === "repaid").sort((a, b) => whenOf(b).localeCompare(whenOf(a)));
   const years = [...new Set(repaid.map((a) => whenOf(a).slice(0, 4)))];
-  const back = { href: ADVANCE_PRODUCT_HREF, label: "Salary Advance" };
+  const back = { href: `${loansBase}/salary-advance`, label: "Salary Advance" };
 
   return (
     <div className={NARROW_COLUMN}>

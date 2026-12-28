@@ -1,5 +1,5 @@
-import { WorkInProgress } from "@/components/states/WorkInProgress";
+import { CardsListView } from "@/components/cards/CardsListView";
 
 export default function BusinessCardsPage() {
-  return <WorkInProgress title="Cards" />;
+  return <CardsListView />;
 }

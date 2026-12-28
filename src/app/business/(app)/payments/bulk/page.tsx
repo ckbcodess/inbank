@@ -13,12 +13,22 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { StepSwipe } from "@/components/ui/step-swipe";
 import { DURATION, EASE, type StepDirection } from "@/lib/motion";
-import { AlertTriangle, Bell, FileSpreadsheet, ReceiptText, Upload, X } from "@/components/ui/icons";
+import {
+  AlertTriangle,
+  Bell,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  ReceiptText,
+  Upload,
+  X,
+} from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import ActionDock from "@/components/ui/action-dock";
 import { BULK_FILE_LABELS, BULK_FILE_STATES, bulkDevGroups, bulkSnapshot, type BulkScenario } from "@/components/corporate/dev/bulk-dev";
@@ -27,35 +37,56 @@ import { StateSwitcher } from "@/components/states/StateSwitcher";
 import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import { FromAccountSelector } from "@/components/payments/flows/shared";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Modal } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { ReviewSummary } from "@/components/ui/review-summary";
+import { Pagination } from "@/components/ui/pagination";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StepBar } from "@/components/ui/step-bar";
 import { StepRail } from "@/components/ui/step-rail";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ReviewSummary } from "@/components/ui/review-summary";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { destinationOf, findGroup, findBeneficiary, type BeneficiaryGroup } from "@/lib/corporate/beneficiaries";
 import {
+  bankCodesReferenceRows,
   BULK_RAILS,
-  CSV_TEMPLATE,
+  clearDraft,
+  CSV_TEMPLATE_ROWS,
   duplicateOf,
   duplicateProblem,
-  errorReportCsv,
+  errorReportRows,
   FILE_NOT_CSV,
+  FILE_TOO_LARGE,
   FILE_UNREADABLE,
   findBatch,
   fingerprint,
+  formatSchedule,
+  leftOutReportRows,
   lineErrors,
   lineIssues,
+  lineWarnings,
+  loadDraft,
+  MAX_FILE_BYTES,
   parseCsv,
   railLabel,
   renumber,
+  saveDraft,
   submitBatch,
   toDrafts,
   totals,
+  verifyLineName,
+  type BatchRepeatFrequency,
+  type BatchSchedule,
+  type BatchScheduleKind,
   type BulkBatch,
+  type BulkDraft,
   type BulkLine,
   type LeftOutLine,
   type LineField,
@@ -63,18 +94,11 @@ import {
 import { approvalPath, describePath, paymentLimitFor } from "@/lib/corporate/controls";
 import { authoriseOwn, releasesOnSubmit } from "@/lib/corporate/payments";
 import { canInitiate } from "@/lib/corporate/roles";
+import { downloadCsv } from "@/lib/csv";
+import { downloadExcelTemplate, isExcelFile, isSupportedSpreadsheet, parseExcelFile, SPREADSHEET_ACCEPT } from "@/lib/corporate/bulk-xlsx";
 import { formatMoney } from "@/lib/mock-data";
 import { useSession } from "@/lib/session-store";
 import { cn } from "@/lib/utils";
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 /** A saved group as batch lines. Only approved beneficiaries go in, each on the way its bank takes. */
 function groupLines(group: BeneficiaryGroup | undefined): BulkLine[] {
@@ -89,6 +113,18 @@ function groupLines(group: BeneficiaryGroup | undefined): BulkLine[] {
 
 /** A long batch gets a search box above its amounts, and a way to see only the payments that need attention. */
 const SEARCH_FROM = 8;
+/** Keep DOM light on large payrolls (up to 2,000 rows). */
+const PAGE_SIZE = 50;
+
+/** Tomorrow as YYYY-MM-DD in local time. */
+function tomorrowIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 /** The column a reason belongs to, said before the reason in the Issue column. */
 const FIELD_NAME: Record<LineField, string> = {
@@ -110,15 +146,18 @@ interface Intake {
   hash: string;
   incoming: BulkLine[];
   phase: "uploading" | "checking" | "result";
+  /** Percentage complete (0–100) for the progress bar. */
+  progress?: number;
+  /** Number of records checked so far out of `incoming.length`. */
+  checked?: number;
+  mode?: "replace" | "append";
   /** Dev Mode holds a phase still so it can be looked at. */
   hold?: boolean;
 }
 
-/** How far along the bar is in each phase. It moves, rather than jumping, between them. */
-const INTAKE_BAR = { uploading: 45, checking: 90, result: 100 } as const;
-const INTAKE_STEP_MS = 900;
+const INTAKE_TICK_MS = 60;
 
-/** The three steps, in order: Upload, Review and Summary (designer, 2026-12-09). Details and Upload are one step; Check is Review; Review Batch is Summary. Success sits outside them, as the business request's does. */
+/** The three steps, in order: Upload, Review and Summary (designer, 2026-12-09). */
 const STEPS = [
   { id: "details", nav: "Upload", title: "Bulk Upload" },
   { id: "check", nav: "Review", title: "Review Payments" },
@@ -136,69 +175,117 @@ export default function BulkPaymentPage() {
 }
 
 function BulkPayment() {
-  // `?group=` is "Pay Group" from Beneficiaries: the batch opens filled in, and every line can still be changed.
+  // `?group=` is "Pay Group" from Beneficiaries: the batch opens filled in.
   const params = useSearchParams();
   const group = findGroup(params.get("group") ?? "");
-  // `?from=` is a batch's left-out payments, to fix and send.
+  const onlyFailed = params.get("only") === "failed";
+  // `?from=` is a batch's left-out payments (or bank-failed payments with `only=failed`), to fix and send.
   const [source] = useState(() => {
     const batch = findBatch(params.get("from") ?? "");
-    return batch?.leftOut && !batch.leftOutSentAs ? batch : undefined;
+    if (!batch) return undefined;
+    if (onlyFailed) {
+      const hasFailed = batch.lines.some((l) => l.status === "failed");
+      return hasFailed && !batch.failedRetriedAs ? batch : undefined;
+    }
+    return batch.leftOut && !batch.leftOutSentAs ? batch : undefined;
   });
+  const sourceLines = useMemo(() => {
+    if (!source) return [];
+    if (onlyFailed) return toDrafts(source.lines.filter((l) => l.status === "failed"));
+    return source.leftOut ? toDrafts(source.leftOut) : [];
+  }, [source, onlyFailed]);
+
   const router = useRouter();
   const actor = useSession((s) => s.actor);
   const accounts = useMemo(() => (actor ? businessAccounts().filter((a) => a.status === "Active" && a.currency === "GHS") : []), [actor]);
   const limit = paymentLimitFor(actor);
 
   const [step, setStep] = useState<Step>(() => (source ? "check" : "details"));
-  // The furthest step opened; any step before it can be reopened from the list.
   const [reached, setReached] = useState(0);
-  // A file is over the drop zone on the empty Payments step.
   const [dragging, setDragging] = useState(false);
   const at = ORDER.indexOf(step);
-  // Forward or back, from the step before: set while rendering, so the swap uses the new direction on its first frame.
   const [swipe, setSwipe] = useState<{ at: number; dir: StepDirection }>({ at, dir: 1 });
   if (swipe.at !== at) setSwipe({ at, dir: at > swipe.at ? 1 : -1 });
   if (at > reached) setReached(at);
   const [fromId, setFromId] = useState(() => (accounts.find((a) => a.id === source?.accountId) ?? accounts[0])?.id ?? "");
-  const [batchName, setBatchName] = useState(source ? `${source.name} (left out)` : (group?.name ?? ""));
-  const [lines, setLines] = useState<BulkLine[]>(() => (source?.leftOut ? toDrafts(source.leftOut) : groupLines(group)));
+  const [batchName, setBatchName] = useState(
+    source ? `${source.name} (${onlyFailed ? "retry failed" : "left out"})` : (group?.name ?? ""),
+  );
+  const [lines, setLines] = useState<BulkLine[]>(() => (source ? sourceLines : groupLines(group)));
   const [file, setFile] = useState<{ name: string; hash: string } | null>(null);
   const [fileProblem, setFileProblem] = useState("");
   const [otpOpen, setOtpOpen] = useState(false);
   const [submitted, setSubmitted] = useState<BulkBatch | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [uploadMode, setUploadMode] = useState<"replace" | "append">("replace");
+  const [addFileModal, setAddFileModal] = useState(false);
   const [search, setSearch] = useState("");
   const [reading, setReading] = useState(false);
   const [onlyBad, setOnlyBad] = useState(false);
-  // Cancel on the sheet asks before the uploaded records are cleared.
+  const [page, setPage] = useState(1);
   const [cancelling, setCancelling] = useState(false);
-  // The file being sent and checked on the first step, and the records of an earlier file that failed its checks and were
-  // set aside when the person went on with the rest (designer, 2026-12-09). They travel with the batch as left out.
   const [intake, setIntake] = useState<Intake | null>(null);
   const [aside, setAside] = useState<LeftOutLine[]>([]);
+  const [schedule, setSchedule] = useState<BatchSchedule>({ kind: "now", frequency: "Monthly" });
+  const [savedDraft, setSavedDraft] = useState<BulkDraft | null>(null);
+  const [draftChecked, setDraftChecked] = useState(false);
+
+  // Check for a saved draft on first mount when starting clean.
+  useEffect(() => {
+    if (draftChecked) return;
+    setDraftChecked(true);
+    if (!source && !group) {
+      setSavedDraft(loadDraft());
+    }
+  }, [draftChecked, source, group]);
+
+  // Auto-save progress as a draft so leaving via an in-app sidebar link doesn't lose the batch.
+  useEffect(() => {
+    if (step === "submitted" || lines.length === 0 || source) return;
+    saveDraft({ batchName, fromId, file, lines, aside, schedule });
+  }, [step, lines, batchName, fromId, file, aside, schedule, source]);
+
   useEffect(() => {
     if (!intake || intake.hold || intake.phase === "result") return;
+    const total = intake.incoming.length;
     const timer = window.setTimeout(() => {
       if (intake.phase === "uploading") {
-        setIntake({ ...intake, phase: "checking" });
+        const nextPct = Math.min(100, (intake.progress ?? 0) + 12);
+        if (nextPct < 40) {
+          setIntake({ ...intake, progress: nextPct, checked: 0 });
+        } else {
+          setIntake({ ...intake, phase: "checking", progress: 40, checked: Math.max(1, Math.ceil(total * 0.1)) });
+        }
+        return;
+      }
+      const step = Math.max(1, Math.ceil(total / 14));
+      const nextChecked = Math.min(total, (intake.checked ?? 0) + step);
+      if (nextChecked < total) {
+        const pct = Math.min(99, Math.round(40 + (nextChecked / Math.max(1, total)) * 60));
+        setIntake({ ...intake, progress: pct, checked: nextChecked });
         return;
       }
       const failed = intake.incoming.filter((l) => lineErrors(l, intake.incoming).length > 0);
       if (failed.length > 0) {
-        setIntake({ ...intake, phase: "result" });
+        setIntake({ ...intake, phase: "result", progress: 100, checked: total });
         return;
       }
       // Nothing failed: straight on to the sheet, with no question to answer.
       setFile({ name: intake.name, hash: intake.hash });
-      setLines((prev) => renumber([...prev, ...intake.incoming]));
-      setBatchName((prev) => prev.trim() || intake.name.replace(/\.csv$/i, "").replace(/[-_]+/g, " "));
+      if (intake.mode === "append") {
+        setLines((prev) => renumber([...prev, ...intake.incoming]));
+      } else {
+        setLines(renumber(intake.incoming));
+        setAside([]);
+      }
+      setBatchName((prev) => prev.trim() || intake.name.replace(/\.(csv|xlsx|xls)$/i, "").replace(/[-_]+/g, " "));
+      setPage(1);
       setIntake(null);
       setStep("check");
-    }, INTAKE_STEP_MS);
+    }, INTAKE_TICK_MS);
     return () => window.clearTimeout(timer);
   }, [intake]);
-  // Column headings pin under the toolbar, so they need its height, and only while the table fits: a table that has to
-  // scroll sideways can't also pin to the page.
+
   const [toolbarHeight, setToolbarHeight] = useState(0);
   const [fits, setFits] = useState(false);
   const toolbarRef = useCallback((el: HTMLDivElement | null) => {
@@ -207,7 +294,6 @@ function BulkPayment() {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  // The toolbar only takes the header's glass once it has reached it; at rest it is just part of the page.
   const [stuck, setStuck] = useState(false);
   const sentinelRef = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
@@ -218,7 +304,7 @@ function BulkPayment() {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  // Closing or reloading the tab would lose the file and every fix, so the browser asks first.
+
   const unsent = lines.length > 0 && step !== "submitted";
   useEffect(() => {
     if (!unsent) return;
@@ -226,6 +312,7 @@ function BulkPayment() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsent]);
+
   const sheetRef = useCallback((el: HTMLDivElement | null) => {
     const table = el?.querySelector("table");
     if (!el || !table) return;
@@ -249,8 +336,31 @@ function BulkPayment() {
       setFile(null);
       setSearch("");
       setOnlyBad(false);
+      setPage(1);
       setAside([]);
-      setIntake(next.intake ? { name: "August_Salary.csv", hash: "", incoming: next.intake.lines, phase: next.intake.phase, hold: true } : null);
+      setSchedule(
+        next.scheduled
+          ? { kind: "repeat", frequency: "Monthly", startDate: tomorrowIso(), status: "active" }
+          : { kind: "now", frequency: "Monthly" },
+      );
+      setIntake(
+        next.intake
+          ? {
+              name: "August_Salary.csv",
+              hash: "",
+              incoming: next.intake.lines,
+              phase: next.intake.phase,
+              progress: next.intake.phase === "uploading" ? 28 : next.intake.phase === "checking" ? 72 : 100,
+              checked:
+                next.intake.phase === "uploading"
+                  ? 0
+                  : next.intake.phase === "checking"
+                    ? Math.max(1, Math.round(next.intake.lines.length * 0.6))
+                    : next.intake.lines.length,
+              hold: true,
+            }
+          : null,
+      );
       setOtpOpen(false);
       setSubmitted(
         next.outcome
@@ -284,44 +394,59 @@ function BulkPayment() {
   );
 
   const from = accounts.find((a) => a.id === fromId);
-  const checked = lines.map((l) => {
-    const issues = lineIssues(l, lines);
-    return { line: l, issues, errors: issues.map((i) => i.message) };
-  });
-  // The sheet is read-only: a payment with a problem says why, and is left out of the batch.
-  const showIssues = checked.some((c) => c.errors.length > 0);
+  const checked = useMemo(
+    () =>
+      lines.map((l) => {
+        const issues = lineIssues(l, lines);
+        const warnings = lineWarnings(l, lines);
+        const nameCheck = verifyLineName(l);
+        return { line: l, issues, warnings, nameCheck, errors: issues.map((i) => i.message) };
+      }),
+    [lines],
+  );
+  const showIssues = checked.some((c) => c.errors.length > 0 || c.warnings.length > 0);
   const needAttention = checked.filter((c) => c.errors.length > 0).length;
-  // Only the payments that pass are sent, so every figure below is theirs.
-  const ready = renumber(checked.filter((c) => c.errors.length === 0).map((c) => c.line));
-  const leftOut: LeftOutLine[] = [...aside, ...checked.filter((c) => c.errors.length > 0).map((c) => ({ ...c.line, problem: c.errors.join(" ") }))];
+  const readyChecked = checked.filter((c) => c.errors.length === 0);
+  const ready = useMemo(() => renumber(readyChecked.map((c) => c.line)), [readyChecked]);
+  const nameMismatches = readyChecked.filter((c) => c.nameCheck.status === "mismatch").length;
+  const leftOut: LeftOutLine[] = useMemo(
+    () => [...aside, ...checked.filter((c) => c.errors.length > 0).map((c) => ({ ...c.line, problem: c.errors.join(" ") }))],
+    [aside, checked],
+  );
   const leftOutAmount = totals(leftOut).amount;
   const sum = totals(ready);
+  const byRail = BULK_RAILS.map((r) => ({ r, n: ready.filter((l) => l.rail === r).length })).filter((x) => x.n > 0);
   const overLimit = limit !== undefined && sum.amount > limit;
-  // A Super Admin's batch leaves with the code when their limit and today's room on the account allow.
   const ownRelease = releasesOnSubmit(actor, sum.amount, from?.id);
   const overBalance = from ? sum.debit > from.available : false;
-  // What stops the sheet going on, and what stops the batch going out. The account is chosen on Summary, so the limit and
-  // the balance are answered there, beside the account that can be changed.
+
+  const scheduleProblem =
+    schedule.kind === "later" && (!schedule.startDate || !schedule.startTime)
+      ? "Choose the date and time to send this batch."
+      : schedule.kind === "repeat" && !schedule.startDate
+        ? "Choose the start date for this repeating batch."
+        : "";
+
   const sheetBlocked = lines.length === 0 ? "" : ready.length === 0 ? "None of these payments can be sent. Cancel to upload a corrected file." : "";
   const payBlocked = !from
     ? "Choose the account to pay from."
-    : overLimit && limit !== undefined
-      ? `Above your limit of ${formatMoney(limit, "GHS", true)}.`
-      : overBalance
-        ? "More than the account has available."
-        : "";
-  // The batch is named after its file; one added by hand, or from a group, has no file to borrow from.
+    : scheduleProblem
+      ? scheduleProblem
+      : overLimit && limit !== undefined
+        ? `Above your limit of ${formatMoney(limit, "GHS", true)}.`
+        : overBalance && schedule.kind === "now"
+          ? "More than the account has available."
+          : "";
+
   const name = batchName.trim() || group?.name || `Bulk payments, ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 
   /* ── The steps ───────────────────────────────────────────────────────────── */
-  // How far the answers so far allow: a step opens only once every step before it is complete.
   const open = lines.length === 0 ? 0 : sheetBlocked ? 1 : 2;
   const reachable = Math.max(Math.min(reached, open), at);
   const goTo = (i: number) => {
     if (i <= reachable) setStep(ORDER[i]);
   };
   const previous = at > 0 ? () => setStep(ORDER[at - 1]) : undefined;
-  // On the sheet, going back means dropping the file, so it asks first (the Cancel modal below).
   const leaveSheet = step === "check" ? () => setCancelling(true) : previous;
   const previousButton = previous && (
     <Button variant="outline" size="xl" onClick={previous} className="flex-1 sm:min-w-40 sm:flex-none">
@@ -329,52 +454,32 @@ function BulkPayment() {
     </Button>
   );
 
-  /**
-   * Every step's way forward is docked at the bottom (`ActionDock docked`), as Check's always was, so the buttons sit in
-   * one place however long the step is. The dock repeats the page's column: the whole width for the sheet, and for the
-   * narrow steps the centred 560px column (plus the page's side padding), so the buttons line up with the form above.
-   */
   const DOCK_WIDE = "max-w-[1440px] xl:pl-52";
   const DOCK_NARROW = "max-w-[584px] sm:max-w-[608px] lg:max-w-[640px]";
   const dockSpacer = <div aria-hidden="true" className="h-40 shrink-0 sm:h-28" />;
 
-  /**
-   * One step: the list down the left on a wide screen, the page header with the step bar beside the content. The
-   * column is narrow for the forms and wide for the sheet, which needs every column of the file (the shell is 1440px wide
-   * on this route for it). The step list is at the left edge on every step, and a narrow step is centred..
-   */
   const frame = (content: ReactNode, wide = false, headerAction?: ReactNode) => {
     const head = STEPS[at];
     return (
-      // The step list stays at the shell's left edge on every step, drawn outside the swipe. The width each step takes
-      // belongs to the step itself (the swiped box below), not to this frame: if the frame changed width the moment the
-      // step changed, the step still leaving would be stretched to the new one's width mid-swipe. The sheet takes
-      // the width beside the list; a narrow step sits in the middle of the page.
       <div className="relative w-full">
-        {/* Starts level with the content: past the page header (a 36px row) and the gap under it. */}
         <div className="absolute inset-y-0 left-0 hidden w-32 xl:block">
           <StepRail steps={STEPS.map((s) => s.nav)} current={at} reached={reachable} onGoTo={goTo} className="sticky top-0 pt-[calc(var(--spacing)*9+var(--page-header-gap)+var(--spacing)*1.5)]" />
         </div>
         {dev}
-        {/* The step's header and content swipe together, as the business request's steps do (`stepSwipe`). `mode="wait"`
-            mounts one step at a time. */}
         <StepSwipe stepKey={step} direction={swipe.dir} className={cn("mx-auto flex w-full min-w-0 flex-col gap-5", wide ? "xl:pl-[168px]" : "max-w-[560px]")}>
+          <StepBar current={at + 1} total={STEPS.length} className="mb-3 w-full xl:hidden" />
           <PageHeader
             title={head.title}
-            backTo={at === 0 ? undefined :
-              leaveSheet
-                ? { href: "/business/payments/bulk", label: STEPS[at - 1].title, onClick: leaveSheet }
-                : intake
-                  ? // Mid-upload, back drops the file and returns to the empty drop zone rather than leaving the flow.
-                    { href: "/business/payments/bulk", label: "Upload", onClick: () => setIntake(null) }
-                  : { href: "/business/payments", label: "Send & Pay" }
+            backTo={
+              at === 0
+                ? undefined
+                : leaveSheet
+                  ? { href: "/business/payments/bulk", label: STEPS[at - 1].title, onClick: leaveSheet }
+                  : intake
+                    ? { href: "/business/payments/bulk", label: "Upload", onClick: () => setIntake(null) }
+                    : { href: "/business/payments", label: "Send & Pay" }
             }
-            actions={
-              <>
-                {headerAction}
-                <StepBar current={at + 1} total={STEPS.length} compact className="xl:hidden" />
-              </>
-            }
+            actions={headerAction}
           />
           {content}
         </StepSwipe>
@@ -391,17 +496,32 @@ function BulkPayment() {
     );
   }
 
-  async function onFile(f: File) {
+  async function onFile(f: File, mode: "replace" | "append" = "replace") {
     setFileProblem("");
-    if (!/\.csv$/i.test(f.name)) {
+    if (!isSupportedSpreadsheet(f.name)) {
       setFileProblem(FILE_NOT_CSV);
+      return;
+    }
+    if (f.size > MAX_FILE_BYTES) {
+      setFileProblem(FILE_TOO_LARGE);
       return;
     }
     const stop = (problem: string) => {
       setFileProblem(problem);
       setIntake(null);
     };
-    setIntake({ name: f.name, hash: "", incoming: [], phase: "uploading", hold: true });
+    setIntake({ name: f.name, hash: "", incoming: [], phase: "uploading", mode, hold: true });
+
+    if (isExcelFile(f.name)) {
+      const parsed = await parseExcelFile(f).catch(() => null);
+      if (!parsed) return stop(FILE_UNREADABLE);
+      if ("problem" in parsed) return stop(parsed.problem);
+      const earlier = duplicateOf(parsed.hash);
+      if (earlier) return stop(duplicateProblem(earlier));
+      setIntake({ name: f.name, hash: parsed.hash, incoming: parsed.lines, phase: "uploading", mode });
+      return;
+    }
+
     const text = await f.text().catch(() => null);
     if (text === null) return stop(FILE_UNREADABLE);
     const hash = fingerprint(text);
@@ -409,56 +529,177 @@ function BulkPayment() {
     if (earlier) return stop(duplicateProblem(earlier));
     const parsed = parseCsv(text);
     if ("problem" in parsed) return stop(parsed.problem);
-    setIntake({ name: f.name, hash, incoming: parsed.lines, phase: "uploading" });
+    setIntake({ name: f.name, hash, incoming: parsed.lines, phase: "uploading", mode });
+  }
+
+  function downloadLeftOut() {
+    if (leftOut.length === 0) return;
+    downloadCsv("failed-records.csv", leftOutReportRows(leftOut));
+  }
+
+  function resumeDraft() {
+    if (!savedDraft) return;
+    setFromId(accounts.some((a) => a.id === savedDraft.fromId) ? savedDraft.fromId : (accounts[0]?.id ?? ""));
+    setBatchName(savedDraft.batchName);
+    setFile(savedDraft.file);
+    setLines(savedDraft.lines);
+    setAside(savedDraft.aside ?? []);
+    if (savedDraft.schedule) setSchedule(savedDraft.schedule);
+    setSavedDraft(null);
+    setPage(1);
+    setStep("check");
+    toast.success("Draft restored.");
+  }
+
+  function discardDraft() {
+    clearDraft();
+    setSavedDraft(null);
+    toast.success("Draft discarded.");
   }
 
   /* ── Submitted ────────────────────────────────────────────────────────────── */
   if (step === "submitted" && submitted) {
     const released = submitted.status === "released";
-    // Read from the batch: on screen, its lines now count as already sent.
     const what = `${count(submitted.lines.length)}, ${formatMoney(totals(submitted.lines).amount, "GHS", true)}`;
     const notSent = submitted.leftOut ? ` ${count(submitted.leftOut.length)} left out.` : "";
-    const open = () => router.push(`/business/payments/bulk/${submitted.id}`);
+    const timing = submitted.schedule && submitted.schedule.kind !== "now" ? ` Scheduled: ${formatSchedule(submitted.schedule)}.` : "";
+    const openBatch = () => router.push(`/business/payments/bulk/${submitted.id}`);
     return (
       <>
-      {dev}
-      <PaymentSuccessScreen
-        title={released ? "Batch on its way" : "Submitted for approval"}
-        message={(released ? `${what} from ${from?.name ?? "your account"}.` : `${what} waiting for ${describePath(approvalPath(actor?.name))}.`) + notSent}
-        showSaveBeneficiary={false}
-        customActionCards={[
-          { id: "feedback", label: "Share Feedback", icon: Bell },
-          { id: "view", label: "View Batch", icon: ReceiptText, onClick: open },
-        ]}
-        onSecondaryAction={() => {
-          setSubmitted(null);
-          setLines([]);
-          setBatchName("");
-          setFile(null);
-          setAside([]);
-          setIntake(null);
-          setReached(0);
-          setStep("details");
-        }}
-        secondaryActionLabel="Send another"
-        onPrimaryAction={() => router.push("/business/overview")}
-        primaryActionLabel="Back to Home"
-      />
+        {dev}
+        <PaymentSuccessScreen
+          title={released ? "Batch on its way" : "Submitted for approval"}
+          message={(released ? `${what} from ${from?.name ?? "your account"}.` : `${what} waiting for ${describePath(approvalPath(actor?.name))}.`) + timing + notSent}
+          showSaveBeneficiary={false}
+          customActionCards={[
+            { id: "feedback", label: "Share Feedback", icon: Bell },
+            { id: "view", label: "View Batch", icon: ReceiptText, onClick: openBatch },
+          ]}
+          onSecondaryAction={() => {
+            setSubmitted(null);
+            setLines([]);
+            setBatchName("");
+            setFile(null);
+            setAside([]);
+            setSchedule({ kind: "now", frequency: "Monthly" });
+            setIntake(null);
+            setReached(0);
+            setStep("details");
+          }}
+          secondaryActionLabel="Send another"
+          onPrimaryAction={() => router.push("/business/overview")}
+          primaryActionLabel="Back to Home"
+        />
       </>
     );
   }
 
-  /* ── Review ───────────────────────────────────────────────────────────────── */
+  /* ── Summary ──────────────────────────────────────────────────────────────── */
   if (step === "review" && from) {
-    const byRail = BULK_RAILS.map((r) => ({ r, n: ready.filter((l) => l.rail === r).length })).filter((x) => x.n > 0);
     return frame(
       <>
-        {/* The account is chosen here, with the total beside it, not before the file: what it must cover is known by now. */}
         <FromAccountSelector accounts={accounts} value={fromId} onChange={setFromId} />
+
+        <Field label="Batch Name" htmlFor="bulk-batch-name">
+          <Input
+            id="bulk-batch-name"
+            value={batchName}
+            onChange={(e) => setBatchName(e.target.value)}
+            placeholder="For example, October payroll"
+            className="h-(--control-xl) rounded-xl bg-field px-3 text-body text-foreground"
+          />
+        </Field>
+
+        {/* When step: send immediately, on a specific date/time, or repeat on a schedule. */}
+        <div className="flex flex-col gap-3">
+          <span className="text-caption font-medium text-foreground">When</span>
+          <SegmentedControl
+            options={[
+              { value: "now", label: "Now" },
+              { value: "later", label: "On a Date" },
+              { value: "repeat", label: "Repeat" },
+            ]}
+            value={schedule.kind}
+            onChange={(v) => {
+              const kind = v as BatchScheduleKind;
+              setSchedule((prev) => ({
+                ...prev,
+                kind,
+                startDate: kind === "now" ? "" : prev.startDate,
+                startTime: kind === "later" ? prev.startTime : "",
+                frequency: prev.frequency ?? "Monthly",
+              }));
+            }}
+            aria-label="When to send this batch"
+            fullWidth
+          />
+          {schedule.kind === "later" && (
+            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-3 sm:grid-cols-2">
+              <Field label="Date">
+                <DatePicker
+                  value={schedule.startDate ?? ""}
+                  placeholder="Pick a date"
+                  min={tomorrowIso()}
+                  onChange={(startDate) => setSchedule((prev) => ({ ...prev, startDate }))}
+                  className="tabular h-(--control-xl) rounded-xl bg-field px-3 text-body text-foreground"
+                />
+              </Field>
+              <Field label="Time" htmlFor="bulk-schedule-time">
+                <Input
+                  id="bulk-schedule-time"
+                  type="time"
+                  step={60}
+                  value={schedule.startTime ?? ""}
+                  onChange={(e) => setSchedule((prev) => ({ ...prev, startTime: e.target.value }))}
+                  className="tabular h-(--control-xl) rounded-xl bg-field px-3 text-body text-foreground"
+                />
+              </Field>
+            </div>
+          )}
+          {schedule.kind === "repeat" && (
+            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-3 sm:grid-cols-3">
+              <Field label="Frequency">
+                <Select
+                  value={schedule.frequency ?? "Monthly"}
+                  onValueChange={(v) => setSchedule((prev) => ({ ...prev, frequency: v as BatchRepeatFrequency }))}
+                >
+                  <SelectTrigger size="md" className="h-(--control-xl) w-full rounded-xl bg-field">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Weekly">Weekly</SelectItem>
+                    <SelectItem value="Monthly">Monthly</SelectItem>
+                    <SelectItem value="Quarterly">Quarterly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Start Date">
+                <DatePicker
+                  value={schedule.startDate ?? ""}
+                  placeholder="Pick a date"
+                  min={tomorrowIso()}
+                  onChange={(startDate) => setSchedule((prev) => ({ ...prev, startDate }))}
+                  className="tabular h-(--control-xl) rounded-xl bg-field px-3 text-body text-foreground"
+                />
+              </Field>
+              <Field label="End Date" optional>
+                <DatePicker
+                  value={schedule.endDate ?? ""}
+                  placeholder="No end date"
+                  min={schedule.startDate || tomorrowIso()}
+                  onChange={(endDate) => setSchedule((prev) => ({ ...prev, endDate }))}
+                  className="tabular h-(--control-xl) rounded-xl bg-field px-3 text-body text-foreground"
+                />
+              </Field>
+            </div>
+          )}
+        </div>
+
         <ReviewSummary
           details={[
             { label: "From", value: `${from.name} (•••• ${from.number.replace(/\s/g, "").slice(-4)})` },
             { label: "Batch", value: name },
+            { label: "When", value: formatSchedule(schedule) },
             { label: "Payments", value: String(ready.length), tabular: true },
             { label: "Payment Method", value: byRail.map(({ r, n }) => `${n} ${railLabel(r)}`).join(" · ") },
           ]}
@@ -469,13 +710,34 @@ function BulkPayment() {
           total={formatMoney(sum.debit, "GHS", true)}
           totalLabel={ownRelease ? "Total Debit" : "Total Once Approved"}
         />
-        {leftOut.length > 0 && (
+
+        {nameMismatches > 0 && (
           <p className="flex items-start gap-3 rounded-2xl bg-warning/10 p-4 text-body text-warning-text">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span className="tabular">{`${count(leftOut.length)} left out, ${formatMoney(leftOutAmount, "GHS", true)}. You can send them later from the batch.`}</span>
+            <span>
+              {`${count(nameMismatches)} ${nameMismatches === 1 ? "has a name that does" : "have names that do"} not match the bank's record. Confirm the account numbers before submitting.`}
+            </span>
           </p>
         )}
+
+        {leftOut.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-warning/10 p-4 text-body text-warning-text">
+            <p className="flex items-start gap-3">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span className="tabular">{`${count(leftOut.length)} left out, ${formatMoney(leftOutAmount, "GHS", true)}. You can send them later from the batch.`}</span>
+            </p>
+            <button
+              type="button"
+              onClick={downloadLeftOut}
+              className="ml-7 cursor-pointer self-start text-body text-foreground underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground"
+            >
+              Download failed records
+            </button>
+          </div>
+        )}
+
         {ownRelease && <p className="px-3 text-center text-caption text-muted-foreground">You are also authorising this batch.</p>}
+
         <ActionDock
           docked
           width={DOCK_NARROW}
@@ -495,7 +757,19 @@ function BulkPayment() {
           onSuccess={() => {
             setOtpOpen(false);
             if (!actor) return;
-            const batch = submitBatch({ name, accountId: from.id, lines: ready, leftOut, follows: source?.id, submittedBy: actor.name, fileName: file?.name, fileHash: file?.hash });
+            const batch = submitBatch({
+              name,
+              accountId: from.id,
+              lines: ready,
+              leftOut,
+              follows: source && !onlyFailed ? source.id : undefined,
+              followsFailed: source && onlyFailed ? source.id : undefined,
+              schedule,
+              submittedBy: actor.name,
+              fileName: file?.name,
+              fileHash: file?.hash,
+            });
+            clearDraft();
             if (ownRelease && batch.approvalId) authoriseOwn(batch.approvalId, actor.name);
             setSubmitted(batch);
             setStep("submitted");
@@ -505,27 +779,40 @@ function BulkPayment() {
     );
   }
 
-  /* ── Payments and Check ───────────────────────────────────────────────────── */
-  const upload = () => fileInput.current?.click();
-  const template = () => download("bulk-payments-template.csv", CSV_TEMPLATE);
-  const quietLink = "cursor-pointer text-foreground underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground";
+  /* ── Upload and Review ────────────────────────────────────────────────────── */
+  const triggerUpload = (mode: "replace" | "append" = "replace") => {
+    setUploadMode(mode);
+    fileInput.current?.click();
+  };
+  const downloadTemplate = () => downloadCsv("bulk-payments-template.csv", CSV_TEMPLATE_ROWS);
+  const downloadBankCodes = () => downloadCsv("gcb-bank-branch-codes.csv", bankCodesReferenceRows());
   const query = search.trim().toLowerCase();
   const long = lines.length > SEARCH_FROM;
   const filtering = onlyBad && needAttention > 0;
   const visible = checked.filter(
-    (c) => (!filtering || c.errors.length > 0) && (!query || c.line.name.toLowerCase().includes(query) || c.line.account.includes(query)),
+    (c) =>
+      (!filtering || c.errors.length > 0) &&
+      (!query ||
+        c.line.name.toLowerCase().includes(query) ||
+        c.line.account.includes(query) ||
+        c.line.reference.toLowerCase().includes(query)),
   );
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = (safePage - 1) * PAGE_SIZE;
+  const pageRows = visible.slice(pageStart, pageStart + PAGE_SIZE);
   const checking = step === "check" && lines.length > 0;
-  // With nothing to review, the flow goes back to Upload.
   if (step === "check" && lines.length === 0 && !reading) setStep("details");
 
-  /** Cancel on the sheet: the uploaded records are cleared and the flow starts again at Upload. */
   function cancelUpload() {
     setCancelling(false);
     setLines([]);
     setFile(null);
     setAside([]);
     setBatchName("");
+    setSchedule({ kind: "now", frequency: "Monthly" });
+    setPage(1);
+    clearDraft();
     setReached(0);
     setStep("details");
   }
@@ -535,6 +822,7 @@ function BulkPayment() {
     setLines([]);
     setFile(null);
     setAside([]);
+    clearDraft();
     toast.success(`${count(before.lines.length)} removed.`, {
       id: "bulk-cleared",
       action: {
@@ -548,7 +836,6 @@ function BulkPayment() {
     });
   }
 
-  /** The file's failed records are set aside, and the ones that passed go on to the sheet. */
   const intakeFailed = intake ? intake.incoming.filter((l) => lineErrors(l, intake.incoming).length > 0) : [];
   const intakePassed = intake ? intake.incoming.filter((l) => !intakeFailed.includes(l)) : [];
   function proceedWithPassed() {
@@ -558,9 +845,15 @@ function BulkPayment() {
       .filter((x) => x.errors.length > 0)
       .map(({ l, errors }): LeftOutLine => ({ ...l, problem: errors.join(" ") }));
     setFile({ name: intake.name, hash: intake.hash });
-    setLines((prev) => renumber([...prev, ...intakePassed]));
-    setAside((prev) => [...prev, ...failed]);
-    if (!batchName.trim()) setBatchName(intake.name.replace(/\.csv$/i, "").replace(/[-_]+/g, " "));
+    if (intake.mode === "append") {
+      setLines((prev) => renumber([...prev, ...intakePassed]));
+      setAside((prev) => [...prev, ...failed]);
+    } else {
+      setLines(renumber(intakePassed));
+      setAside(failed);
+    }
+    if (!batchName.trim()) setBatchName(intake.name.replace(/\.(csv|xlsx|xls)$/i, "").replace(/[-_]+/g, " "));
+    setPage(1);
     setIntake(null);
     setStep("check");
   }
@@ -572,17 +865,16 @@ function BulkPayment() {
     </div>
   );
 
-  // The file picker and the two dialogs serve both screens.
   const overlays = (
     <>
       <input
         ref={fileInput}
         type="file"
-        accept=".csv,text/csv"
+        accept={SPREADSHEET_ACCEPT}
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) void onFile(f);
+          if (f) void onFile(f, uploadMode);
           e.target.value = "";
         }}
       />
@@ -607,58 +899,135 @@ function BulkPayment() {
         </p>
       </Modal>
 
+      <Modal
+        open={addFileModal}
+        onOpenChange={setAddFileModal}
+        title="Upload Another CSV"
+        footer={
+          <div className="flex w-full flex-col gap-3 sm:flex-row">
+            <Button
+              size="xl"
+              variant="outline"
+              className="flex-1"
+              onClick={() => {
+                setAddFileModal(false);
+                triggerUpload("replace");
+              }}
+            >
+              Replace Current File
+            </Button>
+            <Button
+              size="xl"
+              className="flex-1"
+              onClick={() => {
+                setAddFileModal(false);
+                triggerUpload("append");
+              }}
+            >
+              Append Payments
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-body leading-relaxed text-muted-foreground">
+          Replace all {count(lines.length)} currently loaded, or add the new CSV’s payments onto this batch.
+        </p>
+      </Modal>
     </>
   );
 
   if (checking) {
+    const sheetHeaderActions = (
+      <div className="flex items-center gap-2">
+        {leftOut.length > 0 && (
+          <Button variant="outline" size="md" onClick={downloadLeftOut}>
+            <Download size={15} aria-hidden="true" />
+            Failed CSV ({leftOut.length})
+          </Button>
+        )}
+        <Button variant="outline" size="md" onClick={() => setAddFileModal(true)}>
+          <Upload size={15} aria-hidden="true" />
+          Add or Replace
+        </Button>
+      </div>
+    );
+    const showSheetControls = needAttention > 0 || filtering || long;
     return frame(
       <>
         <div className="flex flex-col">
-          {/* The count, actions, filter and search stay under the top bar while the rows scroll, on the bar's own glass. */}
           <div ref={sentinelRef} aria-hidden="true" className="h-px" />
-          <div ref={toolbarRef} className={cn("sticky top-0 z-10 -mx-2 flex flex-col gap-3 px-2 py-3", stuck && "bg-[var(--shell-header)] backdrop-blur-xl backdrop-saturate-150")}>
-          <div className="flex items-end justify-between gap-3">
-            <span className="flex min-w-0 flex-col">
-              {file && <span className="truncate text-caption text-muted-foreground">{file.name}</span>}
-              <span className="tabular text-body font-medium text-foreground">Total Records: {lines.length}</span>
-            </span>
-            <span className="flex shrink-0 flex-col items-end">
-              <span className="text-caption text-muted-foreground">Bulk Amount</span>
-              <span className="tabular text-body font-medium text-foreground">{formatMoney(sum.amount, "GHS", true)}</span>
-            </span>
-          </div>
-          {fileProblem && (
-            <p role="alert" className="text-body text-destructive-text">
-              {fileProblem}
-            </p>
-          )}
+          <div
+            ref={toolbarRef}
+            className={cn(
+              "sticky top-0 z-10 -mx-2 flex flex-col gap-3 px-2 py-3",
+              stuck && "bg-[var(--shell-header)] backdrop-blur-xl backdrop-saturate-150",
+            )}
+          >
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <span className="flex min-w-0 flex-col gap-0.5">
+                {file && <span className="truncate text-caption text-muted-foreground">{file.name}</span>}
+                <span className="tabular text-body font-medium text-foreground">
+                  Total Records: {lines.length}
+                  {byRail.length > 0 && (
+                    <span className="ml-2 font-normal text-caption text-muted-foreground">
+                      {byRail.map(({ r, n }) => `${n} ${railLabel(r)}`).join(" · ")}
+                    </span>
+                  )}
+                </span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-0.5">
+                <span className="text-caption text-muted-foreground">
+                  {sum.fees > 0 ? `Fees ${formatMoney(sum.fees, "GHS", true)} · Total Debit` : "Bulk Amount"}
+                </span>
+                <span className="tabular text-body font-medium text-foreground">
+                  {formatMoney(sum.fees > 0 ? sum.debit : sum.amount, "GHS", true)}
+                </span>
+              </span>
+            </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            {(needAttention > 0 || filtering) && (
-              <div className="sm:w-80 sm:shrink-0">
-                <SegmentedControl
-                  options={[
-                    { value: "all", label: "All", count: lines.length },
-                    { value: "bad", label: "Needs Attention", count: needAttention, alert: needAttention > 0 },
-                  ]}
-                  value={filtering ? "bad" : "all"}
-                  onChange={(v) => setOnlyBad(v === "bad")}
-                  aria-label="Which payments to show"
-                  fullWidth
-                />
+            {fileProblem && (
+              <p role="alert" className="text-body text-destructive-text">
+                {fileProblem}
+              </p>
+            )}
+
+            {showSheetControls && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                {(needAttention > 0 || filtering) && (
+                  <div className="sm:w-80 sm:shrink-0">
+                    <SegmentedControl
+                      options={[
+                        { value: "all", label: "All", count: lines.length },
+                        { value: "bad", label: "Needs Attention", count: needAttention, alert: needAttention > 0 },
+                      ]}
+                      value={filtering ? "bad" : "all"}
+                      onChange={(v) => {
+                        setOnlyBad(v === "bad");
+                        setPage(1);
+                      }}
+                      aria-label="Which payments to show"
+                      fullWidth
+                    />
+                  </div>
+                )}
+                {long && (
+                  <SearchField
+                    value={search}
+                    onChange={(v) => {
+                      setSearch(v);
+                      setPage(1);
+                    }}
+                    placeholder="Search name, account or reference"
+                  />
+                )}
               </div>
             )}
-            {long ? <SearchField value={search} onChange={setSearch} placeholder="Search name or account number" /> : <div className="hidden flex-1 sm:block" />}
-          </div>
           </div>
 
           {reading ? (
             skeleton
           ) : (
-            // Read like the file it came from (designer): its columns, its line numbers, and the rows to fix tinted.
-            // `overflow-clip` keeps the rounded corners without becoming a scroll box, which would stop the pinning.
             <TableCard ref={sheetRef} className={cn("overflow-clip", fits && "[&_[data-slot=table-container]]:overflow-visible")}>
-              {/* Vertical gridlines on every cell, hairlines between rows, 12px cell height as in the rates table, the row number as quiet text, and an outline on the cell being used (designer, 2026-12-10: direction B, with the vertical lines kept). */}
               <Table
                 className={cn(
                   "min-w-[720px] border-collapse",
@@ -675,11 +1044,10 @@ function BulkPayment() {
                         key={heading}
                         style={{ top: toolbarHeight }}
                         className={cn(
-                          // A pinned cell carries its own rule: the row's doesn't travel with it.
                           "shadow-[inset_0_-1px_0_var(--border)]",
                           fits && "sticky z-[9]",
                           i === 0 && "w-10",
-                          i > 0 && "px-2",
+                          i > 0 && "px-3",
                           heading === "Amount (GHS)" && "text-right",
                           heading === "Issue" && "w-56",
                         )}
@@ -690,22 +1058,41 @@ function BulkPayment() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {visible.map(({ line, issues }) => (
+                  {pageRows.map(({ line, issues, warnings, nameCheck }) => (
                     <TableRow key={line.row} className={issues.length > 0 ? "bg-destructive/5 hover:bg-destructive/8" : ""}>
                       <TableCell className={cn("tabular text-caption", issues.length > 0 ? "font-medium text-destructive-text" : "text-muted-foreground")}>{line.row}</TableCell>
-                      <TableCell className="max-w-[140px] min-w-[120px] px-2">{line.name}</TableCell>
-                      <TableCell className="max-w-[200px] min-w-[120px] px-2">{line.bank}</TableCell>
-                      <TableCell className="tabular px-2">{line.sortCode}</TableCell>
-                      <TableCell className="tabular min-w-[132px] px-2">{line.account}</TableCell>
-                      <TableCell className="px-2">{railLabel(line.rail)}</TableCell>
-                      <TableCell className="max-w-[130px] min-w-[110px] px-2">{line.reference}</TableCell>
-                      <TableCell className="tabular min-w-[112px] px-2 text-right">{line.amount.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                      <TableCell className="min-w-[140px] max-w-[200px] whitespace-normal px-3">
+                        <div className="flex flex-col gap-1">
+                          <span className="truncate">{line.name}</span>
+                          {nameCheck.status === "mismatch" && (
+                            <Badge variant="warning" title={`Bank record: ${nameCheck.resolvedName}`}>
+                              Bank: {nameCheck.resolvedName}
+                            </Badge>
+                          )}
+                          {nameCheck.status === "unverified" && (
+                            <Badge variant="secondary">Not verified</Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="min-w-[130px] max-w-[200px] truncate px-3">{line.bank}</TableCell>
+                      <TableCell className="tabular px-3">{line.sortCode}</TableCell>
+                      <TableCell className="tabular min-w-[132px] px-3">{line.account}</TableCell>
+                      <TableCell className="px-3">{railLabel(line.rail)}</TableCell>
+                      <TableCell className="min-w-[110px] max-w-[140px] truncate px-3">{line.reference}</TableCell>
+                      <TableCell className="tabular min-w-[112px] px-3 text-right">
+                        {line.rawAmount ? line.rawAmount : line.amount.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </TableCell>
                       {showIssues && (
-                        <TableCell className="px-2">
+                        <TableCell className="whitespace-normal px-3">
                           <ul className="flex flex-col gap-0.5">
                             {issues.map((i) => (
-                              <li key={i.field + i.short} title={i.message} className="truncate text-caption text-destructive-text">
+                              <li key={i.field + i.short} title={i.message} className="text-caption text-destructive-text">
                                 {FIELD_NAME[i.field]}: {i.short}
+                              </li>
+                            ))}
+                            {warnings.map((w) => (
+                              <li key={w.field + w.short} title={w.message} className="text-caption text-warning-text">
+                                {FIELD_NAME[w.field]}: {w.short}
                               </li>
                             ))}
                           </ul>
@@ -713,7 +1100,7 @@ function BulkPayment() {
                       )}
                     </TableRow>
                   ))}
-                  {visible.length === 0 && (
+                  {pageRows.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={showIssues ? 9 : 8} className="text-muted-foreground">
                         No payment matches that.
@@ -724,12 +1111,18 @@ function BulkPayment() {
               </Table>
             </TableCard>
           )}
+
+          <Pagination
+            page={safePage}
+            pageSize={PAGE_SIZE}
+            total={visible.length}
+            onPageChange={setPage}
+            className="mt-3"
+          />
         </div>
 
-        {/* The total and the way forward stay on screen however long the file is. */}
         <ActionDock
           docked
-          // The shell's content box, less the step list's column on a wide screen, so the dock lines up with the sheet.
           width={DOCK_WIDE}
           start={
             <Button variant="outline" size="xl" onClick={() => setCancelling(true)} className="flex-1 sm:min-w-40 sm:flex-none">
@@ -737,7 +1130,6 @@ function BulkPayment() {
             </Button>
           }
           end={
-            // Leaving out more than goes is allowed, but it isn't the thing to nudge towards.
             <Button size="xl" variant={needAttention > ready.length ? "outline" : "default"} disabled={Boolean(sheetBlocked) || reading} onClick={() => setStep("review")}>
               {needAttention > 0 && ready.length > 0 ? `Continue with ${ready.length}, Leave Out ${needAttention}` : "Continue to Summary"}
             </Button>
@@ -748,26 +1140,47 @@ function BulkPayment() {
         {overlays}
       </>,
       true,
+      sheetHeaderActions,
     );
   }
 
-  /* 1. Upload: the account the batch leaves from, the name approvers will see, and a file in the template's columns or
-     payments added on screen. A good file waits here as a card until the person chooses Review Payments. A batch that
-     already has its payments (a saved group, or a left-out batch to send) goes straight on to Check. */
+  /* ── Upload ───────────────────────────────────────────────────────────────── */
+  const pastBatchesAction =
+    !intake && lines.length === 0 ? (
+      <Button variant="outline" size="md" nativeButton={false} render={<Link href="/business/payments/bulk/history" />}>
+        Past Batches
+      </Button>
+    ) : undefined;
   return frame(
     <>
-    <form
-      id="bulk-details"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (lines.length > 0 && !reading && !intake) setStep("check");
-      }}
-      className="flex flex-col gap-5"
-    >
-      {/* The file is the whole step: no account and no name to ask for first. The account is chosen on Summary and the
-          batch takes its name from the file (designer, 2026-12-09). */}
+      {savedDraft && lines.length === 0 && !intake && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-body font-medium text-foreground">{savedDraft.batchName || savedDraft.file?.name || "Saved draft"}</span>
+            <span className="tabular text-caption text-muted-foreground">
+              {`${count(savedDraft.lines.length)} · ${formatMoney(totals(savedDraft.lines).amount, "GHS", true)}`}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button variant="outline" size="sm" onClick={discardDraft}>
+              Discard
+            </Button>
+            <Button size="sm" onClick={resumeDraft}>
+              Resume Draft
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <form
+        id="bulk-details"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (lines.length > 0 && !reading && !intake) setStep("check");
+        }}
+        className="flex flex-col gap-5"
+      >
         <div className="flex flex-col gap-3">
-          {/* One dotted field for every state: a drop zone while it is empty, the file travelling through it as it is sent and checked, its card once it is in. */}
           <div
             className={cn(
               "flex min-h-60 w-full rounded-2xl border border-dashed transition-colors duration-hover",
@@ -777,33 +1190,33 @@ function BulkPayment() {
                   : "border-muted-foreground/60 bg-muted/30 hover:border-foreground hover:bg-muted/50"
                 : "border-muted-foreground/60 bg-muted/30",
             )}
-            {...(lines.length === 0 && !intake && {
-              onDragOver: (e: React.DragEvent) => {
-                e.preventDefault();
-                setDragging(true);
-              },
-              onDragLeave: () => setDragging(false),
-              onDrop: (e: React.DragEvent) => {
-                e.preventDefault();
-                setDragging(false);
-                const dropped = e.dataTransfer.files[0];
-                if (dropped) void onFile(dropped);
-              },
-            })}
+            {...(lines.length === 0 &&
+              !intake && {
+                onDragOver: (e: React.DragEvent) => {
+                  e.preventDefault();
+                  setDragging(true);
+                },
+                onDragLeave: () => setDragging(false),
+                onDrop: (e: React.DragEvent) => {
+                  e.preventDefault();
+                  setDragging(false);
+                  const dropped = e.dataTransfer.files[0];
+                  if (dropped) void onFile(dropped, "replace");
+                },
+              })}
           >
-            {/* The card grows in when a file lands and shrinks out when it is removed; the prompt gives way to it. */}
             <AnimatePresence mode="wait">
               {intake ? (
                 <motion.div
                   key="intake"
-                  className="flex w-full flex-col items-center justify-center gap-3 px-6 py-10 text-center"
+                  className="flex w-full flex-col items-center justify-center gap-4 px-6 py-10 text-center"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: DURATION.hover, ease: EASE.standard }}
                 >
                   <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-lg bg-muted text-foreground">
-                    <Upload size={18} />
+                    <FileSpreadsheet size={18} />
                   </span>
                   <span className="max-w-full truncate text-body font-medium text-foreground" title={intake.name}>
                     {intake.name}
@@ -821,20 +1234,41 @@ function BulkPayment() {
                           : `Continue with the remaining ${records(intakePassed.length)}? The others stay out of this batch, and you can send them later from it.`}
                       </p>
                     </div>
-                  ) : (
-                    <>
-                      {/* Sent, then checked: the bar moves between the two rather than jumping. */}
-                      <div role="progressbar" aria-label={intake.phase === "uploading" ? "Uploading file" : "Running checks"} className="h-2 w-40 overflow-hidden rounded-full bg-muted">
-                        <motion.div
-                          className="h-full rounded-full bg-primary"
-                          initial={{ width: "8%" }}
-                          animate={{ width: `${INTAKE_BAR[intake.phase]}%` }}
-                          transition={{ duration: DURATION.move, ease: EASE.settle }}
-                        />
+                  ) : (() => {
+                    const total = intake.incoming.length;
+                    const pct = Math.min(100, Math.max(0, Math.round(intake.progress ?? (intake.phase === "uploading" ? 18 : 65))));
+                    const done = Math.min(total, intake.checked ?? 0);
+                    return (
+                      <div className="flex w-full max-w-80 flex-col gap-2">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-body text-muted-foreground">
+                            {intake.phase === "uploading" ? "Uploading file…" : "Checking payments…"}
+                          </span>
+                          <span className="tabular text-body font-medium text-foreground">{`${pct}%`}</span>
+                        </div>
+                        <div
+                          role="progressbar"
+                          aria-valuenow={pct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={intake.phase === "uploading" ? "Uploading file" : "Checking payments"}
+                          className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                        >
+                          <motion.div
+                            className="h-full rounded-full bg-primary"
+                            initial={{ width: "4%" }}
+                            animate={{ width: `${pct}%` }}
+                            transition={{ duration: DURATION.hover, ease: EASE.settle }}
+                          />
+                        </div>
+                        <span className="tabular text-caption text-muted-foreground">
+                          {total > 0
+                            ? `${done.toLocaleString("en-GH")} of ${total.toLocaleString("en-GH")} ${total === 1 ? "record" : "records"} checked`
+                            : "Reading file…"}
+                        </span>
                       </div>
-                      <span className="text-body text-muted-foreground">{intake.phase === "uploading" ? "Uploading file…" : "Running checks…"}</span>
-                    </>
-                  )}
+                    );
+                  })()}
                 </motion.div>
               ) : lines.length === 0 ? (
                 <motion.div
@@ -847,15 +1281,14 @@ function BulkPayment() {
                 >
                   <button
                     type="button"
-                    onClick={upload}
+                    onClick={() => triggerUpload("replace")}
                     className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-6 py-14 text-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-muted text-foreground">
                       <Upload size={18} aria-hidden="true" />
                     </span>
                     <span className="text-body font-medium text-foreground">Upload File</span>
-                    <span className="text-caption text-muted-foreground">Accepts CSV files</span>
-                    <span className="text-caption text-muted-foreground">Drag and drop a file here</span>
+                    <span className="text-caption text-muted-foreground">CSV or .xlsx · up to 5 MB</span>
                   </button>
                 </motion.div>
               ) : (
@@ -871,7 +1304,6 @@ function BulkPayment() {
                     <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
                       {file ? <FileSpreadsheet size={18} /> : <ReceiptText size={18} />}
                     </span>
-                    {/* A file is named by its name and nothing more; payments added by hand have no file, so they are counted. */}
                     <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground" title={file?.name}>
                       {file ? file.name : `${count(lines.length)}, ${formatMoney(totals(lines).amount, "GHS", true)}`}
                     </span>
@@ -888,34 +1320,49 @@ function BulkPayment() {
               {fileProblem}
             </p>
           )}
-          {/* The ways round the file, quiet: the field above is the one action on this step. The template is only
-              useful before there is a file. */}
           {!intake && (
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-              {lines.length === 0 ? (
-                <button type="button" onClick={template} className={`${quietLink} text-body`}>
-                  Download the CSV template
-                </button>
-              ) : (
-                <span />
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+              {lines.length === 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button variant="outline" size="md" className="gap-2">
+                        <Download size={15} aria-hidden="true" className="text-muted-foreground" />
+                        <span>Download template</span>
+                        <ChevronDown size={14} aria-hidden="true" className="text-muted-foreground" />
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="center" sideOffset={6} className="w-56">
+                    <DropdownMenuItem onClick={downloadTemplate} className="cursor-pointer">
+                      CSV template
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void downloadExcelTemplate()} className="cursor-pointer">
+                      Excel template
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={downloadBankCodes} className="cursor-pointer">
+                      Bank &amp; branch codes
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
           )}
         </div>
-    </form>
+      </form>
+
       <ActionDock
         docked
         width={DOCK_NARROW}
         start={intake?.phase === "result" ? undefined : previousButton}
         end={
           intake?.phase === "result" ? (
-            // The answer to what failed. With nothing left to send, downloading them is the way on.
             <div className="flex flex-1 gap-3 sm:flex-none">
               <Button
                 size="xl"
                 variant={intakePassed.length === 0 ? "default" : "outline"}
                 className="flex-1 sm:flex-none"
-                onClick={() => download("failed-records.csv", errorReportCsv(intake.incoming))}
+                onClick={() => downloadCsv("failed-records.csv", errorReportRows(intake.incoming))}
               >
                 Download Failed Records
               </Button>
@@ -926,7 +1373,6 @@ function BulkPayment() {
               )}
             </div>
           ) : (
-            // Until the step is done, the button says what is still needed.
             <Button type="submit" form="bulk-details" size="xl" disabled={lines.length === 0 || Boolean(intake) || reading} className="flex-1 sm:min-w-40 sm:flex-none">
               {lines.length === 0 ? "Upload a File" : "Review Payments"}
             </Button>
@@ -937,5 +1383,7 @@ function BulkPayment() {
 
       {overlays}
     </>,
+    false,
+    pastBatchesAction,
   );
 }

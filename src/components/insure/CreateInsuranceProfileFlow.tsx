@@ -32,7 +32,7 @@ import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import { ProceedButton } from "@/components/payments/flows/shared";
 import { useSession } from "@/lib/session-store";
-import { INSURE_HOME } from "@/lib/insurance-plans";
+import { useInsureBase } from "@/lib/route-prefix";
 import {
   ALCOHOL_TYPES,
   INSURANCE_TITLES,
@@ -171,7 +171,8 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
   const [surgery, setSurgery] = useState<YesNo>("");
   const [surgeryDetail, setSurgeryDetail] = useState("");
 
-  const back = { href: INSURE_HOME, label: "Insure" };
+  const insureBase = useInsureBase();
+  const back = { href: insureBase, label: "Insure" };
   const record = bankRecordOf(actor?.id);
 
   if (!hydrated) return <FormPageSkeleton fields={4} />;
@@ -185,7 +186,7 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
           title="Your insurance profile is ready"
           description="You can explore and buy insurance plans now."
           action={
-            <Button nativeButton={false} render={<Link href={intent?.href ?? INSURE_HOME} />}>
+            <Button nativeButton={false} render={<Link href={intent?.href ?? insureBase} />}>
               {intent ? "Continue to Plan" : "Back to Insure"}
             </Button>
           }
@@ -199,9 +200,9 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
       <PaymentSuccessScreen
         title="Profile created"
         message={intent ? `You can now carry on with the ${intent.label}.` : "You can now explore and purchase insurance plans."}
-        onPrimaryAction={() => router.push(intent?.href ?? INSURE_HOME)}
+        onPrimaryAction={() => router.push(intent?.href ?? insureBase)}
         primaryActionLabel={intent ? "Continue to Plan" : "View Plans"}
-        onSecondaryAction={() => router.push(INSURE_HOME)}
+        onSecondaryAction={() => router.push(insureBase)}
         secondaryActionLabel="Back to Insure"
         showSaveBeneficiary={false}
         customActionCards={[]}
@@ -239,7 +240,7 @@ export function CreateInsuranceProfileFlow({ intent }: { intent?: { href: string
       return;
     }
     const i = STEPS_SHOWN.indexOf(step);
-    if (i <= 0) router.push(INSURE_HOME);
+    if (i <= 0) router.push(insureBase);
     else setStep(STEPS_SHOWN[i - 1]);
   };
 

@@ -137,40 +137,67 @@ export default function FeeConcessionsPage() {
 
       {(effective === "populated" || effective === "partial-load" || (effective === "loading" && rows.length > 0)) && (
       <Skeleton loading={effective === "loading"}>
-        <TableCard>
-          <Table className="min-w-[720px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Fee type</TableHead>
-                <TableHead className="text-right">Concession</TableHead>
-                <TableHead>Effective</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Approved by</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((fee) => (
-                <TableRow key={fee.id}>
-                  <TableCell className="text-foreground">{fee.customer}</TableCell>
-                  <TableCell className="text-muted-foreground">{fee.feeType}</TableCell>
-                  <TableCell className="text-right text-foreground tabular">
+        <div className="@container w-full min-w-0">
+          <TableCard className="divide-y divide-border/60 @min-[720px]:hidden">
+            {rows.map((fee) => (
+              <div key={fee.id} className="flex min-w-0 flex-col gap-2 p-4">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{fee.customer}</span>
+                  <span className="shrink-0 tabular text-body font-medium text-foreground">
                     {fee.concessionPct}%
-                  </TableCell>
-                  <TableCell className="text-muted-foreground tabular">
-                    {formatDate(fee.effectiveFrom)} — {formatDate(fee.effectiveTo)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={STATUS_VARIANT[fee.status]}>{fee.status}</Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{fee.approvedBy}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </span>
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <span className="min-w-0 truncate text-caption text-muted-foreground">{fee.feeType}</span>
+                  <Badge variant={STATUS_VARIANT[fee.status]} className="shrink-0">{fee.status}</Badge>
+                </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tabular text-caption text-muted-foreground">
+                  <span>{formatDate(fee.effectiveFrom)} — {formatDate(fee.effectiveTo)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="truncate">{fee.approvedBy}</span>
+                </div>
+              </div>
+            ))}
+            {effective === "partial-load" && <PartialLoadFooter />}
+          </TableCard>
 
-          {effective === "partial-load" && <PartialLoadFooter />}
-        </TableCard>
+          <div className="hidden @min-[720px]:block">
+            <TableCard>
+              <Table className="min-w-[720px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Effective</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Fee type</TableHead>
+                    <TableHead className="text-right">Concession</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Approved by</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((fee) => (
+                    <TableRow key={fee.id}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground tabular">
+                        {formatDate(fee.effectiveFrom)} — {formatDate(fee.effectiveTo)}
+                      </TableCell>
+                      <TableCell className="text-foreground">{fee.customer}</TableCell>
+                      <TableCell className="text-muted-foreground">{fee.feeType}</TableCell>
+                      <TableCell className="text-right text-foreground tabular">
+                        {fee.concessionPct}%
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={STATUS_VARIANT[fee.status]}>{fee.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{fee.approvedBy}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              {effective === "partial-load" && <PartialLoadFooter />}
+            </TableCard>
+          </div>
+        </div>
       </Skeleton>
       )}
     </div>

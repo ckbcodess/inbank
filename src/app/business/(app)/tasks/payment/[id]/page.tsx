@@ -36,7 +36,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RevealingAmount } from "@/components/providers/AmountVisibilityProvider";
 import { SuccessCheck } from "@/components/success/SuccessCheck";
 import { businessTransactions, findBusinessAccount } from "@/lib/corporate/accounts";
-import { findBatch, totals } from "@/lib/corporate/bulk";
+import { BULK_RAILS, findBatch, formatSchedule, railLabel, totals, verifyLineName } from "@/lib/corporate/bulk";
 import { useControlsVersion } from "@/lib/corporate/controls";
 import { needsYou, tasksFor } from "@/lib/corporate/tasks";
 import { currentStep, eligibility, findApproval, inQueueFor } from "@/lib/corporate/approvals";
@@ -144,8 +144,16 @@ export default function PaymentApprovalPage({
         : `The company can release ${formatMoney(can.room, "GHS", true)} more today, which is not enough for this payment. It can be authorised tomorrow.`
     : "";
 
-  // A batch that goes without some payments says so before it is authorised.
-  const leftOut = item.batchId ? findBatch(item.batchId)?.leftOut : undefined;
+  // A batch that goes without some payments, is scheduled, or has name mismatches says so before it is authorised.
+  const batch = item.batchId ? findBatch(item.batchId) : undefined;
+  const leftOut = batch?.leftOut;
+  const batchMismatches = batch ? batch.lines.filter((l) => verifyLineName(l).status === "mismatch").length : 0;
+  const batchRails = batch
+    ? BULK_RAILS.map((r) => ({ r, n: batch.lines.filter((l) => l.rail === r).length }))
+        .filter((x) => x.n > 0)
+        .map(({ r, n }) => `${n} ${railLabel(r)}`)
+        .join(" · ")
+    : "";
 
   const recordHref = item.batchId
     ? `/business/payments/bulk/${item.batchId}`
@@ -192,6 +200,26 @@ export default function PaymentApprovalPage({
   const paymentDetails = (
     <ReviewGroup title="Payment">
       <ReviewRow label="For" value={item.description} />
+      {batch && recordHref && (
+        <ReviewRow
+          label="Batch Lines"
+          value={
+            <Link href={recordHref} className="underline underline-offset-4">
+              {`View all ${batch.lines.length} ${batch.lines.length === 1 ? "payment" : "payments"}${batchRails ? ` (${batchRails})` : ""}`}
+            </Link>
+          }
+        />
+      )}
+      {batch?.schedule && batch.schedule.kind !== "now" && (
+        <ReviewRow label="When" value={formatSchedule(batch.schedule)} />
+      )}
+      {batchMismatches > 0 && (
+        <ReviewRow
+          label="Name Check"
+          attention
+          value={`${batchMismatches} ${batchMismatches === 1 ? "name does" : "names do"} not match bank records`}
+        />
+      )}
       {leftOut && recordHref && (
         <ReviewRow
           label="Left Out"

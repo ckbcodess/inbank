@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "@/components/ui/icons";
 import { GLASS_TILE_CLASS, GLASS_TILE_HOVER_CLASS } from "@/components/ui/list-card";
 import { cn } from "@/lib/utils";
+import { useInsureBase } from "@/lib/route-prefix";
 
 export interface ProductPrice {
   /** "From" or "Up to". */
@@ -276,7 +277,8 @@ export function PlanCard({
   layout: PlanCardLayout;
   status?: ProductStatus;
 }) {
-  return <ProductCard id={plan.id} name={plan.name} line={plan.line} status={status} image={plan.image} look={look} layout={layout} href={`/insure/plans/${plan.id}`} />;
+  const insureBase = useInsureBase();
+  return <ProductCard id={plan.id} name={plan.name} line={plan.line} status={status} image={plan.image} look={look} layout={layout} href={`${insureBase}/plans/${plan.id}`} />;
 }
 
 const CARD_LOOKS = [

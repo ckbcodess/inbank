@@ -10,8 +10,10 @@ import { AppLoader } from "@/components/ui/loader";
 import { MiniCardThumbnail } from "@/components/cards/MiniCardThumbnail";
 import { StatusPill, type CardsLayoutProps } from "@/components/cards/CardParts";
 import { cn } from "@/lib/utils";
+import { useRoutePrefix } from "@/lib/route-prefix";
 
 export function CardsList({ cards }: CardsLayoutProps) {
+  const prefix = useRoutePrefix();
   const [navigatingId, setNavigatingId] = useState<string | null>(null);
 
   return (
@@ -21,7 +23,7 @@ export function CardsList({ cards }: CardsLayoutProps) {
           return (
             <li key={card.id}>
               <Link
-                href={`/cards/${card.id}`}
+                href={`${prefix}/cards/${card.id}`}
                 onClick={() => setNavigatingId(card.id)}
                 className={cn(
                   "group flex items-center justify-between gap-2 rounded-xl px-2 py-3 sm:gap-3 sm:px-3",

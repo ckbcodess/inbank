@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { DURATION, EASE } from "@/lib/motion";
-import { ChevronLeft, ChevronRight, Copy, Globe, Landmark, Laptop, Monitor, Moon, Smartphone, Sun, Zap } from "@/components/ui/icons";
+import { Banknote, ChevronLeft, ChevronRight, Copy, Globe, Landmark, Laptop, Monitor, Moon, Repeat, Smartphone, Sun, Zap } from "@/components/ui/icons";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { shrinkPhoto, useProfilePhoto, useProfilePhotos } from "@/lib/profile-photo";
 import { switchTheme } from "@/lib/theme-transition";
 import { cn } from "@/lib/utils";
-import { LIMITS, limitFor, useLimits, usedToday, type LimitDef, type LimitKind } from "@/lib/limits";
+import Link from "next/link";
+import { LIMIT_GROUPS, limitFor, perTxnLimitFor, useLimits, usedToday, type LimitDef, type LimitGroupDef, type LimitGroupId, type LimitKind } from "@/lib/limits";
+import { closeSettings } from "@/lib/settings-modal";
 import { accountsForProfile, formatMoney } from "@/lib/mock-data";
 import { roundMoney } from "@/lib/money";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
@@ -1089,36 +1091,127 @@ export function ReferralPane({ onBackToMenu }: PaneProps) {
 
 /* ── Limits ────────────────────────────────────────────────────────────────── */
 
-/** Each kind of payment's daily limit. The whole row opens the change step, inside the pane (never a second modal). */
+const GROUP_ICONS: Record<LimitGroupId, typeof Landmark> = {
+  bank: Landmark,
+  wallets: Smartphone,
+  bills: Zap,
+  cash: Banknote,
+  outside: Globe,
+  fx: Repeat,
+};
+
+/**
+ * Daily & per-transaction limits grouped by rail with progressive drill-in:
+ * Level 1 shows calm rail groups; Level 2 lists independent services inside a
+ * group (single-service groups like PAPSS skip straight to Edit); Level 3 edits
+ * daily and per-transaction caps inside the same pane.
+ */
 export function LimitsPane({ onBackToMenu }: PaneProps) {
   const actor = useSession((s) => s.actor);
   const custom = useLimits((s) => (actor ? s.custom[actor.id] : undefined));
   const { showAmounts } = useAmountVisibility();
-  const [editing, setEditing] = useState<LimitDef | null>(null);
+  const [groupId, setGroupId] = useState<LimitGroupId | null>(null);
+  const [editing, setEditing] = useState<{ def: LimitDef; backLabel: string } | null>(null);
   // Demo only: the ledger has nothing dated today, so this fills the bars without posting payments.
   const [devUse, setDevUse] = useState<LimitDevUse>("live");
   if (!actor) return null;
-  const accountIds = accountsForProfile().map((a) => a.id);
-  const spent = (def: LimitDef, limit: number) =>
-    devUse === "live" ? usedToday(def.kind, accountIds) : roundMoney(limit * DEMO_LIMIT_USE[devUse][def.kind]);
+
+  const accounts = accountsForProfile();
+  const accountIds = accounts.map((a) => a.id);
+  const hasFxAccount = accounts.some((a) => a.currency !== "GHS");
+  const groups = LIMIT_GROUPS.filter((g) => !g.fxOnly || hasFxAccount);
+
+  const spent = (def: LimitDef, dailyLimit: number) =>
+    devUse === "live"
+      ? usedToday(def.kind, accountIds)
+      : roundMoney(dailyLimit * (DEMO_LIMIT_USE[devUse][def.kind] ?? 0));
 
   if (editing) {
-    const current = limitFor(custom, editing);
-    return <ChangeLimit key={editing.kind} def={editing} actorId={actor.id} current={current} used={spent(editing, current)} onDone={() => setEditing(null)} />;
+    const currentDaily = limitFor(custom, editing.def);
+    const currentPerTxn = perTxnLimitFor(custom, editing.def);
+    return (
+      <ChangeLimit
+        key={editing.def.kind}
+        def={editing.def}
+        backLabel={editing.backLabel}
+        actorId={actor.id}
+        currentDaily={currentDaily}
+        currentPerTxn={currentPerTxn}
+        used={spent(editing.def, currentDaily)}
+        onDone={() => setEditing(null)}
+      />
+    );
+  }
+
+  const activeGroup = groupId ? groups.find((g) => g.id === groupId) ?? null : null;
+  if (activeGroup) {
+    return (
+      <PaneShell step={activeGroup.title}>
+        <StepHeader back="Limits" title={activeGroup.title} onBack={() => setGroupId(null)} />
+        <p className="-mt-2 mb-4 text-body text-muted-foreground">{activeGroup.covers}</p>
+        <div className="flex flex-col">
+          {activeGroup.services.map((def) => {
+            const daily = limitFor(custom, def);
+            const perTxn = perTxnLimitFor(custom, def);
+            const used = spent(def, daily);
+            const own = daily !== def.standard || perTxn !== def.perTxnStandard;
+            return (
+              <LimitBar
+                key={def.kind}
+                def={def}
+                limit={daily}
+                perTxn={perTxn}
+                used={used}
+                own={own}
+                showAmounts={showAmounts}
+                onOpen={() => setEditing({ def, backLabel: activeGroup.title })}
+              />
+            );
+          })}
+        </div>
+      </PaneShell>
+    );
   }
 
   return (
     <PaneShell>
-      <PaneHeader title="Limits" description="Control your spending by setting limits on payments." onBack={onBackToMenu} />
+      <PaneHeader title="Limits" description="Control your spending by rail. Lowering applies right away." onBack={onBackToMenu} />
       <div className="flex flex-col">
-        {LIMITS.map((def) => {
-          const value = limitFor(custom, def);
-          const used = spent(def, value);
-          return <LimitBar key={def.kind} def={def} limit={value} used={used} own={value !== def.standard} showAmounts={showAmounts} onOpen={() => setEditing(def)} />;
+        {groups.map((group) => {
+          const nearCount = group.services.filter((def) => {
+            const daily = limitFor(custom, def);
+            return daily > 0 && spent(def, daily) / daily >= 0.75;
+          }).length;
+          return (
+            <LimitGroupRow
+              key={group.id}
+              group={group}
+              nearCount={nearCount}
+              singleDaily={group.directToEdit ? limitFor(custom, group.services[0]) : undefined}
+              showAmounts={showAmounts}
+              onOpen={() => {
+                if (group.directToEdit && group.services[0]) {
+                  setEditing({ def: group.services[0], backLabel: "Limits" });
+                } else {
+                  setGroupId(group.id);
+                }
+              }}
+            />
+          );
         })}
       </div>
+      <div className="mt-5 flex items-center justify-between gap-4 border-t border-border/60 pt-4 text-caption text-muted-foreground">
+        <span>Debit card ATM and POS limits live on each card.</span>
+        <Link
+          href="/cards"
+          onClick={() => closeSettings()}
+          className="shrink-0 font-medium text-foreground underline underline-offset-4 transition-colors duration-hover hover:text-muted-foreground"
+        >
+          Manage in Cards
+        </Link>
+      </div>
       {SHOW_DEMO_TOOLS ? (
-        <div className="mt-auto flex pt-10 items-center gap-3 opacity-60 transition-opacity duration-hover hover:opacity-100">
+        <div className="mt-auto flex items-center gap-3 pt-10 opacity-60 transition-opacity duration-hover hover:opacity-100">
           <span className="text-caption text-muted-foreground">Demo</span>
           <SegmentedControl
             aria-label="Limits demo usage"
@@ -1135,18 +1228,79 @@ export function LimitsPane({ onBackToMenu }: PaneProps) {
 const LIMIT_DEV_USE = ["live", "some", "near"] as const;
 type LimitDevUse = (typeof LIMIT_DEV_USE)[number];
 const LIMIT_DEV_LABELS: Record<LimitDevUse, string> = { live: "Live", some: "Some used", near: "Near a limit" };
-/** Share of each limit gone today, per demo state. */
-const DEMO_LIMIT_USE: Record<Exclude<LimitDevUse, "live">, Record<LimitKind, number>> = {
-  some: { transfers: 0.32, wallets: 0.4, bills: 0.05, international: 0 },
-  near: { transfers: 0.32, wallets: 0.86, bills: 0.05, international: 0 },
+/** Share of each service's daily limit gone today, per demo state. */
+const DEMO_LIMIT_USE: Record<Exclude<LimitDevUse, "live">, Partial<Record<LimitKind, number>>> = {
+  some: {
+    "gcb-self": 0.09,
+    "gcb-other": 0.24,
+    "interbank-gip": 0.32,
+    momo: 0.4,
+    "wallet-to-bank": 0.08,
+    "bill-pay": 0.05,
+    "merchant-qr": 0.02,
+    "airtime-self": 0.08,
+    "data-self": 0.05,
+  },
+  near: {
+    "gcb-other": 0.24,
+    "interbank-gip": 0.32,
+    momo: 0.86,
+    "bill-pay": 0.05,
+    "airtime-self": 0.82,
+  },
 };
 
-const LIMIT_ICONS: Record<LimitKind, typeof Landmark> = { transfers: Landmark, wallets: Smartphone, bills: Zap, international: Globe };
+/** Level 1 row: one rail group, with an amber indicator only when a service inside is near its cap. */
+function LimitGroupRow({
+  group,
+  nearCount,
+  singleDaily,
+  showAmounts,
+  onOpen,
+}: {
+  group: LimitGroupDef;
+  nearCount: number;
+  singleDaily?: number;
+  showAmounts: boolean;
+  onOpen: () => void;
+}) {
+  const Icon = GROUP_ICONS[group.id];
+  const metaRight =
+    singleDaily !== undefined
+      ? formatMoney(singleDaily, "GHS", showAmounts)
+      : `${group.services.length} limits`;
 
-/** One kind of payment: what's left today and a thin bar of what's gone (from the ledger). The whole row opens the change step. */
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="-mx-3 flex cursor-pointer items-center gap-4 rounded-xl px-3 py-4 text-left transition duration-hover hover:bg-muted/50"
+    >
+      <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+        <Icon size={18} aria-hidden="true" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-body text-foreground">{group.title}</span>
+        <span className="truncate text-caption text-muted-foreground">{group.covers}</span>
+      </span>
+      {nearCount > 0 ? (
+        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-warning/10 px-2 py-0.5 text-caption font-medium text-warning-text">
+          <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
+          {`${nearCount} near limit`}
+        </span>
+      ) : (
+        <span className="tabular shrink-0 text-caption text-muted-foreground">{metaRight}</span>
+      )}
+      <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Level 2 row: one independent service with daily usage bar and per-transaction note. */
 function LimitBar({
   def,
   limit,
+  perTxn,
   used,
   own,
   showAmounts,
@@ -1154,6 +1308,7 @@ function LimitBar({
 }: {
   def: LimitDef;
   limit: number;
+  perTxn: number | null;
   used: number;
   own: boolean;
   showAmounts: boolean;
@@ -1161,20 +1316,22 @@ function LimitBar({
 }) {
   const share = limit > 0 ? Math.min(used / limit, 1) : 0;
   const near = share >= 0.75;
-  const Icon = LIMIT_ICONS[def.kind];
   const num = (n: number) => (showAmounts ? n.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : "∗∗∗");
+  const perTxnText = perTxn !== null ? `GHS ${num(perTxn)} per txn` : "Daily only";
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={`${def.label}: ${formatMoney(used, "GHS", showAmounts)} sent of ${formatMoney(limit, "GHS", showAmounts)} today${own ? ", set by you" : ""}`}
-      className="-mx-3 flex cursor-pointer items-center gap-5 rounded-xl px-3 py-5 text-left transition duration-hover hover:bg-muted/50"
+      className="-mx-3 flex cursor-pointer items-center gap-4 rounded-xl px-3 py-4 text-left transition duration-hover hover:bg-muted/50"
     >
-      <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
-        <Icon size={18} aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-body text-foreground">{def.label}</span>
+        <span className={cn("tabular truncate text-caption", near ? "font-medium text-warning-text" : "text-muted-foreground")}>
+          {`${near ? "Near daily limit · " : ""}${def.covers} · ${perTxnText}`}
+        </span>
       </span>
-      <span className="min-w-0 flex-1 truncate text-body text-foreground">{def.label}</span>
-      <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-muted sm:w-36" aria-hidden="true">
+      <span className="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-muted sm:block" aria-hidden="true">
         <span
           className={cn("block h-full rounded-full transition-[width] duration-move ease-settle", near ? "bg-warning" : "bg-foreground")}
           style={{ width: `${share * 100}%` }}
@@ -1191,34 +1348,59 @@ function LimitBar({
 
 function ChangeLimit({
   def,
+  backLabel,
   actorId,
-  current,
+  currentDaily,
+  currentPerTxn,
   used,
   onDone,
 }: {
   def: LimitDef;
+  backLabel: string;
   actorId: string;
-  current: number;
-  /** Sent today on this kind of payment. */
+  currentDaily: number;
+  currentPerTxn: number | null;
+  /** Sent today on this service. */
   used: number;
   onDone: () => void;
 }) {
   const setLimit = useLimits((s) => s.setLimit);
   const actor = useSession((s) => s.actor);
-  const [value, setValue] = useState("");
+  const hasPerTxn = def.perTxnStandard !== null && def.perTxnMax !== null;
+  const [dailyValue, setDailyValue] = useState(currentDaily.toLocaleString("en-GB"));
+  const [perTxnValue, setPerTxnValue] = useState(currentPerTxn !== null ? currentPerTxn.toLocaleString("en-GB") : "");
   const [step, setStep] = useState<"enter" | "code">("enter");
   const [code, setCode] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [wrongCode, setWrongCode] = useState(false);
 
-  const amount = Number(value.replace(/[^\d.]/g, ""));
-  const tooHigh = amount > def.max;
-  const valid = value !== "" && amount > 0 && !tooHigh && amount !== current;
-  const raising = amount > current;
+  const dailyAmount = Number(dailyValue.replace(/[^\d.]/g, ""));
+  const perTxnAmount = hasPerTxn ? Number(perTxnValue.replace(/[^\d.]/g, "")) : null;
   const money = (n: number) => formatMoney(n, "GHS");
 
+  const dailyTooHigh = dailyAmount > def.max;
+  const perTxnTooHigh = hasPerTxn && perTxnAmount !== null && perTxnAmount > (def.perTxnMax ?? 0);
+  const perTxnExceedsDaily = hasPerTxn && perTxnAmount !== null && dailyAmount > 0 && perTxnAmount > dailyAmount;
+
+  const dailyChanged = dailyValue !== "" && dailyAmount !== currentDaily;
+  const perTxnChanged = hasPerTxn && perTxnValue !== "" && perTxnAmount !== currentPerTxn;
+  const changed = dailyChanged || perTxnChanged;
+
+  const valid =
+    changed &&
+    dailyValue !== "" &&
+    dailyAmount > 0 &&
+    !dailyTooHigh &&
+    (!hasPerTxn || (perTxnValue !== "" && perTxnAmount !== null && perTxnAmount > 0 && !perTxnTooHigh && !perTxnExceedsDaily));
+
+  const raising =
+    dailyAmount > currentDaily ||
+    (hasPerTxn && perTxnAmount !== null && currentPerTxn !== null && perTxnAmount > currentPerTxn);
+
+  const isCustom = currentDaily !== def.standard || (hasPerTxn && currentPerTxn !== def.perTxnStandard);
+
   function save() {
-    setLimit(actorId, def.kind, amount);
-    toast.success(`${def.label} limit is now ${money(amount)} a day`);
+    setLimit(actorId, def.kind, dailyAmount, perTxnAmount ?? undefined);
+    toast.success(`${def.label} limit is now ${money(dailyAmount)} a day`);
     onDone();
   }
 
@@ -1237,10 +1419,13 @@ function ChangeLimit({
         <StepHeader back="Back" title="Enter your code" onBack={() => { setStep("enter"); setWrongCode(false); setCode(Array(OTP_LENGTH).fill("")); }} />
         <div className="mx-auto flex w-full max-w-[440px] flex-col gap-5 pt-2">
           <div className="flex flex-col gap-1 text-body">
-            <span className="text-muted-foreground">{`${def.label}, a day`}</span>
-            <span className="tabular text-foreground">
-              {money(current)} → {money(amount)}
-            </span>
+            <span className="text-muted-foreground">{def.label}</span>
+            {dailyChanged ? (
+              <span className="tabular text-foreground">{`Daily: ${money(currentDaily)} → ${money(dailyAmount)}`}</span>
+            ) : null}
+            {perTxnChanged && perTxnAmount !== null && currentPerTxn !== null ? (
+              <span className="tabular text-foreground">{`Per transaction: ${money(currentPerTxn)} → ${money(perTxnAmount)}`}</span>
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-x-1 text-body">
             <span className="text-muted-foreground">Code goes to</span>
@@ -1268,8 +1453,8 @@ function ChangeLimit({
   }
 
   return (
-    <PaneShell step={`${def.label} limit`}>
-      <StepHeader back="Limits" title={`${def.label} limit`} onBack={onDone} />
+    <PaneShell step={def.label}>
+      <StepHeader back={backLabel} title={def.label} onBack={onDone} />
       <form
         className="mx-auto flex w-full max-w-[440px] flex-col gap-6"
         onSubmit={(e) => {
@@ -1283,8 +1468,14 @@ function ChangeLimit({
         <dl className="flex flex-col gap-3 rounded-2xl border border-border/80 p-4 text-body">
           <div className="flex items-center justify-between gap-4">
             <dt className="text-muted-foreground">Daily limit</dt>
-            <dd className="tabular text-foreground">{money(current)}</dd>
+            <dd className="tabular text-foreground">{money(currentDaily)}</dd>
           </div>
+          {hasPerTxn && currentPerTxn !== null ? (
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-muted-foreground">Per transaction</dt>
+              <dd className="tabular text-foreground">{money(currentPerTxn)}</dd>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-4">
             <dt className="text-muted-foreground">Sent today</dt>
             <dd className="tabular text-foreground">{money(used)}</dd>
@@ -1293,32 +1484,58 @@ function ChangeLimit({
             <dt className="text-muted-foreground">The most you can set</dt>
             <dd className="tabular text-foreground">{money(def.max)}</dd>
           </div>
-          {current !== def.standard ? (
+          {isCustom ? (
             <div className="flex items-center justify-between gap-4">
               <dt className="text-muted-foreground">Standard</dt>
               <dd>
                 <button
                   type="button"
-                  onClick={() => setValue(def.standard.toLocaleString("en-GB"))}
+                  onClick={() => {
+                    setDailyValue(def.standard.toLocaleString("en-GB"));
+                    if (def.perTxnStandard !== null) setPerTxnValue(def.perTxnStandard.toLocaleString("en-GB"));
+                  }}
                   className="tabular cursor-pointer text-foreground underline decoration-border underline-offset-4 transition-colors duration-hover hover:decoration-foreground"
                 >
-                  {`Use ${money(def.standard)}`}
+                  {`Reset to standard`}
                 </button>
               </dd>
             </div>
           ) : null}
         </dl>
-        <Field label="New Daily Limit" htmlFor="new-limit" error={tooHigh ? `The most you can set is ${money(def.max)}.` : undefined}>
+        <Field label="Daily Limit" htmlFor="new-limit" error={dailyTooHigh ? `The most you can set is ${money(def.max)}.` : undefined}>
           <Input
             id="new-limit"
             inputMode="decimal"
             className="tabular"
             placeholder={`Up to ${money(def.max)}`}
-            value={value}
-            aria-invalid={tooHigh || undefined}
-            onChange={(e) => setValue(e.target.value)}
+            value={dailyValue}
+            aria-invalid={dailyTooHigh || undefined}
+            onChange={(e) => setDailyValue(e.target.value)}
           />
         </Field>
+        {hasPerTxn && def.perTxnMax !== null ? (
+          <Field
+            label="Per Transaction Limit"
+            htmlFor="new-per-txn"
+            error={
+              perTxnTooHigh
+                ? `The most you can set is ${money(def.perTxnMax)}.`
+                : perTxnExceedsDaily
+                  ? "Per-transaction limit cannot exceed the daily limit."
+                  : undefined
+            }
+          >
+            <Input
+              id="new-per-txn"
+              inputMode="decimal"
+              className="tabular"
+              placeholder={`Up to ${money(def.perTxnMax)}`}
+              value={perTxnValue}
+              aria-invalid={perTxnTooHigh || perTxnExceedsDaily || undefined}
+              onChange={(e) => setPerTxnValue(e.target.value)}
+            />
+          </Field>
+        ) : null}
         <Button type="submit" size="xl" className="w-full" disabled={!valid}>
           {valid && raising ? "Continue" : "Save"}
         </Button>

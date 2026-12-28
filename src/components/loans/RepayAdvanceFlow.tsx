@@ -7,6 +7,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLoansBase } from "@/lib/route-prefix";
 import { Receipt } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { ReviewSummary } from "@/components/ui/review-summary";
@@ -61,12 +62,13 @@ export function RepayAdvanceFlow({ advanceId }: { advanceId: string }) {
     if (pickedFrom && accounts.some((a) => a.id === pickedFrom)) return pickedFrom;
     return accounts.find((a) => a.id === income?.accountId)?.id ?? accounts[0]?.id ?? "";
   }, [pickedFrom, accounts, income?.accountId]);
+  const loansBase = useLoansBase();
   const from = accounts.find((a) => a.id === fromId);
 
   if (!hydrated) return <FormPageSkeleton fields={2} />;
   if (!advance) return <AdvanceNotFound title="Repay Now" />;
 
-  const base = `/loans/${advance.id}`;
+  const base = `${loansBase}/${advance.id}`;
   const name = ADVANCE_PRODUCTS[advance.kind].name;
 
   if (result) {
@@ -89,7 +91,7 @@ export function RepayAdvanceFlow({ advanceId }: { advanceId: string }) {
         showSaveBeneficiary={false}
         onPrimaryAction={() => router.push(base)}
         primaryActionLabel="View Advance"
-        onSecondaryAction={() => router.push("/loans")}
+        onSecondaryAction={() => router.push(loansBase)}
         secondaryActionLabel="Back to Loans"
       />
     );

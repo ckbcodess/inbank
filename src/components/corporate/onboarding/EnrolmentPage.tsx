@@ -1095,70 +1095,79 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             : "custom-scrollbar scroll-fade -mx-1 flex max-h-[clamp(156px,calc(100dvh-520px),336px)] flex-col gap-4 overflow-y-auto px-1 py-1"
         }
       >
-        {accountInputs.map((value, i) => (
-          // Number and name side by side from `sm`, stacked on a phone; the remove control ends the row.
-          <div key={i} className="flex animate-in items-end gap-2 fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
-            <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 sm:grid-cols-2">
-              <Field
-                label={accountInputs.length > 1 ? `Account ${i + 1} Number` : "Account Number"}
-                htmlFor={`account-${i}`}
-                error={accountErrors[i]}
-              >
-                <Input
-                  id={`account-${i}`}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  className="tabular"
-                  maxLength={GCB_ACCOUNT_DIGITS}
-                  placeholder="Enter a GCB account number"
-                  value={value}
-                  aria-invalid={Boolean(accountErrors[i])}
-                  autoFocus={i === accountInputs.length - 1}
-                  // Digits only, up to 13: spaces and hyphens in a pasted number are dropped (designer, 2026-11-27).
-                  onChange={(e) => {
-                    const digits = e.target.value.replace(/\D/g, "").slice(0, GCB_ACCOUNT_DIGITS);
-                    setAccountInputs(accountInputs.map((a, j) => (j === i ? digits : a)));
-                  }}
-                  onBlur={() => setTouched((t) => (t.includes(i) ? t : [...t, i]))}
-                />
-              </Field>
-              <Field
-                label={accountInputs.length > 1 ? `Account ${i + 1} Name` : "Account Name"}
-                htmlFor={`account-name-${i}`}
-                error={nameErrors[i]}
-              >
-                <Input
-                  id={`account-name-${i}`}
-                  autoComplete="off"
-                  placeholder="Enter the name shown on the account"
-                  className="uppercase placeholder:normal-case"
-                  value={accountNames[i] ?? ""}
-                  aria-invalid={Boolean(nameErrors[i])}
-                  aria-required="true"
-                  onChange={(e) => setAccountNames(accountNames.map((name, j) => (j === i ? e.target.value.toUpperCase() : name)))}
-                  onBlur={() => setNamesTouched((t) => (t.includes(i) ? t : [...t, i]))}
-                />
-              </Field>
+        {accountInputs.map((value, i) => {
+          // One shared error slot beneath the row so the pair never shows two error lines at once.
+          const rowError = accountErrors[i] || nameErrors[i];
+          return (
+            // Number and name side by side from `sm`, stacked on a phone; the remove control ends the row.
+            <div key={i} className="flex animate-in flex-col gap-2 fade-in-0 slide-in-from-top-1 duration-reveal ease-settle">
+              <div className="flex items-end gap-2">
+                <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 sm:grid-cols-2">
+                  <Field
+                    label={accountInputs.length > 1 ? `Account ${i + 1} Number` : "Account Number"}
+                    htmlFor={`account-${i}`}
+                  >
+                    <Input
+                      id={`account-${i}`}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      className="tabular"
+                      maxLength={GCB_ACCOUNT_DIGITS}
+                      placeholder="Enter a GCB account number"
+                      value={value}
+                      aria-invalid={Boolean(accountErrors[i])}
+                      autoFocus={i === accountInputs.length - 1}
+                      // Digits only, up to 13: spaces and hyphens in a pasted number are dropped (designer, 2026-11-27).
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, "").slice(0, GCB_ACCOUNT_DIGITS);
+                        setAccountInputs(accountInputs.map((a, j) => (j === i ? digits : a)));
+                      }}
+                      onBlur={() => setTouched((t) => (t.includes(i) ? t : [...t, i]))}
+                    />
+                  </Field>
+                  <Field
+                    label={accountInputs.length > 1 ? `Account ${i + 1} Name` : "Account Name"}
+                    htmlFor={`account-name-${i}`}
+                  >
+                    <Input
+                      id={`account-name-${i}`}
+                      autoComplete="off"
+                      placeholder="Enter the name shown on the account"
+                      className="uppercase placeholder:normal-case"
+                      value={accountNames[i] ?? ""}
+                      aria-invalid={Boolean(nameErrors[i])}
+                      aria-required="true"
+                      onChange={(e) => setAccountNames(accountNames.map((name, j) => (j === i ? e.target.value.toUpperCase() : name)))}
+                      onBlur={() => setNamesTouched((t) => (t.includes(i) ? t : [...t, i]))}
+                    />
+                  </Field>
+                </div>
+                {accountInputs.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-lg"
+                    className="relative after:absolute after:-inset-0.5"
+                    aria-label={`Remove account ${i + 1}`}
+                    onClick={() => {
+                      setAccountInputs(accountInputs.filter((_, j) => j !== i));
+                      setAccountNames(accountNames.filter((_, j) => j !== i));
+                      setTouched([]);
+                      setNamesTouched([]);
+                    }}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+              {rowError ? (
+                <p role="alert" className="text-caption text-destructive">
+                  {rowError}
+                </p>
+              ) : null}
             </div>
-            {accountInputs.length > 1 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                className="relative after:absolute after:-inset-0.5"
-                aria-label={`Remove account ${i + 1}`}
-                onClick={() => {
-                  setAccountInputs(accountInputs.filter((_, j) => j !== i));
-                  setAccountNames(accountNames.filter((_, j) => j !== i));
-                  setTouched([]);
-                  setNamesTouched([]);
-                }}
-              >
-                <X size={16} aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
       {/* Add Another Account types one more field; Upload a List reads many from the CSV template, and shows
           them before they're added (same as the people step). */}
@@ -1557,21 +1566,24 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       backLabel="Back to previous step"
       stepProgress={progress >= 0 ? { current: progress + 1, total: activeSteps.length } : undefined}
       width="compact"
+      vAlign="top"
       animateHeight
     >
       {content && (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 pb-28">
           {content}
-          {action}
-          {finishLater && (
-            <button
-              type="button"
-              onClick={finishLater}
-              className="-mt-2 cursor-pointer self-center text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
-            >
-              Finish Later
-            </button>
-          )}
+          <div className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-3 border-t border-border/80 bg-background/95 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] backdrop-blur-md">
+            {action}
+            {finishLater && (
+              <button
+                type="button"
+                onClick={finishLater}
+                className="cursor-pointer self-center text-body text-muted-foreground underline underline-offset-4 transition-colors duration-hover hover:text-foreground"
+              >
+                Finish Later
+              </button>
+            )}
+          </div>
         </div>
       )}
       {leaveDialog}

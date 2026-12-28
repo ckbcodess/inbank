@@ -13,6 +13,7 @@ import { TotalRow } from "@/components/ui/total-row";
 import { Button } from "@/components/ui/button";
 import { ListCard } from "@/components/ui/list-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useInsureBase } from "@/lib/route-prefix";
 import { FormPageSkeleton } from "@/components/states/PageSkeletons";
 import { PolicyNotFound } from "@/components/insure/parts";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
@@ -28,6 +29,7 @@ export function PolicyStatement({ policyId }: { policyId: string }) {
   const email = useSession((s) => s.actor?.email) ?? "";
   const { showAmounts } = useAmountVisibility();
   const [picked, setPicked] = useState<string | null>(null);
+  const insureBase = useInsureBase();
   const [sending, setSending] = useState(false);
 
   if (!hydrated) return <FormPageSkeleton fields={2} />;
@@ -53,7 +55,7 @@ export function PolicyStatement({ policyId }: { policyId: string }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-      <PageHeader title="Statement" backTo={{ href: `/insure/policies/${policy.id}`, label: plan?.name ?? "Policy" }} />
+      <PageHeader title="Statement" backTo={{ href: `${insureBase}/policies/${policy.id}`, label: plan?.name ?? "Policy" }} />
       <div className="flex flex-col gap-5">
         <p className="tabular px-1 text-body text-muted-foreground">{`${plan?.name} · ${policy.number}`}</p>
 

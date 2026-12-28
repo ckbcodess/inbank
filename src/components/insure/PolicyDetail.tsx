@@ -29,7 +29,8 @@ import { InsureDevTools, PolicyNotFound, premiumLine } from "@/components/insure
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { formatDate, formatMoney } from "@/lib/mock-data";
 import { useTreasuryAccounts } from "@/lib/treasury";
-import { CLAIM_TYPES, DEDUCTION_WINDOWS, INSURE_HOME, PROVIDER, findPlan, findTier } from "@/lib/insurance-plans";
+import { CLAIM_TYPES, DEDUCTION_WINDOWS, PROVIDER, findPlan, findTier } from "@/lib/insurance-plans";
+import { useInsureBase } from "@/lib/route-prefix";
 import { maturityOf, outstanding, premiumsPaid, useInsuranceHydrated, usePolicy } from "@/lib/insurance";
 
 function ActionRow({
@@ -69,6 +70,7 @@ export function PolicyDetail({ policyId }: { policyId: string }) {
   const hydrated = useInsuranceHydrated();
   const { policy, policyClaims, personOf } = usePolicy(policyId);
   const { showAmounts } = useAmountVisibility();
+  const insureBase = useInsureBase();
   const accounts = useTreasuryAccounts();
 
   if (!hydrated) return <FactsPageSkeleton facts={6} actions={3} />;
@@ -80,7 +82,7 @@ export function PolicyDetail({ policyId }: { policyId: string }) {
   const windowLabel = DEDUCTION_WINDOWS.find((w) => w.value === policy.window)?.label.replace(/ \(.*\)$/, "") ?? "";
   const maturity = maturityOf(policy);
   const owed = outstanding(policy);
-  const base = `/insure/policies/${policy.id}`;
+  const base = `${insureBase}/policies/${policy.id}`;
 
   const premium = premiumLine(policy, showAmounts);
   const waiting = policy.status === "pending-medical";
@@ -126,7 +128,7 @@ export function PolicyDetail({ policyId }: { policyId: string }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-      <PageHeader title={plan?.name ?? "Policy"} backTo={{ href: plan ? `${INSURE_HOME}/plans/${plan.id}` : INSURE_HOME, label: plan?.name ?? "Insure" }} />
+      <PageHeader title={plan?.name ?? "Policy"} backTo={{ href: plan ? `${insureBase}/plans/${plan.id}` : insureBase, label: plan?.name ?? "Insure" }} />
       <ProductBanner alert={policyAlert(policy)} />
       <InsureDevTools />
       <div className="flex flex-col gap-10">

@@ -27,13 +27,12 @@ import {
   ArrowDown,
   ArrowDownToLine,
   ArrowUp,
-  ChevronLeft,
-  ChevronRight,
 } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Pagination } from "@/components/ui/pagination";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -59,6 +58,7 @@ import {
 } from "@/lib/transaction-dev";
 import {
   findAccount,
+  formatShortDate,
   TRANSACTION_CATEGORIES,
   TRANSACTION_RAILS,
   type Account,
@@ -170,14 +170,9 @@ function matchesDate(dateStr: string, q: string): boolean {
   return forms.some((f) => f.startsWith(typed));
 }
 
-function formatTableDate(dateStr: string): string {
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  } catch {
-    return dateStr;
-  }
+function formatTableDate(dateStr: string, time?: string): string {
+  const label = formatShortDate(dateStr.slice(0, 10));
+  return time ? `${label}, ${time}` : label;
 }
 
 function exportTransactionsCSV(txns: Transaction[]) {
@@ -267,19 +262,18 @@ export function TransactionTable({
   minRows?: number;
 }) {
   const SortIcon = newestFirst ? ArrowDown : ArrowUp;
-  const head = "px-2 text-caption font-normal";
   // The space Status would take goes to the name, which is what gets cut short first.
   const w = !showMethod
-    ? { date: "w-[13%]", name: "w-[38%]", amount: "w-[25%]", account: "w-[24%]", method: "" }
+    ? { date: "w-[18%]", name: "w-[35%]", amount: "w-[23%]", account: "w-[24%]", method: "" }
     : status
-    ? { date: "w-[10%]", name: "w-[24%]", amount: "w-[17%]", account: "w-[19%]", method: "w-[14%]" }
-    : { date: "w-[11%]", name: "w-[34%]", amount: "w-[18%]", account: "w-[21%]", method: "w-[16%]" };
+    ? { date: "w-[14%]", name: "w-[22%]", amount: "w-[16%]", account: "w-[18%]", method: "w-[14%]" }
+    : { date: "w-[15%]", name: "w-[31%]", amount: "w-[17%]", account: "w-[21%]", method: "w-[16%]" };
 
   return (
     <Table className="table-fixed">
-      <TableHeader className="bg-transparent">
+      <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className={cn(head, w.date)} aria-sort={newestFirst ? "descending" : "ascending"}>
+          <TableHead className={w.date} aria-sort={newestFirst ? "descending" : "ascending"}>
             {onToggleSort ? (
               <button type="button" onClick={onToggleSort} className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground">
                 <span>Date</span>
@@ -289,11 +283,11 @@ export function TransactionTable({
               "Date"
             )}
           </TableHead>
-          <TableHead className={cn(head, w.name)}>To / From</TableHead>
-          <TableHead className={cn(head, w.amount, "text-right")}>Amount</TableHead>
-          <TableHead className={cn(head, w.account, "pl-6")}>Account</TableHead>
-          {showMethod && <TableHead className={cn(head, w.method)}>Method</TableHead>}
-          {status && <TableHead className={cn(head, "w-[16%]")}>Status</TableHead>}
+          <TableHead className={w.name}>To / From</TableHead>
+          <TableHead className={cn(w.amount, "text-right")}>Amount</TableHead>
+          <TableHead className={cn(w.account, "pl-6")}>Account</TableHead>
+          {showMethod && <TableHead className={w.method}>Method</TableHead>}
+          {status && <TableHead className="w-[16%]">Status</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -301,13 +295,12 @@ export function TransactionTable({
           const { colorClass, prefix } = amountStyling(t);
           const name = t.counterparty || t.description;
           const account = accountNumberOf(t.accountId);
-          const masked = `•••• ${account.slice(-4)}`;
           const method = getPaymentMethodDisplay(t);
 
           return (
             <TableRow key={t.id} onClick={() => onSelect(t)}>
-              <TableCell className="tabular px-2 py-3">{formatTableDate(t.date)}</TableCell>
-              <TableCell className="px-2 py-3">
+              <TableCell className="tabular whitespace-nowrap text-muted-foreground">{formatTableDate(t.date, t.time)}</TableCell>
+              <TableCell>
                 <div className="flex min-w-0 items-center gap-3">
                   {/* Smaller than the list's mark: a table row is one line tall */}
                   <TransactionMark transaction={t} className="size-7 [&>img:not(.rounded-full)]:size-4 [&>svg]:size-3.5" />
@@ -317,21 +310,21 @@ export function TransactionTable({
                   </Link>
                 </div>
               </TableCell>
-              <TableCell className={cn("tabular px-2 py-3 text-right", colorClass)}>
+              <TableCell className={cn("tabular text-right", colorClass)}>
                 {prefix}
                 {t.currency}{" "}
                 {t.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </TableCell>
-              <TableCell className="tabular truncate py-3 pr-2 pl-6 text-muted-foreground" title={masked}>
-                {masked}
+              <TableCell className="tabular whitespace-nowrap pl-6 text-muted-foreground" title={account}>
+                {account}
               </TableCell>
               {showMethod && (
-                <TableCell className="truncate px-2 py-3 text-muted-foreground" title={method}>
+                <TableCell className="truncate text-muted-foreground" title={method}>
                   {method}
                 </TableCell>
               )}
               {status && (
-                <TableCell className="px-2 py-3">
+                <TableCell>
                   <TransactionStatusBadge state={t.state} label={statusLabel?.(t)} />
                 </TableCell>
               )}
@@ -341,7 +334,7 @@ export function TransactionTable({
         {Array.from({ length: Math.max(0, minRows - rows.length) }, (_, i) => (
           <TableRow key={`pad-${i}`} aria-hidden="true" className="border-b-0 hover:bg-transparent">
             {/* As tall as a real row: the same padding around a mark-sized blank */}
-            <TableCell colSpan={(status ? 6 : 5) - (showMethod ? 0 : 1)} className="px-2 py-3">
+            <TableCell colSpan={(status ? 6 : 5) - (showMethod ? 0 : 1)}>
               <span className="block size-7" />
             </TableCell>
           </TableRow>
@@ -382,7 +375,7 @@ export function TransactionRow({
         <div className="flex items-center gap-2 text-caption text-muted-foreground truncate">
           <span className="truncate">{getTransactionType(t)}</span>
           <span>·</span>
-          <span>{formatTableDate(t.date)}</span>
+          <span>{formatTableDate(t.date, t.time)}</span>
         </div>
       </div>
 
@@ -415,7 +408,6 @@ export default function TransactionList({
   layout = "list",
 }: TransactionListProps) {
   const isTable = layout === "table";
-  const [newestFirst, setNewestFirst] = useState(true);
 
   const [state, setState] = useState<ListState>("populated");
   // Pull down at the top of the page: the list redraws from its skeleton, as a reload would.
@@ -647,6 +639,8 @@ export default function TransactionList({
       id: "status",
       kind: "multi",
       label: "Status",
+      anyLabel: "All Statuses",
+      pinned: true,
       // Only statuses these transactions have: personal never shows Pending Approval or Returned.
       options: STATUS_OPTIONS.filter((st) => transactions.some((t) => statusFilterOf(t) === st.id)).map((st) => ({
         value: st.id,
@@ -659,6 +653,8 @@ export default function TransactionList({
       id: "date",
       kind: "single",
       label: "Date",
+      anyLabel: "All Dates",
+      pinned: true,
       options: DATE_OPTIONS,
       value: datePreset,
       onChange: (v) => {
@@ -672,8 +668,8 @@ export default function TransactionList({
         v === "custom" && dateFrom
           ? `${dateFrom} – ${dateTo || "…"}`
           : (DATE_OPTIONS.find((o) => o.value === v)?.label ?? v),
-      extra:
-        datePreset === "custom" ? (
+      renderExtra: (v) =>
+        v === "custom" ? (
           <div className="mt-2 grid grid-cols-2 gap-2">
             <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="txn-from">
@@ -706,6 +702,8 @@ export default function TransactionList({
       id: "account",
       kind: "single",
       label: "Account",
+      anyLabel: "All Accounts",
+      pinned: true,
       options: availableAccounts.map((acc) => ({ value: acc.id, label: formatAccountDisplay(acc.id) })),
       value: accountFilter,
       onChange: setAccountFilter,
@@ -772,54 +770,12 @@ export default function TransactionList({
   const found = effective === "partial-load" ? transactions : results;
   // A table has a Date column, so its order has to be true; the ledger isn't stored in date order.
   const rows = isTable
-    ? [...found].sort((a, b) => (newestFirst ? 1 : -1) * sortKey(b).localeCompare(sortKey(a)))
+    ? [...found].sort((a, b) => sortKey(b).localeCompare(sortKey(a)))
     : found;
 
   // Pagination calculations
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedRows = rows.slice(startIndex, startIndex + pageSize);
-
-  const renderPageButtons = () => {
-    const pages: (number | string)[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push("...");
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
-      for (let i = start; i <= end; i++) pages.push(i);
-      if (currentPage < totalPages - 2) pages.push("...");
-      pages.push(totalPages);
-    }
-
-    return pages.map((page, idx) => {
-      if (typeof page === "string") {
-        return (
-          <span key={`dots-${idx}`} className="px-1 text-muted-foreground select-none">
-            ***
-          </span>
-        );
-      }
-      const isActive = page === currentPage;
-      return (
-        <button
-          key={page}
-          type="button"
-          onClick={() => setCurrentPage(page)}
-          className={cn(
-            "min-w-7 h-7 px-2 rounded-lg text-body font-medium transition-colors cursor-pointer",
-            isActive
-              ? "bg-muted/80 text-foreground border border-border/80 shadow-xs"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
-          )}
-        >
-          {page}
-        </button>
-      );
-    });
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -903,13 +859,13 @@ export default function TransactionList({
         <Skeleton loading>
           {isTable && (
             <div className="hidden md:block">
-              <TransactionTable
-                rows={ACTIVITY_SAMPLE}
-                onSelect={() => {}}
-                receiptHref={receiptHref}
-                newestFirst
-                onToggleSort={() => {}}
-              />
+              <TableCard>
+                <TransactionTable
+                  rows={ACTIVITY_SAMPLE}
+                  onSelect={() => {}}
+                  receiptHref={receiptHref}
+                />
+              </TableCard>
             </div>
           )}
           <ListCard as="div" className={cn(isTable && "md:hidden")}>
@@ -965,17 +921,14 @@ export default function TransactionList({
           >
           {isTable && (
             <div className="hidden md:block">
-              <TransactionTable
-                rows={paginatedRows}
-                onSelect={openReceipt}
-                receiptHref={receiptHref}
-                statusLabel={statusLabel}
-                newestFirst={newestFirst}
-                onToggleSort={() => {
-                  setNewestFirst((v) => !v);
-                  setCurrentPage(1);
-                }}
-              />
+              <TableCard>
+                <TransactionTable
+                  rows={paginatedRows}
+                  onSelect={openReceipt}
+                  receiptHref={receiptHref}
+                  statusLabel={statusLabel}
+                />
+              </TableCard>
             </div>
           )}
 
@@ -989,38 +942,14 @@ export default function TransactionList({
           {effective === "partial-load" && <PartialLoadFooter />}
 
           {/* Pagination Footer */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-1 text-body text-muted-foreground">
-            <div>
-              Showing {rows.length === 0 ? 0 : startIndex + 1}–
-              {Math.min(startIndex + pageSize, rows.length)} of {rows.length} payments
-            </div>
-
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <Button variant="ghost"
-                  size="sm"
-                  disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="h-7 gap-1 px-2 text-caption text-muted-foreground hover:text-foreground"
-                >
-                  <ChevronLeft size={14} />
-                  Previous
-                </Button>
-
-                {renderPageButtons()}
-
-                <Button variant="ghost"
-                  size="sm"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="h-7 gap-1 px-2 text-caption text-muted-foreground hover:text-foreground"
-                >
-                  Next
-                  <ChevronRight size={14} />
-                </Button>
-              </div>
-            )}
-          </div>
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={rows.length}
+            itemLabel="payments"
+            showSinglePage
+            onPageChange={setCurrentPage}
+          />
         </motion.div>
       )}
       </AnimatePresence>

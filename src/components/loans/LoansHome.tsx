@@ -17,7 +17,8 @@ import { useProductAlertItems } from "@/lib/product-alerts";
 import { LoansWelcome } from "@/components/loans/LoansWelcome";
 import { LosRedirectDialog } from "@/components/loans/LosRedirectDialog";
 import PageHeader from "@/components/layout/PageHeader";
-import { ADVANCE_PRODUCT_HREF, LoansDevTools } from "@/components/loans/parts";
+import { LoansDevTools } from "@/components/loans/parts";
+import { useLoansBase } from "@/lib/route-prefix";
 import { ProductCard, useCardLooks, type ProductStatus } from "@/components/insure/PlanCards";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { formatMoney } from "@/lib/mock-data";
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
 
 /** `loading` forces the skeleton: the route's loading.tsx draws the page itself, so skullet measures the real cards. */
 export function LoansHome({ loading: forced = false }: { loading?: boolean }) {
+  const loansBase = useLoansBase();
   const alerts = useProductAlertItems().loans;
   const hydrated = useLoansHydrated();
   const { income, advances, limit, product } = useMyLoans();
@@ -63,7 +65,7 @@ export function LoansHome({ loading: forced = false }: { loading?: boolean }) {
             image={PRODUCT_IMAGES.advance}
             look={look}
             layout={layout}
-            href={ADVANCE_PRODUCT_HREF}
+            href={`${loansBase}/salary-advance`}
           />
           {LOS_LOANS.map((loan) => (
             <ProductCard key={loan.id} id={loan.id} name={loan.name} line={loan.line} image={PRODUCT_IMAGES[loan.id]} look={look} layout={layout} onOpen={() => setLosLoan(loan.name)} />

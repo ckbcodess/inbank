@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRightLeft,
   ArrowUpDown,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronRight,
   CircleDashed,
   Filter,
   Landmark,
@@ -25,7 +27,16 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { SmoothCollapse } from "@/components/ui/smooth-height";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { DURATION, EASE, SPRING } from "@/lib/motion";
@@ -45,6 +56,8 @@ interface FilterGroupBase {
   anyLabel?: string;
   /** Optional icon for category menus (defaults to an intelligent match based on id/label). */
   icon?: React.ElementType;
+  /** Pin this filter inline beside Search on desktop (at most 3 pinned per toolbar). Always in the sheet on mobile. */
+  pinned?: boolean;
 }
 
 /** One choice, or "Any". `value` equals `anyValue` when the filter is off. */
@@ -56,6 +69,8 @@ export interface SingleFilterGroup extends FilterGroupBase {
   anyValue?: string;
   /** Extra controls under the row, such as the custom date inputs. */
   extra?: ReactNode;
+  /** Draft-aware version of `extra` so staged sheets (mobile) reveal inputs as soon as an option is picked. */
+  renderExtra?: (value: string) => ReactNode;
   /** Overrides the label on the applied chip (a custom date range, say). */
   chipLabel?: (value: string) => string;
 }
@@ -124,16 +139,328 @@ interface FilterPanelProps {
   align?: "start" | "center" | "end";
 }
 
-/**
- * FilterPanel — the list-filter control.
- *
- * For single-category filters, opens directly as a simple option list with checkmarks.
- * For multi-category filters (e.g. Transactions), collapses into category rows with
- * icons and right carets (like Linear) that fly out into focused submenus.
- */
-export function FilterPanel({ groups, onClear, className, align = "end" }: FilterPanelProps) {
-  const active = countActiveFilters(groups);
+type DraftMap = Record<string, string | string[]>;
+
+function seedDrafts(groups: FilterGroup[]): DraftMap {
+  const map: DraftMap = {};
+  for (const g of groups) {
+    map[g.id] = g.kind === "single" ? g.value : [...g.value];
+  }
+  return map;
+}
+
+function isDraftActive(g: FilterGroup, draft: string | string[] | undefined): boolean {
+  if (g.kind === "single") {
+    const val = typeof draft === "string" ? draft : g.value;
+    return val !== (g.anyValue ?? "all");
+  }
+  const list = Array.isArray(draft) ? draft : g.value;
+  return list.length > 0;
+}
+
+function countDraftActive(groups: FilterGroup[], drafts: DraftMap): number {
+  return groups.filter((g) => isDraftActive(g, drafts[g.id])).length;
+}
+
+function getDraftSummary(group: FilterGroup, draft: string | string[] | undefined): string {
+  if (!isDraftActive(group, draft)) return group.anyLabel ?? "All";
+  if (group.kind === "single") {
+    const val = typeof draft === "string" ? draft : group.value;
+    if (group.chipLabel && val !== group.value) {
+      const opt = group.options.find((o) => o.value === val);
+      return opt?.label ?? val;
+    }
+    if (group.chipLabel) return group.chipLabel(val);
+    return group.options.find((o) => o.value === val)?.label ?? val;
+  }
+  const list = Array.isArray(draft) ? draft : group.value;
+  if (list.length === 1) {
+    return group.options.find((o) => o.value === list[0])?.label ?? list[0];
+  }
+  return `${list.length} selected`;
+}
+
+function MobileFilterSheet({
+  groups,
+  active,
+  triggerClass,
+}: {
+  groups: FilterGroup[];
+  active: number;
+  triggerClass: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [drafts, setDrafts] = useState<DraftMap>(() => seedDrafts(groups));
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const multipleGroups = groups.length > 1;
+
+  const handleOpenChange = (next: boolean) => {
+    if (next) {
+      setDrafts(seedDrafts(groups));
+      setExpandedGroupId(null);
+    }
+    setOpen(next);
+  };
+
+  const draftActive = countDraftActive(groups, drafts);
+
+  const handleClear = () => {
+    const cleared: DraftMap = {};
+    for (const g of groups) {
+      cleared[g.id] = g.kind === "single" ? (g.anyValue ?? "all") : [];
+    }
+    setDrafts(cleared);
+  };
+
+  const handleApply = () => {
+    for (const g of groups) {
+      const next = drafts[g.id];
+      if (g.kind === "single") {
+        const val = typeof next === "string" ? next : g.value;
+        if (val !== g.value) g.onChange(val);
+      } else {
+        const list = Array.isArray(next) ? next : g.value;
+        const same = list.length === g.value.length && list.every((v) => g.value.includes(v));
+        if (!same) g.onChange(list);
+      }
+    }
+    setOpen(false);
+  };
+
+  const renderGroupOptions = (group: FilterGroup, autoApplySingle = false) => {
+    const anyValue = group.kind === "single" ? (group.anyValue ?? "all") : "";
+    const anyLabel = group.anyLabel ?? "All";
+    const draftVal = drafts[group.id];
+    const anyOn = !isDraftActive(group, draftVal);
+    const dedupedOptions =
+      group.kind === "single" ? group.options.filter((o) => o.value !== anyValue) : group.options;
+
+    const selectOption = (value: string) => {
+      if (autoApplySingle && group.kind === "single") {
+        if (value !== group.value) group.onChange(value);
+        setOpen(false);
+        return;
+      }
+      setDrafts((prev) => {
+        if (group.kind === "single") return { ...prev, [group.id]: value };
+        const current = Array.isArray(prev[group.id]) ? (prev[group.id] as string[]) : [];
+        return { ...prev, [group.id]: toggle(current, value) };
+      });
+    };
+
+    const resetGroup = () => {
+      if (autoApplySingle && group.kind === "single") {
+        if (anyValue !== group.value) group.onChange(anyValue);
+        setOpen(false);
+        return;
+      }
+      setDrafts((prev) => ({
+        ...prev,
+        [group.id]: group.kind === "single" ? anyValue : [],
+      }));
+    };
+
+    const picked = (value: string) =>
+      group.kind === "single"
+        ? (typeof draftVal === "string" ? draftVal : group.value) === value
+        : (Array.isArray(draftVal) ? draftVal : group.value).includes(value);
+
+    const hasSelectedCustom =
+      group.kind === "single" &&
+      typeof draftVal === "string" &&
+      draftVal !== anyValue &&
+      !group.options.some((o) => o.value === draftVal);
+
+    return (
+      <div className="flex flex-col">
+        {group.hint && (
+          <p className="px-4 pt-2 pb-1 text-caption text-muted-foreground">{group.hint}</p>
+        )}
+        <button
+          type="button"
+          onClick={resetGroup}
+          aria-pressed={anyOn}
+          className={cn(
+            "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-left text-body transition-colors duration-hover hover:bg-muted/50",
+            anyOn && "font-medium"
+          )}
+        >
+          <span className="truncate">{anyLabel}</span>
+          {anyOn && <Check size={16} className="shrink-0 text-foreground" aria-hidden="true" />}
+        </button>
+
+        {dedupedOptions.map((o) => {
+          const isSelected = picked(o.value);
+          return (
+            <button
+              key={o.value}
+              type="button"
+              onClick={() => selectOption(o.value)}
+              aria-pressed={isSelected}
+              className={cn(
+                "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-left text-body transition-colors duration-hover hover:bg-muted/50",
+                isSelected && "font-medium"
+              )}
+            >
+              <span className="truncate tabular">{o.label}</span>
+              {isSelected && <Check size={16} className="shrink-0 text-foreground" aria-hidden="true" />}
+            </button>
+          );
+        })}
+
+        {hasSelectedCustom && group.kind === "single" && (
+          <button
+            type="button"
+            aria-pressed
+            className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-body font-medium"
+          >
+            <span className="truncate tabular">
+              {group.chipLabel ? group.chipLabel(draftVal as string) : (draftVal as string)}
+            </span>
+            <Check size={16} className="shrink-0 text-foreground" aria-hidden="true" />
+          </button>
+        )}
+
+        {group.kind === "single" &&
+          (() => {
+            const current = typeof draftVal === "string" ? draftVal : group.value;
+            const node = group.renderExtra ? group.renderExtra(current) : group.extra;
+            return node ? <div className="p-3">{node}</div> : null;
+          })()}
+      </div>
+    );
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => handleOpenChange(true)}
+        aria-label={active > 0 ? `Filters (${active} active)` : "Filters"}
+        className={cn(triggerClass, "sm:hidden")}
+      >
+        <SlidersHorizontal size={15} className="text-muted-foreground" aria-hidden="true" />
+        <span>Filters</span>
+        {active > 0 && (
+          <span className="flex size-4 items-center justify-center rounded-full bg-foreground text-caption leading-none text-background tabular">
+            {active}
+          </span>
+        )}
+      </Button>
+
+      <SheetContent
+        side="bottom"
+        showCloseButton
+        className="pb-[env(safe-area-inset-bottom)]"
+      >
+        <SheetHeader>
+          <SheetTitle>{!multipleGroups && groups[0] ? groups[0].label : "Filters"}</SheetTitle>
+        </SheetHeader>
+
+        <SheetBody className="py-2">
+          {!multipleGroups && groups[0] ? (
+            <div className="overflow-hidden rounded-2xl border border-border/70 bg-tile divide-y divide-border/50">
+              {renderGroupOptions(groups[0], true)}
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-border/70 bg-tile divide-y divide-border/50">
+              {groups.map((group) => {
+                const Icon = getGroupIcon(group);
+                const draftActiveGroup = isDraftActive(group, drafts[group.id]);
+                const summary = getDraftSummary(group, drafts[group.id]);
+                const expanded = expandedGroupId === group.id;
+
+                return (
+                  <div key={group.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      onClick={() => setExpandedGroupId(expanded ? null : group.id)}
+                      className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-hover hover:bg-muted/50"
+                    >
+                      <Icon size={16} strokeWidth={1.8} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="text-body font-medium text-foreground">{group.label}</span>
+                      <span
+                        className={cn(
+                          "ml-auto truncate max-w-[140px] text-body tabular",
+                          draftActiveGroup ? "text-foreground" : "text-muted-foreground"
+                        )}
+                      >
+                        {summary}
+                      </span>
+                      <ChevronRight
+                        size={16}
+                        className={cn(
+                          "shrink-0 text-muted-foreground transition-transform duration-reveal ease-settle",
+                          expanded && "rotate-90"
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    <SmoothCollapse open={expanded} duration={DURATION.reveal}>
+                      <div className="border-t border-border/40 bg-muted/20 divide-y divide-border/40">
+                        {renderGroupOptions(group)}
+                      </div>
+                    </SmoothCollapse>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SheetBody>
+
+        {multipleGroups && (
+          <SheetFooter>
+            <Button type="button" size="xl" className="w-full" onClick={handleApply}>
+              Apply
+            </Button>
+            {draftActive > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                className="w-full text-muted-foreground hover:text-foreground"
+                onClick={handleClear}
+              >
+                Clear all filters
+              </Button>
+            )}
+          </SheetFooter>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function InlineFilterTrigger({
+  group,
+  triggerClass,
+  align,
+}: {
+  group: FilterGroup;
+  triggerClass: string;
+  align: "start" | "center" | "end";
+}) {
+  const Icon = getGroupIcon(group);
+  const active = isActive(group);
+  const summary = getGroupSummary(group);
+  const anyValue = group.kind === "single" ? (group.anyValue ?? "all") : "";
+  const anyLabel = group.anyLabel ?? "All";
+  const dedupedOptions =
+    group.kind === "single" ? group.options.filter((o) => o.value !== anyValue) : group.options;
+
+  const select = (value: string) => {
+    if (group.kind === "single") group.onChange(value);
+    else group.onChange(toggle(group.value, value));
+  };
+  const clear = () => {
+    if (group.kind === "single") group.onChange(anyValue);
+    else group.onChange([]);
+  };
+  const picked = (value: string) =>
+    group.kind === "single" ? group.value === value : group.value.includes(value);
 
   return (
     <DropdownMenu>
@@ -141,21 +468,138 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
         render={
           <Button
             variant="outline"
-            className={cn(
-              "h-(--control-md) shrink-0 gap-2 rounded-xl border-transparent px-3 text-body text-foreground shadow-none transition-transform duration-hover field-surface bg-field dark:bg-field aria-expanded:[--field-border:var(--field-border-hover)]",
-              className
-            )}
+            aria-label={group.label}
+            className={cn(triggerClass, "whitespace-nowrap")}
           />
         }
       >
-        <SlidersHorizontal size={15} className="text-muted-foreground" aria-hidden="true" />
-        <span>Filters</span>
-        {active > 0 && (
-          <span className="flex size-3.5 items-center justify-center rounded-full bg-foreground text-caption leading-none text-background tabular">
-            {active}
-          </span>
-        )}
+        <Icon size={15} className={active ? "text-foreground" : "text-muted-foreground"} aria-hidden="true" />
+        <span className={cn("tabular", active ? "text-foreground" : "text-foreground")}>
+          {summary ?? anyLabel}
+        </span>
+        <ChevronDown size={14} className="text-muted-foreground" aria-hidden="true" />
       </DropdownMenuTrigger>
+
+      <DropdownMenuContent
+        align={align}
+        sideOffset={6}
+        className="w-56 max-w-[calc(100vw-2rem)] max-h-[min(26rem,75vh)] overflow-y-auto rounded-xl p-1"
+      >
+        <DropdownMenuItem
+          onClick={clear}
+          closeOnClick={group.kind === "single"}
+          className="justify-between px-2 py-2 text-body cursor-pointer"
+        >
+          <span className="truncate">{anyLabel}</span>
+          {!active && <Check size={14} className="shrink-0 text-foreground" aria-hidden="true" />}
+        </DropdownMenuItem>
+
+        <div className="my-1 border-t border-border/40" role="separator" />
+
+        {dedupedOptions.map((o) => {
+          const isSelected = picked(o.value);
+          return (
+            <DropdownMenuItem
+              key={o.value}
+              onClick={() => select(o.value)}
+              closeOnClick={group.kind === "single"}
+              className="justify-between px-2 py-2 text-body cursor-pointer"
+            >
+              <span className="truncate tabular">{o.label}</span>
+              {isSelected && <Check size={14} className="shrink-0 text-foreground" aria-hidden="true" />}
+            </DropdownMenuItem>
+          );
+        })}
+
+        {group.kind === "single" &&
+          (() => {
+            const node = group.renderExtra ? group.renderExtra(group.value) : group.extra;
+            return node ? (
+              <div
+                className="mt-2 border-t border-border/40 p-2"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                {node}
+              </div>
+            ) : null;
+          })()}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+const MAX_PINNED_DESKTOP = 3;
+
+/**
+ * FilterPanel — the list-filter control.
+ *
+ * Below `sm`, always opens a bottom sheet with draft selections and an Apply button containing all groups.
+ * From `sm` up:
+ * - Up to 3 groups marked `pinned` render inline beside Search; remaining groups sit inside the Filters button
+ *   (whose badge counts only active unpinned filters).
+ * - When no group sets `pinned`, 3 or fewer groups render inline and more than 3 collapse into Filters.
+ */
+export function FilterPanel({ groups, onClear, className, align = "end" }: FilterPanelProps) {
+  const active = countActiveFilters(groups);
+  const hasPinned = groups.some((g) => g.pinned);
+  const pinnedGroups = hasPinned
+    ? groups.filter((g) => g.pinned).slice(0, MAX_PINNED_DESKTOP)
+    : groups.length <= MAX_PINNED_DESKTOP
+      ? groups
+      : [];
+  const pinnedIds = new Set(pinnedGroups.map((g) => g.id));
+  const overflowGroups = groups.filter((g) => !pinnedIds.has(g.id));
+  const overflowActive = countActiveFilters(overflowGroups);
+  const multipleGroups = overflowGroups.length > 1;
+  const triggerClass = cn(
+    "h-(--control-md) shrink-0 gap-2 rounded-xl border-transparent px-3 text-body text-foreground shadow-none transition-transform duration-hover field-surface bg-field dark:bg-field aria-expanded:[--field-border:var(--field-border-hover)]",
+    className
+  );
+
+  const clearOverflow = () => {
+    if (!hasPinned) {
+      onClear();
+      return;
+    }
+    for (const g of overflowGroups) {
+      if (g.kind === "single") g.onChange(g.anyValue ?? "all");
+      else g.onChange([]);
+    }
+  };
+
+  return (
+    <>
+      <MobileFilterSheet groups={groups} active={active} triggerClass={triggerClass} />
+
+      <div className="hidden shrink-0 items-center gap-2 sm:flex">
+        {pinnedGroups.map((group) => (
+          <InlineFilterTrigger
+            key={group.id}
+            group={group}
+            triggerClass={triggerClass}
+            align={align}
+          />
+        ))}
+
+        {overflowGroups.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="outline"
+                  className={triggerClass}
+                />
+              }
+            >
+              <SlidersHorizontal size={15} className="text-muted-foreground" aria-hidden="true" />
+              <span>Filters</span>
+              {overflowActive > 0 && (
+                <span className="flex size-3.5 items-center justify-center rounded-full bg-foreground text-caption leading-none text-background tabular">
+                  {overflowActive}
+                </span>
+              )}
+            </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align={align}
@@ -168,7 +612,7 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
         {multipleGroups ? (
           /* Multi-group: Linear-style collapsed categories with submenus */
           <div className="flex flex-col">
-            {groups.map((group) => {
+            {overflowGroups.map((group) => {
               const Icon = getGroupIcon(group);
               const summary = getGroupSummary(group);
               const anyOn = !isActive(group);
@@ -226,7 +670,7 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
                     <div className="my-1 border-t border-border/40" role="separator" />
 
                     {/* Group options */}
-                    {group.options.map((o) => {
+                    {(group.kind === "single" ? group.options.filter((o) => o.value !== anyValue) : group.options).map((o) => {
                       const isSelected = picked(o.value);
                       return (
                         <DropdownMenuItem
@@ -244,25 +688,29 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
                     })}
 
                     {/* Extra controls (e.g. custom date range inputs) */}
-                    {group.kind === "single" && group.extra && (
-                      <div
-                        className="mt-2 border-t border-border/40 p-2"
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => e.stopPropagation()}
-                      >
-                        {group.extra}
-                      </div>
-                    )}
+                    {group.kind === "single" &&
+                      (() => {
+                        const node = group.renderExtra ? group.renderExtra(group.value) : group.extra;
+                        return node ? (
+                          <div
+                            className="mt-2 border-t border-border/40 p-2"
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
+                            {node}
+                          </div>
+                        ) : null;
+                      })()}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               );
             })}
 
-            {active > 0 && (
+            {overflowActive > 0 && (
               <>
                 <div className="my-1 border-t border-border/50" role="separator" />
                 <DropdownMenuItem
-                  onClick={onClear}
+                  onClick={clearOverflow}
                   className="gap-2 px-2 py-2 text-caption text-muted-foreground hover:text-foreground justify-center cursor-pointer"
                 >
                   <X size={13} aria-hidden="true" />
@@ -274,8 +722,8 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
         ) : (
           /* Single group: direct options list */
           <div className="flex flex-col">
-            {groups[0] && (() => {
-              const group = groups[0];
+            {overflowGroups[0] && (() => {
+              const group = overflowGroups[0];
               const anyOn = !isActive(group);
               const anyValue = group.kind === "single" ? (group.anyValue ?? "all") : "";
               const anyLabel = group.anyLabel ?? "All";
@@ -308,7 +756,7 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
                   <div className="my-1 border-t border-border/40" role="separator" />
 
                   {/* Options */}
-                  {group.options.map((o) => {
+                  {(group.kind === "single" ? group.options.filter((o) => o.value !== anyValue) : group.options).map((o) => {
                     const isSelected = picked(o.value);
                     return (
                       <DropdownMenuItem
@@ -325,21 +773,25 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
                     );
                   })}
 
-                  {group.kind === "single" && group.extra && (
-                    <div
-                      className="mt-2 border-t border-border/40 p-2"
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      {group.extra}
-                    </div>
-                  )}
+                  {group.kind === "single" &&
+                    (() => {
+                      const node = group.renderExtra ? group.renderExtra(group.value) : group.extra;
+                      return node ? (
+                        <div
+                          className="mt-2 border-t border-border/40 p-2"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          {node}
+                        </div>
+                      ) : null;
+                    })()}
 
-                  {active > 0 && (
+                  {overflowActive > 0 && (
                     <>
                       <div className="my-1 border-t border-border/50" role="separator" />
                       <DropdownMenuItem
-                        onClick={onClear}
+                        onClick={clearOverflow}
                         className="gap-2 px-2 py-2 text-caption text-muted-foreground hover:text-foreground justify-center cursor-pointer"
                       >
                         <X size={13} aria-hidden="true" />
@@ -352,8 +804,11 @@ export function FilterPanel({ groups, onClear, className, align = "end" }: Filte
             })()}
           </div>
         )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        )}
+      </div>
+    </>
   );
 }
 

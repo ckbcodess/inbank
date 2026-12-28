@@ -412,97 +412,76 @@
   );
 }
 
-/* CTA band lava-lamp glow (cta-band.tsx). Soft multi-stop radial gradients eliminate an 80px
-   real-time full-width Gaussian blur filter while keeping the same warm drifting atmosphere. */
-.landing-site .cta-lava {
-  contain: strict;
+/* CTA pill buttons: fixed footprint so the arrow glides in without shifting the sibling button. */
+.landing-site .cta-btn {
+  position: relative;
+  transition:
+    scale 160ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
 }
-.landing-site .cta-blob {
+.landing-site .cta-btn-label {
+  display: inline-block;
+  transition: translate 220ms var(--ease-out);
+}
+.landing-site .cta-btn-arrow {
   position: absolute;
-  border-radius: 9999px;
-  will-change: transform;
-  animation: cta-drift var(--drift-time) ease-in-out infinite alternate;
-}
-.landing-site .cta-blob-1 {
-  --drift-time: 15s;
-  --dx: 18vw;
-  --dy: -40px;
-  left: -18%;
-  bottom: -68%;
-  width: 84%;
-  height: 150%;
-  background: radial-gradient(closest-side, rgb(200 52 15 / 0.92), rgb(138 24 5 / 0.58) 42%, rgb(138 24 5 / 0.16) 72%, transparent);
-}
-.landing-site .cta-blob-2 {
-  --drift-time: 19s;
-  --dx: -22vw;
-  --dy: -30px;
-  right: -16%;
-  bottom: -58%;
-  width: 78%;
-  height: 145%;
-  background: radial-gradient(closest-side, rgb(240 139 0 / 0.9), rgb(184 58 10 / 0.52) 40%, rgb(184 58 10 / 0.14) 72%, transparent);
-  animation-delay: -6s;
-}
-.landing-site .cta-blob-3 {
-  --drift-time: 13s;
-  --dx: 26vw;
-  --dy: -55px;
-  left: 14%;
-  bottom: -46%;
-  width: 48%;
-  height: 105%;
-  background: radial-gradient(closest-side, rgb(249 198 50 / 0.85), rgb(240 139 0 / 0.44) 42%, rgb(240 139 0 / 0.1) 74%, transparent);
-  animation-delay: -9s;
-}
-.landing-site .cta-blob-4 {
-  --drift-time: 17s;
-  --dx: -18vw;
-  --dy: -45px;
-  right: 6%;
-  bottom: -42%;
-  width: 40%;
-  height: 95%;
-  background: radial-gradient(closest-side, rgb(249 198 50 / 0.82), rgb(226 96 10 / 0.44) 44%, rgb(226 96 10 / 0.1) 74%, transparent);
-  animation-delay: -3s;
-}
-.landing-site [data-resting="true"] .cta-blob {
-  animation-play-state: paused;
-}
-/* The pointer's glow: amber under the pointer, cooling to deep red along the trail (--i, 0 to 1).
-   The gradients are soft by themselves, so no blur filter has to run while they move. */
-.landing-site .cta-trail {
-  --size: calc(420px - var(--i) * 180px);
-  --heat: color-mix(in oklab, #c8340f calc(var(--i) * 100%), #f9a01b);
-  position: absolute;
-  top: calc(var(--size) / -2);
-  left: calc(var(--size) / -2);
-  width: var(--size);
-  height: var(--size);
-  border-radius: 9999px;
+  right: 16px;
+  top: 50%;
+  translate: -8px -50%;
   opacity: 0;
-  will-change: translate, opacity;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--heat) 62%, transparent),
-    color-mix(in srgb, var(--heat) 34%, transparent) 35%,
-    color-mix(in srgb, var(--heat) 10%, transparent) 70%,
-    transparent
-  );
+  pointer-events: none;
+  transition:
+    translate 220ms var(--ease-out),
+    opacity 180ms var(--ease-out);
 }
-@keyframes cta-drift {
-  0% {
-    transform: translate(0, 0) scale(1);
+.landing-site .cta-btn:focus-visible .cta-btn-label {
+  translate: -10px 0;
+}
+.landing-site .cta-btn:focus-visible .cta-btn-arrow {
+  translate: 0 -50%;
+  opacity: 1;
+}
+.landing-site .cta-btn-dark {
+  background-color: #111111;
+  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 0.16);
+}
+.landing-site .cta-btn-light {
+  background-color: #ffffff;
+  color: #111111;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset;
+}
+@media (hover: hover) and (pointer: fine) {
+  .landing-site .cta-btn:hover .cta-btn-label {
+    translate: -10px 0;
   }
-  50% {
-    transform: translate(calc(var(--dx) * 0.5), var(--dy)) scale(1.15);
+  .landing-site .cta-btn:hover .cta-btn-arrow {
+    translate: 0 -50%;
+    opacity: 1;
   }
-  100% {
-    transform: translate(var(--dx), calc(var(--dy) * 0.3)) scale(0.92);
+  .landing-site .cta-btn-dark:hover {
+    background-color: #1a1a1a;
+    border-color: rgb(255 255 255 / 0.34);
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+  }
+  .landing-site .cta-btn-light:hover {
+    background-color: #fffaf0;
+    box-shadow: 0 0 32px rgb(249 198 50 / 0.28);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing-site .cta-blob {
-    animation: none;
+  .landing-site .cta-btn-label,
+  .landing-site .cta-btn-arrow {
+    transition: none;
+  }
+  .landing-site .cta-btn:hover .cta-btn-label,
+  .landing-site .cta-btn:focus-visible .cta-btn-label {
+    translate: none;
+  }
+  .landing-site .cta-btn:hover .cta-btn-arrow,
+  .landing-site .cta-btn:focus-visible .cta-btn-arrow {
+    opacity: 0;
   }
 }

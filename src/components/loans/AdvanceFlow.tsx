@@ -32,7 +32,8 @@ import TransactionOtpModal from "@/components/payments/TransactionOtpModal";
 import { PaymentSuccessScreen } from "@/components/payments/PaymentSuccessScreen";
 import { AmountInput, FromAccountSelector, ProceedButton } from "@/components/payments/flows/shared";
 import { OutcomeFailure } from "@/components/invest/term-deposit-parts";
-import { LOANS_HOME, LoansDevTools, postLoanEntry } from "@/components/loans/parts";
+import { LoansDevTools, postLoanEntry } from "@/components/loans/parts";
+import { useLoansBase } from "@/lib/route-prefix";
 import { ACCOUNTS, formatDate, formatMoney } from "@/lib/mock-data";
 import { MOCK_TODAY, useTreasuryAccounts } from "@/lib/treasury";
 import {
@@ -92,15 +93,16 @@ export function AdvanceFlow() {
     if (pickedTo && accounts.some((a) => a.id === pickedTo)) return pickedTo;
     return accounts.find((a) => a.id === income?.accountId)?.id ?? accounts[0]?.id ?? "";
   }, [pickedTo, accounts, income?.accountId]);
+  const loansBase = useLoansBase();
   const to = accounts.find((a) => a.id === toId);
-  const back = { href: LOANS_HOME, label: "Loans" };
+  const back = { href: loansBase, label: "Loans" };
   const title = product?.name ?? "Salary Advance";
 
   // Someone who already has an advance has nothing to do here: their advance is the page that helps.
   const hasOpen = Boolean(open) && !made;
   useEffect(() => {
-    if (hydrated && hasOpen && open) router.replace(`/loans/${open.id}`);
-  }, [hydrated, hasOpen, open, router]);
+    if (hydrated && hasOpen && open) router.replace(`${loansBase}/${open.id}`);
+  }, [hydrated, hasOpen, open, router, loansBase]);
 
   if (!hydrated || hasOpen) return <FormPageSkeleton fields={2} />;
 
@@ -119,9 +121,9 @@ export function AdvanceFlow() {
         ]}
         showSaveBeneficiary={false}
         customActionCards={[]}
-        onPrimaryAction={() => router.push(`/loans/${made.id}`)}
+        onPrimaryAction={() => router.push(`${loansBase}/${made.id}`)}
         primaryActionLabel="View Advance"
-        onSecondaryAction={() => router.push(LOANS_HOME)}
+        onSecondaryAction={() => router.push(loansBase)}
         secondaryActionLabel="Back to Loans"
       />
     );
@@ -132,7 +134,7 @@ export function AdvanceFlow() {
         title="Your request was not sent"
         message="Nothing was requested and nothing will be taken from your salary. Try again."
         onRetry={() => setScreen("review")}
-        onLeave={() => router.push(LOANS_HOME)}
+        onLeave={() => router.push(loansBase)}
         leaveLabel="Back to Loans"
       />
     );
@@ -149,7 +151,7 @@ export function AdvanceFlow() {
           title="Advances are for customers paid into GCB"
           description="You can take up to 80% of your salary, national service allowance or pension once it is paid into a GCB account."
           action={
-            <Button nativeButton={false} render={<Link href={LOANS_HOME} />}>
+            <Button nativeButton={false} render={<Link href={loansBase} />}>
               Back to Loans
             </Button>
           }

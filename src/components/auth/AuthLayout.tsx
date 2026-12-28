@@ -93,10 +93,19 @@ export default function AuthLayout({
   const showBusinessBanner = businessBanner ?? Boolean(pathname?.startsWith("/business"));
 
   const hasBack = Boolean(onBack || backHref);
+  // Multi-step onboarding screens drop the banner and card frame on phones for a flat, app-like flow.
+  // Login and single-step auth screens keep the banner and card at every width.
+  const flatMobile = Boolean(stepProgress);
   // Quiet text back link: a chevron and a label, no filled hover. The chevron's 16px box is
   // pulled left so its tip lines up with the card's text edge, and gap-1 keeps it close to "Back".
   const backLinkClassName = "relative -ml-2 inline-flex items-center gap-1 text-body font-medium text-muted-foreground transition-[color,opacity] duration-hover after:absolute after:-inset-2 hover:text-foreground active:opacity-70";
-  const cardClassName = cn("surface-raised rounded-3xl border border-border/80 bg-card-auth/95 px-5 sm:px-6", padY ?? "py-10 sm:py-12", "shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl overflow-hidden");
+  const cardClassName = cn(
+    "overflow-hidden",
+    flatMobile
+      ? "px-1 sm:px-6 sm:surface-raised sm:rounded-3xl sm:border sm:border-border/80 sm:bg-card-auth/95 sm:shadow-[0_20px_50px_rgba(0,0,0,0.06)] sm:dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] sm:backdrop-blur-xl"
+      : "surface-raised rounded-3xl border border-border/80 bg-card-auth/95 px-5 sm:px-6 shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl",
+    padY ?? (flatMobile ? "py-6 sm:py-12" : "py-10 sm:py-12"),
+  );
 
 
   return (
@@ -108,8 +117,13 @@ export default function AuthLayout({
       {/* Top Fixed Header */}
       <AuthHeader />
 
-      {/* Decorative Brand Hero Banner Background */}
-      <div className="absolute top-14 inset-x-0 h-[240px] sm:h-[280px] lg:h-[340px] overflow-hidden pointer-events-none z-0">
+      {/* Decorative Brand Hero Banner Background (hidden on phones during multi-step onboarding only) */}
+      <div
+        className={cn(
+          "absolute top-14 inset-x-0 h-[240px] sm:h-[280px] lg:h-[340px] overflow-hidden pointer-events-none z-0",
+          flatMobile && "hidden sm:block"
+        )}
+      >
         {/* Both pictures are 5700×1009, wider than most screens: ask for the width each is drawn at (height × 5.65),
             not the screen's, and anchor right so the subject stays in frame as the left crops away. */}
         <Image
@@ -131,14 +145,19 @@ export default function AuthLayout({
           vAlign === "top" ? "items-start pt-10 sm:pt-[12vh]" : "items-center"
         )}
       >
-        <div className={`w-full my-auto ${maxWidthClass}`}>
+        <div className={cn("w-full", vAlign !== "top" && "my-auto", maxWidthClass)}>
           {/* Card Inner Content */}
           {(() => {
             const cardInner = (
               <>
+                {/* Step Progress Segments (Full Width above Back/Title, matching Bulk Upload) */}
+                {stepProgress && (
+                  <StepBar current={stepProgress.current} total={stepProgress.total} className="mb-8 w-full" />
+                )}
+
                 {/* In-Card Back Navigation Trigger */}
                 {hasBack && (
-                  <div className={stepProgress ? "mb-5 flex items-center" : "mb-10 flex items-center"}>
+                  <div className="mb-6 flex items-center sm:mb-8">
                     {backHref ? (
                       <Link href={backHref} aria-label={backLabel} className={backLinkClassName}>
                         <ChevronLeft size={16} aria-hidden="true" />
@@ -151,11 +170,6 @@ export default function AuthLayout({
                       </button>
                     )}
                   </div>
-                )}
-
-                {/* Step Progress Segments (Full Width across the card) */}
-                {stepProgress && (
-                  <StepBar current={stepProgress.current} total={stepProgress.total} className="mb-6" />
                 )}
 
                 {/* Optional hero mark (success), else the step icon */}
@@ -205,7 +219,8 @@ export default function AuthLayout({
                           {description && (
                             <div
                               className={cn(
-                                "mt-2 text-body leading-relaxed text-balance text-muted-foreground",
+                                "mt-2 text-body leading-relaxed text-muted-foreground",
+                                align === "center" ? "text-balance" : "sm:text-balance",
                                 descriptionClassName
                               )}
                             >
@@ -234,7 +249,8 @@ export default function AuthLayout({
                             {swap.description && (
                               <div
                                 className={cn(
-                                  "mt-2 text-body leading-relaxed text-balance text-muted-foreground",
+                                  "mt-2 text-body leading-relaxed text-muted-foreground",
+                                  align === "center" ? "text-balance" : "sm:text-balance",
                                   descriptionClassName
                                 )}
                               >

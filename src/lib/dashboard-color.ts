@@ -12,6 +12,7 @@ import { persist } from "zustand/middleware";
 export const DASHBOARD_COLORS = [
   // The id stays "slate" so saved choices keep working; customers see it as Smoke.
   { id: "slate", label: "Smoke" },
+  { id: "pebble", label: "Pebble" },
   { id: "amber", label: "Amber" },
   { id: "forest", label: "Forest" },
   { id: "clay", label: "Savanna" },

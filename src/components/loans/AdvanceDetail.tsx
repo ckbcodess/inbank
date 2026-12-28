@@ -17,7 +17,8 @@ import { FactGroups, type FactGroup } from "@/components/invest/parts";
 import { ProductBanner } from "@/components/ui/product-banner";
 import { advanceAlert } from "@/lib/product-alerts";
 import { FactsPageSkeleton } from "@/components/states/PageSkeletons";
-import { ADVANCE_PRODUCT_HREF, AdvanceNotFound, LoansDevTools } from "@/components/loans/parts";
+import { AdvanceNotFound, LoansDevTools } from "@/components/loans/parts";
+import { useLoansBase } from "@/lib/route-prefix";
 import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
 import { formatDate, formatMoney } from "@/lib/mock-data";
 import { MOCK_TODAY, useTreasuryAccounts } from "@/lib/treasury";
@@ -38,6 +39,7 @@ import {
 } from "@/lib/loans";
 
 export function AdvanceDetail({ advanceId }: { advanceId: string }) {
+  const loansBase = useLoansBase();
   const hydrated = useLoansHydrated();
   const { advances, income } = useMyLoans();
   const { showAmounts } = useAmountVisibility();
@@ -105,7 +107,7 @@ export function AdvanceDetail({ advanceId }: { advanceId: string }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-      <PageHeader title={product.name} backTo={{ href: ADVANCE_PRODUCT_HREF, label: product.name }} />
+      <PageHeader title={product.name} backTo={{ href: `${loansBase}/salary-advance`, label: product.name }} />
       <ProductBanner alert={advanceAlert(advance)} />
       <LoansDevTools />
       <div className="flex flex-col gap-10">

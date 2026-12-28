@@ -24,7 +24,8 @@ import { ListCard } from "@/components/ui/list-card";
 import { SetupPrompt, type SetupStep } from "@/components/ui/setup-prompt";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ProductPageSkeleton } from "@/components/states/PageSkeletons";
-import { ADVANCE_HISTORY_HREF, ADVANCE_HREF, LOANS_HOME, LoansDevTools } from "@/components/loans/parts";
+import { LoansDevTools } from "@/components/loans/parts";
+import { useLoansBase } from "@/lib/route-prefix";
 import { advanceHighlights } from "@/components/loans/AdvanceInfo";
 import { useCardLooks } from "@/components/insure/PlanCards";
 import { ProductPitchBody } from "@/components/insure/ProductPitch";
@@ -52,13 +53,14 @@ function statusLine(a: Advance): string {
 }
 
 export function AdvanceRow({ advance, showAmounts }: { advance: Advance; showAmounts: boolean }) {
+  const loansBase = useLoansBase();
   const overdue = advance.status === "active" && advance.dueOn < MOCK_TODAY;
   const figure = advance.status === "active" ? owedBy(advance) : advance.status === "repaid" ? (advance.repaidAmount ?? advance.amount) : advance.amount;
   const muted = advance.status === "repaid";
   return (
     <li>
       <Link
-        href={`/loans/${advance.id}`}
+        href={`${loansBase}/${advance.id}`}
         className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
       >
         <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-xl", overdue ? "bg-warning/15 text-warning-text" : "bg-muted text-foreground")}>
@@ -79,6 +81,7 @@ export function AdvanceRow({ advance, showAmounts }: { advance: Advance; showAmo
 }
 
 export function AdvanceProductPage() {
+  const loansBase = useLoansBase();
   const hydrated = useLoansHydrated();
   const { income, advances, open, limit, product } = useMyLoans();
   const { showAmounts } = useAmountVisibility();
@@ -106,7 +109,7 @@ export function AdvanceProductPage() {
     <div className={NARROW_COLUMN}>
       <PageHeader
         title={shown.name}
-        backTo={{ href: LOANS_HOME, label: "Loans" }}
+        backTo={{ href: loansBase, label: "Loans" }}
         badge={
           advances.length > 0 ? (
             <AboutSheet title={`About ${shown.name}`}>
@@ -134,7 +137,7 @@ export function AdvanceProductPage() {
               <ListCard>
                 <li>
                   <Link
-                    href={ADVANCE_HISTORY_HREF}
+                    href={`${loansBase}/salary-advance/history`}
                     className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left focus-visible:bg-muted/50 focus-visible:outline-none sm:px-3"
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -153,7 +156,7 @@ export function AdvanceProductPage() {
             )}
           </section>
 
-          <HolderActions primary={{ label: "Apply for Another", href: ADVANCE_HREF, disabled: !!open }} />
+          <HolderActions primary={{ label: "Apply for Another", href: `${loansBase}/salary-advance/new`, disabled: !!open }} />
         </div>
       ) : (
         <div className="flex flex-col gap-6">
@@ -163,7 +166,7 @@ export function AdvanceProductPage() {
             price={income ? { prefix: "Up to", figure: money(limit) } : undefined}
           />
           {income && product ? (
-            <Button nativeButton={false} size="xl" render={<Link href={ADVANCE_HREF} />} className="w-full">
+            <Button nativeButton={false} size="xl" render={<Link href={`${loansBase}/salary-advance/new`} />} className="w-full">
               {`Apply for ${shown.name}`}
             </Button>
           ) : (
