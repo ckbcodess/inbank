@@ -52,11 +52,13 @@ import { useSession } from "@/lib/session-store";
 
 const PAGE_SIZE = 50;
 
-const STATUS: Record<LineStatus, { label: string; tone: string }> = {
-  paid: { label: "Paid", tone: "text-success-text" },
-  processing: { label: "Processing", tone: "text-muted-foreground" },
-  failed: { label: "Failed", tone: "text-warning-text" },
-  waiting: { label: "Pending approval", tone: "text-muted-foreground" },
+type StatusBadgeVariant = "success" | "warning" | "info" | "secondary";
+
+const STATUS: Record<LineStatus, { label: string; variant: StatusBadgeVariant }> = {
+  paid: { label: "Paid", variant: "success" },
+  processing: { label: "Processing", variant: "info" },
+  failed: { label: "Failed", variant: "warning" },
+  waiting: { label: "Pending approval", variant: "secondary" },
 };
 
 type StatusFilter = "all" | "paid" | "processing" | "failed" | "not-sent";
@@ -189,7 +191,7 @@ function previewBatch(base: BulkBatch, state: BatchPreviewState): BulkBatch {
 interface PaymentRow extends BulkLine {
   fee: number;
   label: string;
-  tone: string;
+  variant: StatusBadgeVariant;
   reason?: string;
 }
 
@@ -275,7 +277,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
   const isNotSentTab = statusFilter === "not-sent";
   // Failed payments come first, so they are the first thing seen.
   const pool: PaymentRow[] = isNotSentTab
-    ? leftOut.map((l) => ({ ...l, fee: 0, label: "Not sent", tone: "text-warning-text", reason: l.problem }))
+    ? leftOut.map((l) => ({ ...l, fee: 0, label: "Not sent", variant: "warning", reason: l.problem }))
     : [...failed, ...batch.lines.filter((l) => l.status !== "failed")]
         .filter((l) => statusFilter === "all" || l.status === statusFilter)
         .map((l) => ({ ...l, fee: lineFee(l), ...STATUS[l.status], reason: l.failure }));
@@ -594,7 +596,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                     <span className="min-w-0 truncate text-caption text-muted-foreground">
                       {[l.bank || "—", railLabel(l.rail)].join(" · ")}
                     </span>
-                    {showStatus && <span className={cn("shrink-0 text-caption", l.tone)}>{l.label}</span>}
+                    {showStatus && <Badge variant={l.variant}>{l.label}</Badge>}
                   </div>
                   <p className="tabular text-caption break-words text-muted-foreground">
                     {[`#${l.row}`, l.sortCode, l.account, l.fee > 0 ? `Fee ${l.fee.toFixed(2)}` : "", l.reference]
@@ -648,7 +650,11 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                             </p>
                             {l.fee > 0 && <p className="text-caption text-muted-foreground">{`Fee ${l.fee.toFixed(2)}`}</p>}
                           </TableCell>
-                          {showStatus && <TableCell className={cn("text-right font-medium", l.tone)}>{l.label}</TableCell>}
+                          {showStatus && (
+                            <TableCell className="text-right">
+                              <Badge variant={l.variant}>{l.label}</Badge>
+                            </TableCell>
+                          )}
                         </TableRow>
                         {l.reason && (
                           <TableRow className="bg-warning/5 hover:bg-warning/10">

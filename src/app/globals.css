@@ -1186,13 +1186,15 @@ a,
   /* The top bar's fill: the card's top colour, translucent, blurred behind. Shared by the app's top bar (TopHeader)
      and the login and sign-up header (AuthHeader), so both read as one bar (designer, 2026-11-26). */
   --shell-header: color-mix(in srgb, var(--shell-top) 88%, transparent);
+  --shell-footer: color-mix(in srgb, var(--shell-bottom) 88%, transparent);
 }
 .dark {
-  --shell-top: var(--gray-900);
-  --shell-bottom: var(--gray-950);
-  --shell-surface-top: var(--gray-950);
-  --shell-surface-bottom: var(--gray-950);
+  --shell-top: #0f0f0f;
+  --shell-bottom: var(--black);
+  --shell-surface-top: var(--black);
+  --shell-surface-bottom: var(--black);
   --shell-header: color-mix(in srgb, var(--shell-top) 88%, transparent);
+  --shell-footer: color-mix(in srgb, var(--shell-bottom) 88%, transparent);
 }
 .shell-backdrop {
   background: linear-gradient(to bottom, var(--shell-surface-top) 0%, var(--shell-surface-bottom) 100%);
@@ -1201,6 +1203,7 @@ a,
   background: linear-gradient(to bottom, var(--shell-top) 0%, var(--shell-bottom) 100%);
   /* The top bar floats over the scrolling page: a translucent fill of the card colour, blurred (see TopHeader). */
   --shell-header: color-mix(in srgb, var(--shell-top) 88%, transparent);
+  --shell-footer: color-mix(in srgb, var(--shell-bottom) 88%, transparent);
 }
 .bg-panel {
   background: linear-gradient(var(--panel-angle), var(--panel-top) 0%, var(--panel-bottom) var(--panel-stop));

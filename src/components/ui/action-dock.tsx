@@ -47,8 +47,8 @@ export default function ActionDock({
       className={cn(
         "shrink-0 border-t border-border py-5",
         docked &&
-          // The same glass as the top header, so the page reads through faintly as it scrolls under.
-          "absolute inset-x-0 bottom-0 z-40 border-border/60 bg-[var(--shell-header)] backdrop-blur-xl backdrop-saturate-150 pb-[max(20px,env(safe-area-inset-bottom))] [scrollbar-gutter:stable] overflow-hidden",
+          // Translucent match for the card's bottom colour, so it melts into the shell while content scrolls under.
+          "absolute inset-x-0 bottom-0 z-40 border-border/60 bg-[var(--shell-footer)] backdrop-blur-xl backdrop-saturate-150 pb-[max(20px,env(safe-area-inset-bottom))] [scrollbar-gutter:stable] overflow-hidden",
         className,
       )}
       {...rest}
