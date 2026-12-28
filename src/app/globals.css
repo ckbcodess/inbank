@@ -923,7 +923,7 @@
   --hero-surface: var(--gray-900);
   --hero-wave-a: color-mix(in srgb, var(--smoke-600) 77%, transparent);
   --hero-wave-b: color-mix(in srgb, var(--smoke-600) 77%, transparent);
-  --hero-glow: #6b6b6b26;
+  --hero-glow: #313a3f80;
   --hero-border: var(--gray-825);
   --hero-sheet-border: var(--border);
   --hero-foreground: var(--white);

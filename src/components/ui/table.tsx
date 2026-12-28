@@ -2,15 +2,20 @@
 
 import * as React from "react"
 
-import { LIST_CARD_CLASS } from "@/components/ui/list-card"
 import { cn } from "@/lib/utils"
 
 /**
- * The box every table sits in (designer: the FX rates table is the look for all of them). The list card's edge around
- * a white body. Use it for any new table, with the parts below; never style a table by hand.
+ * The box every table sits in: a quiet rounded border around transparent rows with hairline dividers,
+ * under a muted heading row (`--table-head`). Leaves `ListCard` untouched.
  */
 function TableCard({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="table-card" className={cn(LIST_CARD_CLASS, "gap-0 p-0 [--card:var(--table)]", className)} {...props} />
+  return (
+    <div
+      data-slot="table-card"
+      className={cn("flex flex-col overflow-hidden rounded-2xl border border-border bg-transparent p-0", className)}
+      {...props}
+    />
+  )
 }
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {

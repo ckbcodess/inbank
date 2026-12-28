@@ -52,12 +52,12 @@ import { useSession } from "@/lib/session-store";
 
 const PAGE_SIZE = 50;
 
-type StatusBadgeVariant = "success" | "warning" | "info" | "secondary";
+type StatusBadgeVariant = "success" | "warning" | "info" | "secondary" | "destructive";
 
 const STATUS: Record<LineStatus, { label: string; variant: StatusBadgeVariant }> = {
   paid: { label: "Paid", variant: "success" },
   processing: { label: "Processing", variant: "info" },
-  failed: { label: "Failed", variant: "warning" },
+  failed: { label: "Failed", variant: "destructive" },
   waiting: { label: "Pending approval", variant: "secondary" },
 };
 
@@ -197,12 +197,12 @@ interface PaymentRow extends BulkLine {
 
 const count = (n: number) => n.toLocaleString("en-GH");
 
-/** A stacked label and value so metadata uses the full panel width without awkward wrapping. */
+/** A left-aligned label beside its value, matching the quiet detail-panel grid. */
 function Fact({ label, sub, children }: { label: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <dt className="text-caption text-muted-foreground">{label}</dt>
-      <dd className="tabular min-w-0 break-words text-body text-foreground">
+    <div className="flex items-baseline gap-4">
+      <dt className="w-24 shrink-0 text-body text-muted-foreground">{label}</dt>
+      <dd className="tabular min-w-0 flex-1 break-words text-body text-foreground">
         {children}
         {sub && <div className="text-caption text-muted-foreground">{sub}</div>}
       </dd>
@@ -416,15 +416,18 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
         </section>
       )}
 
-      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <aside className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-6 lg:order-last">
-          <dl className="flex min-w-0 flex-col gap-5">
+      <div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_352px]">
+        <aside className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-6 lg:order-last lg:border-l lg:border-border lg:pl-8">
+          <div className="flex min-w-0 flex-col gap-3">
+            <SectionHeading title="Details" className="px-0" />
+            <dl className="flex min-w-0 flex-col gap-4">
             <Fact label="From" sub={account && `•••• ${account.number.replace(/\s/g, "").slice(-4)}`}>
               {account?.name ?? "—"}
             </Fact>
             <Fact label="Submitted By">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="min-w-0 truncate">{batch.submittedBy}</span>
+                <span aria-hidden="true" className="text-caption text-muted-foreground">·</span>
                 <span className="shrink-0 text-caption text-muted-foreground">{formatBatchTimestamp(batch.submittedAt)}</span>
               </div>
             </Fact>
@@ -433,10 +436,11 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                 {decisions.length === 0 ? (
                   "Pending"
                 ) : (
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-2">
                     {decisions.map((d, i) => (
-                      <div key={`${d.by}-${i}`} className="flex items-baseline justify-between gap-3">
+                      <div key={`${d.by}-${i}`} className="flex flex-wrap items-baseline gap-x-2">
                         <span className="min-w-0 truncate">{d.by}</span>
+                        <span aria-hidden="true" className="text-caption text-muted-foreground">·</span>
                         <span className="shrink-0 text-caption text-muted-foreground">{formatBatchTimestamp(d.at)}</span>
                       </div>
                     ))}
@@ -444,63 +448,64 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                 )}
               </Fact>
             )}
-            {schedule && (
-              <Fact
-                label="Schedule"
-                sub={
-                  scheduleStatus === "cancelled"
-                    ? "Cancelled, no more runs"
-                    : scheduleStatus === "paused"
-                      ? "Paused, no runs until you resume"
-                      : undefined
-                }
-              >
-                <div className="flex flex-col gap-3">
-                  <span>{formatSchedule(schedule)}</span>
-                  {canInitiate(actor) && scheduleStatus !== "cancelled" && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        nativeButton={false}
-                        render={<Link href={`/business/payments/bulk?from=${batch.id}`} />}
-                      >
-                        Edit Next Run
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => changeScheduleStatus(scheduleStatus === "paused" ? "active" : "paused")}
-                      >
-                        {scheduleStatus === "paused" ? (
-                          <>
-                            <Play size={14} aria-hidden="true" />
-                            Resume
-                          </>
-                        ) : (
-                          <>
-                            <Pause size={14} aria-hidden="true" />
-                            Pause
-                          </>
-                        )}
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => setCancelScheduleOpen(true)}>
-                        <X size={14} aria-hidden="true" />
-                        Cancel
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </Fact>
-            )}
             {batch.fileName && <Fact label="File">{batch.fileName}</Fact>}
             <Fact label="Batch ID">{batch.id}</Fact>
+            {schedule && (
+              <div className="flex flex-col gap-3">
+                <Fact
+                  label="Schedule"
+                  sub={
+                    scheduleStatus === "cancelled"
+                      ? "Cancelled, no more runs"
+                      : scheduleStatus === "paused"
+                        ? "Paused, no runs until you resume"
+                        : undefined
+                  }
+                >
+                  {formatSchedule(schedule)}
+                </Fact>
+                {canInitiate(actor) && scheduleStatus !== "cancelled" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      nativeButton={false}
+                      render={<Link href={`/business/payments/bulk?from=${batch.id}`} />}
+                    >
+                      Edit Next Run
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => changeScheduleStatus(scheduleStatus === "paused" ? "active" : "paused")}
+                    >
+                      {scheduleStatus === "paused" ? (
+                        <>
+                          <Play size={14} aria-hidden="true" />
+                          Resume
+                        </>
+                      ) : (
+                        <>
+                          <Pause size={14} aria-hidden="true" />
+                          Pause
+                        </>
+                      )}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setCancelScheduleOpen(true)}>
+                      <X size={14} aria-hidden="true" />
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
           </dl>
+          </div>
 
           <DashedDivider />
 
           {/* Counts and money read down together: what was in the file, less what didn't go, is what left the account. */}
-          <dl className="flex min-w-0 flex-col gap-3 text-body">
+          <dl className="flex min-w-0 flex-col gap-4 text-body">
             {isReleased && (
               <StatementRow
                 label="Paid"
@@ -530,7 +535,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
               />
             )}
             <StatementRow label="Fees" value={formatMoney(sum.fees, "GHS", showAmounts)} />
-            <div className="flex items-baseline justify-between gap-4 pt-2">
+            <div className="flex items-baseline justify-between gap-4 pt-3">
               <dt className="font-medium text-foreground">{isReleased ? "Total Debit" : isReturned ? "Total" : "Total to Debit"}</dt>
               <dd className="tabular text-figure text-foreground">{formatMoney(sum.debit, "GHS", showAmounts)}</dd>
             </div>
@@ -538,6 +543,40 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
         </aside>
 
         <section aria-label="Payments" className="flex flex-col gap-4">
+          {isReleased && (failed.length > 0 || processing > 0 || waiting > 0 || leftOut.length > 0) && (() => {
+            const segments = [
+              { key: "paid", label: "paid", value: paid, bar: "bg-success", dot: "bg-success" },
+              { key: "processing", label: "processing", value: processing, bar: "bg-info", dot: "bg-info" },
+              { key: "failed", label: "failed", value: failed.length, bar: "bg-destructive", dot: "bg-destructive" },
+              { key: "waiting", label: "waiting", value: waiting, bar: "bg-muted-foreground/40", dot: "bg-muted-foreground/40" },
+              { key: "not-sent", label: "not sent", value: leftOut.length, bar: "bg-warning", dot: "bg-warning" },
+            ].filter((s) => s.value > 0);
+            const totalCount = segments.reduce((acc, s) => acc + s.value, 0);
+            return totalCount > 0 ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-muted/40" aria-hidden="true">
+                  {segments.map((s) => (
+                    <div
+                      key={s.key}
+                      className={cn("h-full transition-all duration-move ease-settle", s.bar)}
+                      style={{ width: `${(s.value / totalCount) * 100}%` }}
+                    />
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
+                  {segments.map((s) => (
+                    <span key={s.key} className="inline-flex items-center gap-2 tabular">
+                      <span className={cn("size-2 shrink-0 rounded-full", s.dot)} aria-hidden="true" />
+                      <span>
+                        <span className="text-foreground">{count(s.value)}</span> {s.label}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null;
+          })()}
+
           {(showFilterBar || contextualAction) && (
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -575,6 +614,14 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
             </div>
           )}
 
+          <div className="flex items-center justify-between gap-3">
+            <p className="tabular text-body text-muted-foreground">
+              {filteredRows.length === batch.lines.length && !isNotSentTab
+                ? `${count(batch.lines.length)} ${batch.lines.length === 1 ? "payment" : "payments"}`
+                : `${count(filteredRows.length)} of ${count(isNotSentTab ? leftOut.length : batch.lines.length)} shown`}
+            </p>
+          </div>
+
           <div className="@container w-full min-w-0">
             <ul className="flex flex-col gap-3 @min-[620px]:hidden">
               {pageRows.map((l) => (
@@ -583,7 +630,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                   className={cn(
                     GLASS_TILE_CLASS,
                     "flex min-w-0 flex-col gap-3 rounded-2xl p-4 shadow-[var(--shadow-card)]",
-                    l.reason && "bg-warning/5",
+                    l.reason && (l.variant === "destructive" ? "bg-destructive/5" : "bg-warning/5"),
                   )}
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3">
@@ -604,7 +651,12 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                       .join(" · ")}
                   </p>
                   {l.reason && (
-                    <p className="flex items-start gap-2 text-caption leading-snug text-warning-text">
+                    <p
+                      className={cn(
+                        "flex items-start gap-2 text-caption leading-snug",
+                        l.variant === "destructive" ? "text-destructive-text" : "text-warning-text",
+                      )}
+                    >
                       <AlertCircle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
                       <span>{l.reason}</span>
                     </p>
@@ -630,7 +682,14 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                   <TableBody>
                     {pageRows.map((l) => (
                       <Fragment key={l.row}>
-                        <TableRow className={cn(l.reason && "border-b-0 bg-warning/5 hover:bg-warning/10")}>
+                        <TableRow
+                          className={cn(
+                            l.reason &&
+                              (l.variant === "destructive"
+                                ? "border-b-0 bg-destructive/5 hover:bg-destructive/10"
+                                : "border-b-0 bg-warning/5 hover:bg-warning/10"),
+                          )}
+                        >
                           <TableCell className="max-w-[220px]">
                             <p className="truncate font-medium text-foreground">{l.name || "No name"}</p>
                             {l.reference && <p className="truncate text-caption text-muted-foreground">{l.reference}</p>}
@@ -657,9 +716,20 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
                           )}
                         </TableRow>
                         {l.reason && (
-                          <TableRow className="bg-warning/5 hover:bg-warning/10">
+                          <TableRow
+                            className={cn(
+                              l.variant === "destructive"
+                                ? "bg-destructive/5 hover:bg-destructive/10"
+                                : "bg-warning/5 hover:bg-warning/10",
+                            )}
+                          >
                             <TableCell colSpan={showStatus ? 4 : 3} className="whitespace-normal pt-0 pb-3">
-                              <p className="flex items-center gap-2 text-caption text-warning-text">
+                              <p
+                                className={cn(
+                                  "flex items-center gap-2 text-caption",
+                                  l.variant === "destructive" ? "text-destructive-text" : "text-warning-text",
+                                )}
+                              >
                                 <AlertCircle size={14} aria-hidden="true" className="shrink-0" />
                                 <span>{l.reason}</span>
                               </p>
