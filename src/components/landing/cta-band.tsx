@@ -4,10 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SUPPORT_PHONE, SUPPORT_TEL } from "@/content/landing";
 import { SHOW_DEMO_TOOLS } from "@/lib/demo-tools";
-import { CtaFluidTuner } from "./cta-fluid-tuner";
-import { CtaVortex, DEFAULT_FLUID_CONFIG, type FluidConfig } from "./cta-vortex";
-
-const STORAGE_KEY = "nibs:cta-fluid-config";
+import { CTA_GRID_DEFAULTS, CtaHelixGrid, type CtaGridSettings } from "./cta-helix-grid";
+import { CtaGridTuner, readStoredCtaGridSettings } from "./cta-grid-tuner";
 
 type CtaBandProps = {
   /** Kept optional for callers still passing the legacy pattern asset path. */
@@ -17,53 +15,26 @@ type CtaBandProps = {
 };
 
 /**
- * "Banking that puts you in control." Calm dark band powered by a movement-driven
- * WebGL Navier-Stokes fluid simulation with no square glass/pattern overlay.
+ * "Banking that puts you in control." Calm dark band backed by an interactive
+ * lattice of grey GCB eagle marks illuminated by a concentric chromatic wave.
  */
 export function CtaBand({ getStartedHref, loginHref }: CtaBandProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const [config, setConfig] = useState<FluidConfig>(DEFAULT_FLUID_CONFIG);
-  const [splatSignal, setSplatSignal] = useState(0);
+  const [gridSettings, setGridSettings] = useState<CtaGridSettings>(CTA_GRID_DEFAULTS);
 
   useEffect(() => {
     if (!SHOW_DEMO_TOOLS) return;
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) setConfig((prev) => ({ ...prev, ...JSON.parse(saved) }));
-    } catch {
-      // Ignore malformed stored values.
-    }
+    setGridSettings(readStoredCtaGridSettings());
   }, []);
-
-  const updateConfig = (next: FluidConfig) => {
-    setConfig(next);
-    if (SHOW_DEMO_TOOLS) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors.
-      }
-    }
-  };
-
-  const resetConfig = () => {
-    if (SHOW_DEMO_TOOLS) {
-      try {
-        window.localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Ignore storage errors.
-      }
-    }
-  };
 
   return (
     <section
       ref={sectionRef}
       aria-labelledby="cta-title"
-      className="relative isolate h-[400px] w-full overflow-hidden bg-[#090402] [contain:layout_paint]"
+      className="relative isolate h-[400px] w-full overflow-hidden bg-black [contain:layout_paint]"
     >
-      {/* Movement-driven WebGL Navier-Stokes fluid simulation — no glass/pattern overlay. */}
-      <CtaVortex containerRef={sectionRef} config={config} splatSignal={splatSignal} />
+      <CtaHelixGrid containerRef={sectionRef} settings={gridSettings} />
+      {SHOW_DEMO_TOOLS ? <CtaGridTuner settings={gridSettings} onChange={setGridSettings} /> : null}
 
       <div className="relative z-10 flex h-full flex-col items-center justify-center px-5 text-center">
         <h2
@@ -99,15 +70,6 @@ export function CtaBand({ getStartedHref, loginHref }: CtaBandProps) {
           .
         </p>
       </div>
-
-      {SHOW_DEMO_TOOLS ? (
-        <CtaFluidTuner
-          config={config}
-          onChange={updateConfig}
-          onRandomSplats={() => setSplatSignal((n) => n + 1)}
-          onReset={resetConfig}
-        />
-      ) : null}
     </section>
   );
 }
