@@ -833,6 +833,15 @@ export function AppliedFilters({
   layout?: "row" | "inline";
   className?: string;
 }) {
+  // Skip the entrance only for chips already on when the page loads; a first chip added later still scales in.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+
+  // A lone single-select filter already shows its active value on the FilterPanel trigger, so a chip row duplicates it.
+  if (groups.length === 1 && groups[0].kind === "single") return null;
+
   const chips: { key: string; label: string; remove: () => void }[] = [];
   for (const g of groups) {
     if (!isActive(g)) continue;
@@ -852,12 +861,6 @@ export function AppliedFilters({
       }
     }
   }
-
-  // Skip the entrance only for chips already on when the page loads; a first chip added later still scales in.
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-  }, []);
 
   const list = (
     <ul className={cn("relative flex flex-wrap items-center gap-2", layout === "row" && "pt-3", className)} aria-label="Applied filters">

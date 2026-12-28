@@ -17,6 +17,8 @@ import { useMemo, useState } from "react";
 import { Percent, Plus } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { GLASS_TILE_CLASS } from "@/components/ui/list-card";
+import { cn } from "@/lib/utils";
 import { ExpandableSearch } from "@/components/ui/expandable-search";
 import { Badge } from "@/components/ui/badge";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
@@ -138,9 +140,15 @@ export default function FeeConcessionsPage() {
       {(effective === "populated" || effective === "partial-load" || (effective === "loading" && rows.length > 0)) && (
       <Skeleton loading={effective === "loading"}>
         <div className="@container w-full min-w-0">
-          <TableCard className="divide-y divide-border/60 @min-[720px]:hidden">
+          <div className="flex flex-col gap-3 @min-[720px]:hidden">
             {rows.map((fee) => (
-              <div key={fee.id} className="flex min-w-0 flex-col gap-2 p-4">
+              <div
+                key={fee.id}
+                className={cn(
+                  GLASS_TILE_CLASS,
+                  "flex min-w-0 flex-col gap-3 rounded-2xl p-4 shadow-[var(--shadow-card)]"
+                )}
+              >
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{fee.customer}</span>
                   <span className="shrink-0 tabular text-body font-medium text-foreground">
@@ -151,7 +159,7 @@ export default function FeeConcessionsPage() {
                   <span className="min-w-0 truncate text-caption text-muted-foreground">{fee.feeType}</span>
                   <Badge variant={STATUS_VARIANT[fee.status]} className="shrink-0">{fee.status}</Badge>
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tabular text-caption text-muted-foreground">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tabular text-caption text-muted-foreground">
                   <span>{formatDate(fee.effectiveFrom)} — {formatDate(fee.effectiveTo)}</span>
                   <span aria-hidden="true">·</span>
                   <span className="truncate">{fee.approvedBy}</span>
@@ -159,7 +167,7 @@ export default function FeeConcessionsPage() {
               </div>
             ))}
             {effective === "partial-load" && <PartialLoadFooter />}
-          </TableCard>
+          </div>
 
           <div className="hidden @min-[720px]:block">
             <TableCard>

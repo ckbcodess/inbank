@@ -8,28 +8,29 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchField } from "@/components/ui/search-field";
 import { AppliedFilters, FilterPanel, type FilterGroup } from "@/components/ui/filter-panel";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BULK_BATCHES, totals, type BulkBatch } from "@/lib/corporate/bulk";
-import { canInitiate } from "@/lib/corporate/roles";
-import { formatMoney, formatShortDate } from "@/lib/mock-data";
-import { useSession } from "@/lib/session-store";
+import { GLASS_TILE_HOVER_CLASS } from "@/components/ui/list-card";
+import { useAmountVisibility } from "@/components/providers/AmountVisibilityProvider";
+import { cn } from "@/lib/utils";
+import { BULK_BATCHES, batchTotals, formatBatchTimestamp, type BulkBatch } from "@/lib/corporate/bulk";
+import { formatMoney } from "@/lib/mock-data";
 
 const PAGE_SIZE = 25;
 
-function formatBatchTimestamp(value: string): string {
-  const date = formatShortDate(value.slice(0, 10));
-  const time = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(value) ? value.slice(11, 16) : "";
-  return time ? `${date}, ${time}` : date;
-}
-
 type BatchFilter = "all" | "attention" | "awaiting" | "released" | "returned";
+
+function successRateInfo(batch: BulkBatch): { text: string; pct: string | null } {
+  const total = batch.lines.length;
+  if (batch.status !== "released" || total === 0) return { text: "—", pct: null };
+  const paid = batch.lines.filter((l) => l.status === "paid").length;
+  const pct = ((paid / total) * 100).toFixed(paid === total || paid === 0 ? 0 : 1);
+  return { text: `${paid}/${total}`, pct: `${pct}%` };
+}
 
 function batchIssues(batch: BulkBatch): { failed: number; leftOut: number } {
   return {
@@ -38,13 +39,13 @@ function batchIssues(batch: BulkBatch): { failed: number; leftOut: number } {
   };
 }
 
-function batchStatusMeta(batch: BulkBatch): { label: string; variant: "success" | "warning" | "destructive" | "secondary" } {
+function batchStatusMeta(batch: BulkBatch): { label: string; variant: "success" | "warning" | "info" | "secondary" } {
   const { failed, leftOut } = batchIssues(batch);
   if (batch.status === "awaiting-approval") {
     return { label: "Pending approval", variant: "secondary" };
   }
   if (batch.status === "returned") {
-    return { label: "Returned", variant: "warning" };
+    return { label: "Returned", variant: "info" };
   }
   if (failed > 0) {
     return { label: `${failed} failed`, variant: "warning" };
@@ -57,7 +58,7 @@ function batchStatusMeta(batch: BulkBatch): { label: string; variant: "success" 
 
 export default function BulkHistoryPage() {
   const router = useRouter();
-  const actor = useSession((s) => s.actor);
+  const { showAmounts } = useAmountVisibility();
   const [filter, setFilter] = useState<BatchFilter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -105,14 +106,6 @@ export default function BulkHistoryPage() {
       <PageHeader
         title="Past Batches"
         backTo={{ href: "/business/payments/bulk", label: "Bulk Upload" }}
-        actions={
-          canInitiate(actor) ? (
-            <Button size="md" nativeButton={false} render={<Link href="/business/payments/bulk" />}>
-              <Upload size={15} aria-hidden="true" />
-              New Upload
-            </Button>
-          ) : undefined
-        }
       />
 
       <div className="flex flex-col">
@@ -178,30 +171,38 @@ export default function BulkHistoryPage() {
       </div>
 
       <div className="@container w-full min-w-0">
-        <TableCard className="divide-y divide-border/60 @min-[840px]:hidden">
+        <div className="flex flex-col gap-3 @min-[840px]:hidden">
           {pageRows.map((batch) => {
-            const sum = totals(batch.lines);
+            const sum = batchTotals(batch);
             const status = batchStatusMeta(batch);
             const href = `/business/payments/bulk/${batch.id}`;
             return (
               <Link
                 key={batch.id}
                 href={href}
-                className="flex min-w-0 flex-col gap-2 p-4 transition-colors duration-hover hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                className={cn(
+                  GLASS_TILE_HOVER_CLASS,
+                  "flex min-w-0 flex-col gap-3 rounded-2xl p-4 shadow-[var(--shadow-card)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                )}
               >
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{batch.name}</span>
                   <span className="shrink-0 tabular text-body font-medium text-foreground">
-                    {formatMoney(sum.amount, "GHS", true)}
+                    {formatMoney(sum.amount, "GHS", showAmounts)}
                   </span>
                 </div>
                 <div className="flex min-w-0 items-center justify-between gap-3">
                   <span className="tabular truncate text-caption text-muted-foreground">
-                    {batch.id} · {batch.lines.length} {batch.lines.length === 1 ? "payment" : "payments"}
+                    {(() => {
+                      const rate = successRateInfo(batch);
+                      return rate.pct
+                        ? `${batch.id} · ${rate.text} (${rate.pct})`
+                        : `${batch.id} · ${batch.lines.length} ${batch.lines.length === 1 ? "payment" : "payments"}`;
+                    })()}
                   </span>
                   <Badge variant={status.variant} className="shrink-0">{status.label}</Badge>
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tabular text-caption text-muted-foreground">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tabular text-caption text-muted-foreground">
                   <span>{formatBatchTimestamp(batch.submittedAt)}</span>
                   <span aria-hidden="true">·</span>
                   <span className="truncate">{batch.submittedBy}</span>
@@ -210,9 +211,11 @@ export default function BulkHistoryPage() {
             );
           })}
           {pageRows.length === 0 && (
-            <p className="py-8 text-center text-body text-muted-foreground">No batches match your search.</p>
+            <TableCard>
+              <p className="py-8 text-center text-body text-muted-foreground">No batches match your search.</p>
+            </TableCard>
           )}
-        </TableCard>
+        </div>
 
         <div className="hidden @min-[840px]:block">
           <TableCard>
@@ -223,14 +226,14 @@ export default function BulkHistoryPage() {
                   <TableHead>Batch</TableHead>
                   <TableHead>Batch ID</TableHead>
                   <TableHead>Submitted By</TableHead>
-                  <TableHead className="text-right">Payments</TableHead>
+                  <TableHead className="text-right">Success Rate</TableHead>
                   <TableHead className="text-right">Total (GHS)</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {pageRows.map((batch) => {
-                  const sum = totals(batch.lines);
+                  const sum = batchTotals(batch);
                   const status = batchStatusMeta(batch);
                   const href = `/business/payments/bulk/${batch.id}`;
                   return (
@@ -253,8 +256,19 @@ export default function BulkHistoryPage() {
                       </TableCell>
                       <TableCell className="tabular whitespace-nowrap text-muted-foreground">{batch.id}</TableCell>
                       <TableCell className="text-muted-foreground">{batch.submittedBy}</TableCell>
-                      <TableCell className="tabular text-right">{batch.lines.length}</TableCell>
-                      <TableCell className="tabular text-right">{formatMoney(sum.amount, "GHS", true).replace(/^GHS\s*/, "")}</TableCell>
+                      <TableCell className="tabular text-right whitespace-nowrap">
+                        {(() => {
+                          const rate = successRateInfo(batch);
+                          if (!rate.pct) return <span className="text-muted-foreground">{rate.text}</span>;
+                          return (
+                            <>
+                              <span className="text-foreground">{rate.text}</span>{" "}
+                              <span className="text-muted-foreground">({rate.pct})</span>
+                            </>
+                          );
+                        })()}
+                      </TableCell>
+                      <TableCell className="tabular text-right">{formatMoney(sum.amount, "GHS", showAmounts).replace(/^GHS\s*/, "")}</TableCell>
                       <TableCell>
                         <Badge variant={status.variant}>{status.label}</Badge>
                       </TableCell>

@@ -4,14 +4,22 @@
  */
 
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { GLASS_TILE_CLASS } from "@/components/ui/list-card";
+import { cn } from "@/lib/utils";
 import { railLabel, type LeftOutLine } from "@/lib/corporate/bulk";
 
 export default function LeftOutList({ lines }: { lines: LeftOutLine[] }) {
   return (
     <div className="@container w-full min-w-0">
-      <TableCard className="divide-y divide-border/60 @min-[640px]:hidden">
+      <div className="flex flex-col gap-3 @min-[640px]:hidden">
         {lines.map((l) => (
-          <div key={l.row} className="flex min-w-0 flex-col gap-2 p-4">
+          <div
+            key={l.row}
+            className={cn(
+              GLASS_TILE_CLASS,
+              "flex min-w-0 flex-col gap-3 rounded-2xl p-4 shadow-[var(--shadow-card)]"
+            )}
+          >
             <div className="flex min-w-0 items-start justify-between gap-3">
               <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">
                 {l.name || "No name"}
@@ -20,7 +28,7 @@ export default function LeftOutList({ lines }: { lines: LeftOutLine[] }) {
                 GHS {l.amount.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tabular text-caption text-muted-foreground">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tabular text-caption text-muted-foreground">
               <span>#{l.row}</span>
               <span aria-hidden="true">·</span>
               <span>{railLabel(l.rail)}</span>
@@ -34,7 +42,7 @@ export default function LeftOutList({ lines }: { lines: LeftOutLine[] }) {
             <p className="text-caption leading-snug text-destructive-text">{l.problem}</p>
           </div>
         ))}
-      </TableCard>
+      </div>
 
       <div className="hidden @min-[640px]:block">
         <TableCard>

@@ -20,7 +20,7 @@
 import { detectTelcoNetwork, getDetailedFeeBreakdown, NETWORKS, PAYMENT_METHODS } from "@/components/payments/flows/shared";
 import { LOCAL_BANK_METHODS, MOCK_BANK_CODES, listedBank, needsBranch, routeSortCode } from "../bank-codes-mock";
 import { csvRows, looksLikeExcelScientific, splitCsvRow } from "../csv";
-import { recordTransaction, type Transaction } from "../mock-data";
+import { formatShortDate, recordTransaction, type Transaction } from "../mock-data";
 import { operatorFromName } from "../operators";
 import { isCompleteGhanaMobile, toLocalMobile } from "../phone";
 import { roundMoney, sumMoney } from "../money";
@@ -122,6 +122,8 @@ export interface BulkBatch {
   /** The ledger entry and the approval item it created. */
   transactionId?: string;
   approvalId?: string;
+  /** Who approved or returned a sample batch that has no approval item behind it. Real ones read the approval's trail. */
+  decided?: { by: string; at: string };
 }
 
 /* ── Checking lines ────────────────────────────────────────────────────────── */
@@ -291,6 +293,39 @@ export function totals(lines: BulkLine[]) {
   return { amount, fees, debit: roundMoney(amount + fees) };
 }
 
+/** The fee a batch line was charged. A failed line was never debited, so it carries none (to confirm with the bank). */
+export function lineFee(line: BatchLine): number {
+  return line.status === "failed" ? 0 : feeFor(line.rail);
+}
+
+/**
+ * A batch's statement: what was in the file, less what didn't go, plus fees, is what left the account. Use this for any
+ * figure about a submitted batch; `totals` is for lines not yet sent, where nothing can have failed.
+ */
+export function batchTotals(batch: BulkBatch) {
+  const amountOf = (lines: BulkLine[]) => totals(lines).amount;
+  const failedLines = batch.lines.filter((l) => l.status === "failed");
+  const notSentLines = batch.leftOut ?? [];
+  const amount = amountOf(batch.lines.filter((l) => l.status !== "failed"));
+  const fees = sumMoney(batch.lines.map(lineFee));
+  return {
+    inFile: { count: batch.lines.length + notSentLines.length, amount: amountOf([...batch.lines, ...notSentLines]) },
+    notSent: { count: notSentLines.length, amount: amountOf(notSentLines) },
+    failed: { count: failedLines.length, amount: amountOf(failedLines) },
+    /** What reached or is on its way to payees, before fees. */
+    amount,
+    fees,
+    debit: roundMoney(amount + fees),
+  };
+}
+
+/** "2026-08-25 09:15" as "Aug 25, 09:15". */
+export function formatBatchTimestamp(value: string): string {
+  const date = formatShortDate(value.slice(0, 10));
+  const time = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(value) ? value.slice(11, 16) : "";
+  return time ? `${date}, ${time}` : date;
+}
+
 /* ── CSV ───────────────────────────────────────────────────────────────────── */
 
 export const CSV_HEADER = "name,bank,branch_code,account_number,payment_type,amount,reference";
@@ -449,7 +484,7 @@ export function batchReportRows(batch: BulkBatch): string[][] {
       l.account,
       l.rail.toUpperCase(),
       l.amount.toFixed(2),
-      feeFor(l.rail).toFixed(2),
+      lineFee(l).toFixed(2),
       l.reference,
       l.status,
       l.failure ?? "",
@@ -600,6 +635,10 @@ const EXTRA_BATCHES: BulkBatch[] = Array.from({ length: 28 }, (_, i) => {
     fileHash: `seed-${num}`,
     submittedBy: EXTRA_SENDERS[i % EXTRA_SENDERS.length],
     submittedAt: `2026-${month}-${day} 09:${String((i * 7) % 60).padStart(2, "0")}`,
+    decided:
+      status === "awaiting-approval"
+        ? undefined
+        : { by: "Esther Appiah", at: `2026-${month}-${day} 11:${String((i * 11) % 60).padStart(2, "0")}` },
     status,
     schedule,
     lines,
@@ -608,6 +647,24 @@ const EXTRA_BATCHES: BulkBatch[] = Array.from({ length: 28 }, (_, i) => {
 
 export const BULK_BATCHES: BulkBatch[] = [
   {
+    id: "batch-0092",
+    name: "Monthly Staff Stipends",
+    accountId: "acc-001",
+    fileName: "staff-stipends-monthly.csv",
+    fileHash: "seed-0092",
+    submittedBy: "Ransford Gyasi",
+    submittedAt: "2026-08-25 09:15",
+    decided: { by: "Esther Appiah", at: "2026-08-25 10:40" },
+    status: "released",
+    schedule: { kind: "repeat", frequency: "Monthly", startDate: "2026-09-25", status: "active" },
+    lines: seedLines([
+      { name: "Ama Darko", bank: "Absa Bank Ghana Limited", sortCode: "030104", account: "0119223477120", rail: "ach", amount: 1_200, reference: "Transport stipend", status: "paid" },
+      { name: "Yaw Mensah", bank: "Ecobank Ghana Ltd", sortCode: "080101", account: "1441009873311", rail: "gip", amount: 1_500, reference: "Field allowance", status: "paid" },
+      { name: "Akua Boakye", bank: "GCB Bank PLC", account: "1001223477990", rail: "gcb", amount: 1_100, reference: "Transport stipend", status: "paid" },
+      { name: "Kofi Nyarko", bank: "Stanbic Bank", sortCode: "200102", account: "9040007712345", rail: "ach", amount: 1_350, reference: "Meal stipend", status: "paid" },
+    ]),
+  },
+  {
     id: "batch-0091",
     name: "Payroll — August",
     accountId: "acc-002",
@@ -615,6 +672,7 @@ export const BULK_BATCHES: BulkBatch[] = [
     fileHash: "seed-0091",
     submittedBy: "Ransford Gyasi",
     submittedAt: "2026-08-10 08:40",
+    decided: { by: "Esther Appiah", at: "2026-08-10 11:05" },
     status: "released",
     schedule: { kind: "repeat", frequency: "Monthly", startDate: "2026-08-28", status: "active" },
     transactionId: "txn-002",
@@ -634,6 +692,7 @@ export const BULK_BATCHES: BulkBatch[] = [
     fileHash: "seed-0090",
     submittedBy: "Ransford Gyasi",
     submittedAt: "2026-08-08 09:05",
+    decided: { by: "Esther Appiah", at: "2026-08-08 09:50" },
     status: "released",
     leftOut: [
       {

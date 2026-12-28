@@ -16,6 +16,8 @@ import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Skeleton } from "skullet/react";
 import { Button } from "@/components/ui/button";
+import { GLASS_TILE_CLASS } from "@/components/ui/list-card";
+import { cn } from "@/lib/utils";
 import { ChevronDown, RefreshCw, TrendingDown, TrendingUp } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { CurrencyLogo } from "@/components/ui/currency-logo";
@@ -259,42 +261,49 @@ function FxRatesTab() {
 
             {/* Rates board */}
             <section className="@container flex flex-col gap-2">
-              <TableCard>
-                {/* Narrow container: one row per pair */}
-                <div className="divide-y divide-border @min-[440px]:hidden">
-                  {FX_RATES.map((r) => {
-                    const up = r.changePct >= 0;
-                    return (
-                      <div key={r.pair} className="flex items-center justify-between gap-2 p-3">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <CurrencyLogo currency={r.base} size={26} />
-                          <span className="text-body font-medium text-foreground tabular">{r.base}</span>
-                        </div>
-
-                        <div className="flex shrink-0 flex-col items-end">
-                          <div className="flex items-center gap-2 text-body font-medium text-foreground tabular">
-                            <span>Buy {formatRate(r.buy)}</span>
-                            <span className="text-muted-foreground/50">·</span>
-                            <span>Sell {formatRate(r.sell)}</span>
-                          </div>
-                          <span
-                            className={`mt-0.5 inline-flex items-center gap-1 text-caption font-medium tabular ${
-                              up ? "text-success-text" : "text-destructive"
-                            }`}
-                          >
-                            {up ? <TrendingUp size={12} aria-hidden="true" /> : <TrendingDown size={12} aria-hidden="true" />}
-                            {up ? "+" : ""}
-                            {r.changePct.toFixed(2)}%
-                          </span>
-                        </div>
+              {/* Narrow container: one spaced card per pair */}
+              <div className="flex flex-col gap-3 @min-[440px]:hidden">
+                {FX_RATES.map((r) => {
+                  const up = r.changePct >= 0;
+                  return (
+                    <div
+                      key={r.pair}
+                      className={cn(
+                        GLASS_TILE_CLASS,
+                        "flex items-center justify-between gap-3 rounded-2xl p-4 shadow-[var(--shadow-card)]"
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <CurrencyLogo currency={r.base} size={26} />
+                        <span className="text-body font-medium text-foreground tabular">{r.base}</span>
                       </div>
-                    );
-                  })}
-                </div>
 
-                {/* 440px+ container: the pair table */}
-                <div className="hidden overflow-x-auto @min-[440px]:block">
-                  <Table className="min-w-[440px]">
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <div className="flex items-center gap-2 text-body font-medium text-foreground tabular">
+                          <span>Buy {formatRate(r.buy)}</span>
+                          <span className="text-muted-foreground/50">·</span>
+                          <span>Sell {formatRate(r.sell)}</span>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 text-caption font-medium tabular ${
+                            up ? "text-success-text" : "text-destructive"
+                          }`}
+                        >
+                          {up ? <TrendingUp size={12} aria-hidden="true" /> : <TrendingDown size={12} aria-hidden="true" />}
+                          {up ? "+" : ""}
+                          {r.changePct.toFixed(2)}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* 440px+ container: the pair table */}
+              <div className="hidden @min-[440px]:block">
+                <TableCard>
+                  <div className="overflow-x-auto">
+                    <Table className="min-w-[440px]">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Currency</TableHead>
@@ -332,8 +341,9 @@ function FxRatesTab() {
                       })}
                     </TableBody>
                   </Table>
-                </div>
-              </TableCard>
+                  </div>
+                </TableCard>
+              </div>
             </section>
           </div>
         </Skeleton>

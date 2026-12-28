@@ -23,6 +23,8 @@ import Link from "next/link";
 import { BarChart3, Download, Search } from "@/components/ui/icons";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { GLASS_TILE_HOVER_CLASS } from "@/components/ui/list-card";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { TransactionStatusBadge } from "@/components/StatusBadge";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
@@ -240,12 +242,15 @@ export default function ReportsPage() {
       {(effective === "populated" || (effective === "loading" && rowCount > 0)) && (
       <Skeleton loading={effective === "loading"}>
         <div className="@container w-full min-w-0">
-          <TableCard className="divide-y divide-border/60 @min-[720px]:hidden">
+          <div className="flex flex-col gap-3 @min-[720px]:hidden">
             {txRows.map((t) => (
               <Link
                 key={t.id}
                 href={`/transactions?open=${encodeURIComponent(t.id)}`}
-                className="flex min-w-0 flex-col gap-2 p-4 transition-colors duration-hover hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                className={cn(
+                  GLASS_TILE_HOVER_CLASS,
+                  "flex min-w-0 flex-col gap-3 rounded-2xl p-4 shadow-[var(--shadow-card)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                )}
               >
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{t.description}</span>
@@ -261,7 +266,7 @@ export default function ReportsPage() {
                 </div>
               </Link>
             ))}
-          </TableCard>
+          </div>
 
           <div className="hidden @min-[720px]:block">
             <TableCard>

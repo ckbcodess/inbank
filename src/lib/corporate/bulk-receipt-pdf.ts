@@ -4,7 +4,7 @@
  */
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { feeFor, formatSchedule, railLabel, totals, type BulkBatch } from "./bulk";
+import { batchTotals, formatSchedule, lineFee, railLabel, type BulkBatch } from "./bulk";
 
 const PAGE_W = 595.28; // A4 portrait
 const PAGE_H = 841.89;
@@ -42,13 +42,14 @@ export async function downloadBatchReceiptPdf(batch: BulkBatch, accountLabel?: s
   page.drawText(batch.name, { x: MARGIN, y, size: 18, font: medium, color: ink });
   y -= 18;
 
-  const sum = totals(batch.lines);
+  const sum = batchTotals(batch);
   const meta = [
     `Batch ID: ${batch.id}`,
     `Submitted by: ${batch.submittedBy}`,
     `Submitted at: ${batch.submittedAt}`,
     ...(accountLabel ? [`From account: ${accountLabel}`] : []),
     ...(batch.schedule && batch.schedule.kind !== "now" ? [`Schedule: ${formatSchedule(batch.schedule)}`] : []),
+    ...(sum.failed.count > 0 ? [`Failed, not debited: ${sum.failed.count}, ${money(sum.failed.amount)}`] : []),
     `Status: ${batch.status === "awaiting-approval" ? "Pending approval" : batch.status === "returned" ? "Returned" : "Released"}`,
   ];
 
@@ -61,7 +62,7 @@ export async function downloadBatchReceiptPdf(batch: BulkBatch, accountLabel?: s
   page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_W - MARGIN, y }, thickness: 0.75, color: rule });
   y -= 18;
 
-  page.drawText(`Payments: ${batch.lines.length}`, { x: MARGIN, y, size: 11, font: medium, color: ink });
+  page.drawText(`Payments: ${batch.lines.length - sum.failed.count}`, { x: MARGIN, y, size: 11, font: medium, color: ink });
   page.drawText(`Amount: ${money(sum.amount)}`, { x: MARGIN + 120, y, size: 11, font: medium, color: ink });
   page.drawText(`Fees: ${money(sum.fees)}`, { x: MARGIN + 290, y, size: 11, font: medium, color: ink });
   page.drawText(`Total: ${money(sum.debit)}`, { x: MARGIN + 400, y, size: 11, font: medium, color: ink });
@@ -87,7 +88,7 @@ export async function downloadBatchReceiptPdf(batch: BulkBatch, accountLabel?: s
     if (y === PAGE_H - MARGIN) {
       drawTableHeader();
     }
-    const fee = feeFor(l.rail);
+    const fee = lineFee(l);
     const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 
     page.drawText(String(l.row), { x: MARGIN + 4, y, size: 8.5, font: regular, color: muted });

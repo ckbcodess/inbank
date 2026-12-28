@@ -197,6 +197,20 @@ export default function HeaderBreadcrumbs() {
     return <BreadcrumbView list={groupCrumbs} />;
   }
 
+  // Bulk Upload is separate from Send & Pay, so its trail starts at Bulk Upload.
+  if (segments[0] === "business" && segments[1] === "payments" && segments[2] === "bulk") {
+    const sub = segments[3];
+    const subLabel = sub === "history" ? "Past Batches" : sub ? "Batch Details" : undefined;
+    return (
+      <BreadcrumbView
+        list={[
+          { label: "Bulk Upload", href: "/business/payments/bulk", isLast: !sub },
+          ...(subLabel ? [{ label: subLabel, href: pathname, isLast: true }] : []),
+        ]}
+      />
+    );
+  }
+
   // An approval is one page, named for what is being approved. Its "payment" or "trade" segment is not a page.
   if (segments[0] === "business" && segments[1] === "tasks" && (segments[2] === "payment" || segments[2] === "trade") && segments.length > 3) {
     return (
