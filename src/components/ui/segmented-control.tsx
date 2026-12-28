@@ -13,7 +13,7 @@
  * never widens it and shoves its neighbours.
  */
 
-import { useId, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { SPRING } from "@/lib/motion";
@@ -45,23 +45,72 @@ export function SegmentedControl<T extends string>({
   fullWidth = false,
   ...rest
 }: SegmentedControlProps<T>) {
-  const indicatorId = useId();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const btnRefs = useRef<Map<T, HTMLButtonElement>>(new Map());
+  const prevValueRef = useRef<T>(value);
+  const [thumb, setThumb] = useState<{ left: number; width: number; animate: boolean } | null>(null);
+
+  const measure = useCallback(
+    (animate: boolean) => {
+      const btn = btnRefs.current.get(value);
+      if (!btn) {
+        setThumb(null);
+        return;
+      }
+      const next = { left: btn.offsetLeft, width: btn.offsetWidth, animate };
+      setThumb((prev) =>
+        prev && prev.left === next.left && prev.width === next.width && prev.animate === next.animate ? prev : next
+      );
+    },
+    [value]
+  );
+
+  // Measure relative to the track (not the viewport) so centering/resizing/animating containers like modals
+  // can never make the pill fly vertically or diagonally off its rail.
+  useLayoutEffect(() => {
+    const valueChanged = prevValueRef.current !== value;
+    prevValueRef.current = value;
+    measure(valueChanged);
+  }, [value, options, fullWidth, measure]);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => measure(false));
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, [measure]);
+
   return (
     <div
+      ref={trackRef}
       role="radiogroup"
       aria-label={rest["aria-label"]}
       className={cn(
         fullWidth
-          ? "flex h-(--control-md) w-full items-center rounded-xl bg-chip p-1"
-          : "inline-flex h-(--control-md) w-fit max-w-full flex-nowrap items-center overflow-x-auto overflow-y-hidden no-scrollbar rounded-xl bg-chip p-1",
+          ? "relative flex h-(--control-md) w-full items-center rounded-xl bg-chip p-1"
+          : "relative inline-flex h-(--control-md) w-fit max-w-full flex-nowrap items-center overflow-x-auto overflow-y-hidden no-scrollbar rounded-xl bg-chip p-1",
         className
       )}
     >
+      {thumb && (
+        <motion.span
+          aria-hidden="true"
+          initial={false}
+          animate={{ x: thumb.left, width: thumb.width }}
+          transition={thumb.animate ? SPRING.settle : { duration: 0 }}
+          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-chip-selected shadow-sm"
+        />
+      )}
       {options.map((o) => {
         const active = o.value === value;
         return (
           <button
             key={o.value}
+            ref={(el) => {
+              if (el) btnRefs.current.set(o.value, el);
+              else btnRefs.current.delete(o.value);
+            }}
             type="button"
             role="radio"
             aria-checked={active}
@@ -75,14 +124,6 @@ export function SegmentedControl<T extends string>({
               active ? "text-chip-selected-foreground" : "text-chip-foreground hover:text-chip-selected-foreground"
             )}
           >
-            {active && (
-              <motion.span
-                layoutId={indicatorId}
-                aria-hidden="true"
-                className="absolute inset-0 rounded-lg bg-chip-selected shadow-sm"
-                transition={SPRING.settle}
-              />
-            )}
             {o.icon ? (
               <span className="relative flex">{o.icon}</span>
             ) : (

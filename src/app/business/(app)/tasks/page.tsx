@@ -34,6 +34,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { GLASS_TILE_HOVER_CLASS } from "@/components/ui/list-card";
+import { cn } from "@/lib/utils";
 import { StateSwitcher } from "@/components/states/StateSwitcher";
 import {
   FilteredEmptyState,
@@ -364,13 +366,13 @@ function Tasks() {
           (effective === "loading" && rows.length > 0)) && (
           <Skeleton loading={effective === "loading"}>
             <div className="@container w-full min-w-0">
-              {/* Below 880px container width (the table's measured minimum), render rows as calm stacked cards. */}
-              <TableCard className="divide-y divide-border/60 @min-[880px]:hidden">
+              {/* Below 880px container width (the table's measured minimum), render rows as spaced individual cards. */}
+              <div className="flex flex-col gap-3 @min-[880px]:hidden">
                 {rows.map((e) => (
                   <EntryCard key={e.key} entry={e} accountNumber={accountNumber(e.accountId)} byApprover={byApprover} />
                 ))}
                 {effective === "partial-load" && <PartialLoadFooter />}
-              </TableCard>
+              </div>
 
               {/* At 880px+ container width, show the full 7-column table. */}
               <div className="hidden @min-[880px]:block">
@@ -458,7 +460,10 @@ function EntryCard({ entry, accountNumber, byApprover }: { entry: RequestEntry; 
   return (
     <Link
       href={href}
-      className="flex min-w-0 flex-col gap-2 p-4 transition-colors duration-hover hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+      className={cn(
+        GLASS_TILE_HOVER_CLASS,
+        "flex min-w-0 flex-col gap-3 rounded-2xl p-4 shadow-[var(--shadow-card)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      )}
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{name}</span>
@@ -477,7 +482,7 @@ function EntryCard({ entry, accountNumber, byApprover }: { entry: RequestEntry; 
         </Badge>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tabular text-caption text-muted-foreground">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tabular text-caption text-muted-foreground">
         <span>
           {formatShortDate(entry.at.slice(0, 10))}
           {time && `, ${time}`}

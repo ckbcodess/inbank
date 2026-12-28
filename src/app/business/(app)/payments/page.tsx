@@ -55,7 +55,7 @@ export default function BusinessPaymentsPage() {
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <ActionTile href="/business/payments/bank" icon={BANK_ICON} title="To Bank" compactOnMobile bareIcon />
             <ActionTile href="/business/payments/wallet" icon={WALLET_ICON} title="To Wallet" compactOnMobile bareIcon />
-            <ActionTile href="/business/payments/group" icon={GROUP_ICON} title="To Group" description="Up to 10 beneficiaries" compactOnMobile bareIcon />
+            <ActionTile href="/business/payments/group" icon={GROUP_ICON} title="To Group" compactOnMobile bareIcon />
             <ActionTile href="/business/payments/papss" icon={PAPSS_ICON} title="PAPSS Payments" compactOnMobile bareIcon />
           </div>
         </div>
