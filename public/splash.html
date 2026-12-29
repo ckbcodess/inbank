@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Splash screen option 3</title>
 <meta name="claude:search" content="Animated splash screen for a mobile finance app. A realistic metallic gold coin rises through an amber screen with golden light trails, dragging up a liquid wave of dark patterned background; white liquid follows it out, then an amber eagle logo is drawn and filled. Has replay, half speed and a scrub bar.">
@@ -192,8 +192,8 @@ function drawSea(t){
   gl.uniform3fv(U.drop,D.flatMap(([vx,vy,r])=>f>0?[W/2+Math.sign(vx)*R*.7+vx*f*1.7,oy+vy*f+620*f*f,r*clamp(f/.12)]:[0,0,0]));
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
-let t=0,last=0,on=true,rate=1;
-function tick(now){if(!last)last=now;if(on){t=Math.min(END,t+Math.min(.15,(now-last)/1000)*rate);if(t>=END){on=false;try{window.parent.postMessage({type:'nibs-splash-done'},'*')}catch(e){}}$('scrub').value=t/END*1000;render(t)}last=now;requestAnimationFrame(tick)}
+let t=0,startTime=0,on=true,rate=1;
+function tick(now){if(!startTime)startTime=now;if(on){t=Math.min(END,((now-startTime)/1000)*rate);render(t);$("scrub").value=t/END*1000;if(t>=END){on=false;try{window.parent.postMessage({type:'nibs-splash-done'},'*')}catch(e){}return}}requestAnimationFrame(tick)}
 const play=()=>{t=0;on=true};
 
 $('slow').onclick=e=>{rate=rate==1?.5:1;e.currentTarget.setAttribute('aria-pressed',rate<1);play()};
@@ -201,7 +201,7 @@ $('scrub').oninput=e=>{on=false;t=e.target.value/1000*END;render(t)};
 addEventListener('resize',()=>{layout();render(t)});layout();
 openSea().catch(e=>{console.warn('Liquid opening skipped',e);INTRO=0;$('sea').style.display='none';$('screen').style.background='#fff'}).then(()=>{
 layout();
-if(matchMedia('(prefers-reduced-motion:reduce)').matches){t=END;on=false;setTimeout(function(){try{window.parent.postMessage({type:'nibs-splash-done'},'*')}catch(e){}},250)}
+
 render(t);art.style.opacity='1';requestAnimationFrame(tick);
 window.seek=x=>{on=false;t=x;render(x);return END};
 });
