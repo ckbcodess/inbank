@@ -182,6 +182,8 @@ the outcome first if it passes the memory test. Consolidation tidies up this fil
 
 ## Inbox
 
+- Discovery (2026-12-29): `RETAIL_SIDE_OPEN` in `src/lib/launch.ts` checks `process.env.VERCEL_ENV` and `process.env.VERCEL_GIT_COMMIT_REF` without `NEXT_PUBLIC_`, so in client bundles on Vercel (including preview branches) it is inlined as `false`. Because `LoginView` ran `router.replace("/login?type=business")` whenever `!RETAIL_SIDE_OPEN && searchParams.get("type") !== "business"`, embedding it under the `/` splash screen (`src/app/(landing)/page.tsx`) immediately unmounted the splash iframe mid-animation on live links. Guard the redirect with `if (initialType || pathname !== "/login") return;`.
+
 - Decision (designer, 2026-12-28): **the bulk batch page is the 11C layout** (`/business/payments/bulk/[id]`): payments on the left, a statement beside them that stays in view. Payments in file, less Not Sent, less Failed, plus fees, equals Total Debit. Any figure about a submitted batch comes from `batchTotals()` in `lib/corporate/bulk.ts`; `totals()` is only for lines not yet sent.
 - Question (bank, 2026-12-28): is the fee charged on a bulk line that fails? `lineFee()` assumes not.
 - Gap (2026-12-28): the ledger entry a bulk batch creates keeps the full submitted amount and fee after release, so Transaction History can show more than the batch's Total Debit when a line fails.

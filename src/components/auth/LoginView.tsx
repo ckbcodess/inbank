@@ -3,7 +3,7 @@
 import { InlineError } from "@/components/ui/inline-error";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Building2, Eye, EyeOff, User } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { KeyboardDock } from "@/components/ui/keyboard-dock";
@@ -29,6 +29,7 @@ function findBusinessActorByEmail(email: string): Actor | undefined {
 }
 
 function LoginForm({ initialType }: { initialType?: "personal" | "business" }) {
+  const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [bankingType, setBankingType] = useState<"personal" | "business">(() => {
@@ -51,10 +52,12 @@ function LoginForm({ initialType }: { initialType?: "personal" | "business" }) {
   const [state, setState] = useState<LoginState>(() => (searchParams.get("state") === "error" ? "error" : "idle"));
 
   useEffect(() => {
+    // Only canonicalise /login itself — never redirect away when LoginView is embedded under the / splash screen.
+    if (initialType || pathname !== "/login") return;
     if (!RETAIL_SIDE_OPEN && searchParams.get("type") !== "business") {
       router.replace("/login?type=business");
     }
-  }, [router, searchParams]);
+  }, [initialType, pathname, router, searchParams]);
 
   function handleTypeChange(nextType: "personal" | "business") {
     setBankingType(nextType);
