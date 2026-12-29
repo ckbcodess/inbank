@@ -132,8 +132,8 @@ void main(){
   if(age<1.&&p.y>coin.y&&abs(dx)<R*1.5){
     float face1=.30+.70*abs(cos(yaw)),wide=mix(face1,1.,clamp(age*3.,0.,1.)),fade=smoothstep(.76,.45,age)*smoothstep(0.,130.,foot-p.y),live=exp(-age/.30)*fade;
     vec3 tr=vec3(1.,.60,.15)*.42*exp(-dx*dx/(R*R*(.24+.2*age)*wide*wide))*live*smoothstep(R*.3,R*1.5,p.y-coin.y);
-    for(int i=0;i<15;i++){float n=float(i),h1=hash(n+1.),h2=hash(n+31.),h3=hash(n+71.);
-      float lane=clamp(n/14.*2.-1.+(h3-.5)*.26,-.94,.94)*R*.90;
+    for(int i=0;i<8;i++){float n=float(i),h1=hash(n+1.),h2=hash(n+31.),h3=hash(n+71.);
+      float lane=clamp(n/7.*2.-1.+(h3-.5)*.26,-.94,.94)*R*.90;
       float from=sqrt(max(0.,1.-lane*lane/(R*R)))*R*.80,start=smoothstep(from,from+R*(.35+.8*h2),p.y-coin.y);
       float x=lane*wide*(1.-.30*age)+sin(p.y*.012+n*1.9+time*1.2)*(1.+10.*age)*(h1-.3);
       float w=mix(.6,2.1,h2*h2)*(1.+1.5*age),life=exp(-age/(.34*mix(.45,1.35,h3)))*fade;
@@ -146,14 +146,14 @@ void main(){
   vec4 c=vec4(0.);
   if(abs(p.x-coin.x)<R*1.2+abs(vel.x)&&abs(p.y-coin.y)<R*1.2+abs(vel.y)){
     float jit=hash(dot(p,vec2(.71,1.37)))-.5;
-    for(int i=0;i<12;i++){vec4 k=coinAt(p,(float(i)+.5+jit*.8)/12.-.5);c+=vec4(k.rgb*k.a,k.a);}
-    c/=12.;c.rgb*=1.12;c.rgb=c.rgb/(1.+max(c.rgb-.8,0.)*.5);}
+    for(int i=0;i<4;i++){vec4 k=coinAt(p,(float(i)+.5+jit*.8)/4.-.5);c+=vec4(k.rgb*k.a,k.a);}
+    c/=4.;c.rgb*=1.12;c.rgb=c.rgb/(1.+max(c.rgb-.8,0.)*.5);}
   float under=length(p-coin-vec2(0.,R*.16))-R*.92;col*=1.-.22*smoothstep(26.,-10.,under)*step(m,900.);
   if(m<e){float g=smoothstep(e,-e,m);vec3 w=vec3(1.)-vec3(.13,.11,.08)*exp(-pow((m+13.)/7.,2.));col=mix(col,w,g);}
   col=col*(1.-c.a)+c.rgb;
   gl_FragColor=vec4(col,1.);}`;
 let gl,U={},seaReady=false,DPR=1;
-function sizeSea(){if(!gl)return;const c=$('sea');DPR=Math.min(devicePixelRatio||1,2);c.width=Math.round(art.clientWidth*DPR);c.height=Math.round(art.clientHeight*DPR);gl.viewport(0,0,c.width,c.height)}
+function sizeSea(){if(!gl)return;const c=$('sea');DPR=matchMedia('(pointer: coarse)').matches?1:Math.min(devicePixelRatio||1,1.5);c.width=Math.round(art.clientWidth*DPR);c.height=Math.round(art.clientHeight*DPR);gl.viewport(0,0,c.width,c.height)}
 async function openSea(){
   gl=$('sea').getContext('webgl',{alpha:false,antialias:false});if(!gl)throw 0;
   const pr=gl.createProgram();
@@ -193,7 +193,7 @@ function drawSea(t){
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 let t=0,last=0,on=true,rate=1;
-function tick(now){if(on){t=Math.min(END,t+Math.min(.05,(now-last)/1000)*rate);if(t>=END){on=false;try{window.parent.postMessage({type:'nibs-splash-done'},'*')}catch(e){}}$('scrub').value=t/END*1000;render(t)}last=now;requestAnimationFrame(tick)}
+function tick(now){if(!last)last=now;if(on){t=Math.min(END,t+Math.min(.05,(now-last)/1000)*rate);if(t>=END){on=false;try{window.parent.postMessage({type:'nibs-splash-done'},'*')}catch(e){}}$('scrub').value=t/END*1000;render(t)}last=now;requestAnimationFrame(tick)}
 const play=()=>{t=0;on=true};
 
 $('slow').onclick=e=>{rate=rate==1?.5:1;e.currentTarget.setAttribute('aria-pressed',rate<1);play()};

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { LoginView } from "@/components/auth/LoginView";
 import { markAppBooted } from "@/lib/app-splash";
 
-const FALLBACK_MS = 5200;
+const FALLBACK_MS = 9000;
 const FADE_MS = 500;
 
 export default function SplashEntryPage() {
