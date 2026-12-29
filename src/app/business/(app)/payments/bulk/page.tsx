@@ -940,12 +940,12 @@ function BulkPayment() {
     const sheetHeaderActions = (
       <div className="flex items-center gap-2">
         {leftOut.length > 0 && (
-          <Button variant="outline" size="md" onClick={downloadLeftOut}>
+          <Button variant="outline" onClick={downloadLeftOut}>
             <Download size={15} aria-hidden="true" />
             Failed CSV ({leftOut.length})
           </Button>
         )}
-        <Button variant="outline" size="md" onClick={() => setAddFileModal(true)}>
+        <Button variant="outline" onClick={() => setAddFileModal(true)}>
           <Upload size={15} aria-hidden="true" />
           Add or Replace
         </Button>
@@ -1147,7 +1147,7 @@ function BulkPayment() {
   /* ── Upload ───────────────────────────────────────────────────────────────── */
   const pastBatchesAction =
     !intake && lines.length === 0 ? (
-      <Button variant="outline" size="md" nativeButton={false} render={<Link href="/business/payments/bulk/history" />}>
+      <Button variant="outline" nativeButton={false} render={<Link href="/business/payments/bulk/history" />}>
         Past Batches
       </Button>
     ) : undefined;

@@ -136,7 +136,7 @@ function Tasks() {
   const mayRaise = actor ? canInitiate(actor) : false;
   const [newRequestOpen, setNewRequestOpen] = useState(false);
   const newRequest = (
-    <Button size="md" onClick={() => setNewRequestOpen(true)}>
+    <Button onClick={() => setNewRequestOpen(true)}>
       <Plus size={15} aria-hidden="true" />
       New Request
     </Button>

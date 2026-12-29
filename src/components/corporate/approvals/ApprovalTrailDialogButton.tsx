@@ -18,7 +18,7 @@ export default function ApprovalTrailDialogButton({ item, mine }: { item: Approv
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
         <Eye size={15} aria-hidden="true" />
         Full trail
       </Button>

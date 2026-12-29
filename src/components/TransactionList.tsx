@@ -794,7 +794,7 @@ export default function TransactionList({
       <PageHeader
         title="Transaction History"
         actions={
-        <Button variant="outline" size="md"
+        <Button variant="outline"
           onClick={() => exportTransactionsCSV(results)}
           className="gap-2 px-2 sm:px-3 shrink-0"
         >

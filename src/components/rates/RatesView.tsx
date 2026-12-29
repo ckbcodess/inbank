@@ -121,7 +121,7 @@ function RatesContent() {
         actions={
           <div className="flex items-center gap-3">
             <span className="text-caption text-muted-foreground tabular">Last updated {formatDateTime(updatedAt)}</span>
-            <Button variant="outline" size="md" loading={refreshing} onClick={refresh}>
+            <Button variant="outline" loading={refreshing} onClick={refresh}>
               <RefreshCw size={15} aria-hidden="true" />
               Refresh
             </Button>

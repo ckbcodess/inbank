@@ -113,7 +113,7 @@ function PaneHeader({
         type="button"
         onClick={onBack}
         aria-label="Back to settings"
-        className="-ml-3 mt-1 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-hover hover:text-foreground sm:hidden"
+        className="-ml-3 mt-1 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-hover hover:text-foreground sm:hidden group-data-[sheet]/pane:sm:flex"
       >
         <ChevronLeft size={18} />
       </button>

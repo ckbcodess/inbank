@@ -375,7 +375,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="md" loading={downloadingPdf}>
+                <Button variant="outline" loading={downloadingPdf}>
                   <Download size={15} aria-hidden="true" />
                   Export
                   <ChevronDown size={14} aria-hidden="true" />
