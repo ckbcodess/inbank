@@ -57,6 +57,7 @@ import { ROLE_LABEL, type Actor } from "@/lib/roles";
 import { useDevUserStore, DEMO_USER_CONFIGS } from "@/lib/dev-user-simulation";
 import { SimpleTooltip } from "@/components/ui/tooltip";
 import HeaderBreadcrumbs from "./HeaderBreadcrumbs";
+import { HelpSheet } from "./HelpSheet";
 import { ProfileSheet } from "./ProfileSheet";
 import { ContactSupportDialog } from "@/components/help/ContactSupportDialog";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
@@ -162,6 +163,7 @@ export default function TopHeader({
   const { t } = useTranslation();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const devPanelOpen = useDevModePanel((s) => s.open);
   const toggleDevPanel = useDevModePanel((s) => s.toggle);
@@ -332,66 +334,86 @@ export default function TopHeader({
 
         {/* Global FX Header Ticker */}
 
-        {/* Help & Support. Business has the same menu, minus What is new and the tour (the tour points at the personal dashboard). */}
+        {/* Help & Support. Bottom sheet on mobile, dropdown on desktop. */}
         {actor.shell === "customer" && (
-          <DropdownMenu>
-            <SimpleTooltip content={t("header.help", "Help & Support")} side="bottom">
-              <DropdownMenuTrigger
-                render={<Button variant="ghost" size="icon-sm" className="shrink-0" />}
-                aria-label={t("header.help", "Help & Support")}
-              >
-                <CircleHelp size={16} />
-              </DropdownMenuTrigger>
-            </SimpleTooltip>
-            <DropdownMenuContent align="end" sideOffset={6} className="w-[220px] p-2 rounded-2xl">
-              {!business && (
-                // There is no release-notes screen yet, so this goes nowhere until one exists.
-                <DropdownMenuItem className={HELP_ITEM}>
-                  <Sparkles size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span>{t("header.whatsNew", "What is new?")}</span>
-                </DropdownMenuItem>
-              )}
-              {/* Replays the tour on purpose. The automatic start happens once per person (lib/product-tour.ts). */}
-              <DropdownMenuItem onClick={playTour} className={HELP_ITEM}>
-                <Play size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.playTour", "Play tour guide")}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href={business ? "/business/locate-us" : "/locate-us"} />} className={HELP_ITEM}>
-                <MapPin size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.locateUs", "Locate us")}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setContactOpen(true)} className={HELP_ITEM}>
-                <Headset size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.contactSupport", "Contact support")}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href={helpBase} />} className={HELP_ITEM}>
-                <CircleHelp size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.faqs", "FAQs")}</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="my-1" />
-              <DropdownMenuItem
-                render={<a href="https://www.gcbbank.com.gh/privacy-policy" target="_blank" rel="noopener noreferrer" />}
-                className={`${HELP_ITEM} group`}
-              >
-                <Info size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.privacyPolicy", "Privacy policy")}</span>
-                <ExternalLink size={14} className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100" aria-hidden="true" />
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                render={<a href="https://www.gcbbank.com.gh" target="_blank" rel="noopener noreferrer" />}
-                className={`${HELP_ITEM} group`}
-              >
-                <FileText size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.terms", "Terms of service")}</span>
-                <ExternalLink size={14} className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100" aria-hidden="true" />
-              </DropdownMenuItem>
-              {/* Lands on Reported Issues with the form open, so the new case shows where it will be tracked. */}
-              <DropdownMenuItem render={<Link href={`${helpBase}/issues?new=1`} />} className={HELP_ITEM}>
-                <MessageSquareWarning size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.reportIssue", "Report an issue")}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0 md:hidden"
+              onClick={() => setHelpOpen(true)}
+              aria-label={t("header.help", "Help & Support")}
+            >
+              <CircleHelp size={16} />
+            </Button>
+            <div className="hidden md:block">
+              <DropdownMenu>
+                <SimpleTooltip content={t("header.help", "Help & Support")} side="bottom">
+                  <DropdownMenuTrigger
+                    render={<Button variant="ghost" size="icon-sm" className="shrink-0" />}
+                    aria-label={t("header.help", "Help & Support")}
+                  >
+                    <CircleHelp size={16} />
+                  </DropdownMenuTrigger>
+                </SimpleTooltip>
+                <DropdownMenuContent align="end" sideOffset={6} className="w-[220px] p-2 rounded-2xl">
+                  {!business && (
+                    // There is no release-notes screen yet, so this goes nowhere until one exists.
+                    <DropdownMenuItem className={HELP_ITEM}>
+                      <Sparkles size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span>{t("header.whatsNew", "What is new?")}</span>
+                    </DropdownMenuItem>
+                  )}
+                  {/* Replays the tour on purpose. The automatic start happens once per person (lib/product-tour.ts). */}
+                  <DropdownMenuItem onClick={playTour} className={HELP_ITEM}>
+                    <Play size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.playTour", "Play tour guide")}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href={business ? "/business/locate-us" : "/locate-us"} />} className={HELP_ITEM}>
+                    <MapPin size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.locateUs", "Locate us")}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setContactOpen(true)} className={HELP_ITEM}>
+                    <Headset size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.contactSupport", "Contact support")}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href={helpBase} />} className={HELP_ITEM}>
+                    <CircleHelp size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.faqs", "FAQs")}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="my-1" />
+                  <DropdownMenuItem
+                    render={<a href="https://www.gcbbank.com.gh/privacy-policy" target="_blank" rel="noopener noreferrer" />}
+                    className={`${HELP_ITEM} group`}
+                  >
+                    <Info size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.privacyPolicy", "Privacy policy")}</span>
+                    <ExternalLink size={14} className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100" aria-hidden="true" />
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    render={<a href="https://www.gcbbank.com.gh" target="_blank" rel="noopener noreferrer" />}
+                    className={`${HELP_ITEM} group`}
+                  >
+                    <FileText size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.terms", "Terms of service")}</span>
+                    <ExternalLink size={14} className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100" aria-hidden="true" />
+                  </DropdownMenuItem>
+                  {/* Lands on Reported Issues with the form open, so the new case shows where it will be tracked. */}
+                  <DropdownMenuItem render={<Link href={`${helpBase}/issues?new=1`} />} className={HELP_ITEM}>
+                    <MessageSquareWarning size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>{t("header.reportIssue", "Report an issue")}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <HelpSheet
+              open={helpOpen}
+              onOpenChange={setHelpOpen}
+              business={business}
+              onPlayTour={playTour}
+              onContactSupport={() => setContactOpen(true)}
+            />
+          </>
         )}
 
         {actor.shell === "customer" && <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />}
