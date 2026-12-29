@@ -100,6 +100,7 @@ const nextConfig: NextConfig = {
       "/dashboard/:path*",
       "/illustrations/:path*",
       "/icons/:path*",
+      "/fonts/:path*",
       "/plans/:path*",
       "/models/:path*",
       "/hero-film/:path*",
