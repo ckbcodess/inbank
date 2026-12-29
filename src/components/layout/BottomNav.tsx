@@ -3,10 +3,12 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, CreditCard, Home, LayoutGrid, Send, Wallet } from "@/components/ui/icons";
+import { ClipboardList, CreditCard, Home, LayoutGrid, Send, Wallet } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { homePathForProfile } from "@/lib/navigation";
 import { isBusinessProfile } from "@/lib/profile";
+import { canInitiate } from "@/lib/corporate/roles";
+import { canHaveTasks } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
 import { useKeyboardOpen } from "@/lib/use-keyboard-open";
 import { useHideOnScrollDown } from "@/lib/use-scroll-hide";
@@ -35,6 +37,7 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
     return () => document.documentElement.removeAttribute("data-nav-hidden");
   }, [scrolledAway]);
 
+  const actor = useSession((s) => s.actor);
   const activeProfile = useSession((s) => s.activeProfile);
   const homePath = homePathForProfile(activeProfile);
   const business = isBusinessProfile(activeProfile);
@@ -49,9 +52,13 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
   const tabs: TabItem[] = business
     ? [
         { key: "overview", label: "Home", path: homePath, icon: Home },
+        ...(canHaveTasks(actor)
+          ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: ClipboardList }]
+          : []),
+        ...(canInitiate(actor)
+          ? [{ key: "payments", label: "Send & Pay", path: "/business/payments", icon: Send }]
+          : []),
         { key: "accounts", label: "Accounts", path: "/business/accounts", icon: Wallet },
-        { key: "payments", label: "Send & Pay", path: "/business/payments", icon: Send },
-        { key: "transactions", label: "Transactions", path: "/business/transactions", icon: ArrowLeftRight },
         { key: "more", label: "More", icon: LayoutGrid, onClick: onOpenDrawer },
       ]
     : [
@@ -84,8 +91,8 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
               className={cn(
                 "group relative flex flex-col items-center justify-center gap-2 py-1 px-2 rounded-xl transition-[color,background-color,transform] duration-hover cursor-pointer select-none",
                 isActive
-                  ? "text-black dark:text-white font-medium"
-                  : "text-neutral-400 hover:text-neutral-700 dark:text-white/40 dark:hover:text-white/80",
+                  ? "text-foreground font-medium"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon size={21} strokeWidth={isActive ? 1.85 : 1.5} className="shrink-0 transition-colors" />

@@ -26,8 +26,8 @@ export function TasksRow({
 
   return (
     <ul aria-label="Requests" className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-5 sm:gap-4">
-      {STATUS_TILES.map(({ key, label, icon, badgeClass, activeColor }, i) => (
-        <li key={key} className={`flex min-w-0 ${i === STATUS_TILES.length - 1 ? "col-span-2 @min-[640px]:col-span-1" : ""}`}>
+      {STATUS_TILES.map(({ key, label, icon, badgeClass, activeColor }) => (
+        <li key={key} className={key === "all" ? "col-span-2 flex min-w-0 @min-[640px]:col-span-1" : "flex min-w-0"}>
           <TaskTile
             label={label}
             icon={icon}
