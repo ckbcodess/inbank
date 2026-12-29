@@ -55,7 +55,7 @@ export default function SplashEntryPage() {
       <LoginView initialType="business" />
       {phase !== "off" && (
         <div
-          className={`fixed inset-0 z-[100] h-dvh w-screen overflow-hidden bg-[#F9C632] transition-opacity duration-500 ease-out ${phase === "leaving" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+          className={`fixed inset-0 z-[100] h-dvh w-screen overflow-hidden bg-black transition-opacity duration-500 ease-out ${phase === "leaving" ? "pointer-events-none opacity-0" : "opacity-100"}`}
           aria-label="Loading GCB Bank"
         >
           <iframe
