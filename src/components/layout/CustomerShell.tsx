@@ -225,7 +225,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
               <div aria-hidden="true" className="scroll-fade-edge" />
             </main>
             <PullToRefresh />
-            <BottomNav onOpenDrawer={() => setSidebarOpen(true)} />
+            <BottomNav />
           </div>
         </div>
       </div>

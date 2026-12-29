@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, CreditCard, Home, LayoutGrid, Send, Wallet } from "@/components/ui/icons";
+import { ArrowLeftRight, ClipboardList, CreditCard, Home, Send, Wallet } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { homePathForProfile } from "@/lib/navigation";
 import { isBusinessProfile } from "@/lib/profile";
@@ -13,19 +13,14 @@ import { useSession } from "@/lib/session-store";
 import { useKeyboardOpen } from "@/lib/use-keyboard-open";
 import { useHideOnScrollDown } from "@/lib/use-scroll-hide";
 
-interface BottomNavProps {
-  onOpenDrawer: () => void;
-}
-
 interface TabItem {
   key: string;
   label: string;
-  path?: string;
+  path: string;
   icon: React.ElementType;
-  onClick?: () => void;
 }
 
-export function BottomNav({ onOpenDrawer }: BottomNavProps) {
+export function BottomNav() {
   const pathname = usePathname();
   // The software keyboard would sit under this bar and cover what the person is typing, so it steps aside.
   const keyboardOpen = useKeyboardOpen();
@@ -42,8 +37,7 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
   const homePath = homePathForProfile(activeProfile);
   const business = isBusinessProfile(activeProfile);
 
-  const getIsActive = (path?: string) => {
-    if (!path) return false;
+  const getIsActive = (path: string) => {
     if (pathname === path) return true;
     if (path !== homePath && pathname.startsWith(path)) return true;
     return false;
@@ -59,14 +53,14 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
           ? [{ key: "payments", label: "Send & Pay", path: "/business/payments", icon: Send }]
           : []),
         { key: "accounts", label: "Accounts", path: "/business/accounts", icon: Wallet },
-        { key: "more", label: "More", icon: LayoutGrid, onClick: onOpenDrawer },
+        { key: "transactions", label: "Transactions", path: "/business/transactions", icon: ArrowLeftRight },
       ]
     : [
         { key: "overview", label: "Home", path: homePath, icon: Home },
         { key: "accounts", label: "Accounts", path: "/accounts", icon: Wallet },
         { key: "payments", label: "Send & Pay", path: "/payments", icon: Send },
         { key: "cards", label: "Cards", path: "/cards", icon: CreditCard },
-        { key: "more", label: "More", icon: LayoutGrid, onClick: onOpenDrawer },
+        { key: "transactions", label: "Transactions", path: "/transactions", icon: ArrowLeftRight },
       ];
 
   return (
@@ -86,46 +80,27 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
           const Icon = tab.icon;
           const isActive = getIsActive(tab.path);
 
-          const content = (
-            <div
-              className={cn(
-                "group relative flex flex-col items-center justify-center gap-2 py-1 px-2 rounded-xl transition-[color,background-color,transform] duration-hover cursor-pointer select-none",
-                isActive
-                  ? "text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Icon size={21} strokeWidth={isActive ? 1.85 : 1.5} className="shrink-0 transition-colors" />
-              <span className="text-caption font-medium tracking-[var(--ls-tight)] leading-none whitespace-nowrap">
-                {tab.label}
-              </span>
-            </div>
-          );
-
-          if (tab.path) {
-            return (
-              <Link
-                key={tab.key}
-                href={tab.path}
-                className="flex-1 flex justify-center outline-none"
-                aria-current={isActive ? "page" : undefined}
-              >
-                {content}
-              </Link>
-            );
-          }
-
           return (
-            <button
+            <Link
               key={tab.key}
-              type="button"
-              onClick={tab.onClick}
-              aria-label="Open full services menu"
-              data-product-tour={tab.key === "more" ? "more" : undefined}
-              className="flex-1 flex justify-center outline-none bg-transparent border-0 p-0"
+              href={tab.path}
+              className="flex-1 flex justify-center outline-none"
+              aria-current={isActive ? "page" : undefined}
             >
-              {content}
-            </button>
+              <div
+                className={cn(
+                  "group relative flex flex-col items-center justify-center gap-2 py-1 px-2 rounded-xl transition-[color,background-color,transform] duration-hover cursor-pointer select-none",
+                  isActive
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon size={21} strokeWidth={isActive ? 1.85 : 1.5} className="shrink-0 transition-colors" />
+                <span className="text-caption font-medium tracking-[var(--ls-tight)] leading-none whitespace-nowrap">
+                  {tab.label}
+                </span>
+              </div>
+            </Link>
           );
         })}
       </div>
