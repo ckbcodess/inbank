@@ -52,10 +52,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/pwa-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/pwa-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/pwa-192-v2.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/pwa-512-v2.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/icons/pwa-192.png",
+    apple: [{ url: "/icons/pwa-180-v2.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
