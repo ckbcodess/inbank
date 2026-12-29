@@ -977,6 +977,10 @@ html.i18n-pending body {
 @layer base {
   * {
     @apply border-border outline-ring;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-scroll-root] {
+    overscroll-behavior-y: contain;
   }
   /* Browser autofill paints its own blue-grey over a field; keep the field's own fill and text colour instead.
      Two lists, so a browser that doesn't know one selector still applies the other. */

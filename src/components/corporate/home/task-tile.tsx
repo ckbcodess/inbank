@@ -38,7 +38,7 @@ export function TaskTile({
   className?: string;
 }) {
   const className = cn(
-    "group/tile relative flex min-w-0 flex-1 cursor-pointer flex-col justify-between gap-3 overflow-hidden rounded-3xl border p-3 text-left transition-colors duration-reveal ease-settle focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:p-4",
+    "group/tile relative flex min-w-0 flex-1 cursor-pointer select-none flex-col justify-between gap-3 overflow-hidden rounded-3xl border p-3 text-left transition-colors duration-reveal ease-settle focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:p-4",
     selected
       ? "bg-[var(--active-bg)]"
       : "border-border bg-background dark:bg-card",

@@ -132,7 +132,7 @@ export function PullToRefresh() {
     <div
       aria-hidden={refreshing ? undefined : true}
       className={
-        "pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center" +
+        "pointer-events-none absolute inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex justify-center lg:top-[calc(3rem+env(safe-area-inset-top))]" +
         (dragging ? "" : " transition-[transform,opacity] duration-reveal ease-settle")
       }
       style={{ transform: `translateY(${pull - 36}px)`, opacity: refreshing ? 1 : Math.min(1, pull / TRIGGER) }}

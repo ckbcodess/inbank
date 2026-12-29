@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils";
  * under the actions: why one is disabled. `above` opens over the row,
  * for a field the action needs (a comment, a reason to return).
  *
- * `docked` pins it to the bottom of the app shell's card, full width across the content area and over the phone tab
- * bar, while the page scrolls under it. The page then needs a `<DockSpacer />` at its end so nothing hides beneath.
+ * `docked` pins it to the bottom of the app shell's card, full width across the content area (sitting above the
+ * phone tab bar below `md` so navigation stays reachable), while the page scrolls under it. The page then needs a
+ * `<DockSpacer />` at its end so nothing hides beneath.
  */
 export default function ActionDock({
   above,
@@ -48,7 +49,8 @@ export default function ActionDock({
         "shrink-0 border-t border-border py-5",
         docked &&
           // Translucent match for the card's bottom colour, so it melts into the shell while content scrolls under.
-          "absolute inset-x-0 bottom-0 z-40 border-border/60 bg-[var(--shell-footer)] backdrop-blur-xl backdrop-saturate-150 pb-[max(20px,env(safe-area-inset-bottom))] [scrollbar-gutter:stable] overflow-hidden",
+          // Below `md`, sit above the BottomNav so users are never trapped without navigation.
+          "absolute inset-x-0 bottom-0 z-40 border-border/60 bg-[var(--shell-footer)] backdrop-blur-xl backdrop-saturate-150 pb-[max(20px,env(safe-area-inset-bottom))] max-md:bottom-[calc(4.8125rem+max(0.5rem,env(safe-area-inset-bottom)))] max-md:py-3 max-md:pb-3 [scrollbar-gutter:stable] overflow-hidden",
         className,
       )}
       {...rest}
@@ -83,5 +85,5 @@ export default function ActionDock({
 
 /** Room at the end of a page for a docked `ActionDock`, so its last content can scroll clear of the dock. */
 export function DockSpacer() {
-  return <div aria-hidden="true" className="h-24 shrink-0 sm:h-16" />;
+  return <div aria-hidden="true" className="h-32 shrink-0 md:h-16" />;
 }

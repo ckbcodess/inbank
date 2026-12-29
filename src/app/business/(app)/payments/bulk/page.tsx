@@ -472,7 +472,7 @@ function BulkPayment() {
             title={head.title}
             backTo={
               at === 0
-                ? undefined
+                ? { href: "/business/overview", label: "Home" }
                 : leaveSheet
                   ? { href: "/business/payments/bulk", label: STEPS[at - 1].title, onClick: leaveSheet }
                   : intake

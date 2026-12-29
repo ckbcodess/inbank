@@ -7,8 +7,9 @@ import { ClipboardList, CreditCard, Home, LayoutGrid, Send, Wallet } from "@/com
 import { cn } from "@/lib/utils";
 import { homePathForProfile } from "@/lib/navigation";
 import { isBusinessProfile } from "@/lib/profile";
+import { useControlsVersion } from "@/lib/corporate/controls";
 import { canInitiate } from "@/lib/corporate/roles";
-import { canHaveTasks } from "@/lib/corporate/tasks";
+import { canHaveTasks, needsYouCount } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
 import { useKeyboardOpen } from "@/lib/use-keyboard-open";
 import { useHideOnScrollDown } from "@/lib/use-scroll-hide";
@@ -22,6 +23,7 @@ interface TabItem {
   label: string;
   path?: string;
   icon: React.ElementType;
+  count?: number;
   onClick?: () => void;
 }
 
@@ -41,6 +43,8 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
   const activeProfile = useSession((s) => s.activeProfile);
   const homePath = homePathForProfile(activeProfile);
   const business = isBusinessProfile(activeProfile);
+  useControlsVersion();
+  const tasksCount = business && canHaveTasks(actor) ? needsYouCount(actor) : 0;
 
   const getIsActive = (path?: string) => {
     if (!path) return false;
@@ -53,7 +57,7 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
     ? [
         { key: "overview", label: "Home", path: homePath, icon: Home },
         ...(canHaveTasks(actor)
-          ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: ClipboardList }]
+          ? [{ key: "tasks", label: "Tasks", path: "/business/tasks", icon: ClipboardList, count: tasksCount }]
           : []),
         ...(canInitiate(actor)
           ? [{ key: "payments", label: "Send & Pay", path: "/business/payments", icon: Send }]
@@ -95,7 +99,17 @@ export function BottomNav({ onOpenDrawer }: BottomNavProps) {
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon size={21} strokeWidth={isActive ? 1.85 : 1.5} className="shrink-0 transition-colors" />
+              <span className="relative flex items-center justify-center">
+                <Icon size={21} strokeWidth={isActive ? 1.85 : 1.5} className="shrink-0 transition-colors" />
+                {!!tab.count && (
+                  <span
+                    aria-label={`${tab.count} waiting`}
+                    className="tabular absolute -right-2 -top-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-caption leading-4 font-medium text-primary-foreground"
+                  >
+                    {tab.count > 99 ? "99+" : tab.count}
+                  </span>
+                )}
+              </span>
               <span className="text-caption font-medium tracking-[var(--ls-tight)] leading-none whitespace-nowrap">
                 {tab.label}
               </span>

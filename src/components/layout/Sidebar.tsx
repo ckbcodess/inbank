@@ -53,7 +53,7 @@ import { useProductAlertTones } from "@/lib/product-alerts";
 import { BUSINESS_TOUR_ANCHOR_BY_PATH } from "@/lib/product-tour";
 import { FluidHoverList } from "@/components/ui/fluid-hover";
 
-const ICON_MAP: Record<string, React.ElementType> = {
+export const ICON_MAP: Record<string, React.ElementType> = {
   LayoutDashboard,
   BarChart3,
   Wallet,

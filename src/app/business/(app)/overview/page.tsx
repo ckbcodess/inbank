@@ -25,6 +25,7 @@ import { StateSwitcher } from "@/components/states/StateSwitcher";
 import { businessAccounts, businessTransactions } from "@/lib/corporate/accounts";
 import { latestDay } from "@/lib/corporate/analytics";
 import { useControlsVersion } from "@/lib/corporate/controls";
+import { useRefreshHandler } from "@/lib/pull-refresh";
 import { canInitiate, isApprover } from "@/lib/corporate/roles";
 import { requestEntriesFor, tasksFor } from "@/lib/corporate/tasks";
 import { useSession } from "@/lib/session-store";
@@ -76,6 +77,14 @@ function BusinessHome() {
   const router = useRouter();
   const pathname = usePathname();
   const wanted = useSearchParams().get("account");
+
+  useRefreshHandler(
+    () =>
+      new Promise<void>((done) => {
+        router.refresh();
+        window.setTimeout(done, 450);
+      }),
+  );
 
   const switcher = (
     <StateSwitcher section="Business home" states={HOME_STATES} labels={HOME_STATE_LABELS} value={state} onChange={setState} />

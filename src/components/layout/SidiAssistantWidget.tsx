@@ -63,8 +63,8 @@ const PRESET_ANSWERS: Record<string, string> = {
     "I'm here to assist with all your GCB Internet Banking needs!\n\nYou can ask me about:\n• Checking balances, statements & transaction search\n• Domestic bank transfers (GIP, ACH) and GhanaPay QR\n• Mobile Money wallet cash-in and cash-out\n• Card management, limits, blocking and replacements\n• 24/7 GCB Customer Care hotline: +233 302 681 531",
 };
 
-/** Where the assistant shows (designer, 2026-11-03): personal home, and the screens a new customer passes through. */
-const ASSISTANT_PAGES = ["/overview", "/login", "/register", "/register/new-customer", "/register/account-holder", "/login/migrate", "/register/verify-card", "/login/forgot-password"];
+/** Where the assistant shows: personal and business home, and the screens a new customer passes through. */
+const ASSISTANT_PAGES = ["/overview", "/business/overview", "/login", "/register", "/register/new-customer", "/register/account-holder", "/login/migrate", "/register/verify-card", "/login/forgot-password"];
 
 const INTRO_KEY = "sidi-intro-seen";
 const INTRO_DELAY = 1500;
@@ -166,10 +166,9 @@ export function SidiAssistantWidget() {
   }
 
   const hasChat = chatLog.length > 0;
+  const business = isBusinessProfile(activeProfile);
 
-  // The assistant answers personal banking questions and links into personal screens; business has none yet.
-  if (isBusinessProfile(activeProfile)) return null;
-  // And it stays out of the way everywhere else: the home page and the onboarding screens only.
+  // Stays out of the way everywhere else: the home pages and the onboarding screens only.
   if (!onAssistantPage) return null;
 
   return (
@@ -274,7 +273,7 @@ export function SidiAssistantWidget() {
                         <span className="text-caption text-muted-foreground tabular">{SUPPORT.phone.display}, 24/7</span>
                       </span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem render={<Link href="/locate-us" onClick={() => setOpen(false)} />} className="gap-2 px-2 py-2">
+                    <DropdownMenuItem render={<Link href={business ? "/business/locate-us" : "/locate-us"} onClick={() => setOpen(false)} />} className="gap-2 px-2 py-2">
                       <MapPin size={16} className="text-muted-foreground" />
                       <span className="flex flex-col">
                         <span className="text-body text-foreground">Find a branch</span>

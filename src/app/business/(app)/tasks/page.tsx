@@ -48,6 +48,7 @@ import { LIST_STATE_LABEL, type ListState } from "@/lib/states";
 import { formatMoney, formatShortDate } from "@/lib/mock-data";
 import { businessAccounts } from "@/lib/corporate/accounts";
 import { useControlsVersion } from "@/lib/corporate/controls";
+import { useRefreshHandler } from "@/lib/pull-refresh";
 import { canInitiate } from "@/lib/corporate/roles";
 import {
   requestEntriesFor,
@@ -119,8 +120,17 @@ export default function TasksPage() {
 }
 
 function Tasks() {
+  const router = useRouter();
   const actor = useSession((s) => s.actor);
   const version = useControlsVersion();
+
+  useRefreshHandler(
+    () =>
+      new Promise<void>((done) => {
+        router.refresh();
+        window.setTimeout(done, 450);
+      }),
+  );
   // Asking the bank for a change (a limit, a person, a role, an account) is raised here in a modal and tracked in this
   // list, so it has no tab or separate page of its own. Only people who start things see the button.
   const mayRaise = actor ? canInitiate(actor) : false;

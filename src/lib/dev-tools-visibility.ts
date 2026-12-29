@@ -13,7 +13,7 @@ function emitChange() {
 }
 
 function getSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") return true;
   // Check URL override: ?dev=0 or ?hide-dev=1
   const searchParams = new URLSearchParams(window.location.search);
   if (searchParams.get("dev") === "0" || searchParams.get("hide-dev") === "1") {
@@ -22,7 +22,8 @@ function getSnapshot(): boolean {
   if (searchParams.get("dev") === "1" || searchParams.get("hide-dev") === "0") {
     return false;
   }
-  return localStorage.getItem(STORAGE_KEY) === "true";
+  // Hidden by default; explicitly set "false" to keep visible.
+  return localStorage.getItem(STORAGE_KEY) !== "false";
 }
 
 function subscribe(listener: () => void) {
@@ -34,11 +35,7 @@ function subscribe(listener: () => void) {
 
 export function setDevToolsHidden(hidden: boolean) {
   if (typeof window === "undefined") return;
-  if (hidden) {
-    localStorage.setItem(STORAGE_KEY, "true");
-  } else {
-    localStorage.removeItem(STORAGE_KEY);
-  }
+  localStorage.setItem(STORAGE_KEY, hidden ? "true" : "false");
   emitChange();
 }
 
@@ -76,5 +73,5 @@ export function useDevToolsHidden(): boolean {
     initShortcut();
   }, []);
 
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useSyncExternalStore(subscribe, getSnapshot, () => true);
 }

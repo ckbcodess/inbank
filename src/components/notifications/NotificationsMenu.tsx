@@ -19,9 +19,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
   ArrowDownLeft,
@@ -34,6 +32,7 @@ import {
   Inbox,
   KeyRound,
   Laptop,
+  MoreVertical,
   Phone,
   PiggyBank,
   Repeat,
@@ -49,11 +48,16 @@ import {
   Zap,
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatRelative, NOTIFICATIONS, type AppNotification, type NotificationIcon, type NotificationKind } from "@/lib/mock-data";
 import { openSettings } from "@/lib/settings-modal";
-import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import PageHeader from "@/components/layout/PageHeader";
 import {
@@ -269,50 +273,60 @@ function NotificationRow({
         >
           {n.body}
         </span>
+      </span>
 
-        {/* On touch/phones there is no hover overlay, so actions sit quietly beneath the body text. */}
-        <span className="mt-1 hidden items-center gap-3 max-sm:flex">
+      {/* On touch/phones there is no hover overlay, so tuck Archive/Delete into a quiet menu instead of cluttering every row. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          aria-label="Notification actions"
+          className="-mr-1 hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors duration-hover hover:bg-muted hover:text-foreground max-sm:flex"
+        >
+          <MoreVertical size={16} aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={4} className="w-44 rounded-2xl p-1">
           {n.archived ? (
-            <button
-              type="button"
+            <DropdownMenuItem
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 onRestore();
               }}
-              className="flex cursor-pointer items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
+              className="cursor-pointer gap-2 rounded-xl px-2 py-2 text-body"
             >
-              <RotateCcw size={13} aria-hidden="true" />
+              <RotateCcw size={15} aria-hidden="true" className="text-muted-foreground" />
               Move to Inbox
-            </button>
+            </DropdownMenuItem>
           ) : (
-            <button
-              type="button"
+            <DropdownMenuItem
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 onArchive();
               }}
-              className="flex cursor-pointer items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
+              className="cursor-pointer gap-2 rounded-xl px-2 py-2 text-body"
             >
-              <Archive size={13} aria-hidden="true" />
+              <Archive size={15} aria-hidden="true" className="text-muted-foreground" />
               Archive
-            </button>
+            </DropdownMenuItem>
           )}
-          <button
-            type="button"
+          <DropdownMenuItem
+            variant="destructive"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               onDelete();
             }}
-            className="flex cursor-pointer items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-destructive-text"
+            className="cursor-pointer gap-2 rounded-xl px-2 py-2 text-body"
           >
-            <Trash2 size={13} aria-hidden="true" />
+            <Trash2 size={15} aria-hidden="true" />
             Delete
-          </button>
-        </span>
-      </span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   );
 
@@ -778,41 +792,16 @@ export function NotificationsMenu({
           </PopoverContent>
         </Popover>
       ) : (
-        <>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="relative shrink-0"
-            aria-label={bellLabel}
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {bell}
-          </Button>
-          {/* Portalled to the body: the header is a stacking context with a backdrop blur, which would trap this
-              full-screen panel inside the header's box and under the layout. */}
-          {typeof document !== "undefined" &&
-            createPortal(
-              <AnimatePresence>
-                {open && (
-                  <motion.div
-                    key="notifications-panel"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Notifications"
-                    initial={{ x: "100%" }}
-                    animate={{ x: 0 }}
-                    exit={{ x: "100%" }}
-                    transition={{ duration: DURATION.move, ease: EASE.settle }}
-                    className="fixed inset-0 z-50 flex flex-col bg-background"
-                  >
-                    {body}
-                  </motion.div>
-                )}
-              </AnimatePresence>,
-              document.body,
-            )}
-        </>
+        <Button
+          nativeButton={false}
+          render={<Link href={pageHref} />}
+          variant="ghost"
+          size="icon-sm"
+          className="relative shrink-0"
+          aria-label={bellLabel}
+        >
+          {bell}
+        </Button>
       )}
 
       <Dialog open={pendingDelete !== null} onOpenChange={(next) => !next && setPendingDelete(null)}>
@@ -849,10 +838,12 @@ export function NotificationsPage({
   feed?: readonly AppNotification[];
   pageHref?: string;
 }) {
+  const isBusiness = pageHref.startsWith("/business");
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <PageHeader
         title="Notifications"
+        backTo={{ href: isBusiness ? "/business/overview" : "/overview", label: "Home" }}
         actions={
           <Button variant="outline" size="default" onClick={() => openSettings("alerts")}>
             <Settings size={15} aria-hidden="true" />

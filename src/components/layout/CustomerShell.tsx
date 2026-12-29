@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import NewDeviceNotice from "@/components/auth/NewDeviceNotice";
 import { BottomNav } from "./BottomNav";
+import { MoreSheet } from "./MoreSheet";
 import { PullToRefresh } from "./PullToRefresh";
 
 const FxQuickModal = dynamic(
@@ -74,6 +75,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   // and header included — on every toggle of the hide-amounts button. TopHeader
   // subscribes on its own for the eye icon.
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const hydrated = useSessionHydrated();
   const ready = hydrated && !!actor && mfaVerified && !!activeProfile && actor.shell !== "admin";
@@ -113,7 +115,10 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     if (localStorage.getItem(COLLAPSE_KEY) === "true") setCollapsed(true);
   }, []);
 
-  useEffect(() => setSidebarOpen(false), [pathname]);
+  useEffect(() => {
+    setSidebarOpen(false);
+    setMoreOpen(false);
+  }, [pathname]);
 
   // Route guard: an unauthenticated or half-authenticated visitor never sees
   // the shell. Internal staff are bounced to their own shell (section 12.1).
@@ -203,14 +208,14 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
             <main
               key={activeProfile.id}
               data-scroll-root
-              className="custom-scrollbar scroll-fade-source flex-1 overflow-y-auto pt-12"
+              className="custom-scrollbar scroll-fade-source flex-1 overflow-y-auto pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pt-[calc(3rem+env(safe-area-inset-top))]"
               style={{ scrollbarGutter: "stable" }}
             >
               <div
                 key={pathname}
                 className={cn(
                   splash !== "off" && "splash-hold",
-                  "@container mx-auto w-full px-3 pt-5 pb-28 transition-[padding] duration-move ease-settle sm:px-6 sm:pt-10 sm:pb-12 lg:px-10 lg:pt-10 lg:pb-12 xl:px-10",
+                  "@container mx-auto w-full px-3 pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] transition-[padding] duration-move ease-settle sm:px-6 sm:pt-10 sm:pb-12 lg:px-10 lg:pt-10 lg:pb-12 xl:px-10",
                   // The home, Tasks, Business Transactions and the bulk payment flow need the wide page for their tables.
                   pathname === "/overview" || pathname === "/business/overview" || pathname.startsWith("/business/payments/bulk") || pathname === "/business/tasks" || pathname === "/business/transactions"
                     ? "max-w-[1440px]"
@@ -225,7 +230,13 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
               <div aria-hidden="true" className="scroll-fade-edge" />
             </main>
             <PullToRefresh />
-            <BottomNav onOpenDrawer={() => setSidebarOpen(true)} />
+            <BottomNav onOpenDrawer={() => setMoreOpen(true)} />
+            <MoreSheet
+              open={moreOpen}
+              onOpenChange={setMoreOpen}
+              items={navItems}
+              business={isBusinessProfile(activeProfile)}
+            />
           </div>
         </div>
       </div>

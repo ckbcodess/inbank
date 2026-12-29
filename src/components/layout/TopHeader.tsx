@@ -57,6 +57,7 @@ import { ROLE_LABEL, type Actor } from "@/lib/roles";
 import { useDevUserStore, DEMO_USER_CONFIGS } from "@/lib/dev-user-simulation";
 import { SimpleTooltip } from "@/components/ui/tooltip";
 import HeaderBreadcrumbs from "./HeaderBreadcrumbs";
+import { ProfileSheet } from "./ProfileSheet";
 import { ContactSupportDialog } from "@/components/help/ContactSupportDialog";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { switchTheme } from "@/lib/theme-transition";
@@ -80,7 +81,7 @@ const THEME_CHOICES = [
 ] as const;
 
 /** The language picker: a native select, so choosing works inside the menu without closing it or opening a second popup. */
-function LanguageSelect() {
+export function LanguageSelect() {
   const { language, setLanguage, languages, t } = useTranslation();
   return (
     <div className="relative">
@@ -102,7 +103,7 @@ function LanguageSelect() {
 }
 
 /** Three-way theme switch. Sits in a plain div, not a menu item, so choosing doesn't close the menu. */
-function ThemeSegmented() {
+export function ThemeSegmented() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -161,6 +162,7 @@ export default function TopHeader({
   const { t } = useTranslation();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const devPanelOpen = useDevModePanel((s) => s.open);
   const toggleDevPanel = useDevModePanel((s) => s.toggle);
   const pathname = usePathname();
@@ -179,12 +181,129 @@ export default function TopHeader({
     .slice(0, 2)
     .join("");
 
+  const renderAccountMenuContent = (align: "start" | "end") => (
+    <DropdownMenuContent align={align} sideOffset={6} className="w-[280px] p-2 rounded-2xl bg-menu/97! dark:bg-menu/92! backdrop-blur-3xl">
+      {/* Header: centred avatar, name and email */}
+      <div className="flex flex-col items-center gap-3 px-3 pt-4 pb-3 text-center">
+        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-figure font-medium text-primary-foreground">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small data URL from the profile photo store */}
+          {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
+        </div>
+        <div className="flex w-full min-w-0 flex-col items-center gap-0.5">
+          <span className="w-full truncate text-h4 font-medium text-foreground tracking-[var(--ls-tight)]">{actor.name}</span>
+          <span className="w-full truncate text-caption text-muted-foreground">{actor.email}</span>
+        </div>
+        {business && activeProfile && (
+          <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2 text-left">
+            <span className="min-w-0 truncate text-caption font-medium text-foreground" translate="no">
+              {activeProfile.name}
+            </span>
+            {businessRole && (
+              <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-caption text-muted-foreground">
+                {businessRole}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      <DropdownMenuSeparator className="my-1" />
+
+      {/* Profile, security and alerts are one Settings modal for customers; staff still go to the page. */}
+      <DropdownMenuItem
+        onClick={() => (actor.shell === "customer" ? openSettings() : router.push("/settings"))}
+        className="flex items-center justify-between py-2 px-2 text-body cursor-pointer rounded-lg text-foreground"
+      >
+        <span className="flex items-center gap-2">
+          <Settings size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{t("header.settings", "Settings")}</span>
+        </span>
+      </DropdownMenuItem>
+
+      {/* Dev Tools Visibility Toggle: shows or hides the floating dev tools in every build (also Ctrl+Shift+D) */}
+      <DropdownMenuItem
+        onClick={toggleDevToolsHidden}
+        className="flex items-center justify-between py-2 px-2 text-body cursor-pointer rounded-lg text-foreground"
+      >
+        <span className="flex items-center gap-2">
+          {devToolsHidden ? (
+            <Eye size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          ) : (
+            <EyeOff size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          )}
+          <span>{devToolsHidden ? "Show floating dev tools" : "Hide floating dev tools"}</span>
+        </span>
+        <span className="text-caption font-mono text-muted-foreground/70 bg-muted px-2 py-0.5 rounded-sm">Ctrl+Shift+D</span>
+      </DropdownMenuItem>
+
+      <DropdownMenuSeparator className="my-1" />
+
+      {/* Theme: Light / Dark / System */}
+      <div className="flex items-center justify-between gap-2 px-2 py-2">
+        <span className="flex items-center gap-2 text-body text-foreground">
+          <SunMoon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{t("header.theme", "Theme")}</span>
+        </span>
+        <ThemeSegmented />
+      </div>
+
+      {/* Language */}
+      <div className="flex items-center justify-between gap-2 px-2 py-2">
+        <span className="flex items-center gap-2 text-body text-foreground">
+          <Globe size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{t("header.language", "Language")}</span>
+        </span>
+        <LanguageSelect />
+      </div>
+
+      <DropdownMenuSeparator className="my-1" />
+
+      <DropdownMenuItem
+        variant="destructive"
+        onClick={() => setLogoutOpen(true)}
+        className="flex items-center justify-between py-2 px-2 text-body cursor-pointer rounded-lg transition-colors"
+      >
+        <span className="flex items-center gap-2">
+          <LogOut size={16} className="shrink-0" aria-hidden="true" />
+          <span>{t("header.signOut", "Log out")}</span>
+        </span>
+      </DropdownMenuItem>
+
+      {previousSignIn && (
+        <>
+          <DropdownMenuSeparator className="my-1" />
+          <p
+            className="px-2 py-1 text-center tabular text-caption text-muted-foreground"
+            suppressHydrationWarning
+          >
+            {t("dashboard.lastLogin", "Last login: {0}", { 0: formatLastLogin(previousSignIn) })}
+          </p>
+        </>
+      )}
+    </DropdownMenuContent>
+  );
+
   return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-border/60 bg-[var(--shell-header)] px-3 backdrop-blur-xl backdrop-saturate-150 sm:px-5 lg:px-6">
+    <header className="absolute inset-x-0 top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] select-none items-center justify-between gap-3 border-b border-border/60 bg-[var(--shell-header)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 sm:px-5 lg:h-[calc(3rem+env(safe-area-inset-top))] lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        <Button variant="ghost" size="icon-sm" onClick={onMenuToggle} className="lg:hidden shrink-0" aria-label="Open menu">
-          <Menu size={17} />
-        </Button>
+        {actor.shell === "admin" ? (
+          <Button variant="ghost" size="icon-sm" onClick={onMenuToggle} className="lg:hidden shrink-0" aria-label="Open menu">
+            <Menu size={17} />
+          </Button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            className="hover-surface flex size-8 shrink-0 items-center justify-center rounded-full outline-none cursor-pointer md:hidden"
+            aria-label="Account menu"
+            data-product-tour="profile"
+          >
+            <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-caption font-medium text-primary-foreground">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small data URL from the profile photo store */}
+              {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
+            </span>
+          </button>
+        )}
         <Suspense fallback={null}><HeaderBreadcrumbs /></Suspense>
       </div>
 
@@ -280,142 +399,62 @@ export default function TopHeader({
         {/* FR-22 — notifications open in a panel under the bell, with a dedicated full-page inbox */}
         {actor.shell === "customer" && (business ? <BusinessNotificationsMenu /> : <NotificationsMenu />)}
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className="hover-surface flex shrink-0 items-center gap-2 rounded-lg px-2 py-1 outline-none cursor-pointer"
-            aria-label="Account menu"
-            data-product-tour="profile"
-          >
-            <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-caption font-medium text-primary-foreground">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a small data URL from the profile photo store */}
-              {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
-            </span>
-            {/* Customers get the avatar alone (the name is in the menu and the greeting, and a full name
-                pinned to every page leaks on shared screens). Staff need to see who and in what role, and a
-                business user which company they're acting for and as what. */}
-            {business && activeProfile && (
-              <span className="hidden min-w-0 text-left leading-tight sm:block">
-                <span className="block max-w-48 truncate text-caption font-medium text-foreground" translate="no">
-                  {activeProfile.name}
-                </span>
-                {businessRole && (
-                  <span className="block truncate text-caption text-muted-foreground">{businessRole}</span>
-                )}
-              </span>
-            )}
-            {/* The name reads as a label, so the arrow says it opens a menu */}
-            {business && activeProfile && (
-              <ChevronDown size={15} aria-hidden="true" className="hidden shrink-0 text-muted-foreground sm:block" />
-            )}
-            {actor.shell === "admin" && (
-              <span className="hidden text-left leading-tight sm:block whitespace-nowrap">
-                <span className="block text-body font-medium text-foreground whitespace-nowrap">{actor.name}</span>
-                <span className="block text-caption text-muted-foreground whitespace-nowrap">{ROLE_LABEL[actor.role]}</span>
-              </span>
-            )}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="w-[280px] p-2 rounded-2xl bg-menu/97! dark:bg-menu/92! backdrop-blur-3xl">
-            {/* Header: centred avatar, name and email */}
-            <div className="flex flex-col items-center gap-3 px-3 pt-4 pb-3 text-center">
-              <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted border border-border/80 text-foreground font-medium text-figure shadow-2xs">
+        <div className={actor.shell === "customer" ? "hidden md:block" : undefined}>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="hover-surface flex shrink-0 items-center gap-2 rounded-lg px-2 py-1 outline-none cursor-pointer"
+              aria-label="Account menu"
+              data-product-tour="profile"
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-caption font-medium text-primary-foreground">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small data URL from the profile photo store */}
                 {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
-              </div>
-              <div className="flex w-full min-w-0 flex-col items-center gap-0.5">
-                <span className="w-full truncate text-h4 font-medium text-foreground tracking-[var(--ls-tight)]">{actor.name}</span>
-                <span className="w-full truncate text-caption text-muted-foreground">{actor.email}</span>
-              </div>
+              </span>
+              {/* Customers get the avatar alone (the name is in the menu and the greeting, and a full name
+                  pinned to every page leaks on shared screens). Staff need to see who and in what role, and a
+                  business user which company they're acting for and as what. */}
               {business && activeProfile && (
-                <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2 text-left">
-                  <span className="min-w-0 truncate text-caption font-medium text-foreground" translate="no">
+                <span className="hidden min-w-0 text-left leading-tight sm:block">
+                  <span className="block max-w-48 truncate text-caption font-medium text-foreground" translate="no">
                     {activeProfile.name}
                   </span>
                   {businessRole && (
-                    <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-caption text-muted-foreground">
-                      {businessRole}
-                    </span>
+                    <span className="block truncate text-caption text-muted-foreground">{businessRole}</span>
                   )}
-                </div>
+                </span>
               )}
-            </div>
-
-            <DropdownMenuSeparator className="my-1" />
-
-            {/* Profile, security and alerts are one Settings modal for customers; staff still go to the page. */}
-            <DropdownMenuItem
-              onClick={() => (actor.shell === "customer" ? openSettings() : router.push("/settings"))}
-              className="flex items-center justify-between py-2 px-2 text-body cursor-pointer rounded-lg text-foreground"
-            >
-              <span className="flex items-center gap-2">
-                <Settings size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.settings", "Settings")}</span>
-              </span>
-            </DropdownMenuItem>
-
-            {/* Dev Tools Visibility Toggle: shows or hides the floating dev tools in every build (also Ctrl+Shift+D) */}
-            <DropdownMenuItem
-              onClick={toggleDevToolsHidden}
-              className="flex items-center justify-between py-2 px-2 text-body cursor-pointer rounded-lg text-foreground"
-            >
-              <span className="flex items-center gap-2">
-                {devToolsHidden ? (
-                  <Eye size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                ) : (
-                  <EyeOff size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                )}
-                <span>{devToolsHidden ? "Show floating dev tools" : "Hide floating dev tools"}</span>
-              </span>
-              <span className="text-caption font-mono text-muted-foreground/70 bg-muted px-2 py-0.5 rounded-sm">Ctrl+Shift+D</span>
-            </DropdownMenuItem>
-
-            <DropdownMenuSeparator className="my-1" />
-
-            {/* Theme: Light / Dark / System */}
-            <div className="flex items-center justify-between gap-2 px-2 py-2">
-              <span className="flex items-center gap-2 text-body text-foreground">
-                <SunMoon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.theme", "Theme")}</span>
-              </span>
-              <ThemeSegmented />
-            </div>
-
-            {/* Language */}
-            <div className="flex items-center justify-between gap-2 px-2 py-2">
-              <span className="flex items-center gap-2 text-body text-foreground">
-                <Globe size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{t("header.language", "Language")}</span>
-              </span>
-              <LanguageSelect />
-            </div>
-
-            <DropdownMenuSeparator className="my-1" />
-
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => setLogoutOpen(true)}
-              className="flex items-center justify-between py-2 px-2 text-body cursor-pointer rounded-lg transition-colors"
-            >
-              <span className="flex items-center gap-2">
-                <LogOut size={16} className="shrink-0" aria-hidden="true" />
-                <span>{t("header.signOut", "Log out")}</span>
-              </span>
-            </DropdownMenuItem>
-
-            {previousSignIn && (
-              <>
-                <DropdownMenuSeparator className="my-1" />
-                <p
-                  className="px-2 py-1 text-center tabular text-caption text-muted-foreground"
-                  suppressHydrationWarning
-                >
-                  {t("dashboard.lastLogin", "Last login: {0}", { 0: formatLastLogin(previousSignIn) })}
-                </p>
-              </>
-            )}
-
-          </DropdownMenuContent>
-        </DropdownMenu>
+              {/* The name reads as a label, so the arrow says it opens a menu */}
+              {business && activeProfile && (
+                <ChevronDown size={15} aria-hidden="true" className="hidden shrink-0 text-muted-foreground sm:block" />
+              )}
+              {actor.shell === "admin" && (
+                <span className="hidden text-left leading-tight sm:block whitespace-nowrap">
+                  <span className="block text-body font-medium text-foreground whitespace-nowrap">{actor.name}</span>
+                  <span className="block text-caption text-muted-foreground whitespace-nowrap">{ROLE_LABEL[actor.role]}</span>
+                </span>
+              )}
+            </DropdownMenuTrigger>
+            {renderAccountMenuContent("end")}
+          </DropdownMenu>
+        </div>
       </div>
+
+      {actor.shell === "customer" && (
+        <ProfileSheet
+          open={profileOpen}
+          onOpenChange={setProfileOpen}
+          actor={actor}
+          activeProfile={activeProfile}
+          business={business}
+          businessRole={businessRole}
+          photo={photo}
+          initials={initials}
+          devToolsHidden={devToolsHidden}
+          previousSignIn={previousSignIn}
+          formatLastLogin={formatLastLogin}
+          onRequestLogout={() => setLogoutOpen(true)}
+        />
+      )}
 
       <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
         <DialogContent size="sm">
