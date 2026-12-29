@@ -2051,13 +2051,39 @@ html {
   overscroll-behavior: none;
 }
 
+/* On phone widths, step the type scale down slightly so 100% zoom feels crisp and native. */
+@media (max-width: 639px) {
+  :root {
+    --text-caption: 11px;
+    --text-xs: 11px;
+    --text-body: 13px;
+    --text-sm: 13px;
+    --text-h4: 15px;
+    --text-h3: 16px;
+    --text-figure: 18px;
+  }
+  html {
+    font-size: 13px;
+  }
+  .text-display {
+    font-size: 28px;
+  }
+  .text-h1 {
+    font-size: 22px;
+  }
+  .text-h2 {
+    font-size: 19px;
+    line-height: 25px;
+  }
+}
+
 @media (pointer: coarse) {
   input:not(.numorainput):not([data-preserve-font-size]), textarea, select {
     font-size: 16px !important;
   }
   /* The 16px above stops iOS zooming on focus. Typed text needs it; placeholders don't. */
   input::placeholder, textarea::placeholder {
-    font-size: 14px !important;
+    font-size: 13px !important;
   }
 }
 

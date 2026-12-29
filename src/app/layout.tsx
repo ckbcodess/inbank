@@ -23,6 +23,7 @@ import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { NavHistoryTracker } from "@/components/layout/NavHistoryTracker";
 import { SidiAssistantWidget } from "@/components/layout/SidiAssistantWidget";
 import { AppSkulletProvider } from "@/components/providers/AppSkulletProvider";
+import { PwaRegister } from "@/components/providers/PwaRegister";
 
 const openSans = Open_Sans({
   variable: "--font-base",
@@ -43,6 +44,19 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "GCB Bank — Internet Banking",
   description: "GCB Bank PLC Internet Banking — Personal, Corporate and SME Banking",
+  applicationName: "GCB Bank",
+  appleWebApp: {
+    capable: true,
+    title: "GCB Bank",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/pwa-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/pwa-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/pwa-192.png",
+  },
 };
 
 /**
@@ -61,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased">
         <NavHistoryTracker />
         <MobileFields />
+        <PwaRegister />
         <ThemeProvider>
           <AppSkulletProvider>
           <MotionProvider>
