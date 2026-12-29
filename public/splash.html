@@ -193,7 +193,7 @@ function drawSea(t){
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 let t=0,last=0,on=true,rate=1;
-function tick(now){if(!last)last=now;if(on){t=Math.min(END,t+Math.min(.05,(now-last)/1000)*rate);if(t>=END){on=false;try{window.parent.postMessage({type:'nibs-splash-done'},'*')}catch(e){}}$('scrub').value=t/END*1000;render(t)}last=now;requestAnimationFrame(tick)}
+function tick(now){if(!last)last=now;if(on){t=Math.min(END,t+Math.min(.15,(now-last)/1000)*rate);if(t>=END){on=false;try{window.parent.postMessage({type:'nibs-splash-done'},'*')}catch(e){}}$('scrub').value=t/END*1000;render(t)}last=now;requestAnimationFrame(tick)}
 const play=()=>{t=0;on=true};
 
 $('slow').onclick=e=>{rate=rate==1?.5:1;e.currentTarget.setAttribute('aria-pressed',rate<1);play()};
