@@ -1351,32 +1351,40 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             <div className="flex flex-col gap-2">
               <div className="overflow-hidden rounded-xl border border-field-border bg-field">
                 {others.length > 0 ? (
-                  <ul className="flex flex-col px-3">
-                    {others.slice(0, 1).map((f, i) => (
-                      <li
-                        key={f.url ?? `${f.name}-${i}`}
-                        className="flex animate-in items-center gap-3 py-2 fade-in-0 duration-reveal ease-settle"
+                  (() => {
+                    const f = others[0];
+                    return (
+                      <div
+                        key={f.url ?? `${f.name}-0`}
+                        className="flex animate-in flex-wrap items-center gap-3 px-3 py-3 fade-in-0 duration-reveal ease-settle"
                       >
-                        <FileText size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span
+                          aria-hidden="true"
+                          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground"
+                        >
+                          <FileText size={18} />
+                        </span>
                         <span className="min-w-0 flex-1">
                           <MiddleTruncate text={f.name} />
                         </span>
-                        <span className="tabular shrink-0 text-caption text-muted-foreground">{f.size}</span>
-                        {f.url && isPdfName(f.name) && (
-                          <SimpleTooltip content="Preview">
-                            <Button variant="ghost" size="icon-lg" aria-label={`Preview ${f.name}`} onClick={() => setOtherPreview(f)}>
-                              <Eye size={16} aria-hidden="true" />
+                        <span className="ml-auto flex shrink-0 items-center gap-2">
+                          <span className="tabular text-caption text-muted-foreground">{f.size}</span>
+                          {f.url && isPdfName(f.name) && (
+                            <SimpleTooltip content="Preview">
+                              <Button variant="ghost" size="icon-lg" aria-label={`Preview ${f.name}`} onClick={() => setOtherPreview(f)}>
+                                <Eye size={16} aria-hidden="true" />
+                              </Button>
+                            </SimpleTooltip>
+                          )}
+                          <SimpleTooltip content="Remove">
+                            <Button variant="ghost" size="icon-lg" aria-label={`Remove ${f.name}`} onClick={() => removeUpload(0)}>
+                              <X size={16} aria-hidden="true" />
                             </Button>
                           </SimpleTooltip>
-                        )}
-                        <SimpleTooltip content="Remove">
-                          <Button variant="ghost" size="icon-lg" aria-label={`Remove ${f.name}`} onClick={() => removeUpload(i)}>
-                            <X size={16} aria-hidden="true" />
-                          </Button>
-                        </SimpleTooltip>
-                      </li>
-                    ))}
-                  </ul>
+                        </span>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div className="flex flex-wrap items-center gap-3 px-3 py-3">
                     <span
