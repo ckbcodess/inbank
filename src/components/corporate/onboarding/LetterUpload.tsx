@@ -14,7 +14,7 @@ export interface AttachedFile {
 }
 
 /** The largest file any signed or supporting document upload takes. */
-export const MAX_FILE_MB = 10;
+export const MAX_FILE_MB = 5;
 
 /** Keeps the files within the limit and says so for each one left out. */
 export function withinSizeLimit(files: File[]): File[] {
