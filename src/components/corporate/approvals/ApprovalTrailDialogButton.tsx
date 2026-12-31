@@ -14,11 +14,19 @@ import {
 import { Eye } from "@/components/ui/icons";
 import type { ApprovalItem } from "@/lib/corporate/approvals";
 
-export default function ApprovalTrailDialogButton({ item, mine }: { item: ApprovalItem; mine: boolean }) {
+export default function ApprovalTrailDialogButton({
+  item,
+  mine,
+  className,
+}: {
+  item: ApprovalItem;
+  mine: boolean;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)} className={className}>
         <Eye size={15} aria-hidden="true" />
         Full trail
       </Button>

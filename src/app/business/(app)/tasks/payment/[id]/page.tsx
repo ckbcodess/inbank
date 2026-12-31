@@ -161,6 +161,7 @@ export default function PaymentApprovalPage({
       ? `/business/transactions/${record.id}`
       : undefined;
   const returnHref = record ? businessRepeatHref(record) : null;
+  const canEditReturn = actor?.name === item.submittedBy && item.status === "returned" && Boolean(returnHref);
 
   const amountFigure = (
     <div className="flex flex-col gap-2">
@@ -370,7 +371,7 @@ export default function PaymentApprovalPage({
                   : "Pending"}
           </Badge>
         }
-        actions={<ApprovalTrailDialogButton item={item} mine={mine} />}
+        actions={<ApprovalTrailDialogButton item={item} mine={mine} className="hidden sm:inline-flex" />}
         backTo={
           from === "transactions"
             ? { href: "/business/transactions", label: "Transaction History" }
@@ -406,10 +407,18 @@ export default function PaymentApprovalPage({
           Nothing leaves {account?.name ?? "the account"} until an Authoriser approves it. You will find the result in Tasks.
         </p>
       )}
-      {actor?.name === item.submittedBy && item.status === "returned" && returnHref && (
-        <Button size="xl" nativeButton={false} render={<Link href={returnHref} />}>
-          Edit and Send Again
-        </Button>
+      {canEditReturn && returnHref && (
+        <ActionDock
+          role="region"
+          aria-label="Returned payment"
+          docked
+          width="max-w-[960px]"
+          end={
+            <Button size="xl" nativeButton={false} className="w-full sm:w-auto" render={<Link href={returnHref} />}>
+              Edit and Send Again
+            </Button>
+          }
+        />
       )}
 
       {deciding && (
@@ -458,7 +467,7 @@ export default function PaymentApprovalPage({
         />
       )}
 
-      {(deciding || acted) && <DockSpacer />}
+      {(deciding || acted || canEditReturn) && <DockSpacer />}
 
 
       <TransactionOtpModal

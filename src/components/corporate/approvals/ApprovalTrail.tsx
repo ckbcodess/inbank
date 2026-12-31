@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Where a payment is on its approval path, drawn as a list of steps: who submitted it, who authorised or returned
  * it, and the steps still to come. The approver reads it before deciding; the initiator reads it on the receipt, so
@@ -9,8 +11,16 @@
  * are a dashed circle; yours is ringed in amber. Each step connects to the next as one continuous trail.
  */
 
-import type { ReactNode } from "react";
-import { Check, Undo2 } from "@/components/ui/icons";
+import { useState, type ReactNode } from "react";
+import { Check, ChevronRight, Undo2 } from "@/components/ui/icons";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { ApprovalEvent, ApprovalItem } from "@/lib/corporate/approvals";
 import { formatShortDate } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
@@ -66,9 +76,10 @@ function stepsOf(item: ApprovalItem, mine: boolean): StepModel[] {
 
 /**
  * `layout="row"` draws the path across the page as steps side by side (designer, 2026-12-06, "path on top"), spanning
- * the full width with a hairline joining them. It leaves comments out, on a phone too: the page shows them with the
- * payment. Below `sm` there is no room across, so it falls back to
- * the column. `mine` rings the person's own step without holding the form.
+ * the full width with a hairline joining them. It leaves comments out: the page shows them with the payment. Below
+ * `sm`, it collapses to a single tappable summary row that opens the full vertical trail in a dialog (designer,
+ * 2026-12-31), keeping Amount and Recipient above the fold on mobile. `mine` rings the person's own step without
+ * holding the form.
  */
 export default function ApprovalTrail({
   item,
@@ -81,10 +92,11 @@ export default function ApprovalTrail({
   mine?: boolean;
   layout?: "column" | "row";
 }) {
+  const [trailOpen, setTrailOpen] = useState(false);
   const steps = stepsOf(item, mine || Boolean(decision));
 
   const column = (
-    <ol className={cn("flex flex-col", layout === "row" && "sm:hidden")}>
+    <ol className="flex flex-col">
       {steps.map((s, i) => (
         <Step key={s.key} icon={s.icon} last={i === steps.length - 1}>
           <span className={cn("text-body", s.icon === "waiting" ? "text-muted-foreground" : "text-foreground")}>{s.label}</span>
@@ -98,9 +110,43 @@ export default function ApprovalTrail({
 
   if (layout === "column") return column;
 
+  const activeIndex = item.status === "open"
+    ? steps.findIndex((s) => s.icon === "mine" || s.icon === "waiting")
+    : steps.length - 1;
+  const currentIndex = activeIndex >= 0 ? activeIndex : steps.length - 1;
+  const activeStep = steps[currentIndex];
+  const summaryTitle = activeStep ? activeStep.label : "Approval trail";
+
   return (
     <>
-      {column}
+      {activeStep && (
+        <button
+          type="button"
+          onClick={() => setTrailOpen(true)}
+          className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 text-left transition-colors hover:bg-muted/50 sm:hidden"
+        >
+          <Dot icon={activeStep.icon} />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="truncate text-body text-foreground">{summaryTitle}</span>
+            <span className="tabular truncate text-caption text-muted-foreground">{activeStep.line}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
+            <span>Full trail</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </span>
+        </button>
+      )}
+      <Dialog open={trailOpen} onOpenChange={setTrailOpen}>
+        <DialogContent size="lg" showDragHandle={false} className="max-h-[85dvh]">
+          <DialogHeader>
+            <DialogTitle>Approval trail</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="max-h-[calc(85dvh-64px)] gap-5 px-5 py-5 sm:px-6">
+            <DialogDescription>Every step in the order it happened, including comments and authorisers still to come.</DialogDescription>
+            <ApprovalTrail item={item} mine={mine} layout="column" />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
       {/* Every step but the last stretches, so the last one ends on the page's right edge and the path spans it. */}
       <ol className="hidden sm:flex">
         {steps.map((s, i) => (
