@@ -264,10 +264,12 @@ export function TransactionTable({
   const SortIcon = newestFirst ? ArrowDown : ArrowUp;
   // The space Status would take goes to the name, which is what gets cut short first.
   const w = !showMethod
-    ? { date: "w-[18%]", name: "w-[35%]", amount: "w-[23%]", account: "w-[24%]", method: "" }
+    ? status
+      ? { date: "w-[13%]", name: "w-[28%]", amount: "w-[20%]", account: "w-[21%]", method: "", status: "w-[18%]" }
+      : { date: "w-[18%]", name: "w-[35%]", amount: "w-[23%]", account: "w-[24%]", method: "", status: "" }
     : status
-    ? { date: "w-[14%]", name: "w-[22%]", amount: "w-[16%]", account: "w-[18%]", method: "w-[14%]" }
-    : { date: "w-[15%]", name: "w-[31%]", amount: "w-[17%]", account: "w-[21%]", method: "w-[16%]" };
+    ? { date: "w-[14%]", name: "w-[22%]", amount: "w-[16%]", account: "w-[18%]", method: "w-[14%]", status: "w-[16%]" }
+    : { date: "w-[15%]", name: "w-[31%]", amount: "w-[17%]", account: "w-[21%]", method: "w-[16%]", status: "" };
 
   return (
     <Table className="table-fixed">
@@ -287,7 +289,7 @@ export function TransactionTable({
           <TableHead className={cn(w.amount, "text-right")}>Amount</TableHead>
           <TableHead className={cn(w.account, "pl-6")}>Account</TableHead>
           {showMethod && <TableHead className={w.method}>Method</TableHead>}
-          {status && <TableHead className="w-[16%]">Status</TableHead>}
+          {status && <TableHead className={w.status}>Status</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>

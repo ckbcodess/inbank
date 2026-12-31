@@ -66,9 +66,13 @@ export default function ActionDock({
               {end}
             </div>
           </div>
-        ) : (
+        ) : start ? (
           <div className="flex items-center justify-between gap-4">
-            {start ?? <span />}
+            {start}
+            {end}
+          </div>
+        ) : (
+          <div className="flex items-center justify-end gap-4">
             {end}
           </div>
         )}

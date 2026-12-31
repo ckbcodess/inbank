@@ -2,9 +2,9 @@
 
 /**
  * The latest money to actually move across all the person's accounts, drawn with the Transactions page's own table (designer,
- * 2026-12-09), so a payment reads the same here as on the page "View all" opens. Every row here is completed, so the
- * Status column is left out. A phone keeps the page's list, as the page does. What is still waiting is counted by the
- * task tiles above the grid, not listed here.
+ * 2026-12-09), so a payment reads the same here as on the page "View all" opens. Method is dropped to fit half width,
+ * while Status stays visible (designer, 2026-12-31). A phone keeps the page's list, as the page does. What is still
+ * waiting is counted by the task tiles above the grid, not listed here.
  *
  * Five at a time (designer, 2026-12-09), so the panels under it come up the page, with a pager to step through the
  * rest. The panel is as tall as five rows, and a short last page is padded to that height, so stepping never moves the panels below. A step loads like a fetch would: the
@@ -17,7 +17,7 @@ import { TransactionRow, TransactionTable } from "@/components/TransactionList";
 import { Button } from "@/components/ui/button";
 import { AppLoader } from "@/components/ui/loader";
 import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
-import { transactionHref } from "@/lib/corporate/approvals";
+import { approvalStatusLabel, transactionHref } from "@/lib/corporate/approvals";
 import type { Transaction } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { Panel, PanelEmpty, PanelHeader } from "./panel";
@@ -27,6 +27,8 @@ const PAGE_SIZE = 5;
 const FETCH_MS = 600;
 
 const receiptHref = (t: Transaction) => transactionHref(t, "home");
+const statusLabel = (t: Transaction) =>
+  t.state === "awaiting-approval" ? approvalStatusLabel(t.reference) : undefined;
 
 function Pager({
   page,
@@ -134,8 +136,8 @@ export function RecentPanel({
             <div
               className={cn(
                 // The table takes whatever height the grid gives the panel, so its rows share it rather than leaving a gap
-                // above the pager.
-                "-mx-2 hidden transition-opacity duration-hover md:block md:flex-1 [&_[data-slot=table-container]]:h-full [&_table]:h-full",
+                // above the pager. Tighter 8px cell padding lets all 5 columns (including Status) fit at half width.
+                "-mx-2 hidden transition-opacity duration-hover md:block md:flex-1 [&_[data-slot=table-container]]:h-full [&_table]:h-full [&_th]:px-2 [&_td]:px-2",
                 loading && "opacity-40",
               )}
             >
@@ -143,7 +145,7 @@ export function RecentPanel({
                 rows={shown}
                 onSelect={open}
                 receiptHref={receiptHref}
-                status={false}
+                statusLabel={statusLabel}
                 method={false}
                 minRows={pages > 1 ? PAGE_SIZE : 0}
               />
@@ -155,7 +157,7 @@ export function RecentPanel({
               )}
             >
               {shown.map((t) => (
-                <TransactionRow key={t.id} t={t} onSelect={open} />
+                <TransactionRow key={t.id} t={t} onSelect={open} statusLabel={statusLabel} />
               ))}
             </div>
             {loading && (
