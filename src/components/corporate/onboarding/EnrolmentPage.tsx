@@ -557,23 +557,21 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     }
     if (nextForm !== form) setForm(nextForm);
     if (nextLetter !== letter) setLetter(nextLetter);
-    if (added.length > 0) setOthers((o) => (o.length > 0 ? o : [added[0]]));
+    if (added.length > 0) setOthers((o) => [...o, ...added]);
   }
 
-  /** File added from the "Other Document" field: always a single extra, never matched to the signed form or letter. */
+  /** Files added from "Additional Documents": always extras, never matched to the signed form or letter. */
   function addOthers(all: File[]) {
     const list = withinSizeLimit(all);
+    const added: AttachedFile[] = [];
     for (const file of list) {
       if (!isSupportFile(file)) {
         toast.error(`${file.name} is not a PDF, Word or image file.`);
         continue;
       }
-      setOthers((prev) => {
-        for (const old of prev) if (old.url) URL.revokeObjectURL(old.url);
-        return [toAttachedFile(file)];
-      });
-      return;
+      added.push(toAttachedFile(file));
     }
+    if (added.length > 0) setOthers((o) => [...o, ...added]);
   }
 
   function removeUpload(which: "form" | "letter" | number) {
