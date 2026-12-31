@@ -554,21 +554,23 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     }
     if (nextForm !== form) setForm(nextForm);
     if (nextLetter !== letter) setLetter(nextLetter);
-    if (added.length > 0) setOthers((o) => [...o, ...added]);
+    if (added.length > 0) setOthers((o) => (o.length > 0 ? o : [added[0]]));
   }
 
-  /** Files added from "Attach another document": always extras, never matched to the signed form or letter. */
+  /** File added from the "Other Document" field: always a single extra, never matched to the signed form or letter. */
   function addOthers(all: File[]) {
     const list = withinSizeLimit(all);
-    const added: AttachedFile[] = [];
     for (const file of list) {
       if (!isSupportFile(file)) {
         toast.error(`${file.name} is not a PDF, Word or image file.`);
         continue;
       }
-      added.push(toAttachedFile(file));
+      setOthers((prev) => {
+        for (const old of prev) if (old.url) URL.revokeObjectURL(old.url);
+        return [toAttachedFile(file)];
+      });
+      return;
     }
-    if (added.length > 0) setOthers((o) => [...o, ...added]);
   }
 
   function removeUpload(which: "form" | "letter" | number) {
@@ -1340,15 +1342,15 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                 : "*Personalised from your earlier responses"}
             </p>
           </div>
-          <Field label="Other Documents" optional>
+          <Field label="Additional Document" optional>
   <div className="flex flex-col gap-2">
             <div className="overflow-hidden rounded-xl border border-field-border bg-field">
-              {others.length > 0 && (
+              {others.length > 0 ? (
                 <ul className="flex flex-col px-3">
-                  {others.map((f, i) => (
+                  {others.slice(0, 1).map((f, i) => (
                     <li
                       key={f.url ?? `${f.name}-${i}`}
-                      className="flex animate-in items-center gap-3 py-2 fade-in-0 duration-reveal ease-settle [&+li]:border-t [&+li]:border-border"
+                      className="flex animate-in items-center gap-3 py-2 fade-in-0 duration-reveal ease-settle"
                     >
                       <FileText size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="min-w-0 flex-1">
@@ -1370,24 +1372,21 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                     </li>
                   ))}
                 </ul>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => othersInput.current?.click()}
+                  className="flex h-10 w-full cursor-pointer items-center gap-2 px-3 text-body text-muted-foreground outline-none transition-colors duration-hover hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <Paperclip size={16} aria-hidden="true" />
+                  <span className="truncate">{`Attach file (max ${MAX_FILE_MB} MB)`}</span>
+                </button>
               )}
-              <button
-                type="button"
-                onClick={() => othersInput.current?.click()}
-                className={cn(
-                  "flex h-10 w-full cursor-pointer items-center gap-2 px-3 text-body text-muted-foreground outline-none transition-colors duration-hover hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring",
-                  others.length > 0 && "border-t border-field-border",
-                )}
-              >
-                {others.length > 0 ? <Plus size={16} aria-hidden="true" /> : <Paperclip size={16} aria-hidden="true" />}
-                {others.length > 0 ? "Add Another" : "For example, Board Resolution"}
-              </button>
               <input
                 ref={othersInput}
                 type="file"
-                multiple
                 accept={SUPPORT_TYPES}
-                aria-label="Choose other documents"
+                aria-label="Choose another document"
                 className="sr-only"
                 onChange={(e) => {
                   const chosen = Array.from(e.target.files ?? []);
@@ -1396,7 +1395,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                 }}
               />
             </div>
-    <p className="text-caption text-muted-foreground">{`PDF, Word or image, ${MAX_FILE_MB} MB max`}</p>
+    <p className="text-caption text-muted-foreground">This can be an Authority notice, or any relevant document</p>
   </div>
           </Field>
         </section>
