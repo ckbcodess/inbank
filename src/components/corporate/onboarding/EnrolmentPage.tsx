@@ -34,7 +34,6 @@ import TermsDialog from "@/components/corporate/onboarding/TermsDialog";
 import {
   downloadRequestForm,
   requestFormBlob,
-  downloadRequestLetter,
   letterDataFrom,
   type RequestLetterData,
 } from "@/components/corporate/onboarding/request-letter";
@@ -64,6 +63,7 @@ import {
   isGhanaPostalCode,
   isPaymentService,
   newEnrolmentReference,
+  OFFERED_SERVICES,
   roleActs,
   typedAccount,
   usersReady,
@@ -354,6 +354,9 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
       setBusiness(ENROLMENT_DEMO.business);
       setBusinessPhoneCountry("GH");
     }
+    if (at > 2) {
+      setServices(OFFERED_SERVICES.map((s) => s.id));
+    }
     if (at > 3) {
       setAccountInputs(ENROLMENT_DEMO.accounts);
       setAccountNames(ENROLMENT_DEMO.accounts.map(() => ENROLMENT_DEMO.business.name));
@@ -549,7 +552,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
     const added: AttachedFile[] = [];
     for (const file of rest) {
       if (isLetterFile(file) && !nextForm) nextForm = toAttachedFile(file);
-      else if (isLetterFile(file) && !nextLetter) nextLetter = toAttachedFile(file);
+      else if (letterRequired && isLetterFile(file) && !nextLetter) nextLetter = toAttachedFile(file);
       else added.push(toAttachedFile(file));
     }
     if (nextForm !== form) setForm(nextForm);
@@ -1198,12 +1201,12 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
   /* 5. One list, one role per user. */
   const peopleContent = <RequestPeople users={users} onUsersChange={setUsers} accounts={accounts} kind={kind} allowedServices={services} />;
 
-  /* 6. The two documents the bank needs, filled in from the answers (bank call, 2026-12-18): its application form and
-        the letter of request. Both are required, and both are ours to download: even someone holding the bank's own
-        blank form still needs our letter. Only uploads and terms belong in the required progress path. */
-  const downloadDoc = (kind: "form" | "letter") => {
+  /* 6. The two documents the bank needs (bank call, 2026-12-18): the application form, generated from the answers to
+        download and sign, and the customer's own formal letter of request, attached directly. Only uploads and terms
+        belong in the required progress path. */
+  const downloadForm = () => {
     if (!letterData) return;
-    void (kind === "form" ? downloadRequestForm(letterData) : downloadRequestLetter(letterData));
+    void downloadRequestForm(letterData);
     setDownloadedAs(letterKey);
   };
   const openFormPreview = async () => {
@@ -1239,14 +1242,16 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             : "";
 
   /**
-   * One row per required document (designer, 2026-12-18; redesigned the same day to match the new-request form): its name
-   * and what it is waiting on, then a quiet Download link and one Attach button. The signed copy replaces both once added.
+   * One row per required document: the Application Form offers preview, download and attach; the Formal Letter of
+   * Request is attached directly (no sample letter download). The signed copy replaces those actions once added.
    */
   const docRow = (kind: "form" | "letter") => {
     const label = kind === "form" ? "Application Form" : "Formal Letter of Request";
     const optional = kind === "letter" && !letterRequired;
     const file = kind === "form" ? form : letter;
     const preview = () => (kind === "form" ? setFormOpen(true) : setUploadedOpen(true));
+    const idleHint =
+      kind === "form" ? "Download and sign this form" : optional ? "Optional" : "Attach official request for service";
     return (
       <div key={kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 [&+div]:border-t [&+div]:border-border">
         <DocIcon tint={DOC_TINT[kind]} />
@@ -1256,7 +1261,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             {optional && <span className="shrink-0 text-caption italic text-muted-foreground">(optional)</span>}
           </span>
           <span className="tabular truncate text-caption text-muted-foreground">
-            {file ? `${file.name} · ${file.size}` : optional ? "Optional" : "Waiting for the signed copy"}
+            {file ? `${file.name} · ${file.size}` : idleHint}
           </span>
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-2">
@@ -1278,16 +1283,18 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
           ) : (
             <>
               {kind === "form" && (
-                <SimpleTooltip content="Preview">
-                  <Button variant="ghost" size="icon-lg" aria-label={`Preview the ${label}`} onClick={() => void openFormPreview()}>
-                    <Eye size={16} aria-hidden="true" />
+                <>
+                  <SimpleTooltip content="Preview">
+                    <Button variant="ghost" size="icon-lg" aria-label={`Preview the ${label}`} onClick={() => void openFormPreview()}>
+                      <Eye size={16} aria-hidden="true" />
+                    </Button>
+                  </SimpleTooltip>
+                  <Button variant="ghost" size="md" onClick={downloadForm}>
+                    <Download size={16} aria-hidden="true" />
+                    Download
                   </Button>
-                </SimpleTooltip>
+                </>
               )}
-              <Button variant="ghost" size="md" onClick={() => downloadDoc(kind)}>
-                <Download size={16} aria-hidden="true" />
-                Download
-              </Button>
               <Button
                 variant="outline"
                 size="md"
@@ -1332,71 +1339,93 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             <h2 className="text-h4 font-medium text-foreground">Upload Signed Documents</h2>
             <div className="rounded-xl border border-field-border bg-field px-3">
               {docRow("form")}
-              {docRow("letter")}
+              {letterRequired && docRow("letter")}
             </div>
-            <p className="text-caption text-muted-foreground">
-              {outOfDate && !(form && (!letterRequired || letter))
-                ? letterRequired
-                  ? "Request details changed. Download both documents again, so they match what you are asking for."
-                  : "Request details changed. Download the application form again, so it matches what you are asking for."
-                : "*Personalised from your earlier responses"}
-            </p>
+            {outOfDate && !form && (
+              <p className="text-caption text-muted-foreground">
+                Request details changed. Download the application form again, so it matches what you are asking for.
+              </p>
+            )}
           </div>
-          <Field label="Additional Document" optional>
-  <div className="flex flex-col gap-2">
-            <div className="overflow-hidden rounded-xl border border-field-border bg-field">
-              {others.length > 0 ? (
-                <ul className="flex flex-col px-3">
-                  {others.slice(0, 1).map((f, i) => (
-                    <li
-                      key={f.url ?? `${f.name}-${i}`}
-                      className="flex animate-in items-center gap-3 py-2 fade-in-0 duration-reveal ease-settle"
-                    >
-                      <FileText size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <MiddleTruncate text={f.name} />
-                      </span>
-                      <span className="tabular shrink-0 text-caption text-muted-foreground">{f.size}</span>
-                      {f.url && isPdfName(f.name) && (
-                        <SimpleTooltip content="Preview">
-                          <Button variant="ghost" size="icon-lg" aria-label={`Preview ${f.name}`} onClick={() => setOtherPreview(f)}>
-                            <Eye size={16} aria-hidden="true" />
+          <Field label="Additional Documents" optional>
+            <div className="flex flex-col gap-2">
+              <div className="overflow-hidden rounded-xl border border-field-border bg-field">
+                {others.length > 0 && (
+                  <ul className="flex flex-col px-3">
+                    {others.map((f, i) => (
+                      <li
+                        key={f.url ?? `${f.name}-${i}`}
+                        className="flex animate-in items-center gap-3 py-2 fade-in-0 duration-reveal ease-settle [&+li]:border-t [&+li]:border-border"
+                      >
+                        <FileText size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <MiddleTruncate text={f.name} />
+                        </span>
+                        <span className="tabular shrink-0 text-caption text-muted-foreground">{f.size}</span>
+                        {f.url && isPdfName(f.name) && (
+                          <SimpleTooltip content="Preview">
+                            <Button variant="ghost" size="icon-lg" aria-label={`Preview ${f.name}`} onClick={() => setOtherPreview(f)}>
+                              <Eye size={16} aria-hidden="true" />
+                            </Button>
+                          </SimpleTooltip>
+                        )}
+                        <SimpleTooltip content="Remove">
+                          <Button variant="ghost" size="icon-lg" aria-label={`Remove ${f.name}`} onClick={() => removeUpload(i)}>
+                            <X size={16} aria-hidden="true" />
                           </Button>
                         </SimpleTooltip>
-                      )}
-                      <SimpleTooltip content="Remove">
-                        <Button variant="ghost" size="icon-lg" aria-label={`Remove ${f.name}`} onClick={() => removeUpload(i)}>
-                          <X size={16} aria-hidden="true" />
-                        </Button>
-                      </SimpleTooltip>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => othersInput.current?.click()}
-                  className="flex h-10 w-full cursor-pointer items-center gap-2 px-3 text-body text-muted-foreground outline-none transition-colors duration-hover hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <Paperclip size={16} aria-hidden="true" />
-                  <span className="truncate">{`Attach file (max ${MAX_FILE_MB} MB)`}</span>
-                </button>
-              )}
-              <input
-                ref={othersInput}
-                type="file"
-                accept={SUPPORT_TYPES}
-                aria-label="Choose another document"
-                className="sr-only"
-                onChange={(e) => {
-                  const chosen = Array.from(e.target.files ?? []);
-                  e.target.value = "";
-                  if (chosen.length > 0) addOthers(chosen);
-                }}
-              />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {others.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => othersInput.current?.click()}
+                    className="flex h-10 w-full cursor-pointer items-center gap-2 border-t border-field-border px-3 text-body text-muted-foreground outline-none transition-colors duration-hover hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    Add Another
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3 px-3 py-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-dashed border-control-border bg-background text-muted-foreground"
+                    >
+                      <FileText size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1 text-body text-muted-foreground">
+                      {letterRequired ? "Board Resolution, Authority Notice etc" : "Letter of Request, Board Resolution etc"}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="md"
+                      className="ml-auto shrink-0"
+                      onClick={() => othersInput.current?.click()}
+                    >
+                      <Paperclip size={16} aria-hidden="true" />
+                      Attach
+                    </Button>
+                  </div>
+                )}
+                <input
+                  ref={othersInput}
+                  type="file"
+                  multiple
+                  accept={SUPPORT_TYPES}
+                  aria-label="Choose additional documents"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const chosen = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    if (chosen.length > 0) addOthers(chosen);
+                  }}
+                />
+              </div>
+              <p className="text-caption text-muted-foreground">{`PDF, Word or image, ${MAX_FILE_MB} MB max`}</p>
             </div>
-    <p className="text-caption text-muted-foreground">This can be an Authority notice, or any relevant document</p>
-  </div>
           </Field>
         </section>
       </div>
