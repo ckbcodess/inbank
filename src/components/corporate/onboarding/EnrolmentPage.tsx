@@ -23,7 +23,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { SuccessCheck } from "@/components/success/SuccessCheck";
-import { Eye, FileText, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
+import { Download, Eye, FileText, Paperclip, Plus, Upload, X } from "@/components/ui/icons";
 import AuthLayout from "@/components/auth/AuthLayout";
 import EnrolmentDesktopShell, { type ShellStep } from "@/components/corporate/onboarding/EnrolmentDesktopShell";
 import { MAX_FILE_MB, toAttachedFile, withinSizeLimit, type AttachedFile } from "@/components/corporate/onboarding/LetterUpload";
@@ -1257,7 +1257,7 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
             {file ? `${file.name} · ${file.size}` : optional ? "Optional" : "Waiting for the signed copy"}
           </span>
         </span>
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-2">
           {file ? (
             <>
               {file.url && isPdfName(file.name) && (
@@ -1282,13 +1282,10 @@ function CorporateEnrolmentFlow({ routeKind }: { routeKind: BusinessKind }) {
                   </Button>
                 </SimpleTooltip>
               )}
-              <button
-                type="button"
-                onClick={() => downloadDoc(kind)}
-                className="mr-2 cursor-pointer text-body text-foreground underline underline-offset-4 outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
+              <Button variant="ghost" size="md" onClick={() => downloadDoc(kind)}>
+                <Download size={16} aria-hidden="true" />
                 Download
-              </button>
+              </Button>
               <Button
                 variant="outline"
                 size="md"
